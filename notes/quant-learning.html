@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A 股量化学习环境 · Jack 的学习笔记归档</title>
+<meta name="description" content="数据获取 → 真实规则回测 → 绩效指标 → miniQMT 实盘路线，散户量化的可跑代码环境。">
+<meta name="author" content="JackLi">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%93%9A%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner" style="padding:16px 24px">
+    <a href="../index.html" style="color:#7ee2a8;font-weight:600;font-size:14px;display:flex;align-items:center;gap:10px">
+      <img class="avatar" style="width:34px;height:34px" src="https://avatars.githubusercontent.com/u/75105533?v=4" alt="">
+      <span>Jack 的学习笔记归档</span>
+    </a>
+  </div>
+</header>
+<main>
+<div class="wrap">
+  <div class="crumb"><a href="../index.html">← 全部笔记</a> &nbsp;/&nbsp; A 股量化学习环境</div>
+
+  <section class="detail-hero">
+    <h1>A 股量化学习环境</h1>
+    <div class="meta">
+      <span class="mono">quant-learning</span>
+      <span class="vis-badge priv">私有</span>
+      <span>📈 A 股量化 / 交易学习</span>
+      <span><span class="dot" style="background:#3572A5"></span>Python</span>
+      <span>创建于 2026-08-19 · 更新于 2026-08-19</span>
+    </div>
+    <p class="tagline">数据获取 → 真实规则回测 → 绩效指标 → miniQMT 实盘路线，散户量化的可跑代码环境。</p>
+    <div>
+      <a class="btn-primary" href="https://github.com/lzd1221/quant-learning" target="_blank" rel="noopener">查看 GitHub 仓库 ↗</a>
+      <a class="btn-ghost" href="../index.html">返回首页</a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📌 概览<span class="en">OVERVIEW</span></h2>
+    <ul class="ov-list"><li>把散户量化的第一步——<b>用真实规则回测策略</b>——做成能跑起来的代码（<code>python main.py demo</code> 离线验证链路）。</li><li>回测引擎模型化 A 股规则：<b>T+1</b>、涨跌停（涨停买不进/跌停卖不出）、佣金（默认万 1+最低 5 元）、印花税（卖出 0.05%）、过户费、滑点、100 股整数倍。</li><li>数据层用 <b>akshare</b> 拉取真实行情（600519 贵州茅台 / 510300 沪深 300 ETF 等，带本地缓存），另有合成数据做离线演示。</li><li>内置 <b>3 个可运行策略</b>：双均线（金叉死叉）、网格交易（券商 App 玩法的可编程版）、动量趋势（追涨 + 回撤止损）。</li><li>绩效指标齐全：收益率 / 年化 / 夏普 / 最大回撤 / 胜率 / 盈亏比，报告（权益曲线 CSV、成交明细 CSV、权益图 PNG）自动输出到 <code>reports/</code>。</li><li><code>docs/miniqmt_roadmap.md</code>：到券商实盘接口（miniQMT 仿真 → 报备 → 小资金实盘）的合规路线图。</li></ul>
+    <div class="callout">⚠️ 仅用于学习，不构成投资建议；回测结果不代表未来收益。已知简化：信号按当日收盘产生并以收盘价成交（close-to-close），涨跌停以收盘价判断。</div>
+  </section>
+
+  <section class="panel">
+    <h2>🗂️ 内容结构 / 章节导航<span class="en">STRUCTURE</span></h2>
+    <p style="color:var(--text-faint);font-size:13px;margin:-6px 0 16px">
+      每一条都可直接打开 GitHub 上的对应文件（私有仓库需登录 lzd1221 账号）。
+    </p>
+    <section class="group">
+  <h3>🧩 数据层</h3>
+  <p class="gdesc">真实行情 + 合成数据</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/quant-learning/blob/main/data/fetcher.py" target="_blank" rel="noopener"><span class="fn">data/fetcher.py · akshare 真实行情（本地缓存）</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/quant-learning/blob/main/data/synthetic.py" target="_blank" rel="noopener"><span class="fn">data/synthetic.py · 合成数据（离线验证链路）</span><span class="arw">↗</span></a></li></ul>
+</section><section class="group">
+  <h3>⚙️ 回测引擎</h3>
+  <p class="gdesc">T+1、涨跌停、费用、滑点、100 股整数倍</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/quant-learning/blob/main/backtest/engine.py" target="_blank" rel="noopener"><span class="fn">backtest/engine.py · 回测引擎</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/quant-learning/blob/main/backtest/metrics.py" target="_blank" rel="noopener"><span class="fn">backtest/metrics.py · 绩效指标</span><span class="arw">↗</span></a></li></ul>
+</section><section class="group">
+  <h3>📊 策略库</h3>
+  <p class="gdesc">每个策略可继承 Strategy 扩展</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/quant-learning/blob/main/strategies/dual_ma.py" target="_blank" rel="noopener"><span class="fn">strategies/dual_ma.py · 双均线（金叉死叉）</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/quant-learning/blob/main/strategies/grid.py" target="_blank" rel="noopener"><span class="fn">strategies/grid.py · 网格交易</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/quant-learning/blob/main/strategies/momentum.py" target="_blank" rel="noopener"><span class="fn">strategies/momentum.py · 动量趋势 + 回撤止损</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/quant-learning/blob/main/strategies/base.py" target="_blank" rel="noopener"><span class="fn">strategies/base.py · 策略基类</span><span class="arw">↗</span></a></li></ul>
+</section><section class="group">
+  <h3>🚀 入口与实盘路线</h3>
+  
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/quant-learning/blob/main/main.py" target="_blank" rel="noopener"><span class="fn">main.py · 命令行入口（fetch / backtest / demo）</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/quant-learning/blob/main/config.py" target="_blank" rel="noopener"><span class="fn">config.py · 费用与交易参数</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/quant-learning/blob/main/docs/miniqmt_roadmap.md" target="_blank" rel="noopener"><span class="fn">docs/miniqmt_roadmap.md · miniQMT 实盘路线图</span><span class="arw">↗</span></a></li></ul>
+</section>
+  </section>
+
+  <section class="panel"><h2>🔗 相关仓库<span class="en">RELATED</span></h2><div class="related-links"><a href="../notes/a-share-learning-journal.html">🔗 A 股学习进程记录</a></div></section>
+</div>
+</main><footer class="site-foot">
+  <div>Jack 的学习笔记归档 · 由 JackLi（lzd1221）整理 · 内容与代码见对应 GitHub 仓库</div>
+  <div style="margin-top:4px">页面生成于 2026-09-08 · <a href="../index.html">首页</a></div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uplift 增量建模 · 从零到实战 · Jack 的学习笔记归档</title>
+<meta name="description" content="8 周路线 + 9 篇中文讲义 + 核心算法自实现 + 示例与练习：把「发券给谁」学明白。">
+<meta name="author" content="JackLi">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%93%9A%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner" style="padding:16px 24px">
+    <a href="../index.html" style="color:#7ee2a8;font-weight:600;font-size:14px;display:flex;align-items:center;gap:10px">
+      <img class="avatar" style="width:34px;height:34px" src="https://avatars.githubusercontent.com/u/75105533?v=4" alt="">
+      <span>Jack 的学习笔记归档</span>
+    </a>
+  </div>
+</header>
+<main>
+<div class="wrap">
+  <div class="crumb"><a href="../index.html">← 全部笔记</a> &nbsp;/&nbsp; Uplift 增量建模 · 从零到实战</div>
+
+  <section class="detail-hero">
+    <h1>Uplift 增量建模 · 从零到实战</h1>
+    <div class="meta">
+      <span class="mono">uplift-learning-path</span>
+      <span class="vis-badge priv">私有</span>
+      <span>🎯 因果推断 / Uplift</span>
+      <span><span class="dot" style="background:#3572A5"></span>Python<span style="margin:0 4px;color:#d0d7de">·</span><span class="dot" style="background:#083fa1"></span>Markdown</span>
+      <span>创建于 2026-09-02 · 更新于 2026-09-02</span>
+    </div>
+    <p class="tagline">8 周路线 + 9 篇中文讲义 + 核心算法自实现 + 示例与练习：把「发券给谁」学明白。</p>
+    <div>
+      <a class="btn-primary" href="https://github.com/lzd1221/uplift-learning-path" target="_blank" rel="noopener">查看 GitHub 仓库 ↗</a>
+      <a class="btn-ghost" href="../index.html">返回首页</a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📌 概览<span class="en">OVERVIEW</span></h2>
+    <ul class="ov-list"><li>回答的不是「他会不会买」，而是<b>「发这张券给他，能比不发多带来多少收益」</b>——把因果推断从整体 A/B 实验推进到「对每个人做决策」。</li><li><b>8 周学习路线</b>：Python/ML 速览 → A/B 到增量思维（四象限人群）→ ATE/CATE 问题定义 → Uplift Curve/Qini 评估 → S/T 元学习器 → X/R/DR → Uplift 树与因果森林 → 综合实战。每周有必读、必跑、必做练习与过关标准。</li><li><code>docs/00~08</code> <b>9 篇中文讲义</b>：含公式、类比、易错点、自测题（答案折叠在文末）。</li><li><code>uplift/</code> 用 numpy/pandas/sklearn <b>从零自实现</b>核心算法：Uplift Curve、Qini、S/T/X 元学习器、Uplift Tree、诚实因果森林——不依赖 econml/causalml 黑盒，代码短到可以逐行读懂。</li><li><b>5 个可运行示例</b>（01→05 递进）+ <b>3 组编程练习</b>（模板 + solutions）；合成数据生成器保留<b>真实增量 Oracle</b>，可对照模型上限，把「评估」学得明明白白。</li><li>刻意轻量：依赖只有 numpy / pandas / scikit-learn / matplotlib。MIT 协议。</li></ul>
+    <div class="callout">使用方式三种：系统学习者按 8 周走；查漏补缺者跳读讲义+示例；动手派直接做练习卡住再回头。真实数据可选 Hillstrom Email Experiment 或 Criteo Uplift（tools/download_hillstrom.py）。</div>
+  </section>
+
+  <section class="panel">
+    <h2>🗂️ 内容结构 / 章节导航<span class="en">STRUCTURE</span></h2>
+    <p style="color:var(--text-faint);font-size:13px;margin:-6px 0 16px">
+      每一条都可直接打开 GitHub 上的对应文件（私有仓库需登录 lzd1221 账号）。
+    </p>
+    <section class="group">
+  <h3>📖 讲义 docs/（按编号阅读）</h3>
+  <p class="gdesc">00~08 对应第 1~8 周 + 拓展</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/00_%E7%8E%AF%E5%A2%83%E6%90%AD%E5%BB%BA%E4%B8%8E%E5%9F%BA%E7%A1%80%E9%80%9F%E8%A7%88.md" target="_blank" rel="noopener"><span class="fn">00 · 环境搭建与基础速览</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/01_%E4%BB%8EAB%E6%B5%8B%E8%AF%95%E5%88%B0%E5%A2%9E%E9%87%8F%E6%80%9D%E7%BB%B4.md" target="_blank" rel="noopener"><span class="fn">01 · 从 AB 测试到增量思维</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/02_Uplift%E9%97%AE%E9%A2%98%E5%AE%9A%E4%B9%89_ATE%E4%B8%8ECATE.md" target="_blank" rel="noopener"><span class="fn">02 · Uplift 问题定义：ATE 与 CATE</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/03_%E8%AF%84%E4%BC%B0%E6%8C%87%E6%A0%87_UpliftCurve%E4%B8%8EQini.md" target="_blank" rel="noopener"><span class="fn">03 · 评估指标：Uplift Curve 与 Qini</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/04_%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_S%E4%B8%8ET.md" target="_blank" rel="noopener"><span class="fn">04 · 元学习器：S 与 T</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/05_%E8%BF%9B%E9%98%B6%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_X%E4%B8%8ER%E4%B8%8EDR.md" target="_blank" rel="noopener"><span class="fn">05 · 进阶元学习器：X / R / DR</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/06_Uplift%E6%A0%91%E4%B8%8E%E5%9B%A0%E6%9E%9C%E6%A3%AE%E6%9E%97.md" target="_blank" rel="noopener"><span class="fn">06 · Uplift 树与因果森林</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/07_%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98_%E5%86%B3%E7%AD%96%E4%B8%8E%E6%A1%88%E4%BE%8B.md" target="_blank" rel="noopener"><span class="fn">07 · 综合实战：决策与案例</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/08_%E8%BF%9B%E9%98%B6%E8%AF%9D%E9%A2%98%E4%B8%8E%E5%AD%A6%E4%B9%A0%E8%B5%84%E6%BA%90.md" target="_blank" rel="noopener"><span class="fn">08 · 进阶话题与学习资源</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/api.md" target="_blank" rel="noopener"><span class="fn">api.md · 自实现库 API 速查</span><span class="arw">↗</span></a></li></ul>
+</section><section class="group">
+  <h3>🔬 自实现核心库 uplift/</h3>
+  <p class="gdesc">读代码 = 学原理</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/uplift/data.py" target="_blank" rel="noopener"><span class="fn">uplift/data.py · 合成数据（含真实增量 Oracle）</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/uplift/metrics.py" target="_blank" rel="noopener"><span class="fn">uplift/metrics.py · Uplift Curve / Qini / AUUC</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/uplift/meta_learners.py" target="_blank" rel="noopener"><span class="fn">uplift/meta_learners.py · S / T / X Learner</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/uplift/trees.py" target="_blank" rel="noopener"><span class="fn">uplift/trees.py · Uplift Tree / 诚实 Causal Forest</span><span class="arw">↗</span></a></li></ul>
+</section><section class="group">
+  <h3>🖥️ 示例与练习</h3>
+  <p class="gdesc">examples/01~05 递进；exercises/ 含 solutions</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/uplift-learning-path/tree/main/examples" target="_blank" rel="noopener"><span class="fn">examples/ · 5 个可运行示例</span><span class="arw">📂</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/tree/main/exercises" target="_blank" rel="noopener"><span class="fn">exercises/ · 3 组编程练习（模板 + 答案）</span><span class="arw">📂</span></a></li><li><a href="https://github.com/lzd1221/uplift-learning-path/blob/main/README.md" target="_blank" rel="noopener"><span class="fn">README · 学习路线总入口</span><span class="arw">↗</span></a></li></ul>
+</section>
+  </section>
+
+  <section class="panel"><h2>🔗 相关仓库<span class="en">RELATED</span></h2><div class="related-links"><a href="../notes/llm-learning-notes.html">🔗 大模型学习笔记 · LLM Learning Notes</a></div></section>
+</div>
+</main><footer class="site-foot">
+  <div>Jack 的学习笔记归档 · 由 JackLi（lzd1221）整理 · 内容与代码见对应 GitHub 仓库</div>
+  <div style="margin-top:4px">页面生成于 2026-09-08 · <a href="../index.html">首页</a></div>
+</footer>
+</body>
+</html>

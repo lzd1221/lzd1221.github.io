@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS231n 课程作业与笔记（my_cs231n） · Jack 的学习笔记归档</title>
+<meta name="description" content="斯坦福 CS231n（视觉识别）colab 版作业实现：kNN → CNN → RNN/GAN，全套 Jupyter 笔记。">
+<meta name="author" content="JackLi">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%93%9A%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner" style="padding:16px 24px">
+    <a href="../index.html" style="color:#7ee2a8;font-weight:600;font-size:14px;display:flex;align-items:center;gap:10px">
+      <img class="avatar" style="width:34px;height:34px" src="https://avatars.githubusercontent.com/u/75105533?v=4" alt="">
+      <span>Jack 的学习笔记归档</span>
+    </a>
+  </div>
+</header>
+<main>
+<div class="wrap">
+  <div class="crumb"><a href="../index.html">← 全部笔记</a> &nbsp;/&nbsp; CS231n 课程作业与笔记（my_cs231n）</div>
+
+  <section class="detail-hero">
+    <h1>CS231n 课程作业与笔记（my_cs231n）</h1>
+    <div class="meta">
+      <span class="mono">my_cs231n</span>
+      <span class="vis-badge pub">公开</span>
+      <span>🖼️ 深度学习 / CV 课程</span>
+      <span><span class="dot" style="background:#DA5B0B"></span>Jupyter Notebook</span>
+      <span>创建于 2023-03-16 · 更新于 2023-04-06</span>
+    </div>
+    <p class="tagline">斯坦福 CS231n（视觉识别）colab 版作业实现：kNN → CNN → RNN/GAN，全套 Jupyter 笔记。</p>
+    <div>
+      <a class="btn-primary" href="https://github.com/lzd1221/my_cs231n" target="_blank" rel="noopener">查看 GitHub 仓库 ↗</a>
+      <a class="btn-ghost" href="../index.html">返回首页</a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📌 概览<span class="en">OVERVIEW</span></h2>
+    <ul class="ov-list"><li><b>斯坦福 CS231n（Convolutional Neural Networks for Visual Recognition）</b>个人作业实现，Jupyter Notebook（colab 版），2023 年完成。</li><li><b>Assignment 1</b>：用 NumPy 手写 kNN / SVM / Softmax 分类器与两层神经网络，熟悉图像分类全流程。</li><li><b>Assignment 2</b>：全连接网络、Batch Normalization、Dropout、卷积网络、PyTorch 入门与网络可视化（Saliency / Grad-CAM / DeepDream）。</li><li><b>Assignment 3</b>：RNN / LSTM / Transformer 图像描述（Image Captioning）、GAN 图像生成、自监督学习。</li><li>另有一个空仓库 <code>cs231n</code>（占位，无内容）；课程笔记与代码均在此仓库。</li></ul>
+    <div class="callout">仓库体积较大（约 250MB，含课程数据）。cs231n 为同名空仓库（占位）。</div>
+  </section>
+
+  <section class="panel">
+    <h2>🗂️ 内容结构 / 章节导航<span class="en">STRUCTURE</span></h2>
+    <p style="color:var(--text-faint);font-size:13px;margin:-6px 0 16px">
+      每一条都可直接打开 GitHub 上的对应文件（私有仓库需登录 lzd1221 账号）。
+    </p>
+    <section class="group">
+  <h3>A1 · 图像分类基础（NumPy 手写）</h3>
+  <p class="gdesc">assignment1_colab/assignment1</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment1_colab/assignment1/knn.ipynb" target="_blank" rel="noopener"><span class="fn">knn</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment1_colab/assignment1/svm.ipynb" target="_blank" rel="noopener"><span class="fn">svm</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment1_colab/assignment1/softmax.ipynb" target="_blank" rel="noopener"><span class="fn">softmax</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment1_colab/assignment1/two_layer_net.ipynb" target="_blank" rel="noopener"><span class="fn">two_layer_net</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment1_colab/assignment1/features.ipynb" target="_blank" rel="noopener"><span class="fn">features</span><span class="arw">↗</span></a></li></ul>
+</section><section class="group">
+  <h3>A2 · 深度学习网络与可视化</h3>
+  <p class="gdesc">assignment2_colab/assignment2</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment2_colab/assignment2/FullyConnectedNets.ipynb" target="_blank" rel="noopener"><span class="fn">FullyConnectedNets</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment2_colab/assignment2/BatchNormalization.ipynb" target="_blank" rel="noopener"><span class="fn">BatchNormalization</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment2_colab/assignment2/Dropout.ipynb" target="_blank" rel="noopener"><span class="fn">Dropout</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment2_colab/assignment2/ConvolutionalNetworks.ipynb" target="_blank" rel="noopener"><span class="fn">ConvolutionalNetworks</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment2_colab/assignment2/PyTorch.ipynb" target="_blank" rel="noopener"><span class="fn">PyTorch</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment2_colab/assignment2/Network_Visualization.ipynb" target="_blank" rel="noopener"><span class="fn">Network_Visualization</span><span class="arw">↗</span></a></li></ul>
+</section><section class="group">
+  <h3>A3 · 图像描述 / 生成 / 自监督</h3>
+  <p class="gdesc">assignment3_colab/assignment3</p>
+  <ul class="filelist"><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment3_colab/assignment3/RNN_Captioning.ipynb" target="_blank" rel="noopener"><span class="fn">RNN_Captioning</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment3_colab/assignment3/LSTM_Captioning.ipynb" target="_blank" rel="noopener"><span class="fn">LSTM_Captioning</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment3_colab/assignment3/Transformer_Captioning.ipynb" target="_blank" rel="noopener"><span class="fn">Transformer_Captioning</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment3_colab/assignment3/Generative_Adversarial_Networks.ipynb" target="_blank" rel="noopener"><span class="fn">Generative_Adversarial_Networks</span><span class="arw">↗</span></a></li><li><a href="https://github.com/lzd1221/my_cs231n/blob/main/assignment3_colab/assignment3/Self_Supervised_Learning.ipynb" target="_blank" rel="noopener"><span class="fn">Self_Supervised_Learning</span><span class="arw">↗</span></a></li></ul>
+</section>
+  </section>
+
+  
+</div>
+</main><footer class="site-foot">
+  <div>Jack 的学习笔记归档 · 由 JackLi（lzd1221）整理 · 内容与代码见对应 GitHub 仓库</div>
+  <div style="margin-top:4px">页面生成于 2026-09-08 · <a href="../index.html">首页</a></div>
+</footer>
+</body>
+</html>

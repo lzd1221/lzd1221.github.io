@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jack 的学习笔记归档 · JackLi</title>
+<meta name="description" content="把「学过的东西」整理成可回看、可复用的仓库 —— 从 CS231n 到 LLM / 量化 / 具身智能">
+<meta name="author" content="JackLi">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%93%9A%3C%2Ftext%3E%3C%2Fsvg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="inner">
+    <img class="avatar" src="https://avatars.githubusercontent.com/u/75105533?v=4" alt="JackLi 头像">
+    <div>
+      <h1>Jack 的学习笔记归档</h1>
+      <p class="sub">把「学过的东西」整理成可回看、可复用的仓库 —— 从 CS231n 到 LLM / 量化 / 具身智能</p>
+      <div class="links">
+        <a href="https://github.com/lzd1221" target="_blank" rel="noopener">GitHub 主页 ↗</a>
+        <a href="https://github.com/lzd1221?tab=repositories" target="_blank" rel="noopener">全部仓库 ↗</a>
+        <a href="#repos">学习笔记仓库 ↓</a>
+      </div>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap">
+  <section class="hero">
+    <h2 id="repos">📦 学习笔记仓库</h2>
+    <p>以下仓库按「学习主题」分类整理 —— 每个卡片都指向一个 GitHub 仓库，并有对应的章节导览页。</p>
+    <div class="stat-strip">
+      <div class="stat"><b>6</b>个笔记仓库</div>
+      <div class="stat"><b>90</b>个可导航的笔记/文件条目</div>
+      <div class="stat"><b>5</b>大学习方向</div>
+    </div>
+  </section>
+
+  <div class="notice">
+    <b>🔒 关于私有仓库：</b>多数笔记仓库为 <b>私有</b>，未登录 GitHub 时访问会跳转登录页；
+    登录 <a href="https://github.com/lzd1221" target="_blank">lzd1221</a> 账号后即可正常查看。
+    章节导览页在本站可直接浏览。
+  </div>
+
+  <div class="controls">
+    <div class="search-row">
+      <input id="q" type="search" placeholder="🔍 搜索：仓库名 / 主题 / 标签，如 LLM、回测、VLA…">
+      <span class="count-line" id="count"></span>
+    </div>
+    <div class="chips" id="chips"><button class="chip active" data-cat="all">全部</button><button class="chip" data-cat="llm">🧠 大模型 / LLM</button><button class="chip" data-cat="cv">🖼️ 深度学习 / CV 课程</button><button class="chip" data-cat="quant">📈 A 股量化 / 交易学习</button><button class="chip" data-cat="causal">🎯 因果推断 / Uplift</button><button class="chip" data-cat="embodied">🤖 具身智能</button></div>
+  </div>
+
+  <div class="card-grid" id="grid"><article class="card" data-cat="llm" data-search="llm-learning-notes 大模型学习笔记 · LLM Learning Notes 面向广告算法工程师的 LLM 系统学习路线与实践笔记：原理 → 训练 → 对齐 → 应用 → 工程 → 广告实战。 llm LLM Transformer 预训练 SFT / LoRA RLHF / DPO RAG Agents vLLM 广告场景 Markdown Python 🧠 大模型 / LLM">
+  <span class="cat-flag">🧠 大模型 / LLM</span>
+  <div>
+    <span class="code-name">llm-learning-notes</span><span class="vis-badge priv">私有</span>
+  </div>
+  <h3>大模型学习笔记 · LLM Learning Notes</h3>
+  <p class="tagline">面向广告算法工程师的 LLM 系统学习路线与实践笔记：原理 → 训练 → 对齐 → 应用 → 工程 → 广告实战。</p>
+  <div class="tags"><span class="tag">LLM</span><span class="tag">Transformer</span><span class="tag">预训练</span><span class="tag">SFT / LoRA</span><span class="tag">RLHF / DPO</span><span class="tag">RAG</span><span class="tag">Agents</span><span class="tag">vLLM</span><span class="tag">广告场景</span></div>
+  <div class="stat-row"><div class="s"><b>12 周</b><span>学习路线</span></div><div class="s"><b>20+ 篇</b><span>体系笔记</span></div><div class="s"><b>4 个</b><span>可运行项目</span></div></div>
+  <div class="foot">
+    <span><span class="dot" style="background:#083fa1"></span>Markdown<span style="margin:0 4px;color:#d0d7de">·</span><span class="dot" style="background:#3572A5"></span>Python</span>
+    <span style="margin-left:auto">更新于 2026-08-24</span>
+    <a class="btn" href="notes/llm-learning-notes.html">笔记导览 →</a>
+  </div>
+</article>
+<article class="card" data-cat="cv" data-search="my_cs231n CS231n 课程作业与笔记（my_cs231n） 斯坦福 CS231n（视觉识别）colab 版作业实现：kNN → CNN → RNN/GAN，全套 Jupyter 笔记。 cv CS231n 深度学习 CNN RNN / LSTM GAN 自监督学习 PyTorch / NumPy Jupyter Notebook 🖼️ 深度学习 / CV 课程">
+  <span class="cat-flag">🖼️ 深度学习 / CV 课程</span>
+  <div>
+    <span class="code-name">my_cs231n</span><span class="vis-badge pub">公开</span>
+  </div>
+  <h3>CS231n 课程作业与笔记（my_cs231n）</h3>
+  <p class="tagline">斯坦福 CS231n（视觉识别）colab 版作业实现：kNN → CNN → RNN/GAN，全套 Jupyter 笔记。</p>
+  <div class="tags"><span class="tag">CS231n</span><span class="tag">深度学习</span><span class="tag">CNN</span><span class="tag">RNN / LSTM</span><span class="tag">GAN</span><span class="tag">自监督学习</span><span class="tag">PyTorch / NumPy</span></div>
+  <div class="stat-row"><div class="s"><b>3 个 Assignment</b><span>作业</span></div><div class="s"><b>16+</b><span>Notebook</span></div><div class="s"><b>2023</b><span>年份</span></div></div>
+  <div class="foot">
+    <span><span class="dot" style="background:#DA5B0B"></span>Jupyter Notebook</span>
+    <span style="margin-left:auto">更新于 2023-04-06</span>
+    <a class="btn" href="notes/my_cs231n.html">笔记导览 →</a>
+  </div>
+</article>
+<article class="card" data-cat="quant" data-search="quant-learning A 股量化学习环境 数据获取 → 真实规则回测 → 绩效指标 → miniQMT 实盘路线，散户量化的可跑代码环境。 quant akshare 回测引擎 T+1 双均线 网格交易 动量策略 miniQMT Python 📈 A 股量化 / 交易学习">
+  <span class="cat-flag">📈 A 股量化 / 交易学习</span>
+  <div>
+    <span class="code-name">quant-learning</span><span class="vis-badge priv">私有</span>
+  </div>
+  <h3>A 股量化学习环境</h3>
+  <p class="tagline">数据获取 → 真实规则回测 → 绩效指标 → miniQMT 实盘路线，散户量化的可跑代码环境。</p>
+  <div class="tags"><span class="tag">akshare</span><span class="tag">回测引擎</span><span class="tag">T+1</span><span class="tag">双均线</span><span class="tag">网格交易</span><span class="tag">动量策略</span><span class="tag">miniQMT</span></div>
+  <div class="stat-row"><div class="s"><b>3 个</b><span>内置策略</span></div><div class="s"><b>股票 / ETF</b><span>标的场景</span></div><div class="s"><b>miniQMT</b><span>实盘路线</span></div></div>
+  <div class="foot">
+    <span><span class="dot" style="background:#3572A5"></span>Python</span>
+    <span style="margin-left:auto">更新于 2026-08-19</span>
+    <a class="btn" href="notes/quant-learning.html">笔记导览 →</a>
+  </div>
+</article>
+<article class="card" data-cat="quant" data-search="a-share-learning-journal A 股学习进程记录 给自己留痕、强迫复盘：模拟盘清单 / 四阶段路线图 / 每日交易日志。 quant 学习日志 复盘 模拟盘 ROADMAP 交易纪律 Markdown 📈 A 股量化 / 交易学习">
+  <span class="cat-flag">📈 A 股量化 / 交易学习</span>
+  <div>
+    <span class="code-name">a-share-learning-journal</span><span class="vis-badge priv">私有</span>
+  </div>
+  <h3>A 股学习进程记录</h3>
+  <p class="tagline">给自己留痕、强迫复盘：模拟盘清单 / 四阶段路线图 / 每日交易日志。</p>
+  <div class="tags"><span class="tag">学习日志</span><span class="tag">复盘</span><span class="tag">模拟盘</span><span class="tag">ROADMAP</span><span class="tag">交易纪律</span></div>
+  <div class="stat-row"><div class="s"><b>4 阶段</b><span>学习阶段</span></div><div class="s"><b>quant-learning</b><span>配套代码</span></div><div class="s"><b>≈1.5 万</b><span>初始资金计划</span></div></div>
+  <div class="foot">
+    <span><span class="dot" style="background:#083fa1"></span>Markdown</span>
+    <span style="margin-left:auto">更新于 2026-08-19</span>
+    <a class="btn" href="notes/a-share-learning-journal.html">笔记导览 →</a>
+  </div>
+</article>
+<article class="card" data-cat="causal" data-search="uplift-learning-path Uplift 增量建模 · 从零到实战 8 周路线 + 9 篇中文讲义 + 核心算法自实现 + 示例与练习：把「发券给谁」学明白。 causal Uplift Modeling 因果推断 CATE Qini / AUUC 元学习器 Uplift Tree 因果森林 Python Markdown 🎯 因果推断 / Uplift">
+  <span class="cat-flag">🎯 因果推断 / Uplift</span>
+  <div>
+    <span class="code-name">uplift-learning-path</span><span class="vis-badge priv">私有</span>
+  </div>
+  <h3>Uplift 增量建模 · 从零到实战</h3>
+  <p class="tagline">8 周路线 + 9 篇中文讲义 + 核心算法自实现 + 示例与练习：把「发券给谁」学明白。</p>
+  <div class="tags"><span class="tag">Uplift Modeling</span><span class="tag">因果推断</span><span class="tag">CATE</span><span class="tag">Qini / AUUC</span><span class="tag">元学习器</span><span class="tag">Uplift Tree</span><span class="tag">因果森林</span></div>
+  <div class="stat-row"><div class="s"><b>8 周</b><span>学习路线</span></div><div class="s"><b>9 篇</b><span>中文讲义</span></div><div class="s"><b>5 / 3 组</b><span>示例 / 练习</span></div></div>
+  <div class="foot">
+    <span><span class="dot" style="background:#3572A5"></span>Python<span style="margin:0 4px;color:#d0d7de">·</span><span class="dot" style="background:#083fa1"></span>Markdown</span>
+    <span style="margin-left:auto">更新于 2026-09-02</span>
+    <a class="btn" href="notes/uplift-learning-path.html">笔记导览 →</a>
+  </div>
+</article>
+<article class="card" data-cat="embodied" data-search="every-embodied-summary 具身智能学习总结 · every-embodied 中文导读 对 Datawhale every-embodied 的系统性中文学习总结：21 章全覆盖 + 实践导读。 embodied 具身智能 Embodied AI VLA / VLN ROS MuJoCo / Isaac Sim 模仿学习 Datawhale Markdown 🤖 具身智能">
+  <span class="cat-flag">🤖 具身智能</span>
+  <div>
+    <span class="code-name">every-embodied-summary</span><span class="vis-badge priv">私有</span>
+  </div>
+  <h3>具身智能学习总结 · every-embodied 中文导读</h3>
+  <p class="tagline">对 Datawhale every-embodied 的系统性中文学习总结：21 章全覆盖 + 实践导读。</p>
+  <div class="tags"><span class="tag">具身智能</span><span class="tag">Embodied AI</span><span class="tag">VLA / VLN</span><span class="tag">ROS</span><span class="tag">MuJoCo / Isaac Sim</span><span class="tag">模仿学习</span><span class="tag">Datawhale</span></div>
+  <div class="stat-row"><div class="s"><b>21 章</b><span>章节总结</span></div><div class="s"><b>3 篇</b><span>辅助导读</span></div><div class="s"><b>every-embodied</b><span>原项目</span></div></div>
+  <div class="foot">
+    <span><span class="dot" style="background:#083fa1"></span>Markdown</span>
+    <span style="margin-left:auto">更新于 2026-08-28</span>
+    <a class="btn" href="notes/every-embodied-summary.html">笔记导览 →</a>
+  </div>
+</article></div>
+</div>
+</main>
+<script src="app.js"></script><footer class="site-foot">
+  <div>Jack 的学习笔记归档 · 由 JackLi（lzd1221）整理 · 内容与代码见对应 GitHub 仓库</div>
+  <div style="margin-top:4px">页面生成于 2026-09-08 · <a href="index.html">首页</a></div>
+</footer>
+</body>
+</html>
