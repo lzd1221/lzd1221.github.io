@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>预训练实验：数据多样性 · Jack 的学习笔记</title><meta name="description" content="研究问题 在匹配的训练更新数下，看到更多独特的程序结构，什么时候能提升对未见过的组合式代码的预测？
-设计 模型：248,412 参数、字节级、微型 GLM 风格混合注意力 MoE。 条件：重复采样 8 个结构 vs 在 88 个独特结构上训练。 留出：32 个从未用于优化的表达式结构。 固定：每组配对种子内的初始化、优 …">
+<title>预训练实验：数据多样性 · Jack 的学习笔记</title><meta name="description" content="研究问题 在训练更新数对等的情况下，看到更多不同的程序结构，要到什么时候才会让模型对没见过的组合式代码预测得更好？
+设计 模型：248,412 参数、字节级、微型 GLM 风格混合注意力 MoE。 条件：反复采样 8 个结构 vs 在 88 个不同结构上训练。 留出：32 个从不参与优化的表达式结构。 固定不变：每对配 …">
 <meta name="author" content="JackLi (lzd1221)">
 <meta property="og:title" content="预训练实验：数据多样性">
-<meta property="og:description" content="研究问题 在匹配的训练更新数下，看到更多独特的程序结构，什么时候能提升对未见过的组合式代码的预测？
-设计 模型：248,412 参数、字节级、微型 GLM 风格混合注意力 MoE。 条件：重复采样 8 个结构 vs 在 88 个独特结构上训练。 留出：32 个从未用于优化的表达式结构。 固定：每组配对种子内的初始化、优化器、batch size、更新数、tokenizer 与评估集。 重复：10 …">
+<meta property="og:description" content="研究问题 在训练更新数对等的情况下，看到更多不同的程序结构，要到什么时候才会让模型对没见过的组合式代码预测得更好？
+设计 模型：248,412 参数、字节级、微型 GLM 风格混合注意力 MoE。 条件：反复采样 8 个结构 vs 在 88 个不同结构上训练。 留出：32 个从不参与优化的表达式结构。 固定不变：每对配对种子内的初始化、优化器、batch size、更新数、tokenizer 和评 …">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lzd1221.github.io/glm/04-%E9%A2%84%E8%AE%AD%E7%BB%83%E5%AE%9E%E9%AA%8C-%E6%95%B0%E6%8D%AE%E5%A4%9A%E6%A0%B7%E6%80%A7/">
 <link rel="icon" href="/favicon.svg">
@@ -64,24 +64,24 @@
 
   <div class="article-body prose">
     <h2 id="研究问题">研究问题</h2>
-<p>在匹配的训练更新数下，看到更多<strong>独特的程序结构</strong>，什么时候能提升对<strong>未见过的组合式代码</strong>的预测？</p>
+<p>在训练更新数对等的情况下，<strong>看到更多不同的程序结构</strong>，要到什么时候才会让模型对<strong>没见过的组合式代码</strong>预测得更好？</p>
 <h2 id="设计">设计</h2>
 <ul>
 <li>模型：248,412 参数、字节级、微型 GLM 风格混合注意力 MoE。</li>
-<li>条件：重复采样 8 个结构 vs 在 88 个独特结构上训练。</li>
-<li>留出：32 个从未用于优化的表达式结构。</li>
-<li>固定：每组配对种子内的初始化、优化器、batch size、更新数、tokenizer 与评估集。</li>
-<li>重复：10 对配对种子，分别在 50、100、200 次更新时评估。</li>
+<li>条件：反复采样 8 个结构 vs 在 88 个不同结构上训练。</li>
+<li>留出：32 个从不参与优化的表达式结构。</li>
+<li>固定不变：每对配对种子内的初始化、优化器、batch size、更新数、tokenizer 和评估集。</li>
+<li>重复：10 对配对种子，分别在 50、100、200 次更新时看结果。</li>
 <li>主要指标：留出目标表达式中字节的 teacher-forced argmax 准确率。</li>
-<li>检验：对种子级差值做精确双尾配对符号翻转置换检验。</li>
+<li>检验：对种子级差异做精确双尾配对符号翻转置换检验。</li>
 </ul>
 <h2 id="结果">结果</h2>
 <table>
 	<thead>
 			<tr>
 					<th style="text-align: right">更新数</th>
-					<th style="text-align: right">8 个重复</th>
-					<th style="text-align: right">88 个多样</th>
+					<th style="text-align: right">8 个重复结构</th>
+					<th style="text-align: right">88 个多样结构</th>
 					<th style="text-align: right">配对差值</th>
 					<th style="text-align: right">p 值</th>
 			</tr>
@@ -110,15 +110,15 @@
 			</tr>
 	</tbody>
 </table>
-<p>在 50 次更新时，多样性还没有帮助。100 次更新时估计值转正，但统计上不稳健。200 次更新时，多样条件把留出目标字节准确率提高了 3.2 个百分点，精确配对置换检验 p = 0.0137。</p>
+<p>50 次更新时，多样性还没显出作用；100 次时估计转正，但统计上站不住；到 200 次更新，多样条件把留出目标字节准确率拉高了 3.2 个百分点，精确配对置换检验 p = 0.0137。</p>
 <h2 id="结论">结论</h2>
-<p>对这个微型模型与合成代码组合任务而言，<strong>数据多样性只有在优化足够充分之后才开始有用</strong>。当训练预算小到吸收不了更多数据时，更大的语料并不自动更好。</p>
+<p>对这个小模型和合成代码组合任务来说，<strong>数据多样性要等优化充分之后才开始有用</strong>。训练预算小到吸收不了时，语料更大并不自动等于更好。</p>
 <h2 id="局限">局限</h2>
 <ul>
-<li>所有条件的“精确表达式准确率”仍为 0%。模型学到的是部分 token 结构，不是可靠的代码生成。</li>
-<li>训练按“更新数”匹配，而非严格按“token 数”匹配。在 100 次更新时，平均 token 数的差异小于约 1.3%。</li>
-<li>这是合成微型实验，<strong>不能</strong>为前沿规模的预训练确立同样的拐点。</li>
-<li>50 与 100 次更新的对比在预先指定的配对置换检验下不显著。</li>
+<li>所有条件的“精确表达式准确率”都还是 0%——模型学到的只是部分 token 结构，不是可靠的代码生成。</li>
+<li>训练按更新数对齐，而不是严格按 token 数对齐；100 次更新时平均 token 数差不到约 1.3%。</li>
+<li>这是合成微型实验，不能直接套到前沿规模的预训练上。</li>
+<li>50、100 次更新的对比，在事先指定的配对置换检验下都不显著。</li>
 </ul>
 
   </div>

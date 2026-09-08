@@ -3,17 +3,17 @@
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>课程幻灯片全文（中文讲解） · Jack 的学习笔记</title><meta name="description" content="从零构建并训练 GLM-5.3-Flash 随机权重 → 预训练 → 可执行奖励
-从随机权重开始 2570 万个数字，一开始什么都不懂
-代码变成 token 本模型采用“每字节一个 token”
-0 / 24 → 16 / 24 留出的贪心编码任务 · RL 之前 → RL 之后
-我们构建了什么 正式发布模型 教学模型 …">
+从随机权重开始 一开始，2570 万个参数什么都不知道
+代码变成 token 这个模型一个字节一个 token
+0 / 24 → 16 / 24 留出的贪心编码任务 · RL 前 → RL 后
+我们建了什么 正式发布模型 教学模型 参数量 …">
 <meta name="author" content="JackLi (lzd1221)">
 <meta property="og:title" content="课程幻灯片全文（中文讲解）">
 <meta property="og:description" content="从零构建并训练 GLM-5.3-Flash 随机权重 → 预训练 → 可执行奖励
-从随机权重开始 2570 万个数字，一开始什么都不懂
-代码变成 token 本模型采用“每字节一个 token”
-0 / 24 → 16 / 24 留出的贪心编码任务 · RL 之前 → RL 之后
-我们构建了什么 正式发布模型 教学模型 参数 320B 25.7M 层数 45 12 激活专家 288 中 8 个 8 …">
+从随机权重开始 一开始，2570 万个参数什么都不知道
+代码变成 token 这个模型一个字节一个 token
+0 / 24 → 16 / 24 留出的贪心编码任务 · RL 前 → RL 后
+我们建了什么 正式发布模型 教学模型 参数量 320B 25.7M 层数 45 12 激活专家 288 选 8 8 选 2 …">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lzd1221.github.io/glm/09-%E8%AF%BE%E7%A8%8B%E5%B9%BB%E7%81%AF%E7%89%87%E5%85%A8%E6%96%87/">
 <link rel="icon" href="/favicon.svg">
@@ -58,10 +58,10 @@
       <summary>📑 目录</summary>
       <nav id="TableOfContents">
   <ul>
-    <li><a href="#1-搭建架构">1. 搭建架构</a></li>
+    <li><a href="#1-搭架构">1. 搭架构</a></li>
     <li><a href="#2-在代码上预训练">2. 在代码上预训练</a></li>
-    <li><a href="#3-奖励能通过测试的程序">3. 奖励能通过测试的程序</a></li>
-    <li><a href="#4-在未见过的任务上评估">4. 在未见过的任务上评估</a></li>
+    <li><a href="#3-奖励能跑通测试的程序">3. 奖励能跑通测试的程序</a></li>
+    <li><a href="#4-拿没见过的任务来评估">4. 拿没见过的任务来评估</a></li>
   </ul>
 </nav>
     </details>
@@ -72,17 +72,17 @@
 <p>随机权重 → 预训练 → 可执行奖励</p>
 <hr>
 <h1 id="从随机权重开始">从随机权重开始</h1>
-<p>2570 万个数字，一开始什么都不懂</p>
+<p>一开始，2570 万个参数什么都不知道</p>
 <hr>
 <h1 id="代码变成-token">代码变成 token</h1>
-<p>本模型采用“每字节一个 token”</p>
+<p>这个模型一个字节一个 token</p>
 <hr>
 <hr>
 <h1 id="0--24--16--24">0 / 24 → 16 / 24</h1>
-<p>留出的贪心编码任务 · RL 之前 → RL 之后</p>
+<p>留出的贪心编码任务 · RL 前 → RL 后</p>
 <p><img src="/img/glm/main-results.png" alt="实测的 RL 前后结果"></p>
 <hr>
-<h1 id="我们构建了什么">我们构建了什么</h1>
+<h1 id="我们建了什么">我们建了什么</h1>
 <table>
 	<thead>
 			<tr>
@@ -93,7 +93,7 @@
 	</thead>
 	<tbody>
 			<tr>
-					<td>参数</td>
+					<td>参数量</td>
 					<td style="text-align: right">320B</td>
 					<td style="text-align: right"><strong>25.7M</strong></td>
 			</tr>
@@ -104,8 +104,8 @@
 			</tr>
 			<tr>
 					<td>激活专家</td>
-					<td style="text-align: right">288 中 8 个</td>
-					<td style="text-align: right"><strong>8 中 2 个</strong></td>
+					<td style="text-align: right">288 选 8</td>
+					<td style="text-align: right"><strong>8 选 2</strong></td>
 			</tr>
 			<tr>
 					<td>上下文</td>
@@ -114,30 +114,30 @@
 			</tr>
 	</tbody>
 </table>
-<p>一张 GPU · 纯文本 · 从随机初始化训练</p>
+<p>一张 GPU · 纯文本 · 从随机初始化开始训练</p>
 <hr>
 <h1 id="四步走">四步走</h1>
-<h2 id="1-搭建架构">1. 搭建架构</h2>
+<h2 id="1-搭架构">1. 搭架构</h2>
 <h2 id="2-在代码上预训练">2. 在代码上预训练</h2>
-<h2 id="3-奖励能通过测试的程序">3. 奖励能通过测试的程序</h2>
-<h2 id="4-在未见过的任务上评估">4. 在未见过的任务上评估</h2>
+<h2 id="3-奖励能跑通测试的程序">3. 奖励能跑通测试的程序</h2>
+<h2 id="4-拿没见过的任务来评估">4. 拿没见过的任务来评估</h2>
 <hr>
 <h1 id="完整的数据通路">完整的数据通路</h1>
 <hr>
 <h1 id="3-线性--1-稀疏">3 线性 + 1 稀疏</h1>
-<p>四层节奏，重复三次</p>
+<p>四层的节奏，重复三遍</p>
 <hr>
-<h1 id="线性注意力携带一份进行中的记忆">线性注意力携带一份“进行中的记忆”</h1>
-<p>每个 token 更新一份紧凑的前缀状态</p>
+<h1 id="线性注意力一份边走边记的记忆">线性注意力：一份边走边记的记忆</h1>
+<p>每个 token 只更新一份紧凑的前缀状态</p>
 <hr>
-<h1 id="稀疏注意力检索选定的位置">稀疏注意力检索选定的位置</h1>
-<p>局部窗口 + 等间距锚点</p>
+<h1 id="稀疏注意力挑着看历史">稀疏注意力：挑着看历史</h1>
+<p>局部窗口 + 每隔一段放个锚点</p>
 <hr>
-<h1 id="每个-token-选择专家">每个 token 选择专家</h1>
+<h1 id="每个-token-自己挑专家">每个 token 自己挑专家</h1>
 <p>两个路由专家 + 一个共享专家</p>
 <hr>
 <h1 id="四条残差流">四条残差流</h1>
-<p>块前混合 · 块后把更新路由回去</p>
+<p>进块前先混合，出块后再把更新路由回去</p>
 <p>mix 混合→attention + MoE→route 路由</p>
 <hr>
 <h1 id="模型配置">模型配置</h1>
@@ -159,9 +159,9 @@
 </span></span><span style="display:flex;"><span>    ffn, usage <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>moe(self<span style="color:#f92672">.</span>ffn_norm(x))
 </span></span><span style="display:flex;"><span>
 </span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> x <span style="color:#f92672">+</span> ffn, usage
-</span></span></code></pre></div><p>注意力读取 token，MoE 变换它们。</p>
+</span></span></code></pre></div><p>注意力负责读 token，MoE 负责变换。</p>
 <hr>
-<h1 id="组装全部十二层">组装全部十二层</h1>
+<h1 id="拼出全部十二层">拼出全部十二层</h1>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>self<span style="color:#f92672">.</span>layers <span style="color:#f92672">=</span> nn<span style="color:#f92672">.</span>ModuleList([
 </span></span><span style="display:flex;"><span>    HyperConnection(
 </span></span><span style="display:flex;"><span>        config,
@@ -169,7 +169,7 @@
 </span></span><span style="display:flex;"><span>    )
 </span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> range(config<span style="color:#f92672">.</span>layers)
 </span></span><span style="display:flex;"><span>])
-</span></span></code></pre></div><p>每第 4 个块使用稀疏注意力。</p>
+</span></span></code></pre></div><p>每第 4 个块用稀疏注意力。</p>
 <hr>
 <h1 id="前向过程">前向过程</h1>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>embedded <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>embedding(input_ids)
@@ -181,19 +181,19 @@
 </span></span><span style="display:flex;"><span>hidden <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>final_norm(streams<span style="color:#f92672">.</span>mean(dim<span style="color:#f92672">=</span><span style="color:#ae81ff">2</span>))
 </span></span><span style="display:flex;"><span>logits <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>output(hidden)
 </span></span></code></pre></div><hr>
-<h1 id="证明模型接线正确">证明模型接线正确</h1>
+<h1 id="先证明模型接线没接错">先证明模型接线没接错</h1>
 <hr>
-<h1 id="一条预训练示例">一条预训练示例</h1>
+<h1 id="一条预训练样本">一条预训练样本</h1>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># Complete this Python function.</span>
 </span></span><span style="display:flex;"><span><span style="color:#75715e"># Return x plus one.</span>
 </span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">increment_qrdadnk</span>(x):
 </span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> x <span style="color:#f92672">+</span> <span style="color:#ae81ff">1</span>
-</span></span></code></pre></div><p>模型看到的是完整的 Python 程序。</p>
+</span></span></code></pre></div><p>模型看到的是一整段完整的 Python 程序。</p>
 <hr>
-<h1 id="通过预测下一个-token-来学习">通过预测下一个 token 来学习</h1>
+<h1 id="靠猜下一个-token来学习">靠“猜下一个 token”来学习</h1>
 <p>→</p>
 <hr>
-<h1 id="预训练步骤">预训练步骤</h1>
+<h1 id="一次预训练更新">一次预训练更新</h1>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>logits, usage <span style="color:#f92672">=</span> model(inputs)
 </span></span><span style="display:flex;"><span>
 </span></span><span style="display:flex;"><span>loss <span style="color:#f92672">=</span> cross_entropy(logits, labels)
@@ -202,19 +202,19 @@
 </span></span><span style="display:flex;"><span>loss<span style="color:#f92672">.</span>backward()
 </span></span><span style="display:flex;"><span>clip_grad_norm_(model<span style="color:#f92672">.</span>parameters(), <span style="color:#ae81ff">1.0</span>)
 </span></span><span style="display:flex;"><span>optimizer<span style="color:#f92672">.</span>step()
-</span></span></code></pre></div><p>预测 → 对比 → 反向传播 → 更新</p>
+</span></span></code></pre></div><p>预测 → 比对 → 反传 → 更新</p>
 <hr>
-<h1 id="预训练学会了编码模式">预训练学会了编码模式</h1>
-<p>1.38M 个 token · 400 步 · 63 秒</p>
+<h1 id="预训练学会了代码的长相">预训练学会了代码的“长相”</h1>
+<p>1.38M token · 400 步 · 63 秒</p>
 <hr>
-<h1 id="预训练生成长得像代码的文本">预训练生成“长得像代码”的文本</h1>
-<p>但程序仍然过不了隐藏测试</p>
+<h1 id="能写出像代码的东西了">能写出像代码的东西了</h1>
+<p>但跑隐藏测试，照样挂</p>
 <hr>
-<h1 id="把执行变成奖励">把“执行”变成奖励</h1>
+<h1 id="把跑代码变成奖励">把“跑代码”变成奖励</h1>
 <hr>
-<h1 id="奖励是可执行的">奖励是可执行的</h1>
+<h1 id="奖励是真跑出来的">奖励是“真跑出来”的</h1>
 <hr>
-<h1 id="验证器运行隐藏测试">验证器运行隐藏测试</h1>
+<h1 id="验证器跑隐藏测试">验证器跑隐藏测试</h1>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>tree <span style="color:#f92672">=</span> validate_source(source, task<span style="color:#f92672">.</span>entry_point)
 </span></span><span style="display:flex;"><span>exec(compile(tree, <span style="color:#e6db74">&#34;candidate.py&#34;</span>, <span style="color:#e6db74">&#34;exec&#34;</span>), namespace)
 </span></span><span style="display:flex;"><span>function <span style="color:#f92672">=</span> namespace[task<span style="color:#f92672">.</span>entry_point]
@@ -223,14 +223,14 @@
 </span></span><span style="display:flex;"><span>    actual <span style="color:#f92672">=</span> function(<span style="color:#f92672">*</span>arguments)
 </span></span><span style="display:flex;"><span>    passed <span style="color:#f92672">+=</span> int(type(actual) <span style="color:#f92672">is</span> type(expected)
 </span></span><span style="display:flex;"><span>                  <span style="color:#f92672">and</span> actual <span style="color:#f92672">==</span> expected)
-</span></span></code></pre></div><p>不安全的语法与 import 在执行前就会被拒绝。</p>
+</span></span></code></pre></div><p>不安全的语法和 import，执行之前就先拦下来。</p>
 <hr>
-<h1 id="为一个提示词生成-16-次尝试">为一个提示词生成 16 次尝试</h1>
+<h1 id="一个提示词采-16-份答案">一个提示词，采 16 份答案</h1>
 <hr>
-<h1 id="让每次尝试互相比较">让每次尝试互相比较</h1>
+<h1 id="让每份答案跟同伴比一比">让每份答案跟同伴比一比</h1>
 <hr>
 <h1 id="只更新-219m-个参数">只更新 2.19M 个参数</h1>
-<p>最后一块 + 最终归一化 + 共享输出头</p>
+<p>最后一个块 + 最终归一化 + 共享输出头</p>
 <p>→</p>
 <hr>
 <h1 id="rloo-更新">RLOO 更新</h1>
@@ -243,23 +243,23 @@
 </span></span><span style="display:flex;"><span>
 </span></span><span style="display:flex;"><span>loss<span style="color:#f92672">.</span>backward()
 </span></span><span style="display:flex;"><span>optimizer<span style="color:#f92672">.</span>step()
-</span></span></code></pre></div><p>RL 期间不会展示参考答案补全。</p>
+</span></span></code></pre></div><p>RL 全程不会把标准答案亮给模型看。</p>
 <hr>
-<h1 id="策略在-rl-期间持续提升">策略在 RL 期间持续提升</h1>
+<h1 id="策略在-rl-中一路走高">策略在 RL 中一路走高</h1>
 <p>1,536 个 rollout · 96 个提示词组 · 155 秒</p>
 <hr>
-<h1 id="确认集只打开一次">确认集只打开一次</h1>
+<h1 id="确认集只开一次">确认集，只开一次</h1>
 <p>→→</p>
 <hr>
-<h1 id="提升在未触碰的任务上依然成立">提升在未触碰的任务上依然成立</h1>
-<p>训练族系的贪心结果：<strong>0 / 24 → 16 / 24</strong></p>
+<h1 id="提升扛得住没碰过的任务">提升扛得住没碰过的任务</h1>
+<p>训练族系，贪心：<strong>0 / 24 → 16 / 24</strong></p>
 <hr>
-<h1 id="提升并不均匀">提升并不均匀</h1>
+<h1 id="增益并不平均">增益并不平均</h1>
 <hr>
-<h1 id="发生了什么变化">发生了什么变化</h1>
+<h1 id="都变了些什么">都变了些什么</h1>
 <hr>
-<h1 id="结论">结论</h1>
-<p>可执行反馈让窄范围的编码行为变得更可靠</p>
+<h1 id="一句话收尾">一句话收尾</h1>
+<p>跑代码的反馈，让几类窄编码行为变得可靠了</p>
 
   </div>
 

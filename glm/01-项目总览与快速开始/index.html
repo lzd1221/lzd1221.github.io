@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>项目总览与快速开始 · Jack 的学习笔记</title><meta name="description" content=" 📖 中文翻译版：本文档翻译自 vukrosic/glm-5.3-flash-from-scratch（MIT 协议），仅翻译讲解性 Markdown，代码与实验数据保持原样。原项目为独立的教学实现，与 Z.ai 官方无关。
-一个可读的、受 GLM-5.3-Flash 启发的 25.7M 参数语言模型：从随机初始化开始 …">
+<title>项目总览与快速开始 · Jack 的学习笔记</title><meta name="description" content=" 📖 中文版说明：本仓库由 vukrosic/glm-5.3-flash-from-scratch（MIT 协议）翻译而来——只翻译讲解用的 Markdown 文档，代码和实验数据保持原样。原项目是独立的教学实现，与 Z.ai 官方无关。
+一个 25.7M 参数的语言模型，架构上参考 GLM-5.3-Flash，从随机 …">
 <meta name="author" content="JackLi (lzd1221)">
 <meta property="og:title" content="项目总览与快速开始">
-<meta property="og:description" content=" 📖 中文翻译版：本文档翻译自 vukrosic/glm-5.3-flash-from-scratch（MIT 协议），仅翻译讲解性 Markdown，代码与实验数据保持原样。原项目为独立的教学实现，与 Z.ai 官方无关。
-一个可读的、受 GLM-5.3-Flash 启发的 25.7M 参数语言模型：从随机初始化开始训练，再用“可执行奖励强化学习（executable-reward RL）”做后 …">
+<meta property="og:description" content=" 📖 中文版说明：本仓库由 vukrosic/glm-5.3-flash-from-scratch（MIT 协议）翻译而来——只翻译讲解用的 Markdown 文档，代码和实验数据保持原样。原项目是独立的教学实现，与 Z.ai 官方无关。
+一个 25.7M 参数的语言模型，架构上参考 GLM-5.3-Flash，从随机初始化一路训练到“能写点代码”，再用可执行奖励强化学习 …">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lzd1221.github.io/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/">
 <link rel="icon" href="/favicon.svg">
@@ -53,11 +53,11 @@
       <nav id="TableOfContents">
   <ul>
     <li><a href="#结果">结果</a></li>
-    <li><a href="#我们构建了什么">我们构建了什么</a></li>
-    <li><a href="#实验">实验</a></li>
-    <li><a href="#预训练研究多样性顺序与课程">预训练研究：多样性、顺序与课程</a></li>
-    <li><a href="#后续研究哪些-rl-选择真正重要">后续研究：哪些 RL 选择真正重要？</a></li>
-    <li><a href="#架构忠实的微型视觉扩展">架构忠实的微型视觉扩展</a>
+    <li><a href="#我们到底建了什么">我们到底建了什么</a></li>
+    <li><a href="#主实验">主实验</a></li>
+    <li><a href="#预训练研究多样性顺序课程">预训练研究：多样性、顺序、课程</a></li>
+    <li><a href="#追问一步rl-里哪些选择真正起作用">追问一步：RL 里哪些选择真正起作用？</a></li>
+    <li><a href="#忠实架构的微型视觉扩展">忠实架构的微型视觉扩展</a>
       <ul>
         <li><a href="#完整-257m-语言模型集成试点">完整 25.7M 语言模型集成试点</a></li>
       </ul>
@@ -75,12 +75,12 @@
 
   <div class="article-body prose">
     <blockquote>
-<p>📖 <strong>中文翻译版</strong>：本文档翻译自 <a href="https://github.com/vukrosic/glm-5.3-flash-from-scratch">vukrosic/glm-5.3-flash-from-scratch</a>（MIT 协议），仅翻译讲解性 Markdown，代码与实验数据保持原样。原项目为独立的教学实现，与 Z.ai 官方无关。</p>
+<p>📖 <strong>中文版说明</strong>：本仓库由 <a href="https://github.com/vukrosic/glm-5.3-flash-from-scratch">vukrosic/glm-5.3-flash-from-scratch</a>（MIT 协议）翻译而来——只翻译讲解用的 Markdown 文档，代码和实验数据保持原样。原项目是独立的教学实现，与 Z.ai 官方无关。</p>
 </blockquote>
-<p>一个可读的、受 GLM-5.3-Flash 启发的 <strong>25.7M 参数语言模型</strong>：从随机初始化开始训练，再用“可执行奖励强化学习（executable-reward RL）”做后训练提升。同一套代码同时支持 NVIDIA CUDA、Apple Silicon MPS 与纯 CPU 执行。</p>
+<p>一个 25.7M 参数的语言模型，架构上参考 GLM-5.3-Flash，从随机初始化一路训练到“能写点代码”，再用<strong>可执行奖励强化学习</strong>（executable-reward RL）做后训练。同一套代码在 NVIDIA CUDA、Apple Silicon MPS 和纯 CPU 上都能跑。</p>
 <p><img src="/img/glm/main-results.png" alt="主实验结果"></p>
 <h2 id="结果">结果</h2>
-<p>冻结的确认集使用<strong>从未见过的函数名</strong>，并且只在 dev 上选好训练时长后才打开一次。</p>
+<p>确认集在冻结状态下使用<strong>从未见过的函数名</strong>，并且只有先在 dev 上定好训练时长之后才被打开一次。</p>
 <table>
 	<thead>
 			<tr>
@@ -112,12 +112,12 @@
 			</tr>
 	</tbody>
 </table>
-<p>配对贪心对比在训练族系的确认任务上取得 16 次提升、0 次退步（精确 McNemar/二项检验 p = 0.0000305）。任务级 bootstrap 给出的采样绝对增益区间为 <strong>+25.0 到 +53.1 个百分点</strong>。这些统计数字只针对该合成基准，<strong>不能</strong>说明具备广泛的编码能力。</p>
-<p><img src="/img/glm/before-after-generation.png" alt="同一未见提示词在 RL 前后的输出"></p>
-<p>RL 让 <code>increment</code> 和 <code>double</code> 变得可靠——因为这些操作模式在预训练中已经出现过。它没能让 <code>even</code> 变可靠，并且在未训练的 <code>square</code> 与 <code>list_sum</code> 族系上，采样性能出现了退步。<strong>这种干扰也是结果的一部分，我们并没有把它藏起来。</strong></p>
+<p>配对贪心比较在训练族系的确认任务上得到 16 次提升、0 次退步（精确 McNemar/二项检验 p = 0.0000305）。任务级 bootstrap 给出的采样绝对增益区间为 <strong>+25.0 ~ +53.1 个百分点</strong>。要说明的是，这些数字只对这套合成基准成立，<strong>并不代表</strong>模型具备广泛的编码能力。</p>
+<p><img src="/img/glm/before-after-generation.png" alt="同一个没见过的提示词，RL 前后的输出"></p>
+<p>RL 让 <code>increment</code> 和 <code>double</code> 稳定了下来——因为这两类写法在预训练里已经出现过。<code>even</code> 没有变好；而没训练过的 <code>square</code>、<code>list_sum</code> 两个族系在采样评估中反而退步了。<strong>这种“副作用”同样属于结果的一部分，我们不会藏着不说。</strong></p>
 <p><img src="/img/glm/family-results.png" alt="分族系结果"></p>
-<h2 id="我们构建了什么">我们构建了什么</h2>
-<p>真正的 GLM-5.3-Flash 拥有 320B 总参数、18B 激活参数、45 个文本层、混合线性/稀疏注意力、MoE、四流 mHC、IndexPool、百万 token 上下文与原生多模态。本仓库实现的是一个<strong>缩小的语言模型</strong>，外加一条可选的微型图像通路：</p>
+<h2 id="我们到底建了什么">我们到底建了什么</h2>
+<p>真正的 GLM-5.3-Flash 有 320B 总参数、18B 激活参数、45 个文本层、线性/稀疏混合注意力、MoE、四流 mHC、IndexPool、百万级上下文和原生多模态。本仓库实现的是<strong>一个缩小版的语言模型</strong>，外加一条可选的微型图像通路：</p>
 <table>
 	<thead>
 			<tr>
@@ -149,8 +149,8 @@
 			</tr>
 			<tr>
 					<td>路由专家</td>
-					<td style="text-align: right">288，top-8</td>
-					<td style="text-align: right">8，top-2</td>
+					<td style="text-align: right">288 个，top-8</td>
+					<td style="text-align: right">8 个，top-2</td>
 			</tr>
 			<tr>
 					<td>共享专家</td>
@@ -160,27 +160,27 @@
 			<tr>
 					<td>残差流</td>
 					<td style="text-align: right">四流 mHC</td>
-					<td style="text-align: right">四条学习流（简化）</td>
+					<td style="text-align: right">四条学习流（简化版）</td>
 			</tr>
 			<tr>
 					<td>Tokenizer</td>
-					<td style="text-align: right">字节级 BPE，154,880 模型词表</td>
+					<td style="text-align: right">字节级 BPE，模型词表 154,880</td>
 					<td style="text-align: right">原始 UTF-8 字节，260 个 token</td>
 			</tr>
 			<tr>
-					<td>上下文</td>
+					<td>上下文长度</td>
 					<td style="text-align: right">最长 1M</td>
 					<td style="text-align: right">192 个 token</td>
 			</tr>
 			<tr>
 					<td>模态</td>
 					<td style="text-align: right">文本、图像、视频</td>
-					<td style="text-align: right">文本与固定尺寸 RGB 图像</td>
+					<td style="text-align: right">文本 + 固定尺寸 RGB 图像</td>
 			</tr>
 	</tbody>
 </table>
-<p>模型沿用了正式发布模型高层的 <code>linear, linear, linear, sparse</code> 节奏。但其 <strong>ELU 特征线性注意力并非 GLM 精确的 KDA 实现</strong>；其“局部 + 跨步聚合注意力”也<strong>不是带 indexer 的 DeepSeek 稀疏注意力</strong>；其学习到的流混合器<strong>也不是完整的流形约束 Sinkhorn 形式</strong>。这是<strong>教学实现，不是复刻</strong>。</p>
-<p>正式发布的 tokenizer 会把频繁出现的字节序列压缩成 BPE token。例如其公开 tokenizer 会把 <code>def increment(x):</code> 编码成 4 个 token：<code>def</code>、<code> increment</code>、<code>(x</code>、<code>):</code>。本项目刻意采用“每个 UTF-8 字节一个 token”，因此同一段 ASCII 字符串要占 17 个 token。字节级 tokenizer 不需要学习词表、可以精确表示任何文本，并且让 embedding 与输出矩阵极小；代价是序列更长。因此模型预测的是<strong>下一个字节</strong>——对 ASCII 代码等价于预测下一个字符，但对多字节 Unicode 字符则不一定。</p>
+<p>模型沿用了正式版的节奏 <code>linear, linear, linear, sparse</code>。但要分清：<strong>ELU 特征的线性注意力不是 GLM 的 KDA</strong>；“局部+跨步”聚合注意力<strong>也不是带 indexer 的 DeepSeek 稀疏注意力</strong>；学习出来的流混合器更<strong>不是完整的流形约束 Sinkhorn 形式</strong>。一句话：<strong>这是教学实现，不是复刻。</strong></p>
+<p>正式版的 tokenizer 会把高频字节序列压成 BPE token。比如它的公开 tokenizer 把 <code>def increment(x):</code> 编成 4 个 token：<code>def</code>、<code> increment</code>、<code>(x</code>、<code>):</code>。而本项目刻意用<strong>一个 UTF-8 字节一个 token</strong>，于是同样的 ASCII 字符串要占 17 个 token。字节 tokenizer 的好处是：不需要学词表、任何文本都能精确表示、embedding 和输出矩阵也小；代价是序列变长。所以模型预测的是<strong>下一个字节</strong>——对 ASCII 代码来说就等于下一个字符，但对多字节的 Unicode 字符就不一定了。</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>字节 → embedding → 四条残差流
 </span></span><span style="display:flex;"><span>                   ↓
 </span></span><span style="display:flex;"><span>        [线性注意力 + MoE] × 3
@@ -190,24 +190,24 @@
 </span></span><span style="display:flex;"><span>              重复 × 3
 </span></span><span style="display:flex;"><span>                   ↓
 </span></span><span style="display:flex;"><span>           RMSNorm → 共享 LM 头
-</span></span></code></pre></div><h2 id="实验">实验</h2>
+</span></span></code></pre></div><h2 id="主实验">主实验</h2>
 <ol>
-<li>直接在 GPU 上生成一个小型合成 Python 语料；<strong>无需下载数据集</strong>。</li>
-<li>从随机权重预训练 400 步。该次运行消耗 1,381,760 个 token、耗时 63.1 秒，峰值占用 2.139 GiB 显存。</li>
-<li>用 dev 选出 checkpoint 100（因为 checkpoint 400 已把极小的基准打满）。被选中的 checkpoint 见过 345,995 个 token。</li>
-<li>在 <code>increment</code>、<code>double</code>、<code>even</code> 三个族系的 96 个提示词上运行 RLOO 策略梯度后训练，每个提示词采样 16 条补全。</li>
-<li>只给策略<strong>可执行奖励</strong>：全部隐藏测试通过记 <code>1</code>，语法正确但答错记 <code>0</code>，代码无效记 <code>-0.1</code>。</li>
-<li>从单调上升的 dev 曲线中选出 RL checkpoint 96，然后一次性打开独立的确认集。</li>
+<li>直接在 GPU 上生成一份微型合成 Python 语料，<strong>不用下载任何数据集</strong>。</li>
+<li>从随机权重预训练 400 步。整次运行吃掉 1,381,760 个 token，耗时 63.1 秒，显存峰值 2.139 GiB。</li>
+<li>用 dev 选定 checkpoint 100（checkpoint 400 已把微型基准打满）。选中的 checkpoint 见过 345,995 个 token。</li>
+<li>在 <code>increment</code>、<code>double</code>、<code>even</code> 三个族系的 96 个提示词上做 RLOO 策略梯度后训练，每个提示词采样 16 条补全。</li>
+<li>只发<strong>可执行奖励</strong>：隐藏测试全过记 <code>1</code>，语法正确但答错记 <code>0</code>，代码无效记 <code>-0.1</code>。</li>
+<li>按单调上升的 dev 曲线选出 RL checkpoint 96，然后才一次性打开独立的确认集。</li>
 </ol>
-<p>最终的 RL 运行使用 1,536 个 rollout、执行了 73 次带奖励的更新、耗时 155.5 秒，在 RTX 3080 Ti 上峰值占用 0.936 GiB 显存。</p>
-<h2 id="预训练研究多样性顺序与课程">预训练研究：多样性、顺序与课程</h2>
-<p>三组 CPU 级实验使用一个 248,412 参数的微型模型与 32 个留出的表达式结构，使每次对比都可以在 10 对配对种子上重复。</p>
+<p>最终的 RL 运行做了 1,536 个 rollout、执行 73 次带奖励的更新，耗时 155.5 秒，在 RTX 3080 Ti 上显存峰值 0.936 GiB。</p>
+<h2 id="预训练研究多样性顺序课程">预训练研究：多样性、顺序、课程</h2>
+<p>三组 CPU 级实验共用 248,412 参数的微型模型和 32 个留出的表达式结构，让每个对比都能在 10 对配对种子上重复。</p>
 <table>
 	<thead>
 			<tr>
 					<th>实验</th>
 					<th>配对对比</th>
-					<th style="text-align: right">留出目标字节结果</th>
+					<th style="text-align: right">留出目标字节的结果</th>
 			</tr>
 	</thead>
 	<tbody>
@@ -228,30 +228,30 @@
 			</tr>
 	</tbody>
 </table>
-<p>最强的结果是<strong>顺序对比</strong>：即使示例与算力完全相同，交错在所有 10 对配对种子上都赢了。所有条件在“精确表达式准确率”上仍为 0%，因此这些结果衡量的是合成代码上的<strong>部分下一字节学习</strong>，而不是可靠的程序生成。</p>
-<p>复现并分析这些实验：</p>
+<p>最强的是<strong>顺序对比</strong>：示例和算力完全相同，只是交错排布，就在全部 10 对配对种子上赢了。所有条件的“精确表达式准确率”仍是 0%，所以这些结果衡量的只是合成代码上的<strong>部分下一字节学习</strong>，算不上可靠的程序生成。</p>
+<p>复现和分析命令：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python experiments/pretraining_data_diversity.py --help
 </span></span><span style="display:flex;"><span>python experiments/pretraining_curriculum_order.py --help
 </span></span><span style="display:flex;"><span>python experiments/analyze_pretraining_data_diversity.py --help
 </span></span><span style="display:flex;"><span>python experiments/analyze_pretraining_curriculum_order.py --help
-</span></span></code></pre></div><p>最终原始结果、图表与报告在 <code>artifacts/experiments</code> 下。</p>
-<h2 id="后续研究哪些-rl-选择真正重要">后续研究：哪些 RL 选择真正重要？</h2>
-<p>第一个实验证明可执行反馈能教会窄范围的编码行为。后续实验问了另一个问题：</p>
+</span></span></code></pre></div><p>原始结果、图表和报告都在 <code>artifacts/experiments</code> 下。</p>
+<h2 id="追问一步rl-里哪些选择真正起作用">追问一步：RL 里哪些选择真正起作用？</h2>
+<p>第一个实验说明可执行反馈能教会窄范围的编码行为。接下来的问题换了一个：</p>
 <blockquote>
-<p>在模型、训练数据、学习率与总 rollout 预算都固定的前提下，哪一个<strong>小的 RL 设计选择</strong>能带来最强的留出策略？</p>
+<p>在模型、训练数据、学习率和总 rollout 预算都固定时，<strong>哪一个细小的 RL 设计选择</strong>能带来最强的留出策略？</p>
 </blockquote>
-<p>这是两阶段实验。首先，在覆盖 <code>increment</code>、<code>double</code>、<code>square</code>、<code>even</code>、<code>reverse</code> 的 20 个固定 dev 任务上筛选 8 种配置。所有分支都从同一个预训练 checkpoint 出发，并恰好生成 128 条训练补全。各分支每次只改一个设计选择：</p>
+<p>实验分两阶段。先筛：在覆盖 <code>increment</code>、<code>double</code>、<code>square</code>、<code>even</code>、<code>reverse</code> 的 20 个固定 dev 任务上跑 8 种配置。每条支线都从同一个预训练 checkpoint 出发、恰好生成 128 条训练补全，且每次只改一个设计变量：</p>
 <ul>
-<li><strong>奖励密度</strong>：二元“全部测试通过”奖励 vs “通过的隐藏测试占比”。</li>
+<li><strong>奖励密度</strong>：二元“全过才给分” vs 按“通过的隐藏测试占比”给分。</li>
 <li><strong>无效代码惩罚</strong>：<code>0</code>、<code>-0.1</code> 或 <code>-1</code>。</li>
 <li><strong>采样温度</strong>：<code>0.20</code>、<code>0.35</code> 或 <code>0.80</code>。</li>
-<li><strong>rollout 组大小</strong>：每个提示词 4、8 或 16 条补全。</li>
+<li><strong>rollout 组大小</strong>：每个提示词采 4、8 或 16 条补全。</li>
 </ul>
-<p>组大小各分支匹配的是<strong>采样补全数</strong>，而不是优化器更新次数。因此组大小 4 用了 32 个提示词组，组大小 8 用 16 个，组大小 16 用 8 个。这种更新频率与任务覆盖率的差异，本身也是被测处理的一部分。</p>
+<p>组大小这一维匹配的是<strong>采样补全总数</strong>，而不是优化器更新次数——所以组 4 有 32 个提示词组、组 8 有 16 个、组 16 只有 8 个。这种更新频率和任务覆盖上的差异，本身也算在被测的处理里。</p>
 <table>
 	<thead>
 			<tr>
-					<th>筛选分支</th>
+					<th>筛选支线</th>
 					<th style="text-align: right">解出 dev 任务</th>
 					<th style="text-align: right">精确训练补全</th>
 					<th style="text-align: right">有效更新</th>
@@ -317,8 +317,8 @@
 			</tr>
 	</tbody>
 </table>
-<p>筛选结果似乎偏向组大小 4。然而，与标准组 8 分支的全部七组配对比较，Holm 校正后的 p 值都是 <code>1.0</code>。<strong>筛选只挑出了一个候选，并未确立结论。</strong></p>
-<p>因此我们打开了独立的 40 任务确认集，在三个 RL 训练种子上对比组大小 4 与 8：</p>
+<p>筛选结果看起来偏向组大小 4。可是，与标准组 8 支线的全部七组配对比较，Holm 校正后的 p 值都是 <code>1.0</code>。<strong>筛选只是挑出一个候选，并没有“证明”什么。</strong></p>
+<p>于是我们打开另一份独立的 40 任务确认集，在三个 RL 训练种子上对组 4 和组 8 做确认：</p>
 <table>
 	<thead>
 			<tr>
@@ -360,35 +360,35 @@
 			</tr>
 	</tbody>
 </table>
-<p>种子平均后通过率差值的任务 bootstrap 95% 区间为 <strong>-6.7 到 +1.7 个百分点</strong>，跨越了零。<strong>dev 上的赢家没有被复现</strong>：组大小 4 赢了一个种子、输了两个种子，且稳定性更差。这些消融实验都没有产生统计上可信的改进证据。</p>
-<p>有价值的科学结论不是“组大小 4 更好”，而是：<strong>随机 RL 下，dev 集上的小胜利在新种子与未触碰的任务上可能反转。</strong> 更低的采样温度（<code>0.20</code>）仍是未被证实的最强线索；在投入更多算力做更长训练之前，应当先复现它。</p>
-<p>复现筛选与确认实验：</p>
+<p>种子平均后通过率差值的任务 bootstrap 95% 区间为 <strong>-6.7 ~ +1.7 个百分点</strong>，跨过了 0。<strong>dev 上的赢家没能复现</strong>：组 4 赢了一个种子、输了两个，还更不稳定。这些消融都没有给出统计上站得住脚的“更好”证据。</p>
+<p>值得记住的科学教训不是“组 4 更好”，而是：<strong>在随机性很大的 RL 里，dev 上的一点小优势，换批种子、换些没碰过的任务就可能翻盘。</strong> 相对最值得追的线索还是更低的采样温度（<code>0.20</code>）——要下更多算力跑长训练之前，应该先把它复现一遍。</p>
+<p>复现筛选和确认：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>./scripts/run_rl_variant_screen.sh
 </span></span><span style="display:flex;"><span>./scripts/run_rl_group_confirmation.sh
-</span></span></code></pre></div><p>分析代码在 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/analyze_rl_variants.py"><code>scripts/analyze_rl_variants.py</code></a> 与 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/analyze_rl_group_confirmation.py"><code>scripts/analyze_rl_group_confirmation.py</code></a>。筛选使用带 Holm 校正的配对精确 McNemar 检验；确认实验分别报告每个训练种子，并在种子内对任务平均后做任务 bootstrap。因为基准只包含五个合成操作族系与三个训练种子，这些结果<strong>不能</strong>证明广泛的编码能力提升。</p>
-<h2 id="架构忠实的微型视觉扩展">架构忠实的微型视觉扩展</h2>
-<p>可选的视觉实验现在按教学规模跟随 GLM-5.3-Flash 正式版的图像拓扑：</p>
+</span></span></code></pre></div><p>分析代码在 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/analyze_rl_variants.py"><code>scripts/analyze_rl_variants.py</code></a> 和 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/analyze_rl_group_confirmation.py"><code>scripts/analyze_rl_group_confirmation.py</code></a>。筛选用 Holm 校正的配对精确 McNemar 检验；确认实验按训练种子分别报告，再做“种子内先按任务平均、再跨种子”的任务 bootstrap。因为基准只有五个合成操作族系、三个训练种子，这些结果<strong>证明不了</strong>广泛的编码能力提升。</p>
+<h2 id="忠实架构的微型视觉扩展">忠实架构的微型视觉扩展</h2>
+<p>可选的视觉实验如今按教学规模对齐 GLM-5.3-Flash 正式版的图像拓扑：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>32 x 32 RGB 图像
 </span></span><span style="display:flex;"><span>    -&gt; 4 x 4 patch embedding：8 x 8 = 64 个 patch token
 </span></span><span style="display:flex;"><span>    -&gt; 两个双向视觉 Transformer 块
-</span></span><span style="display:flex;"><span>    -&gt; 视觉后 RMSNorm
+</span></span><span style="display:flex;"><span>    -&gt; 视觉输出后接 RMSNorm
 </span></span><span style="display:flex;"><span>    -&gt; 学习到的 2 x 2 空间合并：4 x 4 = 16 个视觉 token
-</span></span><span style="display:flex;"><span>    -&gt; 门控多模态投影器：视觉宽度 -&gt; LM 宽度
+</span></span><span style="display:flex;"><span>    -&gt; 门控多模态投影：视觉宽度 → LM 宽度
 </span></span><span style="display:flex;"><span>    -&gt; BOS &lt;image_start&gt; &lt;image&gt; x 16 &lt;image_end&gt; 提示字节
-</span></span><span style="display:flex;"><span>    -&gt; 接入现有微型 GLM 的 forward_embeddings 通路
-</span></span><span style="display:flex;"><span>    -&gt; 自回归的下一字节预测
-</span></span></code></pre></div><p>正式版模型使用 448 x 448 RGB 输入、14 x 14 空间 patch 与时间 patch、宽度 1024 的 24 个视觉块、16 个头、2D 旋转位置编码、2 x 2 学习下采样器，以及通往 4096 宽语言模型的门控投影器。这个微型版本使用固定 32 x 32 图像、宽度 24、4 个头、2 个块、学习到的位置 embedding，并且<strong>没有</strong>视频或可变分辨率打包。旧的“直接 patch 适配器”只保留为 <code>DirectPatchVisionLanguageModel</code>——一个明确标注、非 GLM 忠实的基线。</p>
-<p>这个确定性实验使用生成的 RGB 七段数码管数字、一个留出的渲染种子与只对答案计算损失的下一字节损失。它<strong>不下载任何数据，也不写任何 checkpoint</strong>。</p>
+</span></span><span style="display:flex;"><span>    -&gt; 走现有微型 GLM 的 forward_embeddings 通路
+</span></span><span style="display:flex;"><span>    -&gt; 自回归预测下一个字节
+</span></span></code></pre></div><p>正式版用 448 x 448 RGB 输入、14 x 14 空间 patch（还带时间维 patch）、宽度 1024 的 24 个视觉块、16 个头、2D 旋转位置编码、2 x 2 学习式下采样，以及通往 4096 宽语言模型的门控投影。这个微型版固定用 32 x 32 图像、宽度 24、4 个头、2 个块、学习式位置 embedding，<strong>不带</strong>视频和可变分辨率打包。旧的“直接 patch 适配器”只保留为 <code>DirectPatchVisionLanguageModel</code>——一个明确标注的、并非 GLM 忠实结构的基线。</p>
+<p>实验是确定性的：生成 RGB 七段数码管数字、留出一个渲染种子、只对答案算下一字节损失。<strong>不下载任何数据，也不写任何 checkpoint。</strong></p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python scripts/train_vision.py --smoke-test --architecture faithful --device auto
-</span></span></code></pre></div><p>复现实测的 CPU 对比并生成一份 receipt（档案）：</p>
+</span></span></code></pre></div><p>完整复现 CPU 对比并输出一份 receipt（运行档案）：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python scripts/train_vision.py <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --architecture both --device cpu --seed <span style="color:#ae81ff">42</span> <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --steps <span style="color:#ae81ff">120</span> --batch-size <span style="color:#ae81ff">40</span> --eval-examples <span style="color:#ae81ff">200</span> <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --learning-rate 0.002 <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --output artifacts/receipts/vision-miniature-rgb.json
-</span></span></code></pre></div><p>在记录的单种子运行中，忠实的微型模型把留出准确率从 0/200 提升到 119/200，loss 从 <code>5.5809</code> 降到 <code>1.1618</code>。较小的直接 patch 基线则从 0/200 提升到 189/200，loss 从 <code>5.5758</code> 降到 <code>0.9608</code>。在这个极小的短时对比中，<strong>基线赢了</strong>。这并不说明正式拓扑更差——只说明在这个极小的模型与训练预算下，<strong>额外的结构还没有体现出回报</strong>。精确配置、计时、组件审计与局限见 <a href="/glm/06-%E5%BE%AE%E5%9E%8B%E8%A7%86%E8%A7%89%E6%89%A9%E5%B1%95/"><code>VISION_REPORT.md</code></a>。</p>
+</span></span></code></pre></div><p>在记录的单种子运行里，忠实微型模型把留出准确率从 0/200 提到 119/200，loss 从 <code>5.5809</code> 降到 <code>1.1618</code>；更小的直接 patch 基线则从 0/200 提到 189/200，loss 从 <code>5.5758</code> 降到 <code>0.9608</code>。在这个极小的短时对比里，<strong>基线赢了</strong>。这不能说明正式拓扑更差，只能说明在这么小的模型和训练预算下，<strong>多出来的结构暂时没有体现出价值</strong>。精确配置、计时、组件审计和局限见 <a href="/glm/06-%E5%BE%AE%E5%9E%8B%E8%A7%86%E8%A7%89%E6%89%A9%E5%B1%95/"><code>VISION_REPORT.md</code></a>。</p>
 <h3 id="完整-257m-语言模型集成试点">完整 25.7M 语言模型集成试点</h3>
-<p>第二个有边界的试点把 GLM 风格的视觉编码器接到完整的 12 层语言模型上（从本地 step-100 编码 checkpoint 初始化）。全部 12 个语言层都会参与前向，但训练只限于视觉编码器、最后的 LM 块、最后的 norm 以及共享的 embedding/输出矩阵。<strong>没有保存任何权重。</strong></p>
+<p>第二个有边界的试点：把 GLM 风格的视觉编码器接到完整的 12 层语言模型上（用本地 step-100 编码 checkpoint 初始化）。前向会走完全部 12 层，但训练只动视觉编码器、最后一个 LM 块、最后的 norm 和共享的 embedding/输出矩阵，<strong>不保存任何权重</strong>。</p>
 <table>
 	<thead>
 			<tr>
@@ -410,14 +410,14 @@
 			</tr>
 	</tbody>
 </table>
-<p>该次运行使用 40 次更新、400 张生成的训练图像，在 Apple Silicon MPS 上耗时 37 秒。它证明该集成能学会这个合成渲染任务；<strong>不能</strong>说明具备通用视觉能力。前 11 个 LM 块被冻结、语义数字类别在训练与评估间共享，并且只有一个种子、没有配对基线。</p>
-<p>创建本地预训练 checkpoint 后，用下面的命令复现这个不保存 checkpoint 的试点：</p>
+<p>该运行做了 40 次更新、看过 400 张程序生成的训练图像，在 Apple Silicon MPS 上耗时 37 秒。它只能证明“这样的集成能学会这个合成渲染任务”，<strong>不能</strong>说明具备通用视觉能力。而且：前 11 个 LM 块冻结、语义数字类别在训练和评估间共享、只有一个种子、没有配对基线。</p>
+<p>准备好本地预训练 checkpoint 后，可以这样复现这个“不落盘”的试点：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python experiments/full_25m_vision_digit_pilot.py <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --device auto --steps <span style="color:#ae81ff">40</span> --batch-size <span style="color:#ae81ff">10</span> --eval-examples <span style="color:#ae81ff">100</span> <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --learning-rate 0.001 --max-seconds <span style="color:#ae81ff">540</span> <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --checkpoint runs/glm53-coding-pretrain-001/checkpoint-0100 <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --output artifacts/receipts/full-25m-vision-digit-pilot-seed73.json
-</span></span></code></pre></div><p>精确的 receipt、可训练范围与局限见 <a href="/glm/07-%E5%AE%8C%E6%95%B4%E8%A7%86%E8%A7%89%E9%9B%86%E6%88%90%E8%AF%95%E7%82%B9/"><code>experiments/FULL_25M_VISION_DIGIT_PILOT_REPORT.md</code></a>。</p>
+</span></span></code></pre></div><p>精确的 receipt、可训练范围和局限见 <a href="/glm/07-%E5%AE%8C%E6%95%B4%E8%A7%86%E8%A7%89%E9%9B%86%E6%88%90%E8%AF%95%E7%82%B9/"><code>experiments/FULL_25M_VISION_DIGIT_PILOT_REPORT.md</code></a>。</p>
 <h2 id="快速开始">快速开始</h2>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>git clone https://github.com/vukrosic/glm-5.3-flash-from-scratch.git
 </span></span><span style="display:flex;"><span>cd glm-5.3-flash-from-scratch
@@ -426,11 +426,11 @@
 </span></span><span style="display:flex;"><span>python -m pip install --upgrade pip
 </span></span><span style="display:flex;"><span>python -m pip install -r requirements.txt
 </span></span><span style="display:flex;"><span>python -m pytest -q
-</span></span></code></pre></div><p>请使用 Python 3.12，因为锁定的 PyTorch 2.5.1 发布版没有提供 Python 3.13 的 wheel。该环境在 macOS（Apple Silicon）、Linux（NVIDIA CUDA）与纯 CPU 机器上都能工作。训练脚本接受 <code>--device auto</code> 并自动选择可用后端。</p>
+</span></span></code></pre></div><p>请用 Python 3.12：锁定的 PyTorch 2.5.1 没有提供 Python 3.13 的 wheel。这套环境在 macOS（Apple Silicon）、Linux（NVIDIA CUDA）和纯 CPU 机器上都能跑，训练脚本传 <code>--device auto</code> 就会自动选后端。</p>
 <h2 id="打开完整课程幻灯片">打开完整课程幻灯片</h2>
-<p>仓库内含 HTML 幻灯片、真实的训练前后生成动画，以及它用到的图表资源。</p>
+<p>仓库里带一份 HTML 幻灯片课件，含真实的“训练前/后”生成动画和配套图表。</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>python slides/serve_slides.py --port <span style="color:#ae81ff">8765</span>
-</span></span></code></pre></div><p>然后打开 <a href="http://127.0.0.1:8765/slides.html">http://127.0.0.1:8765/slides.html</a>。在 macOS 上，<code>slides/start-slides.command</code> 会自动启动服务器并打开幻灯片。</p>
+</span></span></code></pre></div><p>然后打开 <a href="http://127.0.0.1:8765/slides.html">http://127.0.0.1:8765/slides.html</a>。macOS 上直接跑 <code>slides/start-slides.command</code> 即可自动起服务并打开课件。</p>
 <h2 id="复现-gpu-实验">复现 GPU 实验</h2>
 <p>完成快速开始之后：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>./run_gpu.sh -m pytest -q
@@ -456,7 +456,7 @@
 </span></span></span><span style="display:flex;"><span>  --learning-rate 5e-5 <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --train-scope last-block-head <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --reward-mode binary
-</span></span></code></pre></div><p>评估锁定好的确认集：</p>
+</span></span></code></pre></div><p>评估锁定的确认集：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>./run_gpu.sh scripts/evaluate.py <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --checkpoint runs/glm53-coding-pretrain-001/checkpoint-0100 <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --split confirm --per-family <span style="color:#ae81ff">8</span> <span style="color:#ae81ff">\
@@ -468,26 +468,26 @@
 </span></span></span><span style="display:flex;"><span>  --split confirm --per-family <span style="color:#ae81ff">8</span> <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --families increment,double,even <span style="color:#ae81ff">\
 </span></span></span><span style="display:flex;"><span>  --output runs/confirm-greedy-rl-0096.json
-</span></span></code></pre></div><p>每一个任务、提示词、补全、单元测试数量、种子、checkpoint 哈希、计时与训练 rollout 都保存在 <code>artifacts/receipts</code> 下。模型权重被刻意排除：在实测 GPU 上重跑两个训练阶段大约只需四分钟。</p>
+</span></span></code></pre></div><p>每个任务、提示词、补全、单元测试数量、种子、checkpoint 哈希、计时和训练 rollout 都收在 <code>artifacts/receipts</code> 下。模型权重刻意不放：在实测 GPU 上重跑两段训练大概只要四分钟。</p>
 <h2 id="仓库地图">仓库地图</h2>
 <ul>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/model.py"><code>glm53_flash/model.py</code></a>：混合注意力、MoE、残差流与语言模型。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/vision.py"><code>glm53_flash/vision.py</code></a>：RGB patch embedding、双块视觉塔、2 x 2 合并器、投影器、图像 token 与直接 patch 基线。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/tasks.py"><code>glm53_flash/tasks.py</code></a>：合成预训练数据与确定性数据划分。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/evaluator.py"><code>glm53_flash/evaluator.py</code></a>：失败即关闭（fail-closed）的 AST 与可执行单元测试验证器。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/train_pretrain.py"><code>scripts/train_pretrain.py</code></a>：随机初始化与因果语言模型预训练。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/model.py"><code>glm53_flash/model.py</code></a>：混合注意力、MoE、残差流和语言模型。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/vision.py"><code>glm53_flash/vision.py</code></a>：RGB patch embedding、双块视觉塔、2 x 2 合并器、投影器、图像 token 和直接 patch 基线。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/tasks.py"><code>glm53_flash/tasks.py</code></a>：合成预训练数据与确定性的数据划分。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/evaluator.py"><code>glm53_flash/evaluator.py</code></a>：失败即拒绝（fail-closed）的 AST + 可执行单元测试验证器。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/train_pretrain.py"><code>scripts/train_pretrain.py</code></a>：随机初始化 + 因果语言模型预训练。</li>
 <li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/train_rl.py"><code>scripts/train_rl.py</code></a>：批量 RLOO + 可执行奖励。</li>
 <li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/evaluate.py"><code>scripts/evaluate.py</code></a>：贪心 pass@1 评估。</li>
 <li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/evaluate_passk.py"><code>scripts/evaluate_passk.py</code></a>：采样策略评估。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/train_vision.py"><code>scripts/train_vision.py</code></a>：确定性生成 RGB 训练与留出对比。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/experiments/full_25m_vision_digit_pilot.py"><code>experiments/full_25m_vision_digit_pilot.py</code></a>：有边界的完整语言模型视觉集成测试（从不保存权重）。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/train_vision.py"><code>scripts/train_vision.py</code></a>：确定性生成 RGB 的训练与留出对比。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/experiments/full_25m_vision_digit_pilot.py"><code>experiments/full_25m_vision_digit_pilot.py</code></a>：有边界的“完整语言模型 + 视觉”集成测试（从不保存权重）。</li>
 <li><a href="/glm/07-%E5%AE%8C%E6%95%B4%E8%A7%86%E8%A7%89%E9%9B%86%E6%88%90%E8%AF%95%E7%82%B9/"><code>experiments/FULL_25M_VISION_DIGIT_PILOT_REPORT.md</code></a>：完整模型视觉试点的精确结果与局限。</li>
-<li><a href="/glm/06-%E5%BE%AE%E5%9E%8B%E8%A7%86%E8%A7%89%E6%89%A9%E5%B1%95/"><code>VISION_REPORT.md</code></a>：精确视觉结果与“正式版到微型版”组件审计。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/pretraining-gpu-checkpoint-generation.json"><code>artifacts/receipts/pretraining-gpu-checkpoint-generation.json</code></a>：GPU 预训练 checkpoint 0/100/200 在完全相同的提示词下的精确生成。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/slides/slides.html"><code>slides/slides.html</code></a>：完整的可交互 YouTube 课程幻灯片。</li>
-<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/slides/serve_slides.py"><code>slides/serve_slides.py</code></a>：本地幻灯片与反馈服务器。</li>
+<li><a href="/glm/06-%E5%BE%AE%E5%9E%8B%E8%A7%86%E8%A7%89%E6%89%A9%E5%B1%95/"><code>VISION_REPORT.md</code></a>：精确视觉结果与“正式版→微型版”组件审计。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/pretraining-gpu-checkpoint-generation.json"><code>artifacts/receipts/pretraining-gpu-checkpoint-generation.json</code></a>：GPU 预训练 checkpoint 0/100/200 对同一提示词的精确生成。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/slides/slides.html"><code>slides/slides.html</code></a>：完整的可交互 YouTube 课程课件。</li>
+<li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/slides/serve_slides.py"><code>slides/serve_slides.py</code></a>：本地课件与反馈服务器。</li>
 <li><a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/YOUTUBE.md"><code>YOUTUBE.md</code></a>：标题候选与生成的缩略图。</li>
-<li><a href="/glm/05-%E9%A2%84%E8%AE%AD%E7%BB%83%E5%AE%9E%E9%AA%8C-%E8%AF%BE%E7%A8%8B%E4%B8%8E%E6%8E%92%E5%BA%8F/"><code>REPORT.md</code></a>：完整方法、分析、负面实验与局限。</li>
+<li><a href="/glm/05-%E9%A2%84%E8%AE%AD%E7%BB%83%E5%AE%9E%E9%AA%8C-%E8%AF%BE%E7%A8%8B%E4%B8%8E%E6%8E%92%E5%BA%8F/"><code>REPORT.md</code></a>：完整方法、分析、负面试点和局限。</li>
 <li><a href="/glm/02-%E6%96%B0%E6%89%8B%E6%95%99%E7%A8%8B/"><code>TUTORIAL.md</code></a>：面向初学者的课程/视频讲义。</li>
 <li><a href="/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/"><code>EXAMPLES.md</code></a>：训练前后的精确生成对比。</li>
 </ul>

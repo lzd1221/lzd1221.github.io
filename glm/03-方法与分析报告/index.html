@@ -2,10 +2,11 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>方法与分析报告：可执行奖励后训练 · Jack 的学习笔记</title><meta name="description" content="摘要 我们从随机初始化实现了一个 25.7M 参数的混合注意力 MoE（稀疏门控专家）语言模型，在合成 Python 语料上预训练，然后检验一个问题：一段很短的可执行奖励强化学习，能否在未见过的任务身份上改进它的编码策略？ 各操作族系在预训练中已经出现过；RL 检验的是：在不提供参考答案补全的前提下，标量的代码执行反馈 …">
+<title>方法与分析报告：可执行奖励后训练 · Jack 的学习笔记</title><meta name="description" content="摘要 我们从随机初始化开始，实现了一个 25.7M 参数的混合注意力 MoE 语言模型，在合成 Python 语料上做预训练，然后想回答一个问题：一段很短的可执行奖励强化学习，能不能让它在“没见过的任务身份”上变得更能写代码？ 各个操作族系在预训练里都出现过；RL 要检验的是——在不给参考答案补全的前提下，单纯靠“代码 …">
 <meta name="author" content="JackLi (lzd1221)">
 <meta property="og:title" content="方法与分析报告：可执行奖励后训练">
-<meta property="og:description" content="摘要 我们从随机初始化实现了一个 25.7M 参数的混合注意力 MoE（稀疏门控专家）语言模型，在合成 Python 语料上预训练，然后检验一个问题：一段很短的可执行奖励强化学习，能否在未见过的任务身份上改进它的编码策略？ 各操作族系在预训练中已经出现过；RL 检验的是：在不提供参考答案补全的前提下，标量的代码执行反馈能否让潜在的解法变得更可靠。在一份没有用于训练或 checkpoint 选择的确 …">
+<meta property="og:description" content="摘要 我们从随机初始化开始，实现了一个 25.7M 参数的混合注意力 MoE 语言模型，在合成 Python 语料上做预训练，然后想回答一个问题：一段很短的可执行奖励强化学习，能不能让它在“没见过的任务身份”上变得更能写代码？ 各个操作族系在预训练里都出现过；RL 要检验的是——在不给参考答案补全的前提下，单纯靠“代码跑起来对不对”这种标量反馈，能不能把模型里已有的潜在解法激活得更可靠。
+在一份不 …">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lzd1221.github.io/glm/03-%E6%96%B9%E6%B3%95%E4%B8%8E%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A/">
 <link rel="icon" href="/favicon.svg">
@@ -57,17 +58,17 @@
     <li><a href="#预训练">预训练</a></li>
     <li><a href="#强化学习">强化学习</a>
       <ul>
-        <li><a href="#dev-checkpoint-选择">Dev checkpoint 选择</a></li>
+        <li><a href="#dev-checkpoint-怎么选">Dev checkpoint 怎么选</a></li>
       </ul>
     </li>
     <li><a href="#确认结果">确认结果</a>
       <ul>
         <li><a href="#目标族系">目标族系</a></li>
-        <li><a href="#分族系采样精确率">分族系采样精确率</a></li>
+        <li><a href="#各族系的采样精确率">各族系的采样精确率</a></li>
       </ul>
     </li>
-    <li><a href="#精确行为">精确行为</a></li>
-    <li><a href="#试点历史与方法开发">试点历史与方法开发</a></li>
+    <li><a href="#具体行为长什么样">具体行为长什么样</a></li>
+    <li><a href="#试错过程方法是怎么磨出来的">试错过程：方法是怎么磨出来的</a></li>
     <li><a href="#局限">局限</a></li>
     <li><a href="#可复现性">可复现性</a></li>
   </ul>
@@ -77,38 +78,39 @@
 
   <div class="article-body prose">
     <h2 id="摘要">摘要</h2>
-<p>我们从随机初始化实现了一个 25.7M 参数的混合注意力 MoE（稀疏门控专家）语言模型，在合成 Python 语料上预训练，然后检验一个问题：<strong>一段很短的可执行奖励强化学习，能否在未见过的任务身份上改进它的编码策略？</strong> 各操作族系在预训练中已经出现过；RL 检验的是：在不提供参考答案补全的前提下，标量的代码执行反馈能否让潜在的解法变得更可靠。在一份<strong>没有用于训练或 checkpoint 选择</strong>的确认集上，三个 RL 目标操作族系的贪心准确率从 0/24 提升到 16/24；采样精确补全率从 13/192 提升到 88/192；pass@8 从 9/24 提升到 19/24。增益来自 <code>increment</code> 和 <code>double</code>；<code>even</code> 在贪心指标上没有改善。两个未训练族系的性能出现了下降，体现了干扰。本实验确立的是<strong>窄范围的族内策略提升</strong>——既不是通用编码能力，也不是对 GLM-5.3-Flash 的复刻。</p>
+<p>我们从随机初始化开始，实现了一个 25.7M 参数的混合注意力 MoE 语言模型，在合成 Python 语料上做预训练，然后想回答一个问题：<strong>一段很短的可执行奖励强化学习，能不能让它在“没见过的任务身份”上变得更能写代码？</strong> 各个操作族系在预训练里都出现过；RL 要检验的是——在不给参考答案补全的前提下，单纯靠“代码跑起来对不对”这种标量反馈，能不能把模型里已有的潜在解法激活得更可靠。</p>
+<p>在一份<strong>不参与训练、也不参与选 checkpoint</strong> 的确认集上：三个 RL 目标族系的贪心准确率从 0/24 升到 16/24；采样精确补全率从 13/192 升到 88/192；pass@8 从 9/24 升到 19/24。增益来自 <code>increment</code> 和 <code>double</code>；<code>even</code> 在贪心指标上没有改善。两个没训练过的族系反而退步——这是干扰。<strong>这个实验确立的是族系内部、范围很窄的策略提升</strong>：既不是通用编码能力，也不是对 GLM-5.3-Flash 的复刻。</p>
 <h2 id="研究问题">研究问题</h2>
-<p>在不于 RL 期间提供参考答案补全的前提下，可执行的二元奖励能否可度量地改进一个“勉强预训练”的小语言模型在简单编码任务族系中<strong>未见过的身份</strong>上的表现？</p>
-<p>主要对比在打开确认集之前就已固定：</p>
+<p>在 RL 阶段完全不提供参考答案补全的前提下，可执行的二元奖励能否让一个“只是勉强预训练过”的小模型，在简单编码任务族系的<strong>新身份</strong>上取得可度量的进步？</p>
+<p>主要对比在打开确认集之前就已定死：</p>
 <ul>
 <li>RL 前策略：预训练 checkpoint 100；</li>
 <li>RL 后策略：按采样 dev 表现选出的 checkpoint；</li>
 <li>主要族系：<code>increment</code>、<code>double</code>、<code>even</code>；</li>
 <li>主要确定性指标：贪心可执行 pass@1；</li>
 <li>次要策略指标：温度 0.35 下的精确 rollout 率与 pass@8；</li>
-<li>确认集规模：每个族系 8 个未见过的任务身份。</li>
+<li>确认集规模：每个族系 8 个没见过的任务身份。</li>
 </ul>
 <h2 id="模型">模型</h2>
-<p>模型包含 25,730,592 个参数，架构上估计每个 token 激活 9,805,344 个参数。它有 12 层、隐藏宽度 192、6 个注意力头、8 个路由专家（top-2 路由）、1 个始终激活的共享专家，以及 4 条残差流。</p>
-<p>每第 4 层使用“局部窗口 + 跨步锚点”的真正聚合因果注意力；其余层使用因果的正特征线性注意力。这以教学规模保留了正式发布模型高层 3:1 的线性/稀疏模式。四流混合器、线性注意力与稀疏注意力都是<strong>简化机制</strong>，并不是 mHC、KDA、DSA 或 IndexPool 的精确实现。</p>
+<p>模型共 25,730,592 个参数，按架构估算每个 token 激活 9,805,344 个。它含 12 层、隐藏宽度 192、6 个注意力头、8 个路由专家（top-2）、1 个常开的共享专家，以及 4 条残差流。</p>
+<p>每第 4 层用真正的“局部窗口 + 跨步锚点”聚合因果注意力，其余层用因果的正特征线性注意力——以教学规模保留了正式版 3:1 的线性/稀疏节奏。四流混合器、线性注意力和稀疏注意力都是<strong>简化机制</strong>，不是 mHC、KDA、DSA 或 IndexPool 的精确实现。</p>
 <h2 id="数据与划分">数据与划分</h2>
-<p>所有数据都在 GPU 上<strong>确定性生成</strong>，没有下载任何外部数据集。</p>
-<p>语料包含八个操作族系：</p>
+<p>全部数据都在 GPU 上<strong>确定性生成</strong>，没有下载任何外部数据集。</p>
+<p>语料覆盖八个操作族系：</p>
 <ul>
 <li>整数加一（increment）；</li>
 <li>整数翻倍（double）；</li>
 <li>整数平方（square）；</li>
-<li>绝对值（absolute value）；</li>
+<li>取绝对值（absolute value）；</li>
 <li>截断到非负（clamp to nonnegative）；</li>
 <li>判断偶数（test evenness）；</li>
 <li>反转字符串（reverse a string）；</li>
 <li>列表求和（sum a list）。</li>
 </ul>
-<p>每条样本包含一条自然语言注释、随机化的函数名、函数签名，以及——仅预训练阶段——参考答案的函数体。dev、RL、原最终与确认划分使用<strong>彼此独立的确定性种子</strong>，因此函数身份互不相同。每个族系的描述来自两条模板、测试用例按族系定制，所以这是<strong>分布内的身份泛化</strong>，而不是广泛的算法泛化。</p>
-<p>验证器用 Python 的 AST 解析完整候选代码，拒绝 import、属性访问、循环、递归、类与不安全的调用，在受限内置环境下执行它，并在三条单元测试上比较精确的输出类型与取值。无效源码“失败即关闭”（fail closed）。</p>
+<p>每条样本 = 一条自然语言注释 + 随机化函数名 + 函数签名，预训练阶段还会带上参考答案的函数体。dev、RL、原先的最终评估和确认集用<strong>彼此独立的确定性种子</strong>，所以函数身份各不相同。每个族系的描述来自两条模板、测试用例按族系定制——因此这测的是<strong>分布内的身份泛化</strong>，不是广义的算法泛化。</p>
+<p>验证器先用 Python 的 AST 解析完整候选代码，拒绝 import、属性访问、循环、递归、类和不安全调用，再在受限内置环境下执行，最后在三条单元测试上比对输出类型和取值。无效源码一律“失败即关闭”（fail closed）。</p>
 <h2 id="预训练">预训练</h2>
-<p>模型随机初始化后，用 AdamW 按“下一字节预测”训练：batch size 32、序列长度 128、学习率 3e-4。</p>
+<p>模型随机初始化，按“预测下一个字节”用 AdamW 训练：batch size 32、序列长度 128、学习率 3e-4。</p>
 <table>
 	<thead>
 			<tr>
@@ -140,33 +142,33 @@
 			</tr>
 	</tbody>
 </table>
-<p>完整运行消耗 1,381,760 个 token、耗时 63.093 秒、峰值占用 2.139 GiB 显存。选中 checkpoint 100（见过 345,995 个 token）去做 RL，因为它展现出了真实的代码学习、同时保留了提升空间。选择依据是 dev，而不是确认集。</p>
+<p>整次运行消耗 1,381,760 个 token，耗时 63.093 秒，显存峰值 2.139 GiB。选中的是 checkpoint 100（见过 345,995 个 token）——它已经显出真实的学习迹象，又还留着提升空间。选择依据是 dev，不是确认集。</p>
 <h2 id="强化学习">强化学习</h2>
-<p>我们使用带“留一法组基线”的在策略 REINFORCE 估计器（RLOO）。对每个提示词，策略采样 16 条补全。奖励为：</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1.0   通过全部三条可执行测试
-</span></span><span style="display:flex;"><span>0.0   能解析能运行，但结果错误
+<p>用的是带“留一法组基线”的在策略 REINFORCE（RLOO）。每个提示词采样 16 条补全，奖励规则：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>1.0   三条可执行测试全过
+</span></span><span style="display:flex;"><span>0.0   能解析、能跑，但结果不对
 </span></span><span style="display:flex;"><span>-0.1  源码无效
-</span></span></code></pre></div><p>RL 期间模型<strong>从未收到过参考答案补全</strong>。它只收到提示词与标量的可执行结果。</p>
-<p>最终运行使用：</p>
+</span></span></code></pre></div><p>RL 全程模型<strong>没见过参考答案补全</strong>，只有提示词和标量执行结果。</p>
+<p>最终运行配置：</p>
 <ul>
 <li>96 个不同的 RL 提示词：三个族系各 32 个身份；</li>
-<li>每个提示词 16 个 rollout，共 1,536 个；</li>
-<li>温度 0.35，输出上限 48 个 token；</li>
+<li>每提示词 16 个 rollout，共 1,536 个；</li>
+<li>温度 0.35，输出上限 48 token；</li>
 <li>学习率 5e-5；</li>
-<li>最后混合块、最终 norm 与共享 embedding/语言模型头可训练；</li>
-<li>2,190,152 个可训练参数；</li>
-<li>73 个“奖励有差异”的组，因此执行了 73 次优化器更新；</li>
-<li>训练过程中遇到 417 条精确的成功 rollout；</li>
-<li>耗时 155.482 秒，峰值占用 0.936 GiB 显存。</li>
+<li>可训练范围：最后一个混合块、最终 norm、共享的 embedding/语言头；</li>
+<li>可训练参数 2,190,152 个；</li>
+<li>有 73 个组“奖励存在差异”，于是执行了 73 次优化器更新；</li>
+<li>训练途中遇到 417 条精确成功 rollout；</li>
+<li>耗时 155.482 秒，显存峰值 0.936 GiB。</li>
 </ul>
-<p>rollout 打分器已向量化：全部 16 条补全的 log 概率只需<strong>一次模型调用</strong>，而不是 16 次串行调用。</p>
-<h3 id="dev-checkpoint-选择">Dev checkpoint 选择</h3>
+<p>rollout 打分做了向量化：16 条补全的 log 概率只需<strong>一次模型调用</strong>，不用串行跑 16 次。</p>
+<h3 id="dev-checkpoint-怎么选">Dev checkpoint 怎么选</h3>
 <table>
 	<thead>
 			<tr>
 					<th style="text-align: right">RL 组数</th>
 					<th style="text-align: right">精确采样 rollout</th>
-					<th style="text-align: right">比率</th>
+					<th style="text-align: right">比例</th>
 			</tr>
 	</thead>
 	<tbody>
@@ -197,7 +199,7 @@
 			</tr>
 	</tbody>
 </table>
-<p>dev 曲线单调上升，因此选中 checkpoint 96。<strong>只有到这一步才打开确认集。</strong></p>
+<p>dev 曲线单调上升，所以选 checkpoint 96。<strong>确认集到这一步才打开。</strong></p>
 <h2 id="确认结果">确认结果</h2>
 <h3 id="目标族系">目标族系</h3>
 <table>
@@ -211,13 +213,13 @@
 	</thead>
 	<tbody>
 			<tr>
-					<td>解出贪心任务</td>
+					<td>贪心解出的任务</td>
 					<td style="text-align: right">0/24</td>
 					<td style="text-align: right"><strong>16/24</strong></td>
 					<td style="text-align: right">+16 个任务</td>
 			</tr>
 			<tr>
-					<td>通过贪心隐藏测试</td>
+					<td>贪心通过的隐藏测试</td>
 					<td style="text-align: right">2/72</td>
 					<td style="text-align: right"><strong>48/72</strong></td>
 					<td style="text-align: right">+46 条测试</td>
@@ -236,13 +238,13 @@
 			</tr>
 	</tbody>
 </table>
-<p>配对贪心对比有 16 次提升、0 次退步。在任务级独立假设下，精确 McNemar/二项检验给出 p = 0.0000305。确定性的 50,000 次重采样任务 bootstrap 把采样绝对增益放在 +25.0 到 +53.1 个百分点之间。由于提示词共享模板与操作族系，这些数值<strong>不应</strong>被解读为对广泛任务总体的证据。</p>
-<h3 id="分族系采样精确率">分族系采样精确率</h3>
+<p>配对贪心对比 16 次提升、0 次退步。在任务级独立的假设下，精确 McNemar/二项检验给出 p = 0.0000305；50,000 次确定性重采样的任务 bootstrap 把采样绝对增益放在 +25.0 ~ +53.1 个百分点之间。由于提示词共用模板和操作族系，这些数字<strong>不该</strong>被外推到更广泛的任务总体。</p>
+<h3 id="各族系的采样精确率">各族系的采样精确率</h3>
 <table>
 	<thead>
 			<tr>
 					<th>族系</th>
-					<th style="text-align: center">是否用 RL 训练</th>
+					<th style="text-align: center">是否进过 RL</th>
 					<th style="text-align: right">之前</th>
 					<th style="text-align: right">之后</th>
 			</tr>
@@ -298,40 +300,40 @@
 			</tr>
 	</tbody>
 </table>
-<p>在全部八个族系上，pass@8 从 25/64 提升到 34/64，精确 rollout 率从 126/512 提升到 181/512，测试准确率从 394/1536 提升到 552/1536。净提升与非目标干扰并存——这一点很清晰。</p>
-<h2 id="精确行为">精确行为</h2>
-<p>对下面这个未见过的提示词：</p>
+<p>八个族系合计：pass@8 从 25/64 升到 34/64，精确 rollout 率从 126/512 升到 181/512，测试准确率从 394/1536 升到 552/1536。净提升和非目标族系的干扰是<strong>同时存在</strong>的，这一点看得很清楚。</p>
+<h2 id="具体行为长什么样">具体行为长什么样</h2>
+<p>对下面这个没见过的提示词：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># Return two times x.</span>
 </span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">double_ywkaoot</span>(x):
-</span></span></code></pre></div><p>RL 前策略的八条采样全部错误，第一条是：</p>
+</span></span></code></pre></div><p>RL 前，策略采样的 8 条全错，第一条是：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> x <span style="color:#f92672">*</span> <span style="color:#f92672">*</span> <span style="color:#ae81ff">0</span> <span style="color:#ae81ff">0</span>
-</span></span></code></pre></div><p>RL 后策略在全部八条采样中都生成了：</p>
+</span></span></code></pre></div><p>RL 后，8 条采样全部给出：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> x <span style="color:#f92672">*</span> <span style="color:#ae81ff">2</span>
-</span></span></code></pre></div><p>后者通过了全部三条隐藏测试。完整输出见 <a href="/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/"><code>EXAMPLES.md</code></a> 与原始确认 receipts。</p>
-<h2 id="试点历史与方法开发">试点历史与方法开发</h2>
-<p>这次成功的运行并不是第一次 RL 尝试。所有试点都被保留了下来。</p>
+</span></span></code></pre></div><p>后者通过全部三条隐藏测试。完整输出见 <a href="/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/"><code>EXAMPLES.md</code></a> 和原始确认 receipts。</p>
+<h2 id="试错过程方法是怎么磨出来的">试错过程：方法是怎么磨出来的</h2>
+<p>这次成功并不是第一次 RL 尝试，所有试错都保留了记录。</p>
 <ol>
-<li>温度 0.8、学习率 2e-5 更新全部参数变得不稳定：dev 从 RL 前的 2/8 掉到 group 16 时的 0/8。</li>
-<li>温度 0.35、学习率 1e-6 更新全部参数虽然稳定，但 dev 保持在 2/8 不变。</li>
-<li>只以 2e-5 更新最后一块，dev 依然是 2/8。</li>
-<li>学习率 5e-5 的 24 组聚焦运行把 dev 从 2/8 提到 3/8，但没有改善原有的留出贪心分数。</li>
-<li>最终运行提高了任务身份多样性、把组大小翻倍、让共享输出头参与训练、批量化了策略打分，并把规模扩展到 96 组。其时长依据 dev 选定；之后一份<strong>新的</strong>确认集只用了一次。</li>
+<li>温度 0.8、学习率 2e-5、更新全部参数——不稳定，dev 从 RL 前的 2/8 掉到 group 16 的 0/8。</li>
+<li>温度 0.35、学习率 1e-6、更新全部参数——稳了，但 dev 一直停在 2/8。</li>
+<li>只更新最后一个块、学习率 2e-5——依然 2/8。</li>
+<li>学习率 5e-5、跑 24 组聚焦版本——dev 从 2/8 升到 3/8，但原先留出的贪心分数没变。</li>
+<li>最终版本：提高任务身份多样性、组大小翻倍、让共享输出头参与训练、批量化策略打分，规模扩到 96 组。训练时长按 dev 定，之后才用一份<strong>新的</strong>确认集做一次性检验。</li>
 </ol>
-<p>这段历史很重要：只报告成功的配置会掩盖方法选择的实际工作量。</p>
+<p>这段历史值得交代：如果只报告成功的配置，等于把方法选择的实际工作量藏了起来。</p>
 <h2 id="局限">局限</h2>
 <ul>
-<li>基准刻意做得很小，且是合成模板化的。</li>
-<li>“未见过的”指<strong>已知操作族系中的新函数身份</strong>，而不是未见过的算法。</li>
-<li>所有操作族系都在预训练中出现过；RL 放大的是已有的潜在解法，而不是引入未见过的概念。</li>
-<li>只跑了一个最终训练种子和一个确认种子。</li>
-<li>每个操作族系内部复用了相同的三条单元测试。</li>
-<li>RL 更新没有显式的 KL 惩罚，因此观察到了干扰。</li>
-<li><code>even</code> 尽管收到了 RL 数据，贪心仍未解出。</li>
-<li>架构实验没有把混合注意力与匹配的稠密对照组隔离开。</li>
-<li>该结果对多模态、长上下文、前沿编码或真实 GLM-5.3-Flash 的质量<strong>没有任何说明</strong>。</li>
+<li>基准故意做得很小，而且是合成模板。</li>
+<li>“没见过”指<strong>已知操作族系里的新函数身份</strong>，不是没见过的算法。</li>
+<li>所有操作族系都出现在预训练里；RL 放大的是已有的潜在解法，而不是引入新概念。</li>
+<li>最终训练只跑了一个种子，确认也只有一个种子。</li>
+<li>每个操作族系内部复用的是同三条单元测试。</li>
+<li>RL 更新没有显式 KL 惩罚，于是观察到了干扰。</li>
+<li><code>even</code> 虽然喂了 RL 数据，贪心仍然解不出来。</li>
+<li>架构层面没有把混合注意力和“等规模的稠密对照”做隔离比较。</li>
+<li>这个结果对多模态、长上下文、前沿编码或真实 GLM-5.3-Flash 的质量，<strong>什么也说明不了</strong>。</li>
 </ul>
 <h2 id="可复现性">可复现性</h2>
-<p>仓库包含源码、确定性数据生成、验证器测试、计划表、完整 rollout receipts、checkpoint SHA-256 哈希、GPU/软件 receipt、原始生成与图表生成代码。权重文件被省略，因为它们体积大，而且实测的两段训练在记录的 RTX 3080 Ti 上大约四分钟即可完成。</p>
+<p>仓库里带齐了：源码、确定性数据生成、验证器测试、训练计划、完整 rollout receipts、checkpoint SHA-256 哈希、GPU/软件档案、原始生成和画图代码。权重文件不放——体积大，而且在记录的 RTX 3080 Ti 上重跑两段训练大概四分钟。</p>
 
   </div>
 

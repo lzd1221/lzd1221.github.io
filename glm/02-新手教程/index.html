@@ -2,13 +2,13 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>新手教程：从零构建、预训练并强化一个语言模型 · Jack 的学习笔记</title><meta name="description" content="这是一节 45–60 分钟的入门课。看完后，你应该理解一个完整的闭环：
-架构 → 随机初始化模型 → 预训练 → 可执行环境 → 采样 rollout → 奖励 → 策略更新 → 留出集评估 本节的教学目标不是“我们复现了一个前沿模型”，而是：“我能看清一个小型语言模型实验的每个环节、自己动手跑一遍，并判断模型是否真的 …">
+<title>新手教程：从零构建、预训练并强化一个语言模型 · Jack 的学习笔记</title><meta name="description" content="这是一节 45–60 分钟的入门课。学完之后，你应该能看懂下面这个完整的闭环：
+架构 → 随机初始化模型 → 预训练 → 可执行环境 → 采样 rollout → 奖励 → 策略更新 → 留出集评估 这节课的目标不是“我们复现了一个前沿模型”，而是——“我能看明白一个小语言模型实验的每个环节，自己动手跑一遍，还能判断模 …">
 <meta name="author" content="JackLi (lzd1221)">
 <meta property="og:title" content="新手教程：从零构建、预训练并强化一个语言模型">
-<meta property="og:description" content="这是一节 45–60 分钟的入门课。看完后，你应该理解一个完整的闭环：
-架构 → 随机初始化模型 → 预训练 → 可执行环境 → 采样 rollout → 奖励 → 策略更新 → 留出集评估 本节的教学目标不是“我们复现了一个前沿模型”，而是：“我能看清一个小型语言模型实验的每个环节、自己动手跑一遍，并判断模型是否真的学到了东西。”
-0:00–3:00 —— 先展示结果 打开 …">
+<meta property="og:description" content="这是一节 45–60 分钟的入门课。学完之后，你应该能看懂下面这个完整的闭环：
+架构 → 随机初始化模型 → 预训练 → 可执行环境 → 采样 rollout → 奖励 → 策略更新 → 留出集评估 这节课的目标不是“我们复现了一个前沿模型”，而是——“我能看明白一个小语言模型实验的每个环节，自己动手跑一遍，还能判断模型到底有没有真的学会。”
+0:00–3:00 —— 先亮结果 打开 …">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lzd1221.github.io/glm/02-%E6%96%B0%E6%89%8B%E6%95%99%E7%A8%8B/">
 <link rel="icon" href="/favicon.svg">
@@ -53,15 +53,15 @@
       <summary>📑 目录</summary>
       <nav id="TableOfContents">
   <ul>
-    <li><a href="#000300--先展示结果">0:00–3:00 —— 先展示结果</a></li>
+    <li><a href="#000300--先亮结果">0:00–3:00 —— 先亮结果</a></li>
     <li><a href="#3001000--搭建架构">3:00–10:00 —— 搭建架构</a></li>
-    <li><a href="#10001500--证明代码是真的">10:00–15:00 —— 证明代码是真的</a></li>
-    <li><a href="#15002200--无需下载数据集即可造数据">15:00–22:00 —— 无需下载数据集即可造数据</a></li>
+    <li><a href="#10001500--先证明代码没问题">10:00–15:00 —— 先证明代码没问题</a></li>
+    <li><a href="#15002200--不用下载数据集自己造数据">15:00–22:00 —— 不用下载数据集，自己造数据</a></li>
     <li><a href="#22003000--从随机权重开始预训练">22:00–30:00 —— 从随机权重开始预训练</a></li>
-    <li><a href="#30003800--把代码执行变成奖励">30:00–38:00 —— 把“代码执行”变成奖励</a></li>
+    <li><a href="#30003800--把跑代码变成奖励">30:00–38:00 —— 把“跑代码”变成奖励</a></li>
     <li><a href="#38004700--强化成功的生成">38:00–47:00 —— 强化成功的生成</a></li>
     <li><a href="#47005400--打开确认集">47:00–54:00 —— 打开确认集</a></li>
-    <li><a href="#54006000--讲清楚哪里失败了">54:00–60:00 —— 讲清楚哪里失败了</a></li>
+    <li><a href="#54006000--诚实地说说哪里失败了">54:00–60:00 —— 诚实地说说哪里失败了</a></li>
     <li><a href="#入门练习">入门练习</a></li>
   </ul>
 </nav>
@@ -69,125 +69,125 @@
   </header>
 
   <div class="article-body prose">
-    <p>这是一节 45–60 分钟的入门课。看完后，你应该理解一个完整的闭环：</p>
+    <p>这是一节 45–60 分钟的入门课。学完之后，你应该能看懂下面这个完整的闭环：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>架构 → 随机初始化模型 → 预训练 → 可执行环境
 </span></span><span style="display:flex;"><span>     → 采样 rollout → 奖励 → 策略更新 → 留出集评估
-</span></span></code></pre></div><p>本节的教学目标不是“我们复现了一个前沿模型”，而是：<strong>“我能看清一个小型语言模型实验的每个环节、自己动手跑一遍，并判断模型是否真的学到了东西。”</strong></p>
-<h2 id="000300--先展示结果">0:00–3:00 —— 先展示结果</h2>
+</span></span></code></pre></div><p>这节课的目标不是“我们复现了一个前沿模型”，而是——<strong>“我能看明白一个小语言模型实验的每个环节，自己动手跑一遍，还能判断模型到底有没有真的学会。”</strong></p>
+<h2 id="000300--先亮结果">0:00–3:00 —— 先亮结果</h2>
 <p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/charts/before-after-generation.png"><code>artifacts/charts/before-after-generation.png</code></a>。</p>
-<p>可以这样说：</p>
+<p>开场可以这样讲：</p>
 <blockquote>
-<p>我们从一个随机初始化的 25.7M 参数模型出发。经过一分钟的预训练和两分半的强化学习，同一个从未见过的提示词，从“输出无效 Python 代码”变成了“输出正确函数”。在训练族系的 24 个确认任务上，贪心准确率从 0 提升到了 16。</p>
+<p>我们从随机初始化的 25.7M 参数模型开始。预训练跑了一分钟，强化学习又跑了两分半，同一个从没见过的提示词，输出就从“写不出有效 Python”变成了“给出正确的函数”。在训练族系的 24 个确认任务上，贪心准确率从 0 升到了 16。</p>
 </blockquote>
-<p>紧接着就要划清边界：<strong>这个模型借鉴了 GLM-5.3-Flash 的高层架构思想，但它并不是那个 320B 的正式发布模型。</strong></p>
+<p>紧接着就要把话说清楚：<strong>这个模型借鉴的是 GLM-5.3-Flash 高层的架构思路，但它并不是那个 320B 的正式版模型。</strong></p>
 <h2 id="3001000--搭建架构">3:00–10:00 —— 搭建架构</h2>
 <p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/model.py"><code>glm53_flash/model.py</code></a>。</p>
-<p>讲授四个要点：</p>
+<p>这节课讲四个核心点：</p>
 <ol>
-<li><strong>线性注意力</strong>（linear attention）携带一个紧凑的因果前缀状态。</li>
-<li>每第 4 层使用<strong>聚合稀疏注意力</strong>（gathered sparse attention）去检索选定的历史位置。</li>
-<li><strong>MoE 路由器</strong>激活 8 个路由专家中的 2 个，外加 1 个共享专家。</li>
-<li><strong>四条学习到的残差流</strong>（residual streams）让信息在网络中拥有多条通路。</li>
+<li><strong>线性注意力</strong>维护一份紧凑的因果前缀状态。</li>
+<li>每第 4 层换成<strong>聚合稀疏注意力</strong>，去取回选定的历史位置。</li>
+<li><strong>MoE 路由器</strong>在 8 个路由专家里挑 2 个激活，另外还带 1 个共享专家。</li>
+<li><strong>四条学习出来的残差流</strong>给信息在网络里多留了几条通路。</li>
 </ol>
-<p>画出这张图：</p>
+<p>配上这张图：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>token 字节
 </span></span><span style="display:flex;"><span>    ↓
 </span></span><span style="display:flex;"><span>embedding 复制进四条流
 </span></span><span style="display:flex;"><span>    ↓
 </span></span><span style="display:flex;"><span>linear → linear → linear → sparse
-</span></span><span style="display:flex;"><span>    ↓               每层都带 MoE
+</span></span><span style="display:flex;"><span>    ↓               每一层都带 MoE
 </span></span><span style="display:flex;"><span>重复三次
 </span></span><span style="display:flex;"><span>    ↓
 </span></span><span style="display:flex;"><span>归一化 → 预测下一个字节
-</span></span></code></pre></div><p>然后展示模型的“receipt”（档案）：</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>25,730,592  总参数量
-</span></span><span style="display:flex;"><span> 9,805,344  每个 token 的估计激活参数量
+</span></span></code></pre></div><p>再展示模型的参数档案：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>25,730,592   总参数量
+</span></span><span style="display:flex;"><span> 9,805,344   每个 token 的估计激活参数量
 </span></span><span style="display:flex;"><span>12 层
 </span></span><span style="display:flex;"><span>8 个路由专家，top-2
 </span></span><span style="display:flex;"><span>4 条残差流
-</span></span></code></pre></div><h2 id="10001500--证明代码是真的">10:00–15:00 —— 证明代码是真的</h2>
+</span></span></code></pre></div><h2 id="10001500--先证明代码没问题">10:00–15:00 —— 先证明代码没问题</h2>
 <p>运行：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>./run_gpu.sh -m pytest -q
-</span></span></code></pre></div><p>解释这五项检查：</p>
+</span></span></code></pre></div><p>讲清楚这五条检查在查什么：</p>
 <ul>
-<li>tokenizer 的往返（round trip）一致；</li>
-<li>每份可信的参考答案都能通过；</li>
+<li>tokenizer 编码再解码能还原；</li>
+<li>所有可信的参考答案都能通过；</li>
 <li>3:1 的注意力模式真实存在；</li>
-<li>未来 token 不能影响更早位置的 logits；</li>
-<li>激活参数量与总参数量的计数合理。</li>
+<li>未来的 token 影响不到更早位置的 logits；</li>
+<li>激活参数、总参数量的计数都对得上。</li>
 </ul>
-<p>要点很简单：<strong>在证明模型与评测器能工作之前，永远不要先花几分钟甚至几小时去训练。</strong></p>
-<h2 id="15002200--无需下载数据集即可造数据">15:00–22:00 —— 无需下载数据集即可造数据</h2>
+<p>一句话总结：<strong>在确认模型和评测器没问题之前，别急着花几分钟甚至几小时去训练。</strong></p>
+<h2 id="15002200--不用下载数据集自己造数据">15:00–22:00 —— 不用下载数据集，自己造数据</h2>
 <p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/tasks.py"><code>glm53_flash/tasks.py</code></a>。</p>
 <p>一条预训练样本长这样：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># Complete this Python function.</span>
 </span></span><span style="display:flex;"><span><span style="color:#75715e"># Return x plus one.</span>
 </span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">increment_abcdxyz</span>(x):
 </span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> x <span style="color:#f92672">+</span> <span style="color:#ae81ff">1</span>
-</span></span></code></pre></div><p>操作类型、措辞和函数名都是<strong>确定性生成</strong>的。各数据集的随机种子不同：</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>预训练样本  → 学习“预测下一个字节”
-</span></span><span style="display:flex;"><span>dev 样本    → 用来选择训练时长与超参
+</span></span></code></pre></div><p>操作类型、表述方式、函数名都是<strong>按确定性规则生成</strong>的；不同数据划分用不同的随机种子：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>预训练样本  → 用来学“预测下一个字节”
+</span></span><span style="display:flex;"><span>dev 样本    → 用来挑训练时长和超参数
 </span></span><span style="display:flex;"><span>RL 样本     → 用来收集可执行奖励
-</span></span><span style="display:flex;"><span>确认集样本  → 最终结果，只打开一次
-</span></span></code></pre></div><p>要强调：<strong>正是因为有一份独立的确认集，我们才不能把“背下训练集”称作“学到了结果”。</strong></p>
+</span></span><span style="display:flex;"><span>确认集样本  → 拿来出最终结果，只许打开一次
+</span></span></code></pre></div><p>这里要特别强调：<strong>正因为有一份独立的确认集，我们才不能把“记住训练集”冒充成“学出了结果”。</strong></p>
 <h2 id="22003000--从随机权重开始预训练">22:00–30:00 —— 从随机权重开始预训练</h2>
-<p>运行 <a href="/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/"><code>README.md</code></a> 里的完整命令。</p>
-<p>用一句话解释因果语言建模：模型看到位置 <code>t</code> 之前的字节，学习去预测字节 <code>t+1</code>。</p>
-<p>展示第一张图表：</p>
+<p>直接跑 <a href="/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/"><code>README.md</code></a> 里的完整命令。</p>
+<p>因果语言建模一句话就能讲明白：模型看到位置 <code>t</code> 之前的字节，任务是预测位置 <code>t+1</code> 的字节。</p>
+<p>放第一张进度图：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>step 0:   0/8 dev 任务
 </span></span><span style="display:flex;"><span>step 100: 2/8
 </span></span><span style="display:flex;"><span>step 200: 7/8
 </span></span><span style="display:flex;"><span>step 400: 8/8
-</span></span></code></pre></div><p>为什么用 checkpoint 100 去做 RL？因为 checkpoint 400 已经能解掉这个极小的 dev 基准，后训练已没有可见的提升空间；而 checkpoint 100 学到了 Python 的结构、但依然很弱，正好留出提升余地。</p>
-<h2 id="30003800--把代码执行变成奖励">30:00–38:00 —— 把“代码执行”变成奖励</h2>
+</span></span></code></pre></div><p>那为什么拿 checkpoint 100 去做 RL？因为 checkpoint 400 已经把那个极小的 dev 基准做满了，后训练没有可见的提升空间；checkpoint 100 学会了 Python 的写法但还比较弱，正好留了余地。</p>
+<h2 id="30003800--把跑代码变成奖励">30:00–38:00 —— 把“跑代码”变成奖励</h2>
 <p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/evaluator.py"><code>glm53_flash/evaluator.py</code></a>。</p>
-<p>评测器<strong>不会</strong>再问另一个 LLM“这段代码看起来行不行”，而是在严格语法限制下运行候选代码，并比对精确输出。</p>
+<p>评测器<strong>不会</strong>再找另一个 LLM 来“看代码像不像样”，而是直接在严格语法限制下运行候选代码，比对精确输出。</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>全部测试通过   → +1.0
-</span></span><span style="display:flex;"><span>语法正确但答错 →  0.0
-</span></span><span style="display:flex;"><span>Python 无效    → -0.1
-</span></span></code></pre></div><p>这是本项目的关键研究机制：<strong>计算机可以无限量地给 rollout 打分，而无须把“参考答案”写进 RL 的目标里。</strong></p>
+</span></span><span style="display:flex;"><span>语法对但结果错 →  0.0
+</span></span><span style="display:flex;"><span>Python 写错了  → -0.1
+</span></span></code></pre></div><p>这是整项研究最关键的地方：<strong>计算机可以无限量地给 rollout 打分，完全不用把“标准答案”写进 RL 的目标里。</strong></p>
 <h2 id="38004700--强化成功的生成">38:00–47:00 —— 强化成功的生成</h2>
 <p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/train_rl.py"><code>scripts/train_rl.py</code></a>。</p>
 <p>对每个提示词：</p>
 <ol>
 <li>采样 16 条补全；</li>
-<li>逐条执行；</li>
-<li>减去其余 15 条样本的平均奖励；</li>
-<li>提高高于基线的样本的概率；</li>
-<li>降低低于基线的样本的概率。</li>
+<li>把每条都执行一遍；</li>
+<li>拿某条的奖励减去其余 15 条的平均奖励；</li>
+<li>高于基准线的样本，提高它的概率；</li>
+<li>低于基准线的样本，降低它的概率。</li>
 </ol>
-<p>样本 <code>i</code> 的“留一法优势”（leave-one-out advantage）为：</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>A_i = reward_i - mean(其他每一条样本的奖励)
-</span></span></code></pre></div><p>策略目标是 <code>A_i × log probability_i</code> 的负平均。第一节课不需要推导：<strong>只要奖励高于同伴，这条补全下次就更可能被采到。</strong></p>
-<p>运行 <a href="/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/"><code>README.md</code></a> 里的 RL 命令。在实测 GPU 上，1,536 个 rollout 耗时 155.5 秒。</p>
-<p>展示 dev 曲线：策略的精确 rollout 率从 RL 前的 4.2% 单调上升到 group 96 时的 45.8%。这就是选择 checkpoint 96——而不是事后才去确认集上挑“赢家”——的原因。</p>
+<p>样本 <code>i</code> 的“留一法优势”（leave-one-out advantage）写作：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>A_i = reward_i - mean(其余样本的奖励)
+</span></span></code></pre></div><p>策略目标就是 <code>A_i × log probability_i</code> 的负平均。第一节课不需要推导，记住直觉即可：<strong>只要某条补全的奖励比同伴高，它下次就更可能被采到。</strong></p>
+<p>跑一下 <a href="/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/"><code>README.md</code></a> 里的 RL 命令。在实测 GPU 上，1,536 个 rollout 用了 155.5 秒。</p>
+<p>放 dev 曲线：策略的精确 rollout 率从 RL 前的 4.2% 一路上升，到 group 96 时是 45.8%。这就是我们选 checkpoint 96 的原因——而不是等跑完再去确认集上挑“事后赢家”。</p>
 <h2 id="47005400--打开确认集">47:00–54:00 —— 打开确认集</h2>
-<p>运行两条贪心评估命令。<strong>在两个 checkpoint 之间不要改变解码设置。</strong></p>
-<p>展示：</p>
-<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>RL 之前：  0/24 贪心任务
-</span></span><span style="display:flex;"><span>RL 之后： 16/24 贪心任务
-</span></span></code></pre></div><p>然后运行采样评估并展示：</p>
+<p>两条贪心评估命令都跑一遍。<strong>注意：两个 checkpoint 之间不要改动任何解码设置。</strong></p>
+<p>展示结果：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>RL 之前： 0/24 个贪心任务
+</span></span><span style="display:flex;"><span>RL 之后：16/24 个贪心任务
+</span></span></code></pre></div><p>再跑采样评估：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>RL 之前：13/192 条精确 rollout，9/24 pass@8
 </span></span><span style="display:flex;"><span>RL 之后：88/192 条精确 rollout，19/24 pass@8
-</span></span></code></pre></div><p>打开 <a href="/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/"><code>EXAMPLES.md</code></a>，大声朗读一条完整的“训练前/训练后”生成对比。</p>
-<h2 id="54006000--讲清楚哪里失败了">54:00–60:00 —— 讲清楚哪里失败了</h2>
+</span></span></code></pre></div><p>打开 <a href="/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/"><code>EXAMPLES.md</code></a>，挑一条“训练前/训练后”的完整生成，大声念出来。</p>
+<h2 id="54006000--诚实地说说哪里失败了">54:00–60:00 —— 诚实地说说哪里失败了</h2>
 <p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/charts/family-results.png"><code>artifacts/charts/family-results.png</code></a>。</p>
-<p>诚实的结论包含三部分：</p>
+<p>诚实的结论分三点：</p>
 <ol>
-<li><strong>可执行奖励</strong>让预训练模型里潜在的 <code>increment</code> 和 <code>double</code> 解法，在新的函数名下变得可靠。</li>
-<li>它<strong>没能教会 <code>even</code></strong>，因为成功的探索依然太少。</li>
-<li>它<strong>降低了两个未训练技能的概率</strong>，暴露出灾难性干扰（catastrophic interference）。</li>
+<li><strong>可执行奖励</strong>把预训练阶段已经“藏在模型里”的 <code>increment</code>、<code>double</code> 解法，在新的函数名下变成了稳定输出。</li>
+<li>但它<strong>没能教会 <code>even</code></strong>——因为成功样本太稀有，探索始终没跑起来。</li>
+<li>两个没训练过的技能反而<strong>掉分了</strong>，这是典型的灾难性干扰（catastrophic interference）。</li>
 </ol>
-<p>由此自然引出下一步实验：把当前聚焦的 RL 跑法与 <strong>KL 正则化 RL</strong> 或 <strong>把预训练样本混入每次更新的 replay</strong> 做对比，检验能否在保住 <code>square</code> 与 <code>list_sum</code> 的同时保留新学到的提升。</p>
+<p>顺着这个结论，自然引出下一步实验：把现在这种聚焦的 RL 跑法，跟 <strong>KL 正则化 RL</strong> 或 <strong>把预训练样本混进每次更新的 replay</strong> 对比一下，看看能不能在保住 <code>square</code> 和 <code>list_sum</code> 的同时，留下新学到的增益。</p>
 <h2 id="入门练习">入门练习</h2>
 <ol>
-<li>把 <code>group_size</code> 从 16 改成 4，预测奖励多样性会发生什么变化。</li>
-<li>只训练共享的语言模型头（tied head），比较速度与最终准确率。</li>
-<li>新增第 9 个操作族系，配 3 条隐藏测试。</li>
-<li>相对 checkpoint 100 加 KL 正则化，测量非目标族系的回归幅度。</li>
-<li>把二元奖励换成“通过测试比例”，观察是否出现奖励捷径。</li>
+<li>把 <code>group_size</code> 从 16 改成 4，猜一猜奖励多样性会怎么变。</li>
+<li>只训练共享的语言模型头，比比速度和最终准确率。</li>
+<li>新增第 9 个操作族系，配上 3 条隐藏测试。</li>
+<li>相对 checkpoint 100 加 KL 正则化，量一量非目标族系退了多少。</li>
+<li>把二元奖励换成“通过的测试占比”，观察有没有奖励捷径。</li>
 </ol>
-<p>每道练习都只改变一个变量、有可执行的评测器、有训练前后的指标——这正是可信 AI 研究的基本形态。</p>
+<p>每道练习都只动一个变量、配一个可执行的评测器、有一组训练前后的指标——这正是可信 AI 研究该有的样子。</p>
 
   </div>
 

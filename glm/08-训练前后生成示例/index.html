@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>模型的精确生成（训练前后对比） · Jack 的学习笔记</title><meta name="description" content="以下内容直接复制自不可变的确认 receipts（档案）。没有手工改写或修复任何输出。
+<title>模型的精确生成（训练前后对比） · Jack 的学习笔记</title><meta name="description" content="下面这些内容是从不可变的确认 receipts（运行档案）里原样拷出来的，没有任何一条输出是手工改写或“修”过的。
 示例 1：整数翻倍 提示词：
-# Complete this Python function. # Return two times x. def double_ywkaoot(x): RL 之前 —— checkpoint 100 …">
+# Complete this Python function. # Return two times x. def double_ywkaoot(x): RL 之前 —— …">
 <meta name="author" content="JackLi (lzd1221)">
 <meta property="og:title" content="模型的精确生成（训练前后对比）">
-<meta property="og:description" content="以下内容直接复制自不可变的确认 receipts（档案）。没有手工改写或修复任何输出。
+<meta property="og:description" content="下面这些内容是从不可变的确认 receipts（运行档案）里原样拷出来的，没有任何一条输出是手工改写或“修”过的。
 示例 1：整数翻倍 提示词：
-# Complete this Python function. # Return two times x. def double_ywkaoot(x): RL 之前 —— checkpoint 100 全部八条采样补全都失败了：
-sample 0 FAIL &#34;\n …">
+# Complete this Python function. # Return two times x. def double_ywkaoot(x): RL 之前 —— checkpoint 100 采样 8 次，全部失败：
+sample 0 …">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://lzd1221.github.io/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/">
 <link rel="icon" href="/favicon.svg">
@@ -67,21 +67,21 @@ sample 0 FAIL &#34;\n …">
         <li><a href="#rl-之后">RL 之后</a></li>
       </ul>
     </li>
-    <li><a href="#原始证据">原始证据</a></li>
+    <li><a href="#原始证据receipts">原始证据（receipts）</a></li>
   </ul>
 </nav>
     </details>
   </header>
 
   <div class="article-body prose">
-    <p>以下内容直接复制自不可变的确认 receipts（档案）。<strong>没有手工改写或修复任何输出。</strong></p>
+    <p>下面这些内容是从不可变的确认 receipts（运行档案）里原样拷出来的，<strong>没有任何一条输出是手工改写或“修”过的。</strong></p>
 <h2 id="示例-1整数翻倍">示例 1：整数翻倍</h2>
 <p>提示词：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># Complete this Python function.</span>
 </span></span><span style="display:flex;"><span><span style="color:#75715e"># Return two times x.</span>
 </span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">double_ywkaoot</span>(x):
 </span></span></code></pre></div><h3 id="rl-之前--checkpoint-100">RL 之前 —— checkpoint 100</h3>
-<p>全部八条采样补全都失败了：</p>
+<p>采样 8 次，全部失败：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>sample 0  FAIL  &#34;\n    return x * * 0 0\n&#34;
 </span></span><span style="display:flex;"><span>sample 1  FAIL  &#34;\n    return x * * 0 ======== elselselse x\n&#34;
 </span></span><span style="display:flex;"><span>sample 2  FAIL  &#34;\n    return x * x\n&#34;
@@ -91,7 +91,7 @@ sample 0 FAIL &#34;\n …">
 </span></span><span style="display:flex;"><span>sample 6  FAIL  &#34;\n    return x * * 0 0\n&#34;
 </span></span><span style="display:flex;"><span>sample 7  FAIL  &#34;\n    return x * * 0 0\n&#34;
 </span></span></code></pre></div><h3 id="rl-之后--checkpoint-96">RL 之后 —— checkpoint 96</h3>
-<p>全部八条采样补全都通过了三条测试：</p>
+<p>采样 8 次，全部通过三条测试：</p>
 <div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>sample 0  PASS  &#34;\n    return x * 2\n&#34;
 </span></span><span style="display:flex;"><span>sample 1  PASS  &#34;\n    return x * 2\n&#34;
 </span></span><span style="display:flex;"><span>sample 2  PASS  &#34;\n    return x * 2\n&#34;
@@ -123,7 +123,7 @@ sample 0 FAIL &#34;\n …">
 </span></span><span style="display:flex;"><span>sample 5  FAIL  &#34;\n    return x * 1\n&#34;
 </span></span><span style="display:flex;"><span>sample 6  PASS  &#34;\n    return x + 1\n&#34;
 </span></span><span style="display:flex;"><span>sample 7  FAIL  &#34;\n    return x * 1\n&#34;
-</span></span></code></pre></div><h2 id="原始证据">原始证据</h2>
+</span></span></code></pre></div><h2 id="原始证据receipts">原始证据（receipts）</h2>
 <ul>
 <li>RL 前采样：<a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/runs/confirm-pass8-pretrain-0100.json"><code>artifacts/receipts/runs/confirm-pass8-pretrain-0100.json</code></a></li>
 <li>RL 后采样：<a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/runs/confirm-pass8-rl-0096.json"><code>artifacts/receipts/runs/confirm-pass8-rl-0096.json</code></a></li>
