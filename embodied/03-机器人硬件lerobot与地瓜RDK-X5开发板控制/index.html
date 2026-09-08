@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 机器人硬件、LeRobot 与地瓜 RDK-X5 开发板控制教程 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章打通从「拿到一块国产 AI 开发板（地瓜 RDK X5）跑通视觉」到「用 LeRobot 驱动机械臂做遥操作」的硬件实践主线，并补齐执行器、传感器、机械臂选型三块“硬件知识底座”，让零基础学习者第一次真正把机器人“动起来”。
+章节简介 前面章节讲的多是软件与算法（训练、策略、仿真），本章转向实体机器人 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="03 机器人硬件、LeRobot 与地瓜 RDK-X5 开发板控制教程">
+<meta property="og:description" content=" 一句话定位：本章打通从「拿到一块国产 AI 开发板（地瓜 RDK X5）跑通视觉」到「用 LeRobot 驱动机械臂做遥操作」的硬件实践主线，并补齐执行器、传感器、机械臂选型三块“硬件知识底座”，让零基础学习者第一次真正把机器人“动起来”。
+章节简介 前面章节讲的多是软件与算法（训练、策略、仿真），本章转向实体机器人。它面向有 Python 基础、想真正上手硬件、把“算法”落到“实物”的学习者， …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/03-%E6%9C%BA%E5%99%A8%E4%BA%BA%E7%A1%AC%E4%BB%B6lerobot%E4%B8%8E%E5%9C%B0%E7%93%9CRDK-X5%E5%BC%80%E5%8F%91%E6%9D%BF%E6%8E%A7%E5%88%B6/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>03 机器人硬件、LeRobot 与地瓜 RDK-X5 开发板控制教程</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 6 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/03-%e6%9c%ba%e5%99%a8%e4%ba%ba%e7%a1%ac%e4%bb%b6lerobot%e4%b8%8e%e5%9c%b0%e7%93%9cRDK-X5%e5%bc%80%e5%8f%91%e6%9d%bf%e6%8e%a7%e5%88%b6.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#1-地瓜-rdk-x5-开发板入门与闪连">1. 地瓜 RDK-X5 开发板入门与闪连</a></li>
+        <li><a href="#2-lerobot-机械臂遥操作">2. LeRobot 机械臂遥操作</a></li>
+        <li><a href="#3-lerobot-双臂异构系统遥操作windows-主臂--linux-从臂">3. LeRobot 双臂异构系统遥操作（Windows 主臂 + Linux 从臂）</a></li>
+        <li><a href="#4-执行器原理与选型">4. 执行器原理与选型</a></li>
+        <li><a href="#5-传感器选型与数据采集">5. 传感器选型与数据采集</a></li>
+        <li><a href="#6-机械臂选型13-款对比">6. 机械臂选型（13 款对比）</a></li>
+        <li><a href="#7-joycon-控制robosuite-仿真--网页端">7. Joycon 控制（Robosuite 仿真 + 网页端）</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章打通从「拿到一块国产 AI 开发板（地瓜 RDK X5）跑通视觉」到「用 LeRobot 驱动机械臂做遥操作」的硬件实践主线，并补齐执行器、传感器、机械臂选型三块“硬件知识底座”，让零基础学习者第一次真正把机器人“动起来”。</p>
+</blockquote>
+<hr>
+<h2 id="章节简介">章节简介</h2>
+<p>前面章节讲的多是软件与算法（训练、策略、仿真），本章转向<strong>实体机器人</strong>。它面向有 Python 基础、想真正上手硬件、把“算法”落到“实物”的学习者，回答三个问题：<strong>用什么算力板</strong>、<strong>用什么电机/传感器/机械臂</strong>、<strong>怎么把这些设备连起来并让机械臂跟人动作</strong>。内容横跨两条线：</p>
+<ul>
+<li><strong>动手线</strong>：RDK X5 从系统烧录到 YOLO 视觉、再到连接 LeRobot 机械臂遥操作（单臂 / 双臂异构）。</li>
+<li><strong>知识线</strong>：执行器（电机）原理与选型、传感器分类与数据融合、以及一张 13 款主流机械臂的选型对比表。</li>
+</ul>
+<p>重要性在于：它是后续章节（操作技能学习、数据采集、真实机器人评测）的<strong>物理前置</strong>——没有跑通的硬件，策略学得再好也难以落地。</p>
+<hr>
+<h2 id="子主题结构">子主题结构</h2>
+<ul>
+<li><strong>01 RDK X5 超新手入门教程</strong>：购买、规格、系统烧录、YOLO 目标检测、MIPI 摄像头采集、ROS/YOLOv8 应用。RDK X5 入门基线。</li>
+<li><strong>02 RDK X5 闪连（RDK Studio 使用教程）</strong>：官方图形化开发软件 RDK Studio 的安装、一键烧录/闪连、设备管理、示例一键运行。降低零基础上手门槛。</li>
+<li><strong>03 RDK-X5 连接 LeRobot 机械臂进行遥操作</strong>：在 RDK X5 上装 LeRobot 环境，驱动 SO-101 单臂（主/从）做遥操作。最简遥操作闭环。</li>
+<li><strong>04 LeRobot 双臂异构系统遥操作</strong>：Windows 主臂 + Linux 从臂的 SO-101 <strong>双臂</strong>网页遥操作系统（FastAPI + WebSocket）。异构/双系统的进阶形态。</li>
+<li><strong>05 执行器原理与选型</strong>：电机分类（有刷/无刷/步进）、H 桥+PWM 驱动、减速机构、扭矩-转速曲线与选型计算、Python 计算器。</li>
+<li><strong>06 传感器选型与数据采集</strong>：本体感知（编码器/IMU）与环境感知（激光雷达/相机/超声）、通信协议、滤波与互补滤波、Python IMU 融合示例。</li>
+<li><strong>07 机械臂选型</strong>：13 款主流机械臂在多维参数的横向对比表 + 梯队/2026 市场格局分析。</li>
+<li><strong>补充 01 Joycon 控制</strong>：用任天堂 Joy-Con 手柄（Robosuite 仿真 + 网页端）控制机械臂/机器人的三种方案。</li>
+<li><strong>补充待完善 019 DTact</strong>：标注“待完善”的占位文件（仅一条 ROS 依赖安装命令），内容基本为空。</li>
+</ul>
+<hr>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="1-地瓜-rdk-x5-开发板入门与闪连">1. 地瓜 RDK-X5 开发板入门与闪连</h3>
+<p><strong>硬件规格（直接参考用）</strong></p>
+<ul>
+<li><strong>CPU</strong> 8× A55 @1.5GHz；<strong>RAM</strong> 4GB/8GB LPDDR4；<strong>BPU</strong> 10 TOPS；<strong>GPU</strong> 32 GFlops；<strong>存储</strong> 外部 Micro SD 卡（需自购）。</li>
+<li><strong>多媒体</strong>：H.265/H.264 编解码，最高 3840×2160@60fps。</li>
+<li><strong>接口</strong>：USB Type-C（供电）、RTC 电池、易连接口（Type-C）、Micro USB 调试串口、2 路 MIPI Camera、千兆以太网（支持 POE）、4 路 USB 3.0 Type-A、CAN FD、40PIN、HDMI、耳机、板载 Wi-Fi 天线、TF 卡（底面）、LCD（MIPI DSI）。</li>
+<li>官网 <a href="https://developer.d-robotics.cc/">https://developer.d-robotics.cc/</a> 购买。</li>
+</ul>
+<p><strong>系统烧录（balenaEtcher / Rufus）</strong></p>
+<ul>
+<li><strong>供电</strong>：仅用支持 <strong>5V/3A</strong> 的适配器，<strong>不要用电脑 USB</strong>（会异常断电/反复重启）。</li>
+<li><strong>存储</strong>：Micro SD 至少 8GB（原文提醒：别买太便宜的卡，会启动失败）。</li>
+<li><strong>镜像</strong>：Ubuntu 22.04，<code>desktop</code>（带桌面，可接屏幕鼠标）/ <code>server</code>（无桌面，串口/网络远程）两种，标注 arm64；建议按官方烧最新版。</li>
+<li><strong>流程</strong>：<code>Flash from file</code> 选 <code>.img</code> → <code>Select target</code> 选 SD 卡 → 烧录+验证 → 提示成功后取出。</li>
+<li><strong>启动</strong>：断电插卡 + HDMI 接显示器 → 上电，首次配置约 45 秒。<strong>绿灯</strong>=硬件上电；若无显示，看电源灯附近是否有<strong>橙灯</strong>亮起（亮了=系统已起来）。上电 2 分钟无输出视为异常，需串口调试。</li>
+<li><strong>注意事项</strong>：禁止带电拔插 USB/HDMI/网线以外的设备；X5 的 Type-C 仅作供电；SD 卡不支持热插拔。</li>
+</ul>
+<p><strong>YOLO 算法测试</strong></p>
+<ul>
+<li>用 <code>yolov5s_672x672_nv12</code> 模型检测静态图 <code>kite.jpg</code>。入口 <code>/app/pydev_demo/07_yolov5_sample/</code>，运行 <code>sudo python3 ./test_yolov5.py</code>，输出 bbox/score/id/name（kite、person），并渲染到 <code>output_image.jpg</code>。</li>
+</ul>
+<p><strong>MIPI 摄像头本地保存</strong></p>
+<ul>
+<li>入口 <code>/app/cdev_demo/vio_capture/</code>，需 <code>sudo make</code> 编译后 <code>sudo ./capture -b 16 -c 10 -h 1080 -w 1920</code>。</li>
+<li><code>-b</code>：RAW 位深，IMX219/IMX477/OV5647 都填 16，极少数传感器填 8；<code>-c</code>：保存数量；<code>-w/-h</code>：宽/高。</li>
+<li>产出 <code>raw_*.raw</code> 与 <code>yuv_*.yuv</code>（示例中 1080p 下 RAW≈4.1MB、YUV≈3.1MB/张）。</li>
+</ul>
+<p><strong>ROS / YOLOv8 应用</strong></p>
+<ul>
+<li>流程：MIPI 摄像头发布图像 → YOLOv8 推理 → 发布算法结果 → websocket 在 PC 浏览器渲染。模型用 COCO 80 类。</li>
+<li>命令：<code>source /opt/tros/humble/setup.bash</code>、<code>export CAM_TYPE=mipi</code>、<code>ros2 launch dnn_node_example dnn_node_example.launch.py ...</code>。</li>
+<li>关键 topic：发布推理结果 <code>hobot_dnn_detection</code>，订阅图片 <code>/hbmem_img</code>；浏览器访问 <code>http://&lt;RDK_IP&gt;:8000/TogetheROS/</code> 查看。</li>
+</ul>
+<p><strong>RDK Studio（一键闪连）</strong></p>
+<ul>
+<li>定位：地瓜官方开发者软件，一站式管理 RDK 全系（X3/X3/X5/Ultra）、一键镜像烧录/系统升级、NodeHub 官方示例一键运行、一键启动板卡内置应用（Vscode、Jupyter），大幅降低零基础门槛。</li>
+<li>当前<strong>仅 Windows</strong>（官方称 2025 Q1 推 MacOS/Linux）；默认装到 <code>C:\Users\{User}\AppData\Local\rdk_studio</code>，不改注册表，可整体迁移目录。</li>
+<li><strong>新板卡烧录（闪连）</strong>：X5 有两个 Type-C —— 右边是电源口、左边是闪联 USB2 口。装好 SD 卡 → Type-C 数据线连电脑 → <strong>按住开关按钮同时上电并持续 3–5 秒</strong>进入闪连模式，系统把 X5 识别为 U 盘 → 在 RDK Studio 烧录界面选镜像与路径（如 <code>/dev/sdb</code>）→ 安装。若设备列表刷新后仍无设备，说明没进闪连模式，需重新按住按钮上电。</li>
+<li><strong>添加已有板卡</strong>：三种方式——网线连接、闪连、已知 IP 连接；再选登录用户（普通/Root）、连 Wi-Fi、填设备名与描述。</li>
+<li><strong>设备管理与示例</strong>：在设备管理页可添加应用（下载/使用板卡支持的应用）；示例程序面板选设备即可一键下载运行官方预置项目。</li>
+<li><strong>卸载</strong>：Windows 设置 → 应用 → 安装的应用 → 搜 “RDK Studio” → 卸载。</li>
+</ul>
+<h3 id="2-lerobot-机械臂遥操作">2. LeRobot 机械臂遥操作</h3>
+<p><strong>材料与前期</strong>：电源 5V/5A，烧录好镜像；连网 <code>nmcli dev wifi</code> / <code>sudo nmcli dev wifi connect &lt;wifi&gt; password &lt;pw&gt;</code>。</p>
+<p><strong>RDK X5 上装 LeRobot 环境</strong></p>
+<ul>
+<li>下载并解压 <strong>ARM64 版 micromamba</strong>，初始化 shell，<code>mamba create -y -n lerobot python=3.10</code>，<code>mamba install ffmpeg -c conda-forge</code>。</li>
+<li><code>git clone https://github.com/huggingface/lerobot</code>，并 <code>git checkout user/michel-aractingi/2025-06-02-docs-for-hil-serl</code>（指定分支）。</li>
+<li>配清华源后 <code>pip install -e &quot;.[feetech]&quot;</code>。</li>
+</ul>
+<p><strong>端口与配置</strong></p>
+<ul>
+<li><code>python lerobot/scripts/find_motors_bus_port.py</code> 让程序提示拔插 USB 对比，识别<strong>从臂/主臂</strong>各自端口（本示例从臂 <code>/dev/ttyACM0</code>、主臂 <code>/dev/ttyACM1</code>）；需要 <code>sudo chmod 666 /dev/ttyACM*</code>。</li>
+<li>修改 <code>lerobot/common/robot_devices/robots/configs.py</code> 中的 <code>So101RobotConfig</code>：<code>calibration_dir=&quot;.cache/calibration/so101&quot;</code>、<code>max_relative_target</code>（限制相对目标位移幅值做安全）、<code>leader_arms</code> 字典（<code>&quot;main&quot;</code> 指向 <code>FeetechMotorsBusConfig</code>）。</li>
+<li>购买了<strong>预安装版本则无需设置电机 ID</strong>。</li>
+</ul>
+<p><strong>校准与遥操作</strong></p>
+<ul>
+<li>校准一条命令同时校准主从臂：<code>python lerobot/scripts/control_robot.py --robot.type=so101 --robot.cameras='{}' --control.type=calibrate --control.arms='[&quot;main_follower&quot;]'</code>，<strong>先校准从臂再校准主臂</strong>，每次把机械臂调到对应位置后回车确认。</li>
+<li>完成即可遥操作：<code>python lerobot/scripts/control_robot.py --robot.type=so101 --robot.cameras='{}' --control.type=teleoperate</code>。</li>
+</ul>
+<h3 id="3-lerobot-双臂异构系统遥操作windows-主臂--linux-从臂">3. LeRobot 双臂异构系统遥操作（Windows 主臂 + Linux 从臂）</h3>
+<p><strong>系统组成</strong></p>
+<ul>
+<li><strong>Linux 服务器</strong>：接两只 SO-101 从臂，跑 FastAPI + LeRobot，需 Python（建议 mamba/conda）。</li>
+<li><strong>Windows 主机</strong>：接两只主臂，跑 LeRobot CLI 校准/数据上传脚本，需 Python3 + 同一份 LeRobot 源码。</li>
+<li><strong>网络</strong>：两边同网段可互通，网页经 <code>http://&lt;Linux_IP&gt;:8000</code> 访问；相机可选 3 路（左腕/右腕/头部，OpenCV 读取）。</li>
+<li>注意：主臂实际接在 Windows 上且标记为 Remote 时，<strong>Windows 端必须单独配 LeRobot 环境</strong>并跑校准与数据推送脚本。</li>
+</ul>
+<p><strong>Linux / Windows 环境</strong></p>
+<ul>
+<li>Linux：克隆 lerobot → <code>pip install -e &quot;.[feetech]&quot;</code> → <code>mamba create -n lerobot-latest python=3.10 -y</code> → <code>pip install -r requirements.txt</code> → <code>./start_server.sh</code>（先 <code>export LEROBOT_SRC=...</code>，脚本自动加入 <code>PYTHONPATH</code>，启动后打印访问地址）。</li>
+<li>Windows：装 Python3.10+（Anaconda/Miniconda），克隆<strong>与 Linux 同一份</strong> LeRobot 源码，<code>pip install -e &quot;.[feetech]&quot;</code>，按 <code>COM3/COM4</code> 等实测串口连接主臂。</li>
+</ul>
+<p><strong>网页操作流程</strong></p>
+<ul>
+<li>浏览器打开 <code>http://&lt;Linux_IP&gt;:8000</code>。Windows 主臂用设备管理器或 PowerShell <code>Get-WmiObject Win32_SerialPort</code> 查 <code>COMx</code>；Linux 从臂在网页 “🔍 USB Port Detection” 里拔插识别。</li>
+<li>“Manual Configuration” 手工填四个串口并 <code>Configure Ports</code>；相机点 <code>Scan Cameras</code> 选索引再 <code>Configure Cameras</code>。状态栏展示连接状态、校准目录、主臂来源（Local/Remote）。</li>
+<li>本示例配置：<strong>主臂左 COM3 / 右 COM4；从臂左 /dev/ttyACM1 / 右 /dev/ttyACM0</strong>。</li>
+</ul>
+<p><strong>校准（网页按钮仅触发 CLI）</strong></p>
+<ul>
+<li>Linux 从臂：点网页 “CLI: Left/Right Follower” → 切到运行 <code>start_server.sh</code> 的终端，按提示移动并回车确认（Middle→Zero→Rotated→Rest 等），在 <code>CALIBRATION_DIR</code> 生成 <code>left_follower.json</code> 等并自动加载。</li>
+<li>Windows 主臂（Remote）：需改代码（<code>control_configs.py</code> 中 <code>arms</code> 字段的序列化逻辑），改完<strong>不必重新 <code>pip install</code></strong>；左右主臂各跑一次校准。完成后把生成的 <code>main_leader.json</code> 拷到 Linux 的 <code>CALIBRATION_DIR</code>，并<strong>重命名</strong>为 <code>left_leader.json</code> / <code>right_leader.json</code>。</li>
+<li>要点：只要主臂实际接 Windows，<strong>Windows CLI 校准必不可少</strong>，否则从臂无法正确跟随主臂零位。</li>
+</ul>
+<p><strong>远程主臂数据上传</strong></p>
+<ul>
+<li>持续上传主臂实时关节角（单位度）。HTTP 推送：<code>POST /api/leader/update</code>，body 形如 <code>{&quot;arm&quot;: &quot;left_leader&quot;, &quot;positions&quot;: {...shoulder_pan/lift, elbow_flex, wrist_flex, wrist_roll, gripper}}</code>；或 WebSocket <code>ws://&lt;Linux_IP&gt;:8000/ws/control</code> 推送 <code>leader_state</code>。</li>
+<li>建议在 Windows 侧参考 <code>control_robot.py --control.type=teleoperate</code> 的实现，直接取 <code>Present_Position</code> 与硬件保持同步。</li>
+</ul>
+<p><strong>遥操作步骤</strong>：四臂校准 → Windows 启动主臂推送脚本 → 网页 <code>Connect Robot</code> → <code>Start Teleoperation</code> → 状态变为 “Active” 后动主臂看从臂跟随（视频区显示三路相机）→ <code>Stop Teleoperation</code> → <code>Disconnect Robot</code>。</p>
+<p><strong>常用 API</strong>：相机（list / configure）、端口检测（detect_port start/check_unplug/check_plug/cancel）、校准（calibrate/{arm}、motor_positions/{arm}）、机器人控制（connect/disconnect/teleoperate start-stop/status）、主臂接入（leader/update、ws/control，含 teleoperate_step、leader_state、get_state）。</p>
+<p><strong>常见问题排查</strong>（原文表格要点）：<code>ImportError: No module named lerobot</code> → 核对 <code>LEROBOT_SRC</code> 并在启动前 <code>export</code>；网页校准无响应 → 用 CLI 按钮并在终端操作；主臂动从臂不动 → 查四臂校准、推送脚本、<code>/api/status</code> 是否显示主臂来源；数据推送异常 → 看服务器日志与 JSON 字段；摄像头黑屏 → 查索引/分辨率/USB 带宽，必要时只开必需相机；端口拒绝访问 → Linux 加 <code>sudo chmod 666 /dev/ttyACM*</code> 或加 dialout 组，Windows 确保串口未被占用。</p>
+<h3 id="4-执行器原理与选型">4. 执行器原理与选型</h3>
+<p><strong>电机三大类对比</strong>（原文核心参数表）</p>
+<ul>
+<li><strong>有刷直流</strong>：电压/PWM 控制，结构简单、成本低，但碳刷磨损寿命短、有火花、效率低；典型应用玩具车、风扇。</li>
+<li><strong>无刷直流（BLDC/PMSM）</strong>：去电刷、电子换向（ESC，FOC/六步）；寿命长、噪音小、效率高、功率密度大；典型应用无人机、协作臂（如 UR5）、移动底盘。</li>
+<li><strong>步进</strong>：脉冲控制，每脉冲转一固定步距角，开环即可精确定位、低速扭矩大；但高速性能差、易丢步、共振噪音大；典型应用 3D 打印机、云台。</li>
+</ul>
+<p><strong>驱动与传动</strong></p>
+<ul>
+<li>电机需驱动器放大信号、减速机放大扭矩：<code>MCU →(PWM/Dir)→ 驱动器 →(大电流)→ 电机 →(高速低扭)→ 减速机 →(低速高扭)→ 负载</code>。</li>
+<li><strong>PWM（脉宽调制）</strong>：快速开关电源调节平均电压→控速；<strong>H 桥</strong>：4 个开关管（MOSFET）切换电流方向→正反转。</li>
+<li><strong>传动机构</strong>：行星减速机（体积小、传动比大、同轴）；谐波减速机（<strong>零背隙</strong>、高精度，用于机械臂关节）；同步带（远距离、噪音低）。</li>
+</ul>
+<p><strong>选型方法（最容易踩坑）</strong></p>
+<ul>
+<li><strong>关键公式</strong>：$P=\tau\cdot\omega$（功率=扭矩×角速度）——不要只看额定功率，更要看 <strong>T-N（扭矩-转速）曲线</strong>。</li>
+<li><strong>步骤</strong>：① 定运动学参数（最大速度 $v_{max}$、最大加速度 $a_{max}$）；② 算负载扭矩——惯性扭矩 $T_{acc}=J\cdot\alpha$、摩擦扭矩 $T_{fric}$、重力扭矩 $T_{grav}$；③ 取 1.5~2 倍安全系数。</li>
+<li><strong>Python 计算器 <code>motor_sizing_calculator(mass, radius, max_vel, max_acc, slope_deg)</code></strong>：算加速力 $F_{acc}$、重力分量 $mg\sin\theta$、摩擦 $mg\cos\theta\cdot\mu$（本例 $\mu=0.05$），求和得总力 → 乘轮径得需求扭矩，$\omega=v/r$ 换转速。再模拟“候选电机”特性曲线（空载转速、堵转扭矩线性近似），把需求点<strong>红点</strong>画在曲线<strong>蓝线</strong>上：红点在蓝线下方（蓝色阴影区）说明电机够用，在上方则扭矩/转速不够需换更强电机。</li>
+</ul>
+<h3 id="5-传感器选型与数据采集">5. 传感器选型与数据采集</h3>
+<p><strong>分类</strong></p>
+<ul>
+<li><strong>本体感知</strong>（自身状态）：编码器（增量式=断电丢位置、绝对式=断电记忆）、IMU（加速度计测线性加速度/重力方向 + 陀螺仪测角速度），是平衡车/无人机核心。</li>
+<li><strong>环境感知</strong>（外部环境）：LiDAR（2D 单平面输出点云用于 SLAM 建图；3D 多线用于自动驾驶；ToF 飞行时间或三角测距）、视觉相机（RGB / RGB-D 深度相机如 RealSense/Kinect）、超声波/毫米波（近距离避障、穿透烟雾）。</li>
+</ul>
+<p><strong>通信协议（选型要看接口是否匹配开发板）</strong></p>
+<ul>
+<li><strong>UART</strong>：2 线（TX/RX），低/中速，异步点对点，简单 → GPS、蓝牙、激光雷达。</li>
+<li><strong>I2C</strong>：2 线（SDA/SCL），中速，同步总线主从 → IMU、温湿度、磁力计。</li>
+<li><strong>SPI</strong>：4 线，高速，全双工 → 高频 IMU、彩色屏幕。</li>
+<li><strong>USB</strong>：通用性强、极高速度 → 摄像头、高端雷达。</li>
+<li>补充（思维导图）：CAN（工业电机/车辆 OBD）、MIPI-CSI（树莓派摄像头）、Ethernet（多线雷达）等。</li>
+</ul>
+<p><strong>信号处理（数据总有噪声，直接用会抖动/失控）</strong></p>
+<ul>
+<li><strong>低通滤波</strong>：去高频抖动；<strong>卡尔曼滤波</strong>：最优估计，融合预测值与观测值；<strong>互补滤波</strong>：常用于 IMU 姿态解算。</li>
+<li><strong>互补滤波原理</strong>：加速度计低频特性好（长期准、指示重力方向）但高频震动大；陀螺仪高频特性好（动态响应快）却有温漂、长期积分漂移。公式 $\theta=\alpha(\theta+\omega,dt)+(1-\alpha)\theta_{acc}$，$\alpha$ 取 0.98（区间 0.95–0.99），即<strong>多信陀螺仪积分、少信加速度计</strong>。</li>
+<li><strong>Python 示例 <code>complementary_filter_demo</code></strong>：模拟带噪声角速度（加漂移 bias）+ 高频加速度计读数，用互补滤波融合出稳定角度，对比绿色（含噪加速度计）、黑色（纯积分漂移）、蓝色（融合结果）与红色（真值）。</li>
+</ul>
+<h3 id="6-机械臂选型13-款对比">6. 机械臂选型（13 款对比）</h3>
+<p><strong>对比维度（表格列）</strong>：定位标签、参考价格（单臂/单机）、有效负载 Payload、最大臂展 Reach、本体重量、关节力矩传感器、无限旋转能力、重复定位精度、末端集成视觉、底层控制频率、主要劣势、最佳应用场景、单臂自由度（DOF）。</p>
+<p><strong>几款代表（原文定位）</strong></p>
+<ul>
+<li><strong>Franka Research 3</strong>：力控天花板、RL 算法基准，7 DOF 全关节力矩传感 + 1kHz，约 ¥25–30 万。</li>
+<li><strong>Kinova Gen 3</strong>：7 DOF 全能轻量化、移动操作之王，自重仅 <strong>8.2kg</strong> 配大载荷，闭环力矩传感，AGV 移动底座最佳。</li>
+<li><strong>KUKA LBR iiwa</strong>：力控劳斯莱斯、医疗级标准，价格极高、二次开发门槛高。</li>
+<li><strong>UR5e</strong>：工业科研常青树、视觉基准，5kg 载荷，纯位置控制、无本体力觉。</li>
+<li><strong>UFACTORY xArm 7</strong>：高性价比具身利器、规模化首选（¥6–8 万），高速平滑度一般、缺真实力控。</li>
+<li><strong>RealMan RX / RM65</strong>：国产轻量化新秀、仿人双臂（¥3.5–5 万）。</li>
+<li><strong>AgileX Piper</strong>：国内低成本具身入门、<strong>平替 ALOHA</strong>（约 ¥1.49 万），负载仅 1.5kg，多用于轻量演示与采数据。</li>
+<li><strong>ViperX 300S</strong>：海外模仿学习钦定、<strong>原版 ALOHA</strong>，舵机寿命短易过热。</li>
+<li><strong>Ark Infinite π0</strong>：极致性价比桌面级、固定基座（¥2.8–3.5 万套装），无法扩展移动/升降。</li>
+<li><strong>Hello Robot Stretch</strong>：北美家庭交互黑马、极简圆柱坐标升降臂（约 ¥18 万），非仿人手臂形态。</li>
+<li><strong>D-Robotics MMK2</strong>：国产移动具身平台、自带升降底盘，基于 RDK X5 调度（约 ¥8–12 万整机），算力依赖边缘板、整机超 5 万预算。</li>
+<li><strong>Rokae xMate CR7</strong>：无控制柜设计、柔性协作（全关节力矩传感、1kHz）。</li>
+<li><strong>Flexiv Rizon 4</strong>：自适应机器人、仿人手眼协同，价格极高（约 ¥45 万+）。</li>
+</ul>
+<p><strong>梯队解读</strong></p>
+<ul>
+<li><strong>力控梯队</strong>：Franka Research 3、Flexiv Rizon 4 代表学术对“物理接触”的最高要求，价值在关节处高灵敏力反馈；<strong>Rokae xMate ER7 Pro</strong>（注意非 CR 系列）2026 年成熟，7 轴力矩传感 + 1kHz，成国内课题组平替 Franka 首选。</li>
+<li><strong>轻量化/移动梯队</strong>：Kinova Gen 3 是 AGV/移动底盘唯一真神；<strong>Hello Robot Stretch 3</strong> 2026 年进化到 NUC-12 算力、负载提升至 2kg，专注家庭窄道抓取。</li>
+<li><strong>具身智能数据梯队</strong>：AgileX Piper、ViperX 专为复现 ALOHA/GELLO 等模仿学习而存在，特点是“足够便宜”，可一次采购 5–10 台建 Robot Farm 数据采集阵列。</li>
+<li><strong>国产一体化</strong>：D-Robotics MMK2 反映 2026 趋势——不止卖机械臂，而是卖“算力（RDK X5）+ 移动底盘 + 手臂”的整机，降低具身智能准入门槛。</li>
+</ul>
+<p><strong>2026 市场格局（三足鼎立）</strong></p>
+<ul>
+<li><strong>欧美老牌（算法定义者）</strong>：Franka Emika、Kinova、Universal Robots。软件生态（ROS/ROS2 驱动）极成熟、论文复现几乎零阻力；价格贵、迭代慢，但握有全球学术话语权。</li>
+<li><strong>中国头部（性能与成本平衡者）</strong>：珞石 Rokae、非夕 Flexiv、宇树 Unitree（Z1 系列）。硬件参数已追平甚至超越欧美，价格约为外资 50%；本地化支持与对国产 AI 芯片（昇腾、地平线）的适配是外资缺失的，越来越多课题组转向国产量高臂（xMate / Rizon）。</li>
+<li><strong>具身智能新势力（规模化先行者）</strong>：松灵 AgileX、UFACTORY、方舟无限 Ark Infinite。极致压缩成本，主打 Python 易用性与开源社区绑定（Datawhale、Every-Embodied 等），通过“低价+开源”迅速占领模仿学习与桌面级科研市场。</li>
+</ul>
+<h3 id="7-joycon-控制robosuite-仿真--网页端">7. Joycon 控制（Robosuite 仿真 + 网页端）</h3>
+<p><strong>方案 A：Linux 本地（robosuite-joycon.md）</strong></p>
+<ul>
+<li>装依赖：<code>conda create -n robosuite python=3.10</code> → 克隆 <code>robosuite-joycon</code> 与 <code>joycon-robotics</code>（需改 <code>setup.py</code> 后 <code>pip install -e .</code>）→ <code>sudo apt install dkms</code> + <code>make install</code>。</li>
+<li>运行：默认键盘控制 <code>demo_device_control.py</code>；单手柄 <code>demo_device_control_joycon_single.py</code>；双手柄 <code>demo_device_control_joycon_bimanual.py</code>。</li>
+<li>需 <code>sudo apt install libhidapi-dev</code>。</li>
+</ul>
+<p><strong>方案 B：Windows（robosuite-joycon-windows.md）</strong>：与 A 同源，另给出更详细的<strong>键盘控制映射</strong>（见下）与两处排障。</p>
+<ul>
+<li>键盘映射：方向键=末端 X/Y 平移（↑前/↓后、←左/→右）；<code>.</code>/<code>;</code>=Z 轴下/上；<code>e</code>/<code>r</code>=绕 X 正/负（Roll）；<code>y</code>/<code>h</code>=绕 Y（Pitch）；<code>o</code>/<code>p</code>=绕 Z（Yaw）；空格=切换夹爪开合；<code>Ctrl+q</code>=重置仿真；<code>s</code>=切换控制的手臂；<code>=</code>=切换机器人；<code>b</code>=切换手臂/底盘模式。</li>
+</ul>
+<p><strong>方案 C：网页端（网页端joycon控制.md，2025-10-05 v1.0.0）</strong></p>
+<ul>
+<li>核心亮点：浏览器即遥控器（Gamepad API 60Hz 采样）、WebSocket 低延迟实时双向、完整复用 Robosuite 官方 <code>Device</code> 接口（支持 OSC/Whole Body 控制器）、单/双 Joy-Con、图形化监控、跨平台（Linux/Windows/WSL2/macOS，只需蓝牙）。</li>
+<li>架构：<code>浏览器(前端) ⟷(WSS 60Hz 手柄数据)⟷ Python 服务器(Robosuite)</code>；前端用 React（<code>src/App.tsx</code>），后端 <code>server.py</code> 含 <code>JoyconWebController</code>。</li>
+<li>5 分钟上手：<code>bun install</code> + <code>pip install -r requirements.txt</code> + 装 robosuite → <code>python test_server_no_render.py</code> 自检 → 蓝牙连 Joy-Con → 终端 1 <code>./start_single.sh</code>（默认 Lift+Panda, 端口 8765），终端 2 <code>bun run dev</code>（访问 localhost:5173）→ 网页点“连接服务器”、按任意 Joy-Con 键激活即可控制。</li>
+<li>控制映射：左摇杆 X/Y=末端 X/Y 平移；R/L=末端上升（Z+），摇杆按压=下降（Z−）；右摇杆 X=Yaw、Y=Pitch；SL/SR=Roll；ZR/ZL=抓取开合切换；<code>+</code>=环境重置；HOME=回到初始偏置。输出为 <strong>6（末端位姿）+1（抓取器）</strong> 维动作向量，兼容 Robosuite 官方控制器。</li>
+<li><strong>WebHID 版 IMU（实验特性）</strong>：Chrome/Edge 需 HTTPS 或 localhost，点“连接 Joy-Con IMU”后可旋转手柄直接驱动末端姿态；每个浏览器会话仅支持 1 个 Joy-Con，不支持 WebHID 的浏览器退回“摇杆+SL/SR”模式。</li>
+<li>测试清单与排障：动作维度错（已修）、WSL 卡住（关渲染 <code>has_renderer=False</code> 或配 X11/VNC）、前端不识手柄（按任意键激活/刷新/查蓝牙）、WebSocket 连不上（<code>lsof -i :8765</code>、<code>pkill -f &quot;python server.py&quot;</code>）、延迟大（本机运行/局域网）。</li>
+<li>性能：控制 ~20Hz、采样 60Hz、本地 WebSocket &lt;5ms、无渲染 CPU &lt;30%。</li>
+</ul>
+<hr>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>按由易到难、逻辑衔接的顺序，建议动手清单：</p>
+<ol>
+<li><strong>RDK X5 入门（最简，必需硬件：X5 + 5V/3A 电源 + ≥8GB 微 SD + HDMI 显示器/屏）</strong>：烧录 Ubuntu 22.04 镜像并启动 → 跑通 YOLO 检测、MIPI 摄像头采集、ROS/YOLOv8 网页推理。难度 ★☆☆☆☆，1 天可完。这是后续所有硬件工作<strong>必须</strong>完成的基座。</li>
+<li><strong>RDK Studio 闪连（可选捷径，必需：X5 + 数据线 + 电脑）</strong>：用它一键烧录/管理板卡、一键跑官方示例，替代手动 Etcher + 命令行；适合不愿折腾烧录的新手。难度 ★☆☆☆☆。</li>
+<li><strong>RDK X5 + LeRobot 单臂遥操作（必需：X5 + LeRobot 支持的 SO-101 主从臂 + 电源 5V/5A）</strong>：装 micromamba/lerobot 环境 → 识别主从端口并改 configs.py → <code>control_robot.py</code> 校准 → <code>teleoperate</code> 遥操作。难度 ★★★☆☆，是本章<strong>核心闭环</strong>：理解“主从臂零位对齐→实时跟随”。</li>
+<li><strong>LeRobot 双臂异构系统遥操作（进阶，必需：Windows+两台主臂、Linux 服务器+两台从臂、同网段）</strong>：两端各配 LeRobot → 网页校准四臂 → 校准主臂并把标定文件传到 Linux 重命名 → 运行推送脚本 + 网页遥操作。难度 ★★★★☆。重点理解“控制与数据分离、校准文件命名约定、异构系统（Windows/Linux）协调”。</li>
+<li><strong>执行器 / 传感器 / 机械臂选型（知识型，无需硬件）</strong>：跑 <code>motor_sizing_calculator</code> 与 <code>complementary_filter_demo</code> 两个 Python 脚本理解选型与滤波；对照机械臂选型表按预算/任务做取舍。难度 ★★☆☆☆。</li>
+<li><strong>Joycon 控制（仿真型，可选）</strong>：在 Robosuite 仿真里用手柄/网页控制机器人，跑通再上真机，是低成本熟悉“手柄→动作”交互的途径。难度 ★★★☆☆。</li>
+</ol>
+<blockquote>
+<p><strong>环境依赖总结</strong>：Python 3.10（mamba/conda）、LeRobot 源码（<code>git checkout user/michel-aractingi/2025-06-02-docs-for-hil-serl</code>）、<code>pip install -e &quot;.[feetech]&quot;</code>、FFmpeg；Linux 常需 <code>sudo chmod 666 /dev/ttyACM*</code>；JoyCon 需 <code>libhidapi-dev</code> + udev 规则（Vendor ID <code>057e</code>，<code>MODE=&quot;0666&quot;</code>）+ 重新蓝牙配对。</p>
+</blockquote>
+<hr>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>硬件 / 工具 / 软件清单</strong></p>
+<ul>
+<li><strong>地瓜 RDK X5</strong>：国产 AI 边缘计算板（A55×8 + 10 TOPS BPU），本章主力算力平台。</li>
+<li><strong>balenaEtcher / Rufus</strong>：镜像烧录工具；<strong>RDK Studio</strong>：官方图形化开发软件（一键烧录/示例/应用）。</li>
+<li><strong>LeRobot（HuggingFace 开源）</strong>：机器人数据/遥操作/学习框架，本章用其 SO-101 驱动（Feetech 电机总线）；参照分支 <code>user/michel-aractingi/2025-06-02-docs-for-hil-serl</code>。</li>
+<li><strong>FastAPI + WebSocket + React/Bun</strong>：双臂异构网页遥操作系统的后端/前端栈。</li>
+<li><strong>micromamba / mamba</strong>：Python 环境与包管理；<strong>tros.b（/opt/tros/humble）</strong>：地瓜 ROS 2 环境。</li>
+<li><strong>Robosuite（box2ai-robotics 系）+ Joy-Con 手柄 + hidapi/WebHID/Gamepad API</strong>：仿真端手柄控制；<code>robosuite-joycon</code>、<code>joycon-robotics</code>、<code>robosuite-joycon-web</code> 为对应仓库。</li>
+<li><strong>CMake/make</strong>：MIPI 摄像头示例需 <code>make</code> 编译（<code>vio_capture</code>）。</li>
+<li>电机/传动（步进、BLDC、谐波/行星减速）、传感器（编码器、IMU、LiDAR、RGB-D、超声波）、机械臂选型表中 13 家厂商（Franka、Kinova、KUKA、UR、UFACTORY、RealMan、AgileX、ViperX、Ark、Hello Robot、D-Robotics、Rokae、Flexiv）。</li>
+</ul>
+<p><strong>“待完善 / 🚧”标注</strong></p>
+<ul>
+<li><strong><code>补充待完善019DTact.md</code></strong>：内容仅一条声明的 ROS 依赖安装命令（<code>sudo apt install -y python3-rosdep ...</code>），正文基本为空，属<strong>待完善</strong>占位，未展开 DTact（触觉传感器）实质内容。</li>
+<li><strong>编号错位</strong>：执行器文档内部标题写作 “# 04. 机器人执行器……”，传感器文档标题为 “传感器：机器人的感知系统”，与章节号 03 不完全对应；且机械臂选型文档大量引用“2026 年”信息——<strong>源码章节编号不统一、部分数据为撰写时点的前瞻/市售估算</strong>，价格/参数请以厂商最新为准，不确定处已按“源码未明确”处理。</li>
+<li>个别资料来源为 GitHub/博客外链图片与厂商表，<strong>价格、载荷、频率等参数未在源内逐一标注数据来源</strong>，应视为作者整理的市场参考值，而非官方权威规格，使用前建议核实。</li>
+<li>部分教程步骤依赖特定仓库分支/提交与个人路径（如 <code>/home/sunrise/...</code>、<code>user/michel-aractingi/...</code>），换环境时需自行调整路径与分支。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/04-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E4%B8%8E3D%E9%87%8D%E5%BB%BA/">← 上一篇：04 具身场景的计算机视觉与 3D 重建</a>
+    <a class="pager right" href="/embodied/02-%E6%9C%BA%E5%99%A8%E4%BA%BA%E5%9F%BA%E7%A1%80%E4%B8%8E%E6%8E%A7%E5%88%B6%E6%89%8B%E7%9C%BC%E5%8D%8F%E8%B0%83/">下一篇：02 机器人基础与控制、手眼协调 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

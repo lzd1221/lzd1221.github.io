@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 具身智能面试问题汇总 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是&quot;零基础到具身智能&quot;学习路径的求职冲刺/知识检验环节，把前面各章（机器人基础、强化/深度学习、扩散模型、VLA、导航/控制）沉淀成一套可用于面试问答与手撕代码的&quot;题库&#43;详解&quot;，面向准备具身智能 / 机器人算法岗位的学习者。
+章节简介 本章以题库形式组织，整体是 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="12 具身智能面试问题汇总">
+<meta property="og:description" content=" 一句话定位：本章是&quot;零基础到具身智能&quot;学习路径的求职冲刺/知识检验环节，把前面各章（机器人基础、强化/深度学习、扩散模型、VLA、导航/控制）沉淀成一套可用于面试问答与手撕代码的&quot;题库&#43;详解&quot;，面向准备具身智能 / 机器人算法岗位的学习者。
+章节简介 本章以题库形式组织，整体是一份为&quot;具身智能 / 机器人算法工程师&quot;面试准备的资料：用一 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/12-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%B1%87%E6%80%BB/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>12 具身智能面试问题汇总</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 3 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/12-%e5%85%b7%e8%ba%ab%e6%99%ba%e8%83%bd%e9%9d%a2%e8%af%95%e9%97%ae%e9%a2%98%e6%b1%87%e6%80%bb.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a></li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是&quot;零基础到具身智能&quot;学习路径的<strong>求职冲刺/知识检验</strong>环节，把前面各章（机器人基础、强化/深度学习、扩散模型、VLA、导航/控制）沉淀成一套可用于面试问答与手撕代码的&quot;题库+详解&quot;，面向准备具身智能 / 机器人算法岗位的学习者。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章以<strong>题库形式</strong>组织，整体是一份为&quot;具身智能 / 机器人算法工程师&quot;面试准备的资料：用一道道高频面试题串联起具身智能的核心知识面，并给出<strong>带公式推导、数值手算例子、以及大量 Python / C++ / PyTorch 伪代码</strong>的参考答案。题目的来源与背景主线包括：</p>
+<ul>
+<li>一个<strong>医疗/手术机器人</strong>场景（题库1 及其解答、补充02）——用来考察&quot;架构选型、高精度控制、长序列建模、Sim-to-Real 鲁棒性&quot;这类偏科研深度的追问。</li>
+<li>一段<strong>腾讯 RoboticsX 实习面试</strong>的真实经历（题库2 及其解答）——按项目维度（强化学习规划、VLN、机器人操作、移动机器人）展开，贴近工业界工程落地。</li>
+<li>若干<strong>通用技术面试</strong>问答（题库3-5）——覆盖强化学习算法、VLA/世界模型、扩散模型、Transformer 底层原理、手撕代码。</li>
+<li><strong>DDPM vs DDIM / RoPE</strong> 的原理长文讲解（题库6、补充04）。</li>
+</ul>
+<p>覆盖的面试维度大致包括：具身智能基础概念与架构权衡、机器人学（运动学/动力学/控制/规划）、深度强化学习（DDPG/PPO/TD3/SAC、PG/GAE）、生成模型（扩散模型、流匹配、自回归 vs 扩散）、CV（3D 重建 TSDF、深度相机）、导航与 VLN、以及算法手撕与数理基础。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<p>按题库/文件分组，各自侧重如下（题目与解答通常在同一文档内，或以&quot;题目+解答&quot;两篇分开）：</p>
+<p><strong>题库1（01）+ 解答（02）—— 架构、控制与长序列建模</strong></p>
+<blockquote>
+<p>以手术机器人为背景，最&quot;深&quot;的一份。分五块：① 感知-执行解耦（VLM vs Diffusion Policy）、Action Chunk 闭环修正（滚动时域 RHC + 力矩熔断）、多峰分布与决策摇摆；② Transformer vs Mamba（KV Cache 爆炸、状态压缩的有损性、$O(N^2)$ vs $O(N)$、精度权衡）；③ 高层规划 VLM 与训练管线（马尔可夫性、SFT/RLHF-DPO、Selective Scan 门控）；④ 鲁棒性与 Sim-to-Real（遮挡降级、域随机化、OOD 认知惯性、成功率）；⑤ 数理与算法基础（木棍折三段概率、岛屿数量 DFS、Mamba/Diffusion 核心方程）。</p>
+</blockquote>
+<p><strong>题库2（03）—— RoboticsX 实习面试全流程</strong></p>
+<blockquote>
+<p>一份真实面试经历（Mentor 面 / Leader 面 / HR 面）。Leader 面按四个项目拆解：强化学习规划（数据获取、局部最优、差动模型）、VLN（3D Remapping、SPL、TensorRT 实机）、机器人操作（WBC 零空间、Base 参考坐标、端到端 IL、专家轨迹、F/T 传感器）、移动机器人（全局路径规划提速、MPC、跟踪、动态避障）。解答较&quot;工程化&quot;，给出大量公式与落地代码。</p>
+</blockquote>
+<p><strong>题库3（04）—— 方法论、核心理论与手撕代码</strong></p>
+<blockquote>
+<p>① 研究方法论与工程实践（论文动机/消融/安全、LLM 算力/特征/推理优化）；② 核心理论库（Transformer 自注意力与 RoPE、接触力模型、策略梯度、流匹配）；③ 手撕代码（带因果掩码与温度的多头注意力、LayerNorm，二分法求平方根、双指针接雨水）。</p>
+</blockquote>
+<p><strong>题库4（05）—— IL/RL、VLA 与主流算法问答</strong></p>
+<blockquote>
+<p>&ldquo;为什么选 SAC&rdquo;、&ldquo;奖励函数怎么设计&rdquo;、&ldquo;IL vs RL&rdquo;、&ldquo;对 VLA 的态度&rdquo;、&ldquo;Transformer/RoPE/LoRA 底层逻辑&rdquo;、&ldquo;VLA vs 世界模型&rdquo;、&ldquo;AR vs 扩散模型&rdquo;、&ldquo;PPO/SAC 原理与改进&quot;等大模型 + RL 交叉问题。</p>
+</blockquote>
+<p><strong>题库5（06）—— DDPG/PPO/TD3/SAC 等算法原理</strong></p>
+<blockquote>
+<p>以大量<strong>数值手算</strong>讲清连续控制 RL：四种算法原理与区别、TD 目标值、PG/GAE 的概念与手算、奖励函数设计与 Sim-to-Real（域随机化数值）、RT-2/Open-VLA 架构、LoRA（矩阵手算）、VLA vs 纯 RL 与工业双层架构、正逆运动学/雅可比/PID/MPC、Realsense 双目深度、观测空间维度设计、多头注意力数值、DM vs AR、以及 DDPG/PPO/TD3/SAC 的输入输出与微观区别对比表。</p>
+</blockquote>
+<p><strong>题库6（07）—— DDPM 与 DDIM 原理</strong></p>
+<blockquote>
+<p>从重参数化技巧讲起，逐步推导 DDPM 正向加噪公式、逆向去噪、预测 $x_0$；再讲 DDIM 的&quot;三部分拼装&quot;公式、为何能通过 $\sigma_t=0$（确定性）与大步幅跳步实现几十倍加速，并用&quot;方差可加性&quot;&ldquo;方差平方缩放&quot;解释推导；最后给一段 Diffusion Policy 具身控制伪代码（条件生成 + 滚动执行）。</p>
+</blockquote>
+<p><strong>补充02（细节追问与解答）—— 对题库1的&quot;深挖&rdquo;</strong></p>
+<blockquote>
+<p>就题库1解答中被一带而过的细节做层层追问（共 15 问 + 3 轮追问）：帧内插值、$a_{suspend}$ 柔顺后撤、朗之万动力学、Lossy 有损、层次化语义锚点、$O(n^2)$ 与 $A/B$ 来源（HiPPO）、信息瓶颈 $H/C$ 计算、注意力稀释、3-5 帧求解 MDP、RLHF/DPO 案例、softplus、残差连接、系统降级、残差控制的依据、$\Delta_t$ 计算与案例、RHC 如何修正非线性位移。追问涉及：得分函数是否需要训练（Tweedie 公式统一 DDPM 与 Score-based）、HiPPO 矩阵与勒让德多项式、S4 对角化中 $V$ 的去向、Mamba 将 $A$ 参数化为负实对角阵、<strong>PyTorch 手写 Mamba 前向（含 ZOH 离散化与并行扫描）</strong>、零力拖拽 vs 阻抗控制、Score function 公式、FiLM 跨模态注入、$n$ 是常量、特征值负实部与稳定性。</p>
+</blockquote>
+<p><strong>补充04（RoPE）—— 旋转位置编码</strong></p>
+<blockquote>
+<p>单篇长文，推导 RoPE 为何被设计成旋转矩阵：核心动机（绝对位置 → 相对位置）、复平面推导、高维扩展（两两分组的正交子空间、$\theta_i=10000^{-2i/d}$ 频率衰减、远程衰减性、工程上 $O(d)$ 实现）、以及长度外推（NTK-Aware / YaRN）。</p>
+</blockquote>
+<p><strong>99面试草稿</strong> —— 空白占位（0 字节），标注为待完善草稿。</p>
+<h2 id="关键内容概览">关键内容概览</h2>
+<p>常考知识点与高频题提炼（可作复习清单）：</p>
+<ul>
+<li>
+<p><strong>具身智能/架构基础</strong></p>
+<ul>
+<li><strong>VLM 与扩散模型为何解耦</strong>：VLM 负责低频高层语义（大脑），Diffusion 负责高频连续动作（小脑），以解决&quot;感知-执行&quot;延迟与 VLM 离散 Token 的空间分辨率问题（$f_{vlm}\ll f_{env}$ 时出现相位滞后）。</li>
+<li><strong>Diffusion 的 Action Chunk 如何做闭环</strong>：滚动时域控制 RHC（生成 $T$ 步只执行前 $k$ 步，$t+k$ 时刻重新观测生成新 Chunk）+ 高频六维力矩反馈熔断（$|F_{ext}|&gt;\tau_{safe}$ 时切到 $a_{suspend}$）。</li>
+<li><strong>多峰分布与决策摇摆</strong>：MSE 会收敛到期望（撞中间）；Diffusion 建模得分函数可坍缩到单峰；引入 Action EMA 平滑历史决策避免摇摆。</li>
+<li><strong>高层规划用 3-5 帧即可</strong>：高层任务满足 MDP，历史帧提供一阶/二阶动态趋势，结合文本目标是完整语义上下文。</li>
+<li><strong>VLA vs 世界模型</strong>：VLA 是策略模型（$\pi:(o,l)\to a$），世界模型是环境动力学模型（$\mathcal{M}:(s,a)\to(s&rsquo;,r)$），用于脑内推演/规划/RL 仿真。</li>
+</ul>
+</li>
+<li>
+<p><strong>Transformer vs Mamba（长序列）</strong></p>
+<ul>
+<li><strong>Self-Attention</strong>：$\text{softmax}(QK^T/\sqrt{d_k})V$，$\sqrt{d_k}$ 防梯度消失；复杂度 $O(N^2)$。</li>
+<li><strong>Mamba/SSM</strong>：连续状态空间模型（$h&rsquo;(t)=Ah+Bx$）的离散化，本质是带数据依赖门控的线性 RNN；$h_t=\bar A h_{t-1}+\bar B x_t$，复杂度 $O(N\cdot n)$ 即线性。$A$ 常初始化为 HiPPO 矩阵，工程上参数化为负实对角阵（$A=-\exp(P)$）保证稳定。</li>
+<li><strong>Selective Scan 门控</strong>：$\Delta_t=\text{softplus}(\text{Linear}(x_t))$，$\Delta_t\to0$ 时 $\bar A\to I$ 即&quot;遗忘当前、记住历史&rdquo;，$\Delta_t$ 大则写入新特征。</li>
+<li><strong>Mamba 的代价</strong>：隐状态固定维度是有损压缩（Lossy），短序列高频微调会有 1%-3% 精度损失（信息瓶颈 $H(X)&gt;C(h_t)$）；工程上用语义锚点注入、混合架构残差旁路、状态重置来补偿。</li>
+</ul>
+</li>
+<li>
+<p><strong>强化学习（连续控制）</strong></p>
+<ul>
+<li><strong>DDPG</strong>：确定性策略的 Off-policy Actor-Critic，易 Q 值高估；TD 目标 $y=r+\gamma Q_{\phi&rsquo;}(s&rsquo;,\mu_{\theta&rsquo;}(s&rsquo;))$。</li>
+<li><strong>PPO</strong>：On-policy，用 Clipping 截断新旧策略比（$\epsilon$ 常取 0.2）保证稳定，样本效率低。</li>
+<li><strong>TD3</strong>：DDPG 的补丁——双 Q 取最小、目标策略平滑加噪、延迟更新 Actor。</li>
+<li><strong>SAC</strong>：最大熵 Off-policy（$J=\mathbb{E}[r+\alpha\mathcal H]$），Actor 输出高斯分布，探索/鲁棒性强；$\alpha$ 难调，可自适应温度、配 HER。</li>
+<li><strong>PG 与 GAE</strong>：PG 用 $\nabla_\theta\log\pi(a|s)R(\tau)$ 更新；GAE 用 $\delta_t^V$ 与 $(\gamma\lambda)^l$ 加权累计优势，平衡偏差与方差。</li>
+<li><strong>奖励函数设计</strong>：稀疏 → 距离密集 → 势能（Potential-based）成型 + 动作惩罚，箭头式迭代避免抖动与梯度消失；Sim-to-Real 用域随机化 + 残差策略/在线系统辨识。</li>
+</ul>
+</li>
+<li>
+<p><strong>扩散模型与生成</strong></p>
+<ul>
+<li><strong>DDPM</strong>：正向 $x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon$，预测噪声 $\epsilon_\theta$（等价于学习得分函数，由 Tweedie 公式统一）；重参数化技巧。</li>
+<li><strong>DDIM</strong>：把 $x_{t-1}$ 拆成&quot;指向 $x_0$ + 指向 $x_t$ 的确定性噪声 + 随机噪声&quot;三部分；$\sigma_t=0$ 变为确定性采样，可大步幅跳步实现几十倍加速；对具身控制至关重要（稳定性 + 实时性）。</li>
+<li><strong>Diffusion Policy 与 AR 对比</strong>：AR 需离散化动作、逐维生成、误差随步数累积（Exposure Bias）；DM 直接建模连续动作分布、拟合多峰、输出平滑 Chunk。</li>
+<li><strong>流匹配（Flow Matching）</strong>：回归最优传输向量场 $u_t=x_1-x_0$，损失 $|v_\theta(x_t,t)-u_t|^2$。</li>
+</ul>
+</li>
+<li>
+<p><strong>机器人学与 CV</strong></p>
+<ul>
+<li><strong>WBC</strong>：按优先级 + 零空间投影解耦多任务（关节极限 &gt; 质心平衡 &gt; 末端跟踪 &gt; 姿态优化），运动学层级逆解公式 $\dot q=J_1^+\dot x_1+(I-J_1^+J_1)J_{2|1}^+(\dot x_2-J_2J_1^+\dot x_1)$。</li>
+<li><strong>阻抗 vs 导纳</strong>：位移→力（需力矩控制/直驱） vs 力→位移（需 F/T 传感器）；本质是弹簧-阻尼-质量系统，导纳式 $M_d\ddot e+B_d\dot e+K_d e=F_{ext}$。</li>
+<li><strong>差动模型</strong>：非完整约束 $\dot x\sin\theta-\dot y\cos\theta=0$，可原地旋转（$v_R=-v_L$），转弯半径 $0\to\infty$，雅可比解析解、仿真稳定。</li>
+<li><strong>路径规划提速</strong>：Weighted A*（$f(n)=g(n)+\epsilon h(n)$）、多分辨率金字塔、JPS 跳点搜索。</li>
+<li><strong>MPC</strong>：LTV-MPC（雅可比一阶泰勒展开 → QP），$J=\sum|x_{k+i|k}-x_{ref}|_Q^2+\sum|\Delta u|_R^2$；预测时域需覆盖最大刹车时间。</li>
+<li><strong>3D Remapping / TSDF</strong>：像素逆投影 + SLAM 外参转世界系 + 体素加权融合（TSDF 截断、$F_i=\frac{W_{i-1}F_{i-1}+w_if_i}{W_{i-1}+w_i}$），Marching Cubes 提取表面。</li>
+<li><strong>深度相机</strong>：双目视差 $Z=fB/d$；<strong>RoPE</strong> 用旋转矩阵把绝对位置转相对位置，高维分组 + 频率衰减。</li>
+<li><strong>IL 的协变量偏移</strong>：总误差 $O(\epsilon T^2)$；解法 DAgger、DART 噪声注入、Action Chunking/Diffusion Policy、GAIL。</li>
+</ul>
+</li>
+<li>
+<p><strong>手撕代码与数理</strong></p>
+<ul>
+<li>木棍折三段成三角形概率 = <strong>25%</strong>（几何概率，$S_{valid}/S_{total}=\frac{1/8}{1/2}$）。</li>
+<li>岛屿数量 = 网格 DFS（LeetCode 200）；接雨水 = 双指针（$O(n)/O(1)$）；二分法求平方根；带因果掩码 + 温度系数多头注意力；LayerNorm；PyTorch 手写 Mamba 前向（ZOH 离散化 + 并行扫描）。</li>
+</ul>
+</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<ul>
+<li><strong>先做题、再对答案</strong>：题库1-6 大都是&quot;题目 + 详细解答&quot;结构（题库1 单独题目、解答在 02，其余同文档）。建议先尝试自答，再对照答案中的<strong>公式推导与数值例子</strong>补漏——这是本章最核心的用法。</li>
+<li><strong>按&quot;项目/场景&quot;串讲而非死背</strong>：题库2 是真实面试流程，回答时尤其注重&quot;为什么这么做 + 数学依据 + 落地工程细节（延迟/算力/安全）&quot;，例如差动模型的雅可比解析、MPC 的 QP 化、WBC 的零空间投影、TSDF 加权融合。</li>
+<li><strong>重点把握三个模块</strong>：① 强化学习四件套（DDPG/PPO/TD3/SAC + PG/GAE + 奖励设计/Sim-to-Real）；② 生成模型（DDPM/DDIM、Diffusion Policy、AR vs DM、流匹配）；③ 架构权衡与长序列（Transformer vs Mamba、RoPE、LoRA、VLA vs 世界模型）。这三块在&quot;原理 + 公式 + 数值 + 改进点&quot;上都应能讲清。</li>
+<li><strong>手撕代码是加分项</strong>：关注每个解答里给出的 Python/C++/PyTorch 伪代码（岛屿数量、接雨水、多头注意力、Mamba 前向、MPC 延迟补偿、TSDF 融合等），能复现核心逻辑即可。</li>
+<li><strong>面试话术模板</strong>：文档里常见&quot;先分层规划、再局部鲁棒&quot;之类的总结句式（如解决局部最优），可作为回答&quot;为什么这样设计&quot;时的框架参考。</li>
+</ul>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<ul>
+<li><strong>来源/引用</strong>：Datawhale 开源仓库 <code>datawhalechina/every-embodied</code> 的 <code>12-具身智能面试问题汇总</code> 目录；README 显示该章于 <strong>2026-03-02</strong> 作为&quot;具身智能面试教程&quot;新增。文中引用或外指了 <strong>RoboticsX（2024.06）</strong> 实习面经、LeetCode（岛屿数量、接雨水）、RT-2 / RT-X / Open-VLA、RESe 系列（Realsense 深度相机）、Franka 等硬件，以及 Diffuser-Action 相关概念。</li>
+<li><strong>待完善 / 🚧 / 草稿</strong>：目录中 <code>99面试草稿.md</code> 为<strong>空文件（0 行）</strong>，是明显的待完善占位；个别深度长文（如补充02、补充04）是追加的&quot;细节追问&quot;性质内容，编排较松散，尚缺统一目录。文档中也存在少量公式符号不一致或需在面试中口头补充的地方（例如 SSM 的 $\bar B$ 同时出现严格 ZOH 与工程简化欧拉两种写法、$O(n^2)$ 与&quot;对角化后 $O(n)$&ldquo;并存），<strong>源码未明确/待核实</strong>处建议以 Mamba/S4 原始论文为准。</li>
+<li><strong>提醒</strong>：汇总中的公式、数值例子与百分比（如手术子任务成功率 70%-85%、Mamba 精度损失 1%-3%）均为<strong>源文档给出的示例性说法</strong>，用于面试话术，并非权威实测或统一标准，引用时注意语境。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/13-%E5%85%B6%E4%BB%96%E5%89%8D%E6%B2%BF%E9%A1%B9%E7%9B%AE%E5%A4%8D%E7%8E%B0/">← 上一篇：13-其他前沿项目复现</a>
+    <a class="pager right" href="/embodied/11-%E5%85%B6%E4%BB%96%E8%BE%85%E5%8A%A9%E5%B7%A5%E5%85%B7/">下一篇：11 其他辅助工具 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

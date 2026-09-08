@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · 数学基础：矩阵与向量（大模型视角） · Jack 的学习笔记</title><meta name="description" content=" 适用：矩阵/线代知识生疏的读者。目标：看懂笔记里所有矩阵公式，尤其是「矩阵乘法到底在干嘛」。 讲解方式：每个概念都给「几何直觉」&#43;「深度学习/LLM 里的对应」，最后有可运行的代码验证。 前置知识：高中数学（向量、函数）即可。
+目录 一套记法：标量 / 向量 / 矩阵 / 张量 向量三件套：内积、范数、线性组合 矩阵 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="00 · 数学基础：矩阵与向量（大模型视角）">
+<meta property="og:description" content=" 适用：矩阵/线代知识生疏的读者。目标：看懂笔记里所有矩阵公式，尤其是「矩阵乘法到底在干嘛」。 讲解方式：每个概念都给「几何直觉」&#43;「深度学习/LLM 里的对应」，最后有可运行的代码验证。 前置知识：高中数学（向量、函数）即可。
+目录 一套记法：标量 / 向量 / 矩阵 / 张量 向量三件套：内积、范数、线性组合 矩阵乘法：五种解读（核心） 矩阵乘法在神经网络里的意义 特殊矩阵与常用操作 行列式与 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/00-%E6%95%B0%E5%AD%A6%E5%9F%BA%E7%A1%80-%E7%9F%A9%E9%98%B5%E4%B8%8E%E5%90%91%E9%87%8F/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-20</span>
+    </p>
+    <h1>00 · 数学基础：矩阵与向量（大模型视角）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-20</span>
+      <span>⏱ 5 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/01-%e5%9f%ba%e7%a1%80%e7%af%87/00-%e6%95%b0%e5%ad%a6%e5%9f%ba%e7%a1%80-%e7%9f%a9%e9%98%b5%e4%b8%8e%e5%90%91%e9%87%8f.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#目录">目录</a></li>
+    <li><a href="#1-一套记法标量--向量--矩阵--张量">1. 一套记法：标量 / 向量 / 矩阵 / 张量</a></li>
+    <li><a href="#2-向量三件套内积范数线性组合">2. 向量三件套：内积、范数、线性组合</a>
+      <ul>
+        <li><a href="#21-向量的几何箭头与坐标">2.1 向量的几何：箭头与坐标</a></li>
+        <li><a href="#22-内积点积衡量方向一致程度">2.2 内积（点积）：衡量&quot;方向一致程度&quot;</a></li>
+        <li><a href="#23-范数向量的大小">2.3 范数：向量的&quot;大小&quot;</a></li>
+        <li><a href="#24-线性组合向量的合成">2.4 线性组合：向量的&quot;合成&quot;</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-矩阵乘法五种解读核心">3. 矩阵乘法：五种解读（核心）</a>
+      <ul>
+        <li><a href="#解读-1定义视角内积">解读 1：定义视角——内积</a></li>
+        <li><a href="#解读-2线性变换视角矩阵就是变换器-">解读 2：线性变换视角——矩阵就是&quot;变换器&quot; ⭐</a></li>
+        <li><a href="#解读-3列组合视角输入列拼输出列">解读 3：列组合视角——&ldquo;输入列&quot;拼&quot;输出列&rdquo;</a></li>
+        <li><a href="#解读-4行组合视角输出行是输入行的线性组合">解读 4：行组合视角——&ldquo;输出行&quot;是&quot;输入行&quot;的线性组合</a></li>
+        <li><a href="#解读-5外积和视角秩-1-矩阵之和">解读 5：外积和视角——秩 1 矩阵之和</a></li>
+        <li><a href="#代码验证马上可跑">代码验证（马上可跑）</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-矩阵乘法在神经网络里的意义">4. 矩阵乘法在神经网络里的意义</a>
+      <ul>
+        <li><a href="#41-全连接层--一次线性变换--偏置">4.1 全连接层 = 一次线性变换 + 偏置</a></li>
+        <li><a href="#42-为什么形状是-n-times-dd-times-h">4.2 为什么形状是 $(N \times d)(d \times h)$？</a></li>
+        <li><a href="#43-交换律ab-neq-ba-的直觉">4.3 交换律：$AB \neq BA$ 的直觉</a></li>
+        <li><a href="#44-结合律层叠变换的合并">4.4 结合律：层叠变换的&quot;合并&quot;</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-特殊矩阵与常用操作">5. 特殊矩阵与常用操作</a></li>
+    <li><a href="#6-行列式与特征值够用版">6. 行列式与特征值（够用版）</a>
+      <ul>
+        <li><a href="#61-行列式变换对体积的伸缩倍数">6.1 行列式：变换对&quot;体积&quot;的伸缩倍数</a></li>
+        <li><a href="#62-特征值与特征向量变换的主轴">6.2 特征值与特征向量：变换的&quot;主轴&quot;</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-梯度与雅可比矩阵向量微积分直觉">7. 梯度与雅可比矩阵（向量微积分直觉）</a>
+      <ul>
+        <li><a href="#71-梯度标量对向量求导">7.1 梯度：标量对向量求导</a></li>
+        <li><a href="#72-雅可比矩阵向量对向量求导">7.2 雅可比矩阵：向量对向量求导</a></li>
+      </ul>
+    </li>
+    <li><a href="#8-这些数学在-llm-里的落点">8. 这些数学在 LLM 里的落点</a></li>
+    <li><a href="#9-代码用-pytorch-亲手验证">9. 代码：用 PyTorch 亲手验证</a></li>
+    <li><a href="#10-检查点--参考资料">10. 检查点 / 参考资料</a>
+      <ul>
+        <li><a href="#检查点">检查点</a></li>
+        <li><a href="#参考资料">参考资料</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>适用：矩阵/线代知识生疏的读者。目标：<strong>看懂笔记里所有矩阵公式</strong>，尤其是「矩阵乘法到底在干嘛」。
+讲解方式：每个概念都给「几何直觉」+「深度学习/LLM 里的对应」，最后有可运行的代码验证。
+前置知识：高中数学（向量、函数）即可。</p>
+</blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol>
+<li><a href="#1-%E4%B8%80%E5%A5%97%E8%AE%B0%E6%B3%95%E6%A0%87%E9%87%8F--%E5%90%91%E9%87%8F--%E7%9F%A9%E9%98%B5--%E5%BC%A0%E9%87%8F">一套记法：标量 / 向量 / 矩阵 / 张量</a></li>
+<li><a href="#2-%E5%90%91%E9%87%8F%E4%B8%89%E4%BB%B6%E5%A5%97%E5%86%85%E7%A7%AF%E8%8C%83%E6%95%B0%E7%BA%BF%E6%80%A7%E7%BB%84%E5%90%88">向量三件套：内积、范数、线性组合</a></li>
+<li><a href="#3-%E7%9F%A9%E9%98%B5%E4%B9%98%E6%B3%95%E4%BA%94%E7%A7%8D%E8%A7%A3%E8%AF%BB%E6%A0%B8%E5%BF%83">矩阵乘法：五种解读（核心）</a></li>
+<li><a href="#4-%E7%9F%A9%E9%98%B5%E4%B9%98%E6%B3%95%E5%9C%A8%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C%E9%87%8C%E7%9A%84%E6%84%8F%E4%B9%89">矩阵乘法在神经网络里的意义</a></li>
+<li><a href="#5-%E7%89%B9%E6%AE%8A%E7%9F%A9%E9%98%B5%E4%B8%8E%E5%B8%B8%E7%94%A8%E6%93%8D%E4%BD%9C">特殊矩阵与常用操作</a></li>
+<li><a href="#6-%E8%A1%8C%E5%88%97%E5%BC%8F%E4%B8%8E%E7%89%B9%E5%BE%81%E5%80%BC%E5%A4%9F%E7%94%A8%E7%89%88">行列式与特征值（够用版）</a></li>
+<li><a href="#7-%E6%A2%AF%E5%BA%A6%E4%B8%8E%E9%9B%85%E5%8F%AF%E6%AF%94%E7%9F%A9%E9%98%B5%E5%90%91%E9%87%8F%E5%BE%AE%E7%A7%AF%E5%88%86%E7%9B%B4%E8%A7%89">梯度与雅可比矩阵（向量微积分直觉）</a></li>
+<li><a href="#8-%E8%BF%99%E4%BA%9B%E6%95%B0%E5%AD%A6%E5%9C%A8-llm-%E9%87%8C%E7%9A%84%E8%90%BD%E7%82%B9">这些数学在 LLM 里的落点</a></li>
+<li><a href="#9-%E4%BB%A3%E7%A0%81%E7%94%A8-pytorch-%E4%BA%B2%E6%89%8B%E9%AA%8C%E8%AF%81">代码：用 PyTorch 亲手验证</a></li>
+<li><a href="#10-%E6%A3%80%E6%9F%A5%E7%82%B9--%E5%8F%82%E8%80%83%E8%B5%84%E6%96%99">检查点 / 参考资料</a></li>
+</ol>
+<hr>
+<h2 id="1-一套记法标量--向量--矩阵--张量">1. 一套记法：标量 / 向量 / 矩阵 / 张量</h2>
+<table>
+	<thead>
+			<tr>
+					<th>名字</th>
+					<th>形状</th>
+					<th>记法</th>
+					<th>例子</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>标量</td>
+					<td>一个数</td>
+					<td>$x$</td>
+					<td>学习率 0.001</td>
+			</tr>
+			<tr>
+					<td>向量</td>
+					<td>一列数</td>
+					<td>$\mathbf{x}$</td>
+					<td>一个样本的特征 $(x_1, \dots, x_d)$</td>
+			</tr>
+			<tr>
+					<td>矩阵</td>
+					<td>二维表格</td>
+					<td>$X$</td>
+					<td>一批样本的特征表</td>
+			</tr>
+			<tr>
+					<td>张量</td>
+					<td>高维数组</td>
+					<td>$X$</td>
+					<td>一批图片、一批 token 序列</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>深度学习默认约定（务必记住）</strong>：</p>
+<ul>
+<li>矩阵 $X \in \mathbb{R}^{N \times d}$：<strong>行 = 样本，列 = 特征</strong></li>
+<li>向量默认是<strong>列向量</strong>（写起来常省略成一行，但心里要知道它是列）</li>
+<li>张量形状用括号写：<code>(batch, seq_len, d_model)</code>——LLM 里最常见的三维形状</li>
+</ul>
+<blockquote>
+<p>💡 为什么这么约定？因为一批数据天然是&quot;一张表&quot;：每行一个样本。所有框架（PyTorch/NumPy）都按这个约定，<code>X.shape[0]</code> 永远是样本数。</p>
+</blockquote>
+<hr>
+<h2 id="2-向量三件套内积范数线性组合">2. 向量三件套：内积、范数、线性组合</h2>
+<h3 id="21-向量的几何箭头与坐标">2.1 向量的几何：箭头与坐标</h3>
+<p>向量 $\mathbf{a} = (a_1, a_2)$ 可以画成一个<strong>箭头</strong>（从原点指向 $(a_1,a_2)$）。几何直觉几乎全靠这张图：</p>
+<ul>
+<li>向量的<strong>长度</strong>（模）＝箭头的长度</li>
+<li>两个向量的<strong>夹角</strong>＝它们方向差异的大小</li>
+<li><strong>深度学习里&quot;向量&quot;就是&quot;概念&quot;</strong>：一个词、一个用户、一个商品都能表示成向量，几何关系 = 语义关系</li>
+</ul>
+<h3 id="22-内积点积衡量方向一致程度">2.2 内积（点积）：衡量&quot;方向一致程度&quot;</h3>
+<p>$$
+\mathbf{a} \cdot \mathbf{b} = \sum_i a_i b_i = |\mathbf{a}|,|\mathbf{b}|\cos\theta
+$$</p>
+<p><strong>物理意义（两个视角）</strong>：</p>
+<ol>
+<li>代数视角：对应元素相乘再相加</li>
+<li>几何视角：$\mathbf{a}$ 在 $\mathbf{b}$ 方向上的<strong>投影长度</strong> × $\mathbf{b}$ 的长度</li>
+</ol>
+<p>由 $\cos\theta$ 可以看出：</p>
+<table>
+	<thead>
+			<tr>
+					<th>关系</th>
+					<th>内积</th>
+					<th>含义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>同向</td>
+					<td>&gt; 0</td>
+					<td>方向接近</td>
+			</tr>
+			<tr>
+					<td>垂直</td>
+					<td>= 0</td>
+					<td><strong>正交，完全不相关</strong></td>
+			</tr>
+			<tr>
+					<td>反向</td>
+					<td>&lt; 0</td>
+					<td>方向相反</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>深度学习的对应（处处是内积）</strong>：</p>
+<ul>
+<li>余弦相似度：$\cos\theta = \frac{\mathbf{a}\cdot\mathbf{b}}{|\mathbf{a}||\mathbf{b}|}$——广告里 query 与 item 的语义匹配</li>
+<li><strong>注意力机制的分数 $QK^\top$：每个 $Q$ 和每个 $K$ 做内积 = 相似度</strong>——这就是 Attention 的数学本质</li>
+<li>全连接层 $y_j = \mathbf{w}_j \cdot \mathbf{x} + b_j$：每个神经元就是&quot;输入与一组权重的内积&quot;</li>
+</ul>
+<h3 id="23-范数向量的大小">2.3 范数：向量的&quot;大小&quot;</h3>
+<ul>
+<li>L2 范数（长度）：$|\mathbf{x}|_2 = \sqrt{\sum_i x_i^2}$——欧氏距离</li>
+<li>L1 范数：$\sum_i |x_i|$——曼哈顿距离</li>
+<li>L∞：$\max_i |x_i|$</li>
+</ul>
+<p><strong>DL 对应</strong>：正则化（L1 稀疏、L2 平滑）、梯度裁剪（$|\mathbf{g}|_2 &gt; c$ 就缩放）、距离度量</p>
+<h3 id="24-线性组合向量的合成">2.4 线性组合：向量的&quot;合成&quot;</h3>
+<p>$$
+\mathbf{v} = \alpha_1 \mathbf{v}_1 + \alpha_2 \mathbf{v}_2 + \dots + \alpha_k \mathbf{v}_k
+$$</p>
+<p><strong>直觉</strong>：用一组&quot;基向量&quot;通过缩放（$\alpha$）和相加（$+$）拼出新的向量。所有能拼出来的向量集合叫<strong>张成空间（span）</strong>。</p>
+<p><strong>DL 对应</strong>：隐藏层输出 $H = XW$ 的每一行 = 输入样本对 $W$ 各列的线性组合（见下一节）；注意力输出 = 各 value 向量按注意力权重的线性组合——<strong>&ldquo;加权求和&quot;就是线性组合</strong>。</p>
+<hr>
+<h2 id="3-矩阵乘法五种解读核心">3. 矩阵乘法：五种解读（核心）</h2>
+<p><strong>形状规则</strong>：$A(m \times k) \cdot B(k \times n) = C(m \times n)$</p>
+<blockquote>
+<p>⚠️ <strong>中间维 $k$ 必须相等</strong>。为什么？因为矩阵乘法的本质是&rdquo;<strong>内积配对</strong>&quot;：$A$ 的行要跟 $B$ 的列做内积，内积要求维度相同。类比：$A$ 的每个输出特征都要&quot;匹配&quot; $B$ 的每个输入特征。</p>
+</blockquote>
+<h3 id="解读-1定义视角内积">解读 1：定义视角——内积</h3>
+<p>$$
+C_{ij} = \sum_{k} A_{ik} B_{kj} = \text{（A 第 i 行）} \cdot \text{（B 第 j 列）}
+$$</p>
+<p>$C$ 的第 $i$ 行第 $j$ 列 = $A$ 第 $i$ 行与 $B$ 第 $j$ 列的<strong>点积</strong>。这是最容易背、也最没直觉的定义，用它来算，用下面几个视角来&quot;懂&quot;。</p>
+<h3 id="解读-2线性变换视角矩阵就是变换器-">解读 2：线性变换视角——矩阵就是&quot;变换器&quot; ⭐</h3>
+<p>$$
+\mathbf{y} = A \mathbf{v}
+$$</p>
+<p><strong>把矩阵 $A$ 看作一个函数：输入向量 $\mathbf{v}$，输出变换后的向量 $\mathbf{y}$</strong>。线性变换只有三种基本动作：</p>
+<ul>
+<li><strong>旋转</strong>（如旋转 90°：$\begin{pmatrix}0&amp;-1\1&amp;0\end{pmatrix}$）</li>
+<li><strong>缩放</strong>（如对角阵 $\text{diag}(2, 0.5)$：x 方向拉长 2 倍，y 方向压扁一半）</li>
+<li><strong>投影 / 切变</strong>（把向量压到某条线上）</li>
+</ul>
+<p>直觉要点：<strong>矩阵乘法 = 对空间做一次整体变换</strong>。矩阵的每一列 = 变换后基向量去了哪。例：</p>
+<p>$$
+\begin{pmatrix}0&amp;-1\1&amp;0\end{pmatrix}\begin{pmatrix}1\0\end{pmatrix}=\begin{pmatrix}0\1\end{pmatrix}
+$$</p>
+<p>单位向量 $(1,0)$ 被送到了 $(0,1)$——整个平面旋转了 90°。</p>
+<h3 id="解读-3列组合视角输入列拼输出列">解读 3：列组合视角——&ldquo;输入列&quot;拼&quot;输出列&rdquo;</h3>
+<p>$$
+A \cdot B = \left[A,\mathbf{b}_1 ;|; A,\mathbf{b}_2 ;|; \dots\right]
+$$</p>
+<p>$C$ 的<strong>每一列</strong> = $A$ 乘以 $B$ 的对应列。也就是说：$B$ 的每一列单独被 $A$ 变换，结果排成一排。</p>
+<h3 id="解读-4行组合视角输出行是输入行的线性组合">解读 4：行组合视角——&ldquo;输出行&quot;是&quot;输入行&quot;的线性组合</h3>
+<p>$$
+(A \cdot B)<em>{\text{第 }i\text{ 行}} = A</em>{i1}(\text{B 第1行}) + A_{i2}(\text{B 第2行}) + \dots
+$$</p>
+<p><strong>$C$ 的第 $i$ 行 = $B$ 的各行按 $A$ 第 $i$ 行的元素加权求和</strong>。这就是&quot;线性组合&quot;在矩阵乘法里的位置。</p>
+<h3 id="解读-5外积和视角秩-1-矩阵之和">解读 5：外积和视角——秩 1 矩阵之和</h3>
+<p>$$
+A \cdot B = \sum_{k} \mathbf{a}_k \otimes \mathbf{b}_k
+$$</p>
+<p>其中 $\mathbf{a}_k$ 是 $A$ 的第 $k$ 列、$\mathbf{b}_k$ 是 $B$ 的第 $k$ 行，$\otimes$ 是外积（列×行得到矩阵）。这个视角在矩阵分解（SVD、PCA）里常用，了解即可。</p>
+<h3 id="代码验证马上可跑">代码验证（马上可跑）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> torch
+</span></span><span style="display:flex;"><span>A <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>randn(<span style="color:#ae81ff">3</span>, <span style="color:#ae81ff">4</span>); B <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>randn(<span style="color:#ae81ff">4</span>, <span style="color:#ae81ff">5</span>)
+</span></span><span style="display:flex;"><span>C <span style="color:#f92672">=</span> A <span style="color:#f92672">@</span> B
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 解读1：C[i,j] = A[i,:]·B[:,j]</span>
+</span></span><span style="display:flex;"><span>i, j <span style="color:#f92672">=</span> <span style="color:#ae81ff">1</span>, <span style="color:#ae81ff">2</span>
+</span></span><span style="display:flex;"><span>print(torch<span style="color:#f92672">.</span>allclose(C[i, j], A[i, :] <span style="color:#f92672">@</span> B[:, j]))      <span style="color:#75715e"># True</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 解读3：C[:, j] = A @ B[:, j]</span>
+</span></span><span style="display:flex;"><span>print(torch<span style="color:#f92672">.</span>allclose(C[:, j], A <span style="color:#f92672">@</span> B[:, j]))            <span style="color:#75715e"># True</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 解读4：C[i, :] = Σ_k A[i,k] * B[k, :]</span>
+</span></span><span style="display:flex;"><span>print(torch<span style="color:#f92672">.</span>allclose(C[i, :], sum(A[i, k] <span style="color:#f92672">*</span> B[k, :] <span style="color:#66d9ef">for</span> k <span style="color:#f92672">in</span> range(<span style="color:#ae81ff">4</span>))))  <span style="color:#75715e"># True</span>
+</span></span></code></pre></div><hr>
+<h2 id="4-矩阵乘法在神经网络里的意义">4. 矩阵乘法在神经网络里的意义</h2>
+<h3 id="41-全连接层--一次线性变换--偏置">4.1 全连接层 = 一次线性变换 + 偏置</h3>
+<p>$$
+H = X W + b
+$$</p>
+<p>$X$：$N$ 个样本（$N \times d$）；$W$：$d \times h$。</p>
+<p><strong>直觉</strong>：$W$ 的每一列 $\mathbf{w}_j$ 是一个&quot;特征检测器&rdquo;（神经元）。$H$ 的第 $j$ 列 = 每个样本与第 $j$ 个检测器的内积（相似度），再堆叠成新特征。<strong>一次矩阵乘法 = 把整个样本空间从 $d$ 维映射到 $h$ 维</strong>——这就是&quot;隐藏层&quot;的数学含义。</p>
+<h3 id="42-为什么形状是-n-times-dd-times-h">4.2 为什么形状是 $(N \times d)(d \times h)$？</h3>
+<ul>
+<li>中间维 $d$ 相等：$X$ 的&quot;特征&quot;要和 $W$ 的&quot;输入&quot;配对</li>
+<li>结果 $(N \times h)$：样本数不变，特征维度变了（维度变换！）</li>
+</ul>
+<h3 id="43-交换律ab-neq-ba-的直觉">4.3 交换律：$AB \neq BA$ 的直觉</h3>
+<p>矩阵乘法<strong>不满足交换律</strong>，因为变换的&quot;先后顺序&quot;不同：</p>
+<ul>
+<li>$AB$：先做 $B$ 变换，再做 $A$ 变换</li>
+<li>$BA$：反过来</li>
+</ul>
+<p>&ldquo;先旋转再缩放&rdquo; ≠ &ldquo;先缩放再旋转&rdquo;——顺序错了结果完全不同。神经网络层叠就是变换的复合：$y = W_2(W_1 x + b_1) + b_2$，顺序绝对不能换。</p>
+<h3 id="44-结合律层叠变换的合并">4.4 结合律：层叠变换的&quot;合并&quot;</h3>
+<p>$(AB)C = A(BC)$：先合并不影响结果。这对应&quot;层叠变换可以合并成一个变换&quot;——也是&quot;无激活的多层等价于一层&quot;（笔记 §2.2）的代数解释。</p>
+<hr>
+<h2 id="5-特殊矩阵与常用操作">5. 特殊矩阵与常用操作</h2>
+<table>
+	<thead>
+			<tr>
+					<th>矩阵</th>
+					<th>定义</th>
+					<th>直觉</th>
+					<th>DL 落点</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>转置 $A^\top$</td>
+					<td>行列互换</td>
+					<td>把&quot;列视角&quot;换成&quot;行视角&quot;</td>
+					<td>反向传播 $dW = X^\top dH$；形状验证</td>
+			</tr>
+			<tr>
+					<td>单位阵 $I$</td>
+					<td>对角线全 1</td>
+					<td>什么都不做的变换</td>
+					<td>残差连接 $x + \mathcal{F}(x)$ 里的恒等项</td>
+			</tr>
+			<tr>
+					<td>对角阵 $D$</td>
+					<td>非对角线全 0</td>
+					<td><strong>纯缩放</strong>（每个方向独立）</td>
+					<td>注意力加权、缩放（$\div\sqrt{d_k}$）</td>
+			</tr>
+			<tr>
+					<td>正交阵 $Q$</td>
+					<td>$Q^\top Q = I$</td>
+					<td><strong>纯旋转/翻转，不改变长度</strong></td>
+					<td><strong>RoPE 旋转位置编码的数学本质</strong></td>
+			</tr>
+			<tr>
+					<td>对称阵 $A^\top = A$</td>
+					<td>关于对角线对称</td>
+					<td>相似度/协方差这类&quot;双线性&quot;量</td>
+					<td>协方差矩阵、相似度矩阵</td>
+			</tr>
+			<tr>
+					<td>三角阵</td>
+					<td>对角线一侧全 0</td>
+					<td>因果/顺序约束</td>
+					<td><strong>注意力因果掩码</strong>（上三角置 -∞）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>广播（broadcasting）</strong>：$(N \times d)$ 加一个 $(d,)$ 的向量，会自动复制到每一行。$H = XW + b$ 里的 $b$ 就是这么加的。</p>
+<hr>
+<h2 id="6-行列式与特征值够用版">6. 行列式与特征值（够用版）</h2>
+<h3 id="61-行列式变换对体积的伸缩倍数">6.1 行列式：变换对&quot;体积&quot;的伸缩倍数</h3>
+<p>$$
+\det(A)
+$$</p>
+<ul>
+<li>$\det = 2$：变换后面积/体积变成 2 倍</li>
+<li>$\det = 0$：<strong>把空间压扁到低维</strong>（信息丢失）——秩亏、不可逆</li>
+<li>$\det &lt; 0$：发生了翻转</li>
+</ul>
+<p><strong>DL 对应</strong>：判断变换是否&quot;可逆&quot;；矩阵分解里衡量压缩程度。不需要会算，只需要会&quot;读&quot;。</p>
+<h3 id="62-特征值与特征向量变换的主轴">6.2 特征值与特征向量：变换的&quot;主轴&quot;</h3>
+<p>$$
+A \mathbf{v} = \lambda \mathbf{v}
+$$</p>
+<p><strong>直觉</strong>：特征向量 $\mathbf{v}$ 是变换下<strong>方向不变</strong>的向量，只被拉伸/压缩了 $\lambda$ 倍。特征值就是&quot;这个方向上的伸缩系数&quot;。</p>
+<ul>
+<li>$|\lambda| &gt; 1$：该方向被放大；$|\lambda| &lt; 1$：被压缩</li>
+<li>特征值分解 $A = Q\Lambda Q^{-1}$：任何变换 = &ldquo;旋转到主轴 → 沿主轴缩放 → 旋转回去&rdquo;</li>
+</ul>
+<p><strong>DL 对应</strong>：PCA 降维（找最大方差方向）、协方差分析、数值稳定性（梯度爆炸/消失与特征值大小直接相关）。<strong>不求会算，但要知道&quot;特征值大 = 该方向信息被放大&quot;</strong>。</p>
+<hr>
+<h2 id="7-梯度与雅可比矩阵向量微积分直觉">7. 梯度与雅可比矩阵（向量微积分直觉）</h2>
+<h3 id="71-梯度标量对向量求导">7.1 梯度：标量对向量求导</h3>
+<p>$$
+\nabla_\mathbf{x} f = \left(\frac{\partial f}{\partial x_1}, \frac{\partial f}{\partial x_2}, \dots, \frac{\partial f}{\partial x_d}\right)
+$$</p>
+<p><strong>直觉</strong>：梯度是向量，<strong>指向 $f$ 上升最快的方向</strong>，长度 = 上升速度。梯度下降就是&quot;沿着梯度的反方向走&quot;。</p>
+<h3 id="72-雅可比矩阵向量对向量求导">7.2 雅可比矩阵：向量对向量求导</h3>
+<p>$$
+J_{ij} = \frac{\partial y_i}{\partial x_j}
+$$</p>
+<p>$\mathbf{y} = f(\mathbf{x})$ 时，$J$ 是 $(\text{dim},\mathbf{y}) \times (\text{dim},\mathbf{x})$ 的矩阵。</p>
+<p><strong>直觉</strong>：雅可比就是&quot;多层复合函数的导数&quot;，反向传播 = <strong>雅可比沿计算图链式相乘</strong>：</p>
+<p>$$
+\frac{\partial L}{\partial W_1} = \underbrace{X^\top}<em>{\text{输入转置}} \cdot \underbrace{\frac{\partial L}{\partial H}}</em>{\text{上游梯度}}
+$$</p>
+<p>（形状：$(d \times N)(N \times h) = d \times h$ ✓，和 $W_1$ 一致——这就是 §3.5 说的&quot;形状检查&quot;的代数依据）</p>
+<hr>
+<h2 id="8-这些数学在-llm-里的落点">8. 这些数学在 LLM 里的落点</h2>
+<table>
+	<thead>
+			<tr>
+					<th>LLM 组件</th>
+					<th>用到的数学</th>
+					<th>直觉</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Embedding 查表</td>
+					<td>矩阵行选取</td>
+					<td>每个 token id 取矩阵的一行</td>
+			</tr>
+			<tr>
+					<td>Attention 分数</td>
+					<td>$QK^\top$（内积）</td>
+					<td>每个 query 与每个 key 的相似度</td>
+			</tr>
+			<tr>
+					<td>缩放 $\div\sqrt{d_k}$</td>
+					<td>数值稳定</td>
+					<td>防止点积过大把 softmax 推向饱和</td>
+			</tr>
+			<tr>
+					<td>Attention 加权</td>
+					<td>$AV$（线性组合）</td>
+					<td>各 value 按权重求和</td>
+			</tr>
+			<tr>
+					<td>FFN</td>
+					<td>两次 GEMM</td>
+					<td>线性变换 → 非线性 → 线性变换</td>
+			</tr>
+			<tr>
+					<td>RoPE 位置编码</td>
+					<td><strong>旋转矩阵</strong>（正交阵）</td>
+					<td>把位置信息&quot;旋转&quot;进 Q/K，点积自动带相对位置</td>
+			</tr>
+			<tr>
+					<td>因果掩码</td>
+					<td>上三角矩阵</td>
+					<td>未来 token 的分数置 -∞</td>
+			</tr>
+			<tr>
+					<td>反向传播</td>
+					<td>雅可比链式</td>
+					<td>所有梯度都是矩阵运算</td>
+			</tr>
+			<tr>
+					<td>KV Cache</td>
+					<td>矩阵拼接</td>
+					<td>历史 K/V 直接拼进新序列</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="9-代码用-pytorch-亲手验证">9. 代码：用 PyTorch 亲手验证</h2>
+<p>完整可运行文件见 <code>07-练习代码/matrix_intuition.py</code>（及 Notebook <code>04-matrix_intuition.ipynb</code>）。核心演示：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> torch
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> math
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># ---- 1. 内积与夹角：同向/垂直/反向 ----</span>
+</span></span><span style="display:flex;"><span>a <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>tensor([<span style="color:#ae81ff">1.0</span>, <span style="color:#ae81ff">0.0</span>])
+</span></span><span style="display:flex;"><span>b <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>tensor([<span style="color:#ae81ff">0.0</span>, <span style="color:#ae81ff">1.0</span>])
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;垂直时内积 =&#34;</span>, (a <span style="color:#f92672">@</span> b)<span style="color:#f92672">.</span>item())                     <span style="color:#75715e"># 0.0</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># ---- 2. 矩阵 = 线性变换：旋转 90° ----</span>
+</span></span><span style="display:flex;"><span>R <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>tensor([[<span style="color:#ae81ff">0.0</span>, <span style="color:#f92672">-</span><span style="color:#ae81ff">1.0</span>], [<span style="color:#ae81ff">1.0</span>, <span style="color:#ae81ff">0.0</span>]])
+</span></span><span style="display:flex;"><span>v <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>tensor([<span style="color:#ae81ff">1.0</span>, <span style="color:#ae81ff">0.0</span>])
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;旋转后 =&#34;</span>, (R <span style="color:#f92672">@</span> v)<span style="color:#f92672">.</span>tolist())                       <span style="color:#75715e"># [0.0, 1.0]</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># ---- 3. 正交阵不改变长度（RoPE 的基础） ----</span>
+</span></span><span style="display:flex;"><span>q <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>randn(<span style="color:#ae81ff">4</span>)
+</span></span><span style="display:flex;"><span>Q <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>linalg<span style="color:#f92672">.</span>qr(torch<span style="color:#f92672">.</span>randn(<span style="color:#ae81ff">4</span>, <span style="color:#ae81ff">4</span>))<span style="color:#f92672">.</span>Q
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;旋转前后长度不变:&#34;</span>, torch<span style="color:#f92672">.</span>allclose(q<span style="color:#f92672">.</span>norm(), (Q <span style="color:#f92672">@</span> q)<span style="color:#f92672">.</span>norm()))   <span style="color:#75715e"># True</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># ---- 4. 特征值 = 方向伸缩系数 ----</span>
+</span></span><span style="display:flex;"><span>M <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>tensor([[<span style="color:#ae81ff">2.0</span>, <span style="color:#ae81ff">0.0</span>], [<span style="color:#ae81ff">0.0</span>, <span style="color:#ae81ff">0.5</span>]])
+</span></span><span style="display:flex;"><span>evals <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>linalg<span style="color:#f92672">.</span>eigvals(M)<span style="color:#f92672">.</span>real
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;特征值 =&#34;</span>, evals<span style="color:#f92672">.</span>tolist())                         <span style="color:#75715e"># [2.0, 0.5]：x 方向拉 2 倍，y 方向压一半</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># ---- 5. 全连接层的&#34;特征检测器&#34;视角 ----</span>
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>randn(<span style="color:#ae81ff">4</span>, <span style="color:#ae81ff">3</span>)   <span style="color:#75715e"># 4 个样本，3 维特征</span>
+</span></span><span style="display:flex;"><span>W <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>randn(<span style="color:#ae81ff">3</span>, <span style="color:#ae81ff">2</span>)   <span style="color:#75715e"># 2 个神经元（2 个检测器）</span>
+</span></span><span style="display:flex;"><span>H <span style="color:#f92672">=</span> X <span style="color:#f92672">@</span> W               <span style="color:#75715e"># 每个样本 × 每个检测器的内积</span>
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;H 形状 =&#34;</span>, tuple(H<span style="color:#f92672">.</span>shape))                         <span style="color:#75715e"># (4, 2)</span>
+</span></span></code></pre></div><hr>
+<h2 id="10-检查点--参考资料">10. 检查点 / 参考资料</h2>
+<h3 id="检查点">检查点</h3>
+<ul>
+<li><input disabled="" type="checkbox"> 能说出矩阵乘法中间维必须相等的理由（内积配对）</li>
+<li><input disabled="" type="checkbox"> 能用&quot;线性变换&quot;直觉解释 $A\mathbf{v}$（旋转/缩放/投影）</li>
+<li><input disabled="" type="checkbox"> 知道 $AB \neq BA$ 的几何原因（变换顺序）</li>
+<li><input disabled="" type="checkbox"> 能解释 Attention 的 $QK^\top$ 为什么是相似度（内积）</li>
+<li><input disabled="" type="checkbox"> 知道 RoPE 为什么用旋转矩阵（正交变换不改变长度、只编码位置）</li>
+<li><input disabled="" type="checkbox"> 能用&quot;形状检查&quot;验证反向传播对不对（$dW = X^\top dH$ 的形状）</li>
+</ul>
+<h3 id="参考资料">参考资料</h3>
+<ul>
+<li><strong>3Blue1Brown《线性代数的本质》</strong>（B 站中字，必看！视频比任何文字都有直觉）</li>
+<li>MIT 18.06 Linear Algebra（Gilbert Strang，公开课）</li>
+<li>《动手学深度学习》附录：数学基础</li>
+<li>苏剑林科学空间：RoPE 相关解读（把旋转矩阵讲得最透的中文资料）</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/01-%E6%B7%B1%E5%BA%A6%E5%AD%A6%E4%B9%A0%E5%9F%BA%E7%A1%80%E5%9B%9E%E9%A1%BE/">← 上一篇：01 · 深度学习基础回顾（详细版）</a>
+    <a class="pager right" href="/llm/00-%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E6%80%BB%E8%A7%88/">下一篇：00 · 学习路线总览 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

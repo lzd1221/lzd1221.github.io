@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 具身场景的计算机视觉与 3D 重建 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章承接&quot;零基础到具身智能&quot;路径中的感知与空间理解环节，把&quot;图像/视频 → 语言条件目标 → 分割 → 深度 → 三维点云地图&quot;这条从二维感知走向三维空间理解的链路串成一个可实操的脚手架，为后面接 VLA 策略、抓取检测与导航做空间前端。
+章节简介 本章回答一个具身 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="04 具身场景的计算机视觉与 3D 重建">
+<meta property="og:description" content=" 一句话定位：本章承接&quot;零基础到具身智能&quot;路径中的感知与空间理解环节，把&quot;图像/视频 → 语言条件目标 → 分割 → 深度 → 三维点云地图&quot;这条从二维感知走向三维空间理解的链路串成一个可实操的脚手架，为后面接 VLA 策略、抓取检测与导航做空间前端。
+章节简介 本章回答一个具身智能里非常核心的问题：机器人怎样从摄像头看到的那张 2D 图，变成它能用来 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/04-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E4%B8%8E3D%E9%87%8D%E5%BB%BA/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>04 具身场景的计算机视觉与 3D 重建</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 5 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/04-%e5%85%b7%e8%ba%ab%e5%9c%ba%e6%99%af%e7%9a%84%e8%ae%a1%e7%ae%97%e6%9c%ba%e8%a7%86%e8%a7%89%e4%b8%8e3D%e9%87%8d%e5%bb%ba.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#一sam-分割与深度估计从-2d-感知到-3d-理解">一、SAM 分割与深度估计：从 2D 感知到 3D 理解</a></li>
+        <li><a href="#二抓取注意力热图看懂模型在看哪里--为何更快">二、抓取注意力热图：看懂&quot;模型在看哪里 + 为何更快&quot;</a></li>
+        <li><a href="#三lingbot-map从视频扫描到三维点云地图">三、LingBot-Map：从视频扫描到三维点云地图</a></li>
+        <li><a href="#四locate-anything把自然语言变成机器人可用的定位框">四、Locate Anything：把自然语言变成机器人可用的定位框</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章承接&quot;零基础到具身智能&quot;路径中的感知与空间理解环节，把&quot;图像/视频 → 语言条件目标 → 分割 → 深度 → 三维点云地图&quot;这条从二维感知走向三维空间理解的链路串成一个可实操的脚手架，为后面接 VLA 策略、抓取检测与导航做空间前端。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章回答一个具身智能里非常核心的问题：<strong>机器人怎样从摄像头看到的那张 2D 图，变成它能用来&quot;抓&quot;和&quot;导航&quot;的 3D 空间信息？</strong> 单张图的&quot;看清&quot;（分割）和&quot;知道在哪&quot;（深度/定位）都只是片段，把它们串起来才成其为&quot;空间理解&quot;。</p>
+<p>全章面向<strong>只有 Python 基础、想系统入门具身智能</strong>的学习者，不预设深度学习和三维视觉背景。它不讲理论推导，而是沿着 4 个相互衔接的子主题，给出可复现的代码、环境配置、评测指标与结论对照，让读者能在本地机器上真正跑通一遍。四部分之间是<strong>层层递进</strong>的：</p>
+<ol>
+<li><strong>SAM + 单目深度估计</strong>：如何把一张 2D 图的&quot;轮廓&quot;(SAM) 和&quot;距离&quot;(DPT) 融合，得到物体的三维感知；</li>
+<li><strong>抓取注意力热图</strong>：模型&quot;注意力&quot;到底在看哪（Grad-CAM），以及为何要选 YOLOv10 这类低延迟端到端检测器；</li>
+<li><strong>LingBot-Map 视频流式三维重建</strong>：从连续视频中持续估计相机位姿 + 深度 + 点云，逐步形成空间地图；</li>
+<li><strong>Locate Anything 视觉语言定位</strong>：用一句自然语言拿到目标 2D box/point，作为接在 SAM、深度、抓取、VLA 前面的语言条件感知前端。</li>
+</ol>
+<p>读完本章，读者应能回答三条问题：怎样把一张图变成带距离的物体感知？怎样把一段视频变成点云地图？怎样用一句中文/英文描述让系统框出任务相关目标？并知道每一步该接什么模块、用什么指标衡量。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<p>本章目录对应 4 个子主题（每个子主题一篇 .md）：</p>
+<ul>
+<li><strong>01-SAM 分割与深度估计</strong> — 用 Meta 的 Segment Anything Model (SAM) 配合单目深度估计（DPT），实现&quot;2D 语义分割 + 3D 距离&quot;的物体感知；含交互式点击测距 Demo 与批处理脚本。</li>
+<li><strong>02-抓取注意力热图</strong> — 解释&quot;注意力热图&quot;＝类激活图(Grad-CAM)，并深入 YOLOv10 的 NMS-free 设计，横向比较 YOLO v1~v10 的演进；附热图生成与可视化脚本。</li>
+<li><strong>03-LingBot-Map 视频流式三维重建</strong> — 面向长视频的流式重建项目，复现官方 <code>university</code> 场景，讲解代码入口、数据流与论文思路，并提供一个轻量 Web demo。</li>
+<li><strong>04-Locate Anything 视觉语言定位</strong> — NVIDIA 视觉语言定位模型，输入图+自然语言、输出 2D box/point；在同图与 YOLO26n 对比速度与定位能力，并讲解 PBD/MTP 加速原理及其在机器人链路中的位置。</li>
+</ul>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="一sam-分割与深度估计从-2d-感知到-3d-理解">一、SAM 分割与深度估计：从 2D 感知到 3D 理解</h3>
+<p><strong>为什么必须两者结合</strong>：单独分割或单独深度都有硬伤。</p>
+<ul>
+<li><strong>仅 SAM（分割）</strong>：得到清晰 2D 轮廓，&ldquo;这里有一个杯子&rdquo;，但<strong>没有距离感</strong>，机器人不知道杯子在桌边还是房间另一头，无法规划抓取路径。</li>
+<li><strong>仅 Depth（深度）</strong>：得到模糊颜色热图，&ldquo;这一块离我近&rdquo;，但<strong>无物体概念</strong>，深度图边缘模糊，难以划分&quot;杯子&quot;与&quot;桌子&quot;边界，容易抓空。</li>
+<li><strong>SAM + Depth</strong>：<strong>轮廓 + 距离</strong>互补增强 — SAM 提供精确边缘（修正深度图边缘模糊），深度图提供空间位置，得到&quot;这个轮廓清晰的杯子，中心距我 0.8 米&quot;的 3D Object Awareness。</li>
+</ul>
+<p><strong>常用评测指标</strong>：</p>
+<ul>
+<li><strong>分割质量</strong>：mIoU（mean Intersection over Union），SAM（ViT-H）通常可达 <strong>90%+</strong> 的 IoU，抠出的物体边缘极度贴合真实物体。</li>
+<li><strong>深度准确性</strong>：RMSE（均方根误差，衡量预测深度与真实深度偏差）；AbsRel（绝对相对误差，越低越好）。</li>
+<li>⚠️ 重要：单目深度估计通常输出<strong>相对深度</strong>（如 0~1），实际应用需通过相机参数或已知参考点对齐到真实世界尺度（米）。</li>
+</ul>
+<p><strong>SAM 的三段式架构</strong>：</p>
+<ul>
+<li><strong>图像编码器</strong>：基于 ViT-H（Vision Transformer Huge），深度特征提取，最耗时但一张图只跑一次；</li>
+<li><strong>提示编码器</strong>：把用户的点（Point）、框（Box）或语言描述转成向量；</li>
+<li><strong>掩码解码器</strong>：极轻量，结合图像/提示特征<strong>毫秒级</strong>生成分割掩码——这正是交互 Demo 能实时响应的原因。</li>
+</ul>
+<p><strong>DPT（Dense Prediction Transformer）单目深度估计原理</strong>：单摄像头无法像双目那样靠视差算深度，DPT 靠学习&quot;上下文线索&quot;：<strong>遮挡关系</strong>（A 挡 B，A 更近）、<strong>透视关系</strong>（道路远端汇聚成一点）、<strong>相对大小</strong>（同样车小的离得远）。</p>
+<blockquote>
+<p>⚠️ 深度图颜色的反直觉现象──<strong>&ldquo;越亮越近，越黑越远&rdquo;</strong>。模型输出的是<strong>逆深度</strong>（1/distance）：天空/远山距离无穷大、1/∞≈0，是<strong>黑色</strong>；近处物体距离小、数值大，是<strong>高亮黄色</strong>。</p>
+</blockquote>
+<p><strong>可跑的代码</strong>：</p>
+<ul>
+<li><code>interactive_sam_depth.py</code>（交互式）：加载图 → 鼠标左键点物体（前景）/右键点排除（背景）→ 实时生成 Mask → 融合深度图打印物体平均距离（<code>np.mean(masked_depth)</code>）。键位：R 重置、Q 退出。</li>
+<li>批处理脚本：先跑 DPT 深度估计、再跑 SAM 全图自动分割（<code>SamAutomaticMaskGenerator</code>），并说明已修复保存路径、让&quot;仅深度/仅SAM/结合&quot;结果分别保存互不覆盖。</li>
+</ul>
+<h3 id="二抓取注意力热图看懂模型在看哪里--为何更快">二、抓取注意力热图：看懂&quot;模型在看哪里 + 为何更快&quot;</h3>
+<p><strong>注意力热图 = 类激活图 (CAM) 或其改进 Grad-CAM</strong>，是模型可解释性(XAI)技术，回答&quot;为了做出某个分类决策，模型的注意力集中在图像哪个区域&quot;。这与之前用 YOLO 生成的&quot;检测置信度图&quot;（显示在哪检测到物体及其置信度）是两回事。</p>
+<p><strong>Grad-CAM 原理（4 步）</strong>：</p>
+<ol>
+<li><strong>选择目标层</strong>：通常取最后一个卷积层（含最丰富的高层语义信息）；</li>
+<li><strong>计算梯度</strong>：正向传播得到目标类预测分数，再对该层每个像素求梯度，衡量&quot;改变这个像素，预测分数会变多少&quot;——梯度越大越重要；</li>
+<li><strong>计算权重</strong>：对每个特征图的梯度取平均，得到该特征图对该类决策的重要性权重；</li>
+<li><strong>生成热图</strong>：按权重加权求和所有特征图，重要特征图（如&quot;杯柄探测器&quot;&ldquo;圆形杯口探测器&rdquo;）权重高，叠加后在原图相关区域形成高亮。</li>
+</ol>
+<p><strong>YOLOv10 的核心创新——告别 NMS</strong>：传统 YOLO 推理时生成大量重叠框，靠 NMS（非极大值抑制）后处理筛选高置信度框，缺点是<strong>计算开销大</strong>且<strong>无法端到端</strong>（独立后处理模块难部署优化）。YOLOv10 用<strong>一致性双重分配 (Consistent Dual Assignments)</strong> 在训练阶段教会模型自己抑制冗余框，推理不再需要 NMS：<strong>一对一匹配</strong>（一个分支只为每个物体生成一个最佳高质量框，求精度）+ <strong>一对多匹配</strong>（另一分支像传统 YOLO 生成多个框，提供丰富监督信号助收敛），并训练两者输出尽可能一致。</p>
+<p><strong>其它 YOLOv10 关键设计</strong>：<strong>轻量级分类头</strong>（检测里分类难度远小于定位，简化分类头省算力）、<strong>空间-通道解耦降采样</strong>（降分辨率和变换通道数分开处理，更好保留信息）、<strong>大核卷积</strong>（深层用更大卷积核扩大感受野，现代 GPU 上开销小）。</p>
+<p><strong>YOLO 版本演进表（重点）</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">版本</th>
+					<th style="text-align: left">年份</th>
+					<th style="text-align: left">核心贡献</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">v1–v3</td>
+					<td style="text-align: left">2015–2018</td>
+					<td style="text-align: left">奠基时代，开创单阶段检测；v2 引入 Anchor Box；v3 引入多尺度预测+Darknet-53</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">v4/v5</td>
+					<td style="text-align: left">2020</td>
+					<td style="text-align: left">优化与工程化；v4 &ldquo;Bag of Freebies/Specials&quot;系统集成 trick；v5 基于 PyTorch 重工程化，Ultralytics，最广泛应用</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">v6/v7/YOLOX</td>
+					<td style="text-align: left">2021–2022</td>
+					<td style="text-align: left">无锚框时代；YOLOX 引 SimOTA；v6 引 RepVGG；v7 引 E-ELAN</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">v8</td>
+					<td style="text-align: left">2023</td>
+					<td style="text-align: left">新基准；Ultralytics 全面重构，C2f 模块，统一检测/分割/姿态</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">v9</td>
+					<td style="text-align: left">2024</td>
+					<td style="text-align: left">信息瓶颈与梯度优化；PGI（可编程梯度信息）+ GELAN（通用高效层聚合网络）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">v10</td>
+					<td style="text-align: left">2024</td>
+					<td style="text-align: left"><strong>无 NMS 的端到端时代</strong>，一致性双重分配，显著降延迟</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>可跑的代码</strong>：脚本尝试用 <code>ultralytics</code> 加载 <code>yolov10x.pt</code>（也可换成 yolov9c/yolov8s），对目标类（如 <code>cup</code>）用检测框置信度填充矩形并高斯模糊生成热图；若未装 ultralytics 则回退到<strong>模拟热图</strong>（<code>generate_simulated_heatmap</code>，高斯衰减占位）。用 <code>inferno</code> 色图叠加到原图，带色条。依赖 <code>pip install ultralytics opencv-python</code>。</p>
+<h3 id="三lingbot-map从视频扫描到三维点云地图">三、LingBot-Map：从视频扫描到三维点云地图</h3>
+<p>LingBot-Map 是面向<strong>长视频</strong>的流式三维重建项目，从连续帧估计相机轨迹、深度、点云和可视化渲染。适合理解&quot;机器人拿着相机扫一圈，逐步形成空间地图&quot;的流程。它输出更接近<strong>流式相机位姿 + 深度 + 点云/体素渲染</strong>，而非把视频实时训练成完整 3DGS 场景，可作 3DGS、NeRF、SLAM 或导航前端的空间理解输入。</p>
+<p><strong>官方示例场景</strong>（用 <code>example/university</code>）：校园雪景连续单场景序列，运动轨迹非直线，适合展示&quot;边走边扫&rdquo;。其他场景：<code>loop</code>（室内走廊闭环，讲闭环与漂移）、<code>courthouse</code>（建筑外立面绕行）、<code>oxford</code>（校园建筑外景）。</p>
+<p><strong>环境</strong>：建议独立 mamba 环境（依赖 PyTorch、CUDA 扩展、Kaolin、viser、渲染包，与具身仿真环境混用易冲突）。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>mamba create -n lingbot-map python<span style="color:#f92672">=</span>3.10 -y
+</span></span><span style="display:flex;"><span>mamba activate lingbot-map
+</span></span><span style="display:flex;"><span>pip install torch<span style="color:#f92672">==</span>2.8.0 torchvision<span style="color:#f92672">==</span>0.23.0 --index-url https://download.pytorch.org/whl/cu128
+</span></span><span style="display:flex;"><span>pip install -e .
+</span></span><span style="display:flex;"><span>pip install -r demo_render/requirements.txt
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 离线点云渲染需编译 CUDA 扩展</span>
+</span></span><span style="display:flex;"><span>cd demo_render/render_cuda_ext
+</span></span><span style="display:flex;"><span>python setup.py build_ext --inplace
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 权重放 checkpoints/lingbot-map-long.pt（长视频/大场景优先用 long 版）</span>
+</span></span></code></pre></div><p><strong>smoke test</strong>（<code>university</code>，120 帧）：用 <code>demo_render/batch_demo.py</code>，参数含 <code>--image_range 0:240:2</code>、<code>--config demo_render/config/outdoor_large.yaml</code>、<code>--use_sdpa</code>、<code>--save_predictions</code>。产出 <code>university_pointcloud.mp4</code>、<code>university_pointcloud_combined.mp4</code>、<code>batch_results.json</code>。本章日志显示推理约十几 FPS，生成百万级以上点云/体素；实测速度随 GPU/CUDA/分辨率/帧数/渲染参数变化。</p>
+<p><strong>用自己的视频</strong>：传 <code>--video_path</code>，<code>--target_frames 120</code>。<strong>拍摄建议</strong>：单场景连续移动比剪辑更适合重建；可转弯/环绕/上下俯仰，不必走直线；相机运动要有视差（纯原地旋转或远景平移难恢复稳定尺度）；室外尽量减少纯天空占比，必要时启用 sky mask；先用 60~120 帧 smoke test 再延长。</p>
+<p><strong>Web demo</strong>：<code>tools/lingbot_map_web_demo/</code>，用环境变量告知 LingBot-Map 位置与 checkpoint（<code>LINGBOT_MAP_ROOT</code>/<code>_CKPT</code>/<code>_PYTHON</code>/<code>_RUN_ROOT</code>），<code>python app.py</code> 后访问 <code>http://127.0.0.1:7860</code>，上传连续视频展示原视频、点云渲染、对照视频和日志。适合教程展示与 smoke test，<strong>不建议当生产服务</strong>（长视频推理吃显存/磁盘，公开部署需任务队列、并发限制、文件清理、访问控制）。</p>
+<p><strong>代码与论文对应（数据流）</strong>：<code>连续视频帧 → load_and_preprocess_images → GCTStream/streaming inference → 相机位姿 + 深度/世界点 → 离线渲染管线 → 点云渲染/对照视频</code>。主要入口：<code>demo.py</code>（交互式 3D viewer，短序列调试）、<code>demo_render/batch_demo.py</code>（离线批处理，视频/长序列/生成教程产物）、<code>lingbot_map/</code>（模型与推理）、<code>demo_render/rgbd_render/</code>（渲染成视频）、<code>demo_render/render_cuda_ext/</code>（CUDA 扩展）。</p>
+<p><strong>论文三层能力</strong>：① 视觉编码（每帧转特征）；② 时序聚合（用流式状态保留之前帧信息，减少长视频重复计算）；③ 几何输出（预测相机、深度、世界点，转点云/体素）。它回答的不是&quot;把视频做成可编辑 3DGS 模型&quot;，而是&quot;<strong>从机器人视角视频流中持续恢复可用于导航、检查、可视化的三维结构</strong>&quot;。</p>
+<p><strong>常见问题要点</strong>：输出不是实时 3DGS（可能实时/近实时出流式几何，但 3DGS 还需显式高斯参数优化或训练）；连续视频比剪辑重要（重建依赖相邻帧几何一致性，剪辑会硬接不连续空间关系产生漂移/错位/破碎点云）；Blackwell GPU 若现有 wheel/依赖能跑可不动系统 CUDA，出现 SM 12.x 不支持/CUDA 扩展编译失败再升级并保持版本一致；权重/原始视频/大量 <code>.npz</code> 不建议提交仓库，只留压缩后的预览 MP4/GIF/JPG。</p>
+<h3 id="四locate-anything把自然语言变成机器人可用的定位框">四、Locate Anything：把自然语言变成机器人可用的定位框</h3>
+<p>Locate Anything 是 <strong>NVIDIA 视觉语言定位模型</strong>：给一张图 + 一句自然语言，输出目标的 2D box 或 point。对具身智能而言，它不是 VLA 策略或抓取规划器，而是一个<strong>很适合接在 VLA、SAM、深度估计、抓取模块前面的语言条件感知前端</strong>。输出形如 <code>&lt;ref&gt;bus&lt;/ref&gt;&lt;box&gt;&lt;0&gt;&lt;211&gt;&lt;997&gt;&lt;681&gt;&lt;/box&gt;</code>，坐标为 0~1000 的归一化整数，后处理再映射回原图像素。</p>
+<p><strong>它在具身系统里的角色</strong>（不是输出 6D pose/grasp pose/接触状态/路径规划/闭环控制）：语言条件目标定位（把&quot;穿奶油色外套的人&quot;&ldquo;抽屉把手&quot;&ldquo;右上角按钮&quot;变成 2D box → crop/SAM/深度）、数据自动标注（给真实机器人图批量生成候选框 → 人工复核/训练集清洗）、VLA/VLM 感知增强（给策略模型提供任务相关区域）、GUI/OCR/文档定位（按钮/文本/表格/标题 → 多模态 agent/RPA）。</p>
+<p><strong>接机械臂抓取的合理链路</strong>：<code>RGB图+语言任务 → Locate Anything(box/point) → SAM/SAM2(mask) + Depth/RGB-D(深度) → 2D mask 深度融合 → 3D点云/目标中心 → 抓取检测/位姿估计/VLA policy</code>。这样拆开每层输入输出清晰、排障容易。</p>
+<p><strong>本机验证环境</strong>（源码记录，仅为本机 smoke test 值，非官方 benchmark）：<code>nvidia/LocateAnything-3B</code>，GPU 为 NVIDIA RTX PRO 6000 Blackwell 96GB；PyTorch <code>torch==2.11.0+cu128</code>；Transformers <code>4.57.1</code>；YOLO 对照 <code>ultralytics==8.4.80</code> + <code>yolo26n.pt</code>。本机未装 <code>flash_attn</code>/<code>MagiAttention</code>，日志显示自动 fallback 到 PyTorch SDPA（<code>falling back to sdpa</code>）。因此速度只是&quot;基础环境可跑通&quot;记录；官方 README 报 3B 在单卡 H100 Hybrid Mode 达 12.7 BPS。</p>
+<p><strong>环境与模型准备要点</strong>：把 <code>$DATA_ROOT</code>、<code>$HF_HOME</code>、<code>$PIP_CACHE_DIR</code>、<code>$UV_CACHE_DIR</code>、<code>$TORCH_EXTENSIONS_DIR</code> 都指到大盘（模型权重、HF cache、pip cache、运行日志不要提交到教程仓库）。克隆 <code>github.com/NVlabs/Eagle.git</code> 后进入 <code>Embodied</code> 目录；用 <code>uv venv</code> 建 Python 3.11 环境；装 PyTorch cu128 wheel（Driver 显示 CUDA 13.0 但 cu128 wheel 可正常运行）；<code>pip install -e .</code>，关键依赖含 <code>transformers==4.57.1</code>、<code>tokenizers==0.22.0</code>、<code>deepspeed==0.15.4</code>、<code>accelerate==1.5.2</code>、<code>timm&gt;=1.0.11</code>、<code>liger_kernel==0.3.1</code>、<code>peft==0.12.0</code>、<code>decord</code>。用 <code>hf download nvidia/LocateAnything-3B --local-dir $MODEL_DIR</code> 下载，本机约 7.3GB（两个 safetensors：4.7G + 2.6G），中断可重跑断点续传。</p>
+<p><strong>smoke test（bus.jpg）</strong>：用 Ultralytics 示例图 <code>bus.jpg</code>，用 <code>LocateAnythingWorker</code> 的 <code>worker.predict(img, prompt, generation_mode=&quot;hybrid&quot;, max_new_tokens=512, temperature=0.2, top_p=0.9)</code>，<code>LocateAnythingWorker.parse_boxes(...)</code> 解析框。本机三条查询：<code>bus</code> → 1 个框（约 1.00s）；<code>person</code> → 4 个框（约 0.63s）；<code>&quot;the man in the cream coat standing in front of the bus&quot;</code> → 框出穿奶油色外套、站公交车前的那个人（约 0.63s）。<strong>重点</strong>：这是&quot;从多个行人里找符合自然语言描述的人&rdquo;，是 Locate Anything 比普通固定类别检测器更有价值之处。</p>
+<p><strong>与 YOLO26n 同图对比</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">维度</th>
+					<th style="text-align: left">YOLO26n</th>
+					<th style="text-align: left">Locate Anything-3B</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">定位</td>
+					<td style="text-align: left">实时固定类别检测器</td>
+					<td style="text-align: left">视觉语言 grounding 模型</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">输入</td>
+					<td style="text-align: left">图像，默认输出 COCO 类别</td>
+					<td style="text-align: left">图像 + 自然语言 prompt</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">输出</td>
+					<td style="text-align: left">类别、置信度、box</td>
+					<td style="text-align: left"><code>&lt;ref&gt;...&lt;/ref&gt;&lt;box&gt;...&lt;/box&gt;</code> 或 point</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">同图速度</td>
+					<td style="text-align: left">约 4.12ms 模型推理（预热后）</td>
+					<td style="text-align: left">约 0.63s~1.00s 生成式定位</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">参数量级</td>
+					<td style="text-align: left">2.4M（n），55.7M（x）</td>
+					<td style="text-align: left">3B</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">优势任务</td>
+					<td style="text-align: left">固定类别、实时视频流、边缘部署</td>
+					<td style="text-align: left">referring、GUI、OCR、layout、开放词汇定位</td>
+			</tr>
+	</tbody>
+</table>
+<p>YOLO26n 本机输出 5 框（1 bus + 4 person），模型内部耗时 preprocess 2.38ms / inference 4.12ms / postprocess 0.80ms。<strong>结论</strong>：如果任务只是&quot;摄像头里有没有人/车/杯子&rdquo;，YOLO26n 更快更省显存更适合实时部署；如果任务是&quot;找到穿奶油色外套站公交车前的人&quot;&ldquo;网页右上角下载按钮&quot;&ldquo;文档摘要标题下第一段&quot;&ldquo;桌面上靠近夹爪的透明杯子&rdquo;，Locate Anything 更贴合。YOLO26 检测模型在 COCO 上覆盖 80 个预训练类别，强调端到端、NMS-free 低延迟。</p>
+<blockquote>
+<p>文中区分：Ultralytics 还发布 <strong>YOLOE-26</strong>（支持 text/visual prompt 的开放词汇检测与分割），更接近&quot;实时开放词汇 detector&rdquo;；而 Locate Anything 定位范围偏 VLM grounding，覆盖 GUI/OCR/layout/referring/pointing 等结构化场景。写论文别把二者写成简单替代关系：YOLO26/YOLOE-26 重部署速度与检测任务，Locate Anything 重自然语言 grounding 与多域结构化定位。</p>
+</blockquote>
+<p><strong>为什么 PBD / MTP 更快</strong>：传统生成式 grounding 把坐标当普通文本 token 输出（<code>&lt;box&gt;&lt;x1&gt;&lt;y1&gt;&lt;x2&gt;&lt;y2&gt;&lt;/box&gt;</code>），用 NTP（Next Token Prediction）要先后生成 x1→y1→x2→y2，问题：① 生成步骤多、速度慢；② box 四坐标本是几何整体，逐 token 生成易结构不一致。Locate Anything 用 <strong>Parallel Box Decoding (PBD)</strong>，把 box/point 当固定长度 atomic unit，完整坐标在一个并行步骤里预测（box-aligned 多 token 预测）。官方 README：<strong>Fast 用 MTP、Slow 用 NTP、Hybrid 默认 MTP、遇到格式异常或空间歧义时局部回退到 NTP</strong>。本机 <code>person</code> 多框日志：<code>num_tokens=28, generate_time=0.6157s, forward_step=9, num_boxes=4, bps=6.4966, switch_to_ar=1</code>（触发了一次自回归 fallback）；<code>bus</code> 单框：<code>num_tokens=10, bps=1.0199, switch_to_ar=0</code>。这些数字只说明本机 smoke test 走通，不应与官方 H100 benchmark 横向比较。</p>
+<p><strong>常见问题</strong>：RTX 4090 / RTX PRO 6000 能跑（模型卡列 Ampere/Hopper/Blackwell/Lovelace，Lovelace 含 4090；本机 BF16 单图无显存压力；4090 的 24GB 更适合 batch=1/低并发/离线标注/demo，4K 高分辨率/密集目标/服务化批处理建议更大显存）；本章未装 MagiAttention（面向 Hopper/Blackwell 长上下文训练推理，16K~32K+ 或追求 batch throughput 再单独装，基础教程保留 SDPA fallback 排障更简单）；返回 <code>&lt;box&gt;None&lt;/box&gt;</code> 不一定是模型坏了（可能 prompt 不清楚、图是拼图/表格导致歧义、目标不在图中；在 <code>teaser.jpg</code> 找 <code>car</code> 得 None，但找 <code>ship</code>、<code>crop tool icon</code> 可得到合理框）；不能替代 YOLO26（实时固定类用 YOLO，自然语言/GUI/OCR/布局/指代/任务语义用 Locate Anything；常见组合是 YOLO 负责高速常见类安全检测，Locate Anything 负责任务语言相关目标定位）；<strong>下一步接抓取</strong>：先把 2D box 给 SAM/SAM2 得 mask，再与 RGB-D 深度融合为 3D 点云，可接 GraspNet、6D pose、传统抓取检测或 VLA policy。</p>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>按依赖复杂度与上手难度排序，建议按此顺序跑：</p>
+<ol>
+<li><strong>（最易上手）SAM + 深度估计</strong>：依赖 <code>pip install git+https://github.com/facebookresearch/segment-anything.git</code> + <code>transformers opencv-python matplotlib torch torchvision</code>，需下载 <code>sam_vit_h_4b8939.pth</code>（约 2.4GB）。先跑批处理脚本（深度→SAM→组合），再体验交互式点击测距。<strong>注意</strong>：这给后续 3D 感知打底，理解&quot;轮廓+距离&rdquo;。</li>
+<li><strong>（易）注意力热图 / YOLO 对比</strong>：<code>pip install ultralytics opencv-python</code>，用 <code>yolov10x.pt</code> 或换 <code>yolo9c/yolov8s</code>；不装 ultralytics 也能跑（自动回退模拟热图）。适合理解&quot;模型注意力在哪 + 为什么 NMS-free 更快&quot;，以及 YOLO 版本演进地图。</li>
+<li><strong>（中）Locate Anything 单图定位</strong>：需 NVIDIA 卡、约 7.3GB 权重、Python 3.11 + torch cu128 + 若干依赖，环境较繁琐；先用 Ultralytics 的 <code>bus.jpg</code> smoke test，再与 YOLO26n 同图对比。<strong>重点理解</strong>：语言条件定位的价值、PBD/MTP 加速、它在机器人链路中的层位置。</li>
+<li><strong>（最重）LingBot-Map 视频流式重建</strong>：需要独立 mamba 环境 + PyTorch 2.8.0 cu128 + Kaolin/viser + 可选的 CUDA 渲染扩展（需编译），权重放 <code>lingbot-map-long.pt</code>。先 smoke test 官方 <code>university</code>（120 帧），再用自己录的连续视频扫描；<strong>注意</strong>：Blackwell GPU 需关注 CUDA 版本匹配与 SM 12.x 提示。</li>
+</ol>
+<p><strong>共同建议</strong>：模型权重、原始视频、HF cache、pip cache、运行日志、大量 <code>.npz</code> 都不要提交进教程仓库；仓库只保留压缩后的预览 MP4/GIF/JPG。任一环境若有 GPU/CUDA/编译问题，先确认 PyTorch wheel、驱动、CUDA Toolkit、依赖库版本一致。<strong>上手顺序口诀</strong>：先&quot;看图拿轮廓和距离&quot;（01）→ 再&quot;懂模型注意力与为何更快&quot;（02）→ 后&quot;把视频变地图&quot;（03）→ 终&quot;用语言框出任务目标&quot;（04）；04 的 2D box 可无缝接回 01 的 SAM 与深度做 3D。</p>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>模型 / 论文 / 工具（及用途）</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">名称</th>
+					<th style="text-align: left">类型</th>
+					<th style="text-align: left">用途</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">Segment Anything Model (SAM)</td>
+					<td style="text-align: left">Meta 分割模型</td>
+					<td style="text-align: left">点/框/文本提示 → 精确 2D 分割掩码；三段式（ViT-H 编码器+提示编码器+轻量掩码解码器）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">ViT-H</td>
+					<td style="text-align: left">视觉骨干</td>
+					<td style="text-align: left">SAM 图像编码器，提供深度特征，最耗时但每图一次</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">DPT (Dense Prediction Transformer)</td>
+					<td style="text-align: left">深度估计模型</td>
+					<td style="text-align: left">单目相对深度估计；靠遮挡/透视/相对大小等线索</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Grad-CAM / CAM</td>
+					<td style="text-align: left">可解释性技术</td>
+					<td style="text-align: left">类激活图，可视化模型分类决策的&quot;注意力焦点&quot;</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">YOLOv8/v9/v10、YOLOE-26</td>
+					<td style="text-align: left">目标检测/开放词汇</td>
+					<td style="text-align: left">实时检测、分割；v10 无 NMS 端到端；YOLOE-26 支持 text/visual prompt 开放词汇</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">LingBot-Map</td>
+					<td style="text-align: left">流式三维重建</td>
+					<td style="text-align: left">长视频 → 相机位姿+深度+点云/体素渲染；作 2DGS/NeRF/SLAM/导航前端</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Kaolin</td>
+					<td style="text-align: left">3D 渲染库</td>
+					<td style="text-align: left">LingBot-Map 批量渲染管线依赖（有 CUDA 预编译轮子）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">viser</td>
+					<td style="text-align: left">3D 可视化</td>
+					<td style="text-align: left">LingBot-Map 交互式 viewer 依赖</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">NVIDIA Locate Anything-3B</td>
+					<td style="text-align: left">视觉语言定位</td>
+					<td style="text-align: left">图+自然语言 → 2D box/point；PBD/MTP 加速</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">NVlabs/Eagle <code>Embodied</code></td>
+					<td style="text-align: left">官方代码库</td>
+					<td style="text-align: left">Locate Anything 的官方实现目录</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Ultralytics YOLO26</td>
+					<td style="text-align: left">实时视觉模型族</td>
+					<td style="text-align: left">检测/分割/姿态/分类/有向检测，NMS-free 低延迟</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">GraspNet / 6D pose / SAM2 / RGB-D</td>
+					<td style="text-align: left">下游模块</td>
+					<td style="text-align: left">接在 Locate Anything 之后的抓取/位姿/掩码/深度环节</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>标注为&quot;待完善 / 🚧&ldquo;或需注意的部分</strong>：</p>
+<ul>
+<li><strong>源码中未嵌入独立 .py 文件</strong>：本章 <code>.md</code> 正文内嵌了 <code>interactive_sam_depth.py</code>、批处理脚本、热图脚本、LingBot-Map 调参命令、Locate Anything 推理脚本等代码，但源码目录核实后<strong>只有 .md 与 assets 素材，没有单独的 .py 文件</strong>；教程仓库中 03 提到 <code>tools/lingbot_map_web_demo/</code> 与 <code>tools/</code> 下的 Web 包装器，在本文涉及的子目录内未列出（本文只读到每篇的正文与内嵌代码）。</li>
+<li><strong>Locate Anything 速度为&quot;本机基础环境记录&quot;而非官方 benchmark</strong>：因本机 fallback 到 SDPA 且未装 MagiAttention，官方 H100 报 12.7 BPS；本机数值不可与官方横向比。</li>
+<li><strong>评测指标为工程常识性提及</strong>：01 中 mIoU/RMSE/AbsRel 的数值与定义是文中给出，未给出完整实验原始数据；SAM 的&quot;90%+ IoU&quot;为文中表述（实际随数据集/模型变化，属常见量级）。</li>
+<li><strong>&ldquo;相对深度→绝对尺度&quot;仅作提示</strong>：源码未给出具体对齐公式/相机参数示例，落地需自行补充标定或参考点。</li>
+<li><strong>Blackwell / CUDA 版本相关语焉不详处</strong>：03、04 多次出现&quot;视情况升级 CUDA&quot;&ldquo;SM 12.x requires CUDA &gt;= 12.9&quot;依赖具体硬件与编译情况，属<strong>待核实/视环境而定</strong>，非固定结论。</li>
+<li><strong>工具链中部分外部链接</strong>（如 SAM 权重、LingBot-Map 权重 HF/ModelScope、Locate Anything 项目页）在正文以链接/README 指示给出，本文未逐一验证其当前可达性。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/05-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E6%B7%B1%E5%BA%A6%E4%B8%8E%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">← 上一篇：05-具身场景的深度与强化学习</a>
+    <a class="pager right" href="/embodied/03-%E6%9C%BA%E5%99%A8%E4%BA%BA%E7%A1%AC%E4%BB%B6lerobot%E4%B8%8E%E5%9C%B0%E7%93%9CRDK-X5%E5%BC%80%E5%8F%91%E6%9D%BF%E6%8E%A7%E5%88%B6/">下一篇：03 机器人硬件、LeRobot 与地瓜 RDK-X5 开发板控制教程 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

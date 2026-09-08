@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从 A/B 测试到增量思维 · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：理解为什么&quot;整体 A/B 提升&quot;不够用，建立四类人群与增量思维，并用潜在结果框架 说清&quot;个体增量为什么观测不到、平均增量为什么可以估计&quot;； 预计阅读：35 分钟； 前置阅读：docs/00_环境搭建与基础速览（环境 &#43; 基础概念）； 配套代码 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="从 A/B 测试到增量思维">
+<meta property="og:description" content=" 本阶段目标：理解为什么&quot;整体 A/B 提升&quot;不够用，建立四类人群与增量思维，并用潜在结果框架 说清&quot;个体增量为什么观测不到、平均增量为什么可以估计&quot;； 预计阅读：35 分钟； 前置阅读：docs/00_环境搭建与基础速览（环境 &#43; 基础概念）； 配套代码：examples/01_基础_AB实验与增量直觉.py（本仓库第一个示例）； 配套练习：文末自测题（含 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/01_%E4%BB%8EAB%E6%B5%8B%E8%AF%95%E5%88%B0%E5%A2%9E%E9%87%8F%E6%80%9D%E7%BB%B4/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>从 A/B 测试到增量思维</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 5 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/01_%e4%bb%8eAB%e6%b5%8b%e8%af%95%e5%88%b0%e5%a2%9e%e9%87%8f%e6%80%9d%e7%bb%b4.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#0-本文要回答的问题">0. 本文要回答的问题</a></li>
+    <li><a href="#1-一个让人困惑的观察整体有效--人人有效">1. 一个让人困惑的观察：整体有效 ≠ 人人有效</a></li>
+    <li><a href="#2-ab-测试回顾它回答了什么问题">2. A/B 测试回顾：它回答了什么问题</a>
+      <ul>
+        <li><a href="#21-随机对照实验rct是什么">2.1 随机对照实验（RCT）是什么</a></li>
+        <li><a href="#22-ab-测试能做什么不能做什么">2.2 A/B 测试能做什么、不能做什么</a></li>
+        <li><a href="#23-把-ate-想成体检报告而不是处方">2.3 把 ATE 想成&quot;体检报告&quot;，而不是&quot;处方&quot;</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-增量视角把人按反应分成四类">3. 增量视角：把人按&quot;反应&quot;分成四类</a>
+      <ul>
+        <li><a href="#一个必须记住的判断标准">一个必须记住的判断标准</a></li>
+        <li><a href="#仓库数据里的四类人">仓库数据里的四类人</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-潜在结果框架个体增量为什么观测不到">4. 潜在结果框架：个体增量为什么&quot;观测不到&quot;</a>
+      <ul>
+        <li><a href="#随机实验如何绕过这个难题">随机实验如何&quot;绕过&quot;这个难题</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-增量模型-vs-预测模型两种完全不同的思维">5. 增量模型 vs 预测模型：两种完全不同的思维</a>
+      <ul>
+        <li><a href="#51-问题形态不同">5.1 问题形态不同</a></li>
+        <li><a href="#52-为什么预测得分高--增量高两个反例">5.2 为什么&quot;预测得分高 ≠ 增量高&quot;——两个反例</a></li>
+        <li><a href="#53-一句话总结">5.3 一句话总结</a></li>
+        <li><a href="#54-同一批用户两种模型的分道扬镳">5.4 同一批用户，两种模型的分道扬镳</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-回到本仓库合成数据就是看得见反事实的练习场">6. 回到本仓库：合成数据就是&quot;看得见反事实&quot;的练习场</a>
+      <ul>
+        <li><a href="#常见误区动手前先排雷">常见误区（动手前先排雷）</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-小结表">7. 小结表</a></li>
+    <li><a href="#8-自测题">8. 自测题</a></li>
+    <li><a href="#9-参考答案">9. 参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：理解为什么&quot;整体 A/B 提升&quot;不够用，建立四类人群与增量思维，并用潜在结果框架
+说清&quot;个体增量为什么观测不到、平均增量为什么可以估计&quot;；
+预计阅读：35 分钟；
+前置阅读：<a href="/causal/00_%E7%8E%AF%E5%A2%83%E6%90%AD%E5%BB%BA%E4%B8%8E%E5%9F%BA%E7%A1%80%E9%80%9F%E8%A7%88/">docs/00_环境搭建与基础速览</a>（环境 + 基础概念）；
+配套代码：<code>examples/01_基础_AB实验与增量直觉.py</code>（本仓库第一个示例）；
+配套练习：文末自测题（含 2 道动手题）。</p>
+</blockquote>
+<hr>
+<h2 id="0-本文要回答的问题">0. 本文要回答的问题</h2>
+<p>假设你是增长团队的数据分析师，手里有一个问题：</p>
+<blockquote>
+<p>我们有 500 万元预算给用户发&quot;满 100 减 30&quot;优惠券，发给<strong>哪些人</strong>最划算？</p>
+</blockquote>
+<p>如果你只会 A/B 测试，你能回答的是&quot;<strong>整体</strong>发券到底有没有用、平均提升多少&quot;。
+但预算不够发给所有人时，你真正需要的是另一份答案：&quot;<strong>哪些人</strong>发券的回报最高、
+哪些人发了也是浪费、哪些人发了反而有反效果？&quot;</p>
+<p>这份答案，就是&quot;增量思维&quot;。本文的任务是把这个转变讲清楚：
+<strong>从问&quot;整体有没有效&quot;，变成问&quot;对谁最有效&quot;</strong>。</p>
+<hr>
+<h2 id="1-一个让人困惑的观察整体有效--人人有效">1. 一个让人困惑的观察：整体有效 ≠ 人人有效</h2>
+<p>先用一个极端但真实的场景建立直觉。</p>
+<p>假设你有三类顾客：</p>
+<table>
+	<thead>
+			<tr>
+					<th>顾客</th>
+					<th>特征</th>
+					<th>发券后的反应</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>小张</td>
+					<td>本来就打算买（券可有可无）</td>
+					<td>没券也买，发券只是白送 30 元</td>
+			</tr>
+			<tr>
+					<td>小李</td>
+					<td>价格敏感、可买可不买</td>
+					<td>没券不买，<strong>有券才买</strong></td>
+			</tr>
+			<tr>
+					<td>小王</td>
+					<td>讨厌被推销、觉得券是&quot;清库存&quot;</td>
+					<td>发券反而降低购买欲</td>
+			</tr>
+	</tbody>
+</table>
+<p>把这张&quot;顾客表&quot;换一种写法——每人配两列&quot;如果&quot;（概率均为示意）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>顾客</th>
+					<th>$Y(0)$：如果不发券</th>
+					<th>$Y(1)$：如果发券</th>
+					<th>个体增量 $\tau_i = Y(1)-Y(0)$</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>小张</td>
+					<td>买（0.8）</td>
+					<td>买（0.8）</td>
+					<td>≈ 0（必然转化者）</td>
+			</tr>
+			<tr>
+					<td>小李</td>
+					<td>不买（0.2）</td>
+					<td>买（0.6）</td>
+					<td>+0.4（说服者）</td>
+			</tr>
+			<tr>
+					<td>小王</td>
+					<td>买（0.6，勉强）</td>
+					<td>不买（0.3）</td>
+					<td>−0.3（沉睡狗）</td>
+			</tr>
+	</tbody>
+</table>
+<p>注意：现实中每个人只能经历其中<strong>一列</strong>——发了券的小李，我们只看得见 $Y(1)$，
+永远看不到&quot;没发券他会怎样&quot;。这张表到第 4 节会升级成严格的记号。</p>
+<p>这三类人混在一起做 A/B：干预组发券、对照组不发。最后算下来&quot;发券组平均转化率更高&quot;
+——整体是<strong>正效果</strong>。但仔细一想就会发现：</p>
+<ul>
+<li>小张身上花的券钱是<strong>纯浪费</strong>（他本来就会买）；</li>
+<li>小王不但浪费券，还可能<strong>被劝退</strong>（负效果）；</li>
+<li>真正让平均值变正的，是小李这类&quot;<strong>被券说服</strong>&ldquo;的人。</li>
+</ul>
+<p>如果只看整体平均，我们既不知道这三类人各占多少，也不知道该把预算集中给谁。
+这就是 Uplift（增量建模）要解决的问题：<strong>把&quot;平均效果&quot;拆开，看&quot;谁身上效果大&rdquo;</strong>。</p>
+<p>用一句话概括本文的核心矛盾：</p>
+<blockquote>
+<p>平均效应掩盖异质性——整体为正，不代表每个人（或每种人）都是正。</p>
+</blockquote>
+<p>把上面的故事换成数字，冲击力更强。假设三类人各占 30%、50%、20%（<strong>仅为说明用的玩具
+数字</strong>），每类人的真实增量分别是：说服者 +2.5、无动于衷/微弱正向 +0.3、沉睡狗 −1.2，
+那么整体平均增量是：</p>
+<p>$$ATE \approx 0.30 \times 2.5 + 0.50 \times 0.3 + 0.20 \times (-1.2) = 0.66 &gt; 0$$</p>
+<p>整体看起来是漂亮的 <strong>+0.66</strong>（玩具数字）。但同一张算盘里，有两成用户是 <strong>−1.2</strong>：发券给他们不仅
+白花钱，甚至可能把他们推向竞对。这个玩具算式的数字不必较真，只为演示&quot;平均会掩盖结构&quot;；
+真实数据里整体 ATE 在 0.8 附近（<code>seed=42</code> 时约 0.78，见 2.3 节与第 6 节）。</p>
+<hr>
+<h2 id="2-ab-测试回顾它回答了什么问题">2. A/B 测试回顾：它回答了什么问题</h2>
+<h3 id="21-随机对照实验rct是什么">2.1 随机对照实验（RCT）是什么</h3>
+<p>A/B 测试的学名叫<strong>随机对照实验</strong>：把用户随机分成两组，一组给干预（treatment，记为
+$w=1$），一组不给（control，记为 $w=0$），然后比较两组的平均结果：</p>
+<p>$$ATE = E[y \mid w=1] - E[y \mid w=0]$$</p>
+<p><strong>随机</strong>是灵魂：因为 $w$ 是抛硬币决定的，与用户特征 $X$ 独立（<code>docs/00</code> 4.2 节的
+&ldquo;独立性&rdquo;），所以两组用户在特征上&quot;长得一样&quot;。于是两组平均结果的差别，<strong>只能</strong>由干预造成
+——这个差就是干预的<strong>平均因果效应（ATE，Average Treatment Effect）</strong>。</p>
+<p>仓库里用一行代码就能验证&quot;随机&quot;这一点：干预组和对照组的特征均值应该几乎相同。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 若 w 完全随机，两组的特征均值应几乎一致（差在 0 附近随机浮动）</span>
+</span></span><span style="display:flex;"><span>print(df<span style="color:#f92672">.</span>groupby(<span style="color:#e6db74">&#34;w&#34;</span>)[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>mean())
+</span></span></code></pre></div><p>一个理想的实验有三要素，缺一不可：<strong>随机化</strong>（两组可比）、<strong>足够样本</strong>（均值差才有统计
+分辨力，见 <code>docs/00</code> 的 t 检验直觉）、<strong>单一变量</strong>（只动 treatment——别同时改价格又改
+文案，否则分不清是谁起的作用）。仓库合成数据默认 <code>n=6000</code>、<code>treat_prob=0.5</code>，正是为了让
+这三要素都满足。</p>
+<h3 id="22-ab-测试能做什么不能做什么">2.2 A/B 测试能做什么、不能做什么</h3>
+<table>
+	<thead>
+			<tr>
+					<th>能回答</th>
+					<th>不能回答</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>这个干预<strong>整体</strong>有没有效</td>
+					<td><strong>对谁</strong>最有效 / 对谁无效</td>
+			</tr>
+			<tr>
+					<td>平均提升多少（ATE）</td>
+					<td>效果在人群里怎么分布（异质性）</td>
+			</tr>
+			<tr>
+					<td>与&quot;什么都不做&quot;比，值不值得做</td>
+					<td>预算有限时，该把干预发给哪 20% 的人</td>
+			</tr>
+	</tbody>
+</table>
+<p>此外还有一个工程层面的成本问题：想比较 5 种券、每种对 10 类人群的效果，需要做大量
+实验组合，成本极高。A/B 测试是<strong>验证工具</strong>（判断&quot;做没做对&quot;），而增量建模是<strong>决策工具</strong>
+（判断&quot;接下来把资源给谁&quot;）。两者互补：先小规模实验拿数据，再用增量模型指导大规模投放。</p>
+<blockquote>
+<p>一个常见误解要澄清：增量建模<strong>不是取代 A/B 测试</strong>。恰恰相反，它通常<strong>依赖</strong>实验数据
+（本仓库的练习数据就是 RCT 风格）。A/B 回答&quot;整体行不行&quot;，增量模型回答&quot;行的话，
+优先给谁&quot;。</p>
+</blockquote>
+<h3 id="23-把-ate-想成体检报告而不是处方">2.3 把 ATE 想成&quot;体检报告&quot;，而不是&quot;处方&quot;</h3>
+<p>ATE 这类整体结论，适合回答<strong>该不该做</strong>（体检报告：这个策略总体健康吗），却不适合直接回答
+<strong>该给谁做</strong>（处方：每个人怎么治）。要开&quot;处方&quot;，必须把人群切开看——这正是第 3 节四类人群、
+以及 <code>docs/02</code> 中 CATE（条件平均处理效应）要做的事。先记住一句话：</p>
+<blockquote>
+<p><strong>整体结论负责把关，分层结论负责执行。</strong></p>
+</blockquote>
+<table>
+	<thead>
+			<tr>
+					<th>决策环节</th>
+					<th>看什么量</th>
+					<th>例子</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>该不该上线这个策略？</td>
+					<td>ATE（整体平均）</td>
+					<td>平均提升 0.78 → 值得做</td>
+			</tr>
+			<tr>
+					<td>该优先把预算给谁？</td>
+					<td>分层增量 / CATE</td>
+					<td>说服者 +2.5 先发，沉睡狗 −1.2 别发</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="3-增量视角把人按反应分成四类">3. 增量视角：把人按&quot;反应&quot;分成四类</h2>
+<p>与其按&quot;他是谁&quot;（年龄、地域…）分类，增量思维按&quot;<strong>他被干预后的反应</strong>&ldquo;分类。
+经典做法是把人群分成四类：</p>
+<table>
+	<thead>
+			<tr>
+					<th>类别</th>
+					<th>英文</th>
+					<th>发干预后的反应</th>
+					<th>该不该投放</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>说服者</td>
+					<td>Persuadables</td>
+					<td>没干预不行动，<strong>有干预才行动</strong>（增量大）</td>
+					<td>✅ 最值得</td>
+			</tr>
+			<tr>
+					<td>无动于衷</td>
+					<td>No impact</td>
+					<td>发不发都一样（增量为 0，还可能反感）</td>
+					<td>❌ 别浪费</td>
+			</tr>
+			<tr>
+					<td>必然转化者</td>
+					<td>Sure things</td>
+					<td>不发也会行动，发了只是白拿优惠（增量为 0）</td>
+					<td>❌ 别白送</td>
+			</tr>
+			<tr>
+					<td>沉睡狗</td>
+					<td>Sleeping dogs</td>
+					<td>不发还好，<strong>发了反而更差</strong>（增量为负）</td>
+					<td>⛔ 千万别发</td>
+			</tr>
+	</tbody>
+</table>
+<p>用上节的例子对应：小李=说服者，小张=必然转化者，小王=沉睡狗。
+&ldquo;无动于衷&quot;则是那种发不发都无所谓的路人（增量≈0，但发券本身有成本）。</p>
+<p>把这四类人放进&quot;发不发&quot;的决策里，营销动作就一目了然：</p>
+<table>
+	<thead>
+			<tr>
+					<th>人群</th>
+					<th>干预前转化倾向</th>
+					<th>增量</th>
+					<th>营销动作</th>
+					<th>预算去向</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>说服者</td>
+					<td>低</td>
+					<td>大（正）</td>
+					<td>定向发券、限时促成</td>
+					<td>主预算 ✅</td>
+			</tr>
+			<tr>
+					<td>必然转化者</td>
+					<td>高</td>
+					<td>≈ 0</td>
+					<td>不发券，改送积分/感谢</td>
+					<td>0</td>
+			</tr>
+			<tr>
+					<td>无动于衷</td>
+					<td>低</td>
+					<td>≈ 0</td>
+					<td>不发，等待其他触点</td>
+					<td>0</td>
+			</tr>
+			<tr>
+					<td>沉睡狗</td>
+					<td>中</td>
+					<td>负</td>
+					<td>停止打扰，避免反效果</td>
+					<td>0</td>
+			</tr>
+	</tbody>
+</table>
+<p>增量建模的产出物，本质上就是一张&quot;每个用户属于哪一行 + 增量多大&quot;的打分表——拿着这张表，
+预算就花得出个所以然。</p>
+<h3 id="一个必须记住的判断标准">一个必须记住的判断标准</h3>
+<p>增量建模的投放逻辑非常反直觉，值得单独强调：</p>
+<blockquote>
+<p><strong>只给&quot;说服者&quot;发券。</strong> 必然转化者转化率再高、再&quot;优质&rdquo;，也不该发——因为发不发他们
+都会买，发券只是把利润让出去。<strong>预测&quot;谁最可能买&quot;和&quot;给谁发券最划算&quot;是两个完全不同的
+问题</strong>，这正是下一节要展开的核心。</p>
+</blockquote>
+<h3 id="仓库数据里的四类人">仓库数据里的四类人</h3>
+<p>为了让上面四类人&quot;看得见摸得着&rdquo;，仓库的合成数据把人群编码进了特征区间
+（<code>uplift.data.generate_experiment_data</code> 的生成公式，<code>docs/02</code> 会详细拆解）：</p>
+<ul>
+<li>特征 $x_1 &gt; 0.5$ → <strong>说服型</strong>：干预带来大幅正向增量（公式里 +2.5）；</li>
+<li>特征 $x_2 &lt; -0.8$ → <strong>沉睡狗</strong>：干预反而更差（公式里 −1.2）；</li>
+<li>其余人 → 微弱正向（公式里 +0.3），近似&quot;无动于衷/必然转化者&quot;混合。</li>
+</ul>
+<p>$x_2$、$x_3$ 还同时影响<strong>基线结果</strong> $y_0$（不发券时的购买/转化水平），但不影响增量——
+这是仓库埋的一个重要伏笔（预测模型的陷阱），下文 5.3 节会用到。</p>
+<p>三类人在合成数据里的<strong>规模</strong>也值得先有个数：特征都是标准正态，查表可得
+$P(x_1 &gt; 0.5) \approx 30.9%$（说服型区）、$P(x_2 &lt; -0.8) \approx 21.2%$（沉睡狗区）；
+因为 $x_1$ 与 $x_2$ 独立，两个区间可以重叠，同时命中者约占
+$30.9% \times 21.2% \approx 6.5%$。现实业务里&quot;沉睡狗&quot;往往就藏在这两成用户里——
+<strong>整体实验永远发现不了他们</strong>，因为正负效果在平均值里互相抵消了。</p>
+<hr>
+<h2 id="4-潜在结果框架个体增量为什么观测不到">4. 潜在结果框架：个体增量为什么&quot;观测不到&quot;</h2>
+<p>前面说的&quot;反应&quot;其实是一种假设性描述。为了严格化，统计学家引入了<strong>潜在结果框架</strong>
+（Rubin 因果模型），只用两个记号：</p>
+<ul>
+<li>$Y(1)$：这个用户<strong>如果</strong>被干预，会得到的结果；</li>
+<li>$Y(0)$：这个用户<strong>如果</strong>没被干预，会得到的结果。</li>
+</ul>
+<p>于是该用户的<strong>个体增量</strong>定义为</p>
+<p>$$\tau_i = Y_i(1) - Y_i(0)$$</p>
+<p>$\tau_i &gt; 0$ 的人是说服者；$\tau_i \approx 0$ 是无动于衷/必然转化者；$\tau_i &lt; 0$
+是沉睡狗。<strong>判断一个人属于哪类，等价于知道他/她的 $\tau_i$。</strong></p>
+<p>但麻烦在于：每个用户在同一时刻只能处于一种状态——要么被发了券，要么没发。观测数据里：</p>
+<p>$$y_i = w_i \cdot Y_i(1) + (1-w_i) \cdot Y_i(0)$$</p>
+<p>也就是 $y_i$ 只揭示了 $Y_i(1)$、$Y_i(0)$ 当中的一个，<strong>另一个永远停留在假设里</strong>。
+那个没发生的世界叫<strong>反事实（counterfactual）</strong>。用大白话说：</p>
+<blockquote>
+<p>你永远无法同时看到&quot;小张发了券的购买行为&quot;和&quot;小张没发券的购买行为&quot;。
+个体增量 $\tau_i$ 对任何单个人来说都是<strong>观测不到的</strong>——这是因果推断的&quot;原罪&quot;，
+不是数据不够好，而是问题本身的结构决定的。</p>
+</blockquote>
+<p>由这个难题可以推出三个&quot;坏消息&quot;（先记住结论，推导在下一节）：</p>
+<ul>
+<li>单看一个人的数据，<strong>永远无法</strong>判断他到底是说服者还是沉睡狗；</li>
+<li>所以&quot;给每个人算出精确个体增量&quot;这个目标在原理上就不成立——我们只能估计<strong>平均/分组</strong>
+意义上的增量（这正是 ATE、CATE 存在的意义）；</li>
+<li>任何声称能对单个用户给出精确因果增量的方法，背后一定压着额外的强假设，
+遇到时要多问一句&quot;假设是什么&quot;。</li>
+</ul>
+<h3 id="随机实验如何绕过这个难题">随机实验如何&quot;绕过&quot;这个难题</h3>
+<p>个体增量看不到，但<strong>平均增量</strong>看得到。诀窍就在随机化：</p>
+<p>$$\begin{aligned}
+E[y \mid w=1] - E[y \mid w=0]
+&amp;= E[Y(1) \mid w=1] - E[Y(0) \mid w=0] &amp; \text{(观测的定义)}\
+&amp;= E[Y(1)] - E[Y(0)] &amp; \text{(随机化: } w \perp Y(1), Y(0)\text{)}\
+&amp;= E[Y(1) - Y(0)] = E[\tau]
+\end{aligned}$$</p>
+<p>一步步读：第一行是&quot;两组均值差&quot;的定义；第二行是关键——因为 $w$ 是随机分配的，
+&ldquo;被干预的人&quot;和&quot;所有可能被干预的人&quot;在结果上没有系统性差别（$w$ 与潜在结果独立）；
+第三行把期望合并，得到<strong>平均增量 = ATE</strong>。</p>
+<p>直觉类比：你没法同时知道&quot;同一片地，施肥 vs 不施肥&quot;的两种收成，但你可以把地<strong>随机</strong>
+分成两块，一块施肥一块不施——两块地在土壤、阳光上&quot;长得一样&rdquo;，收成差就只能归因于肥料。
+随机化把&quot;反事实比较&quot;变成了&quot;组间比较&quot;，这就是 A/B 测试的因果力量所在。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行：用仓库数据验证&#34;两组均值差 ≈ 平均真实增量&#34;</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.metrics <span style="color:#f92672">import</span> ate
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;两组均值差(ATE估计) =&#34;</span>, round(ate(df[<span style="color:#e6db74">&#34;y&#34;</span>], df[<span style="color:#e6db74">&#34;w&#34;</span>]), <span style="color:#ae81ff">4</span>))
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;真实平均增量 E[tau] =&#34;</span>, round(df[<span style="color:#e6db74">&#34;tau&#34;</span>]<span style="color:#f92672">.</span>mean(), <span style="color:#ae81ff">4</span>))
+</span></span></code></pre></div><p>这两个数字会非常接近——<strong>在 RCT 数据里，用两组均值差就能无偏估计平均增量</strong>。
+注意：这是&quot;平均&quot;层面。想要&quot;对谁增量大&quot;（分层/个体层面），需要更强的假设和更复杂的
+模型，那是从 <code>docs/02</code> 开始的主线。</p>
+<hr>
+<h2 id="5-增量模型-vs-预测模型两种完全不同的思维">5. 增量模型 vs 预测模型：两种完全不同的思维</h2>
+<h3 id="51-问题形态不同">5.1 问题形态不同</h3>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>预测模型（Predictive）</th>
+					<th>增量模型（Uplift / Causal）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>目标量</td>
+					<td>结果 $y$（会不会买、买多少）</td>
+					<td>增量 $\tau$（干预带来的变化）</td>
+			</tr>
+			<tr>
+					<td>典型问题</td>
+					<td>&ldquo;他会不会买？&rdquo;</td>
+					<td>&ldquo;发不发券对他影响多大？&rdquo;</td>
+			</tr>
+			<tr>
+					<td>训练标签</td>
+					<td>直接观测到 $y$</td>
+					<td>$\tau_i$ 观测不到，只能间接学</td>
+			</tr>
+			<tr>
+					<td>使用方式</td>
+					<td>给高分者<strong>推荐</strong></td>
+					<td>给高增量者<strong>投放干预</strong></td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="52-为什么预测得分高--增量高两个反例">5.2 为什么&quot;预测得分高 ≠ 增量高&quot;——两个反例</h3>
+<p><strong>反例一：必然转化者。</strong> 一个 VIP 老客，购买概率 0.95（预测模型给高分），但他发不发券
+都会买——增量为 0。给他发券 = 白送折扣。而一个犹豫的新客购买概率只有 0.3（预测模型
+给低分），但一张券就能把他拉过来——增量很高。<strong>预测高分人群里挤满了&quot;必然转化者&quot;，
+恰恰是最不该投放的人。</strong></p>
+<p><strong>反例二：对应到仓库数据。</strong> 回到生成公式（<code>docs/02</code> 有完整推导）：基线
+$y_0 = 1.0 + 0.8x_2 - 0.4x_3 + \text{noise}$。看特征 $x_2$：</p>
+<ul>
+<li>$x_2$ 很大（比如 +2）的人，基线 $y_0$ 很高 → 预测模型会给他打高分；</li>
+<li>但除非 $x_2 &lt; -0.8$（沉睡狗区），$x_2$ <strong>根本不进增量公式</strong>——他的增量只有常数 +0.3。</li>
+</ul>
+<p>也就是说：<strong>一个预测模型眼里的&quot;优质用户&quot;，在增量意义上可能只是个&quot;微弱正向&quot;的路人。</strong>
+仓库特意让 $x_2$、$x_3$ 影响结果 $y$ 却不影响增量 $\tau$，就是为了让你亲手看到
+&ldquo;预测分数被基线带偏&quot;的现象（练习见第 6 节）。</p>
+<h3 id="53-一句话总结">5.3 一句话总结</h3>
+<blockquote>
+<p>预测模型回答&rdquo;<strong>他会不会</strong>&quot;，增量模型回答&quot;<strong>干预能不能改变他</strong>&quot;。
+投放决策只认后者：发券的对象应该是&quot;给券才行动&quot;的说服者，
+而不是&quot;不给也行动&quot;的必然转化者，更不能是&quot;给了反而跑&quot;的沉睡狗。</p>
+</blockquote>
+<h3 id="54-同一批用户两种模型的分道扬镳">5.4 同一批用户，两种模型的分道扬镳</h3>
+<p>把 4 个虚拟用户同时喂给&quot;预测模型&quot;和&quot;增量模型&quot;，输出立刻分道扬镳：</p>
+<table>
+	<thead>
+			<tr>
+					<th>用户</th>
+					<th>购买概率（预测模型输出）</th>
+					<th>增量（增量模型输出）</th>
+					<th>该不该发券？</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>老客 A（必然转化者）</td>
+					<td>0.95（高）</td>
+					<td>≈ 0</td>
+					<td>❌ 白送</td>
+			</tr>
+			<tr>
+					<td>新客 B（说服者）</td>
+					<td>0.30（低）</td>
+					<td>很高</td>
+					<td>✅ 重点发</td>
+			</tr>
+			<tr>
+					<td>用户 C（沉睡狗）</td>
+					<td>0.50（中）</td>
+					<td>负</td>
+					<td>⛔ 千万别发</td>
+			</tr>
+			<tr>
+					<td>用户 D（无动于衷）</td>
+					<td>0.20（低）</td>
+					<td>≈ 0</td>
+					<td>❌ 别浪费</td>
+			</tr>
+	</tbody>
+</table>
+<p>按预测模型选人，你会选中转化概率最高的 A——预算白花；按增量模型选人，你选中的是
+被券打动的 B——花在刀刃上。<strong>两套模型的&quot;高分用户&quot;根本不是同一批人。</strong></p>
+<hr>
+<h2 id="6-回到本仓库合成数据就是看得见反事实的练习场">6. 回到本仓库：合成数据就是&quot;看得见反事实&quot;的练习场</h2>
+<p>现实数据里 $\tau_i$ 观测不到（4 节的反事实难题），但<strong>学习时</strong>我们需要一个&quot;标准答案&quot;
+来检验自己的理解对不对。仓库的 <code>uplift.data.generate_experiment_data</code> 就是为了这个目的：</p>
+<ul>
+<li>它按<strong>已知公式</strong>生成数据，所以每个样本的<strong>真实个体增量 $\tau_i$ 是已知的</strong>，
+存放在 <code>tau</code> 列里——这是现实世界永远拿不到的 <strong>Oracle</strong>（神谕/标准答案）；</li>
+<li><code>w</code> 完全随机（理想 RCT），所以 4 节的推导全部成立；</li>
+<li>人群结构被设计成&quot;说服型（$x_1&gt;0.5$）+ 沉睡狗（$x_2&lt;-0.8$）+ 其余微弱正向&quot;，
+与 3 节的四类人一一对应。</li>
+</ul>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行：亲眼看看&#34;四类人&#34;长什么样</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 用真实 tau（Oracle）分层看：每组人的平均增量</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 注意区间要互斥：x1 与 x2 独立，说服区与沉睡狗区有少量重叠，重叠者单列一组</span>
+</span></span><span style="display:flex;"><span>df[<span style="color:#e6db74">&#34;人群&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;其余(微弱正向)&#34;</span>
+</span></span><span style="display:flex;"><span>df<span style="color:#f92672">.</span>loc[(df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0.5</span>) <span style="color:#f92672">&amp;</span> (df[<span style="color:#e6db74">&#34;x2&#34;</span>] <span style="color:#f92672">&gt;=</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">0.8</span>), <span style="color:#e6db74">&#34;人群&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;说服型&#34;</span>
+</span></span><span style="display:flex;"><span>df<span style="color:#f92672">.</span>loc[(df[<span style="color:#e6db74">&#34;x2&#34;</span>] <span style="color:#f92672">&lt;</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">0.8</span>) <span style="color:#f92672">&amp;</span> (df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&lt;=</span> <span style="color:#ae81ff">0.5</span>), <span style="color:#e6db74">&#34;人群&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;沉睡狗&#34;</span>
+</span></span><span style="display:flex;"><span>df<span style="color:#f92672">.</span>loc[(df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0.5</span>) <span style="color:#f92672">&amp;</span> (df[<span style="color:#e6db74">&#34;x2&#34;</span>] <span style="color:#f92672">&lt;</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">0.8</span>), <span style="color:#e6db74">&#34;人群&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;重叠区&#34;</span>
+</span></span><span style="display:flex;"><span>print(df<span style="color:#f92672">.</span>groupby(<span style="color:#e6db74">&#34;人群&#34;</span>)[<span style="color:#e6db74">&#34;tau&#34;</span>]<span style="color:#f92672">.</span>mean())
+</span></span></code></pre></div><p>你会看到四类人的平均真实增量分别接近理论值 <strong>+2.8、−0.9、+0.3、+1.6</strong>（对应表见
+<code>docs/02</code> 3.1 节）。记住这个画面：<strong>后续所有模型（T-Learner、Uplift Tree…）的目标，
+就是不用 <code>tau</code> 列、只靠 $X, w, y$ 把这张&quot;人群分层增量表&quot;重新学出来。</strong></p>
+<blockquote>
+<p>学习建议：Oracle 只用于<strong>对照检验</strong>，不要在建模时把它当特征喂给模型——那相当于考试
+偷看答案。仓库代码（如 <code>plot_uplift_curves</code> 的画图示例）允许你把 Oracle 画出来当
+&ldquo;上限参照&rdquo;，但建模管线里要用 <code>x1..x4, w, y</code>。</p>
+</blockquote>
+<h3 id="常见误区动手前先排雷">常见误区（动手前先排雷）</h3>
+<ul>
+<li><strong>误区 1：把 <code>tau</code> 列当特征喂给模型。</strong> 等于考试偷看答案，模型分数虚高、毫无推广价值；
+Oracle 只能用于对照评估，永远不进入 <code>X</code>。</li>
+<li><strong>误区 2：用整体 ATE 指导&quot;发给谁&quot;。</strong> 平均掩盖异质性——必然转化者与沉睡狗都被平均掉了，
+预算自然洒错地方。</li>
+<li><strong>误区 3：以为增量建模可以脱离实验数据。</strong> RCT 数据是地基（本文全部结论的前提）；
+观测数据需要额外假设（<code>docs/02</code> 第 4 节有简版说明）。</li>
+<li><strong>误区 4：把&quot;预测分最高的人&quot;当&quot;增量最大的人&quot;。</strong> 5.4 节的对照表就是反例。</li>
+</ul>
+<hr>
+<h2 id="7-小结表">7. 小结表</h2>
+<table>
+	<thead>
+			<tr>
+					<th>概念</th>
+					<th>一句话记住</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A/B 测试</td>
+					<td>随机分组比均值，回答&quot;整体有没有效&quot;（ATE）</td>
+			</tr>
+			<tr>
+					<td>平均掩盖异质性</td>
+					<td>整体为正 ≠ 人人受益，甚至有人受害</td>
+			</tr>
+			<tr>
+					<td>四类人群</td>
+					<td>说服者(发)、无动于衷/必然转化者(别浪费)、沉睡狗(千万别发)</td>
+			</tr>
+			<tr>
+					<td>潜在结果</td>
+					<td>$Y(1)$/$Y(0)$ 只观测到一个，另一个是反事实</td>
+			</tr>
+			<tr>
+					<td>个体增量</td>
+					<td>$\tau_i = Y_i(1)-Y_i(0)$，任何单个人都观测不到</td>
+			</tr>
+			<tr>
+					<td>随机化的力量</td>
+					<td>$w$ 独立 → 两组均值差 = 平均增量 ATE</td>
+			</tr>
+			<tr>
+					<td>预测 vs 增量</td>
+					<td>预测答&quot;会不会买&quot;，增量答&quot;干预改变多少&quot;</td>
+			</tr>
+			<tr>
+					<td>仓库 Oracle</td>
+					<td><code>tau</code> 列是真实增量，只用于学习对照，建模时禁用</td>
+			</tr>
+	</tbody>
+</table>
+<blockquote>
+<p>下一篇：<a href="/causal/02_Uplift%E9%97%AE%E9%A2%98%E5%AE%9A%E4%B9%89_ATE%E4%B8%8ECATE/">Uplift 问题定义：ATE 与 CATE</a>——用记号把
+&ldquo;对谁最有效&quot;严格化，并在合成数据上亲手做分层观察。</p>
+</blockquote>
+<hr>
+<h2 id="8-自测题">8. 自测题</h2>
+<p><strong>1.（选择题）</strong> 一个老会员购买概率 0.9（不干预也会买），增量模型给他的 $\tau_i$ 最接近：
+A. 0.9；B. 0；C. −0.9；D. 无法判断，但大概率远小于 0.9。你的理由是什么？</p>
+<p><strong>2.（选择题）</strong> A/B 测试中&quot;两组均值差&quot;能解释为平均因果效应的<strong>前提</strong>是：
+A. 样本量足够大；B. 干预组与对照组是随机分配的；C. 两组人数相等；D. 结果变量服从正态。</p>
+<p><strong>3.（简答题）</strong> 什么叫&quot;反事实&rdquo;？为什么个体增量 $\tau_i = Y_i(1)-Y_i(0)$ 观测不到？</p>
+<p><strong>4.（简答题）</strong> 为什么&quot;预测购买概率最高的 20% 用户&quot;不适合直接作为发券对象？
+（提示：想想必然转化者。）</p>
+<p><strong>5.（简答题）</strong> 用大白话解释：为什么随机化之后，&ldquo;施肥组 vs 不施肥组&quot;的产量差可以
+当成&quot;肥料的效果&rdquo;？</p>
+<p><strong>6.（动手题）</strong> 在仓库根目录运行
+<code>examples/01_基础_AB实验与增量直觉.py</code>，观察输出：整体 ATE 是多少？再按第 6 节的
+写法把人群分成互斥的&quot;说服型 / 沉睡狗 / 其余 / 重叠区&quot;四组，各组平均真实增量大约是多少？
+（动手前先猜，动手后对比，差距本身就是收获。）</p>
+<p><strong>7.（动手题）</strong> 把 <code>uplift.data.generate_experiment_data(n=6000, seed=42)</code> 的
+<code>n</code> 依次改成 200、6000，分别打印两组均值差与真实平均增量，观察：样本越少，
+两组均值差的波动是否越大？这印证了 <code>docs/00</code> 里&quot;均值差 vs 波动&quot;的哪个直觉？</p>
+<hr>
+<h2 id="9-参考答案">9. 参考答案</h2>
+<details>
+<summary>点击展开</summary>
+<p><strong>1.（选择题）</strong> B（最接近 0，选 D 也算对了一半思路，但要落到&quot;增量为 0&quot;的结论上）。
+必然转化者不干预也会买，干预只是白送优惠，所以增量≈0。
+购买概率高（预测分高）不等于增量高——这正是 5.2 节反例一。</p>
+<p><strong>2.（选择题）</strong> B。随机分配保证 $w$ 与潜在结果独立，两组用户&quot;长得一样&quot;，
+均值差才能归因于干预。样本量大只是让估计更稳，不是因果解释的前提。</p>
+<p><strong>3.（简答题）</strong> 反事实指&quot;如果走了另一条路会发生的结果&quot;。每个用户要么被干预、
+要么没被干预，观测数据 $y_i = w_iY_i(1)+(1-w_i)Y_i(0)$ 只揭示了 $Y_i(1)$、$Y_i(0)$
+当中的一个，另一个永远无法观测，所以个体增量 $\tau_i$ 对单个人观测不到。</p>
+<p><strong>4.（简答题）</strong> 因为购买概率高的人群里挤满了&quot;必然转化者&quot;——他们发不发券都会买，
+发券只是把利润让出去（增量≈0），甚至可能培养&quot;等券再买&quot;的习惯（长期负效果）。
+投放应该瞄准&quot;给券才行动&quot;的说服者，而不是&quot;不给也行动&quot;的人。</p>
+<p><strong>5.（简答题）</strong> 随机分组让两块地在土壤、阳光、种子等一切其他因素上&quot;长得一样&quot;（只有
+随机差异），于是收成差不可能来自其他因素，只能归因于施没施肥。这就是&quot;控制变量&quot;的
+随机化版本：不需要逐一控制每个变量，随机化替你控制了所有变量。</p>
+<p><strong>6.（动手题）</strong> 整体 ATE 的单次估计 ≈ 0.78（seed=42；该数据的真实平均增量
+E[τ] = 2.5×0.3085 − 1.2×0.2119 + 0.3 ≈ 0.82，推导见 <code>docs/02</code>）。按第 6 节的互斥四组
+写法，各层平均真实增量约为：说服型 +2.8、沉睡狗 −0.9、其余 +0.3、重叠区 +1.6。注意：
+整体为正（0.78 &gt; 0）的同时存在负增量的沉睡狗子群——这就是&quot;平均掩盖异质性&quot;的活例子。</p>
+<p><strong>7.（动手题）</strong> 会。样本越少，两组均值差的随机波动越大，与真实平均增量可能偏离越远；
+样本越大越稳定、越接近 E[τ]。这印证了 <code>docs/00</code> 4.3 节的直觉：t 检验 ≈
+&ldquo;均值差 ÷ 波动幅度&rdquo;，而波动幅度随样本量增大而减小。</p>
+</details>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/02_Uplift%E9%97%AE%E9%A2%98%E5%AE%9A%E4%B9%89_ATE%E4%B8%8ECATE/">← 上一篇：Uplift 问题定义：ATE 与 CATE</a>
+    <a class="pager right" href="/causal/00_%E7%8E%AF%E5%A2%83%E6%90%AD%E5%BB%BA%E4%B8%8E%E5%9F%BA%E7%A1%80%E9%80%9F%E8%A7%88/">下一篇：环境搭建与基础速览 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

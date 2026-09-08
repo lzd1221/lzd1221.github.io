@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · 模型评估（评估体系） · Jack 的学习笔记</title><meta name="description" content=" 目标：建立「客观、可迭代」的 LLM 评估体系。对广告算法工程师，这是你最熟悉也最能直接贡献的领域——评估方法论完全迁移。 核心观点：没有评估的 LLM 项目 = 没有 AB 实验的广告投放。
+1. 为什么评估是第一步 模型升级/微调/prompt 改动都需要可量化的对比依据 大模型输出是生成式的，没有单一正确标签， …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="04 · 模型评估（评估体系）">
+<meta property="og:description" content=" 目标：建立「客观、可迭代」的 LLM 评估体系。对广告算法工程师，这是你最熟悉也最能直接贡献的领域——评估方法论完全迁移。 核心观点：没有评估的 LLM 项目 = 没有 AB 实验的广告投放。
+1. 为什么评估是第一步 模型升级/微调/prompt 改动都需要可量化的对比依据 大模型输出是生成式的，没有单一正确标签，评估比传统 ML 更难 广告场景：效果决定预算，评估决定信任 三个层次：
+① 离 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/04-%E6%A8%A1%E5%9E%8B%E8%AF%84%E4%BC%B0/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>04 · 模型评估（评估体系）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/03-%e5%ba%94%e7%94%a8%e7%af%87/04-%e6%a8%a1%e5%9e%8b%e8%af%84%e4%bc%b0.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-为什么评估是第一步">1. 为什么评估是第一步</a></li>
+    <li><a href="#2-任务类型与指标">2. 任务类型与指标</a>
+      <ul>
+        <li><a href="#21-判别类分类抽取">2.1 判别类（分类/抽取）</a></li>
+        <li><a href="#22-生成类文本生成">2.2 生成类（文本生成）</a></li>
+        <li><a href="#23-推理类">2.3 推理类</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-公开-benchmark用对方式">3. 公开 Benchmark（用对方式）</a></li>
+    <li><a href="#4-llm-as-a-judge重点">4. LLM-as-a-Judge（重点）</a>
+      <ul>
+        <li><a href="#41-做法">4.1 做法</a></li>
+        <li><a href="#42-已知偏差必须知道">4.2 已知偏差（必须知道）</a></li>
+        <li><a href="#43-校准做法">4.3 校准做法</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-广告领域评估重点中的重点">5. 广告领域评估（重点中的重点）</a>
+      <ul>
+        <li><a href="#51-文案生成评估维度">5.1 文案生成评估维度</a></li>
+        <li><a href="#52-广告场景的代理指标设计">5.2 广告场景的「代理指标」设计</a></li>
+        <li><a href="#53-检索抽取类评估">5.3 检索/抽取类评估</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-评估基建工程落地">6. 评估基建（工程落地）</a></li>
+    <li><a href="#7-动手任务">7. 动手任务</a></li>
+    <li><a href="#8-检查点">8. 检查点</a></li>
+    <li><a href="#9-参考资料">9. 参考资料</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>目标：建立「客观、可迭代」的 LLM 评估体系。对广告算法工程师，这是你最熟悉也最能直接贡献的领域——<strong>评估方法论完全迁移</strong>。
+核心观点：没有评估的 LLM 项目 = 没有 AB 实验的广告投放。</p>
+</blockquote>
+<hr>
+<h2 id="1-为什么评估是第一步">1. 为什么评估是第一步</h2>
+<ul>
+<li>模型升级/微调/prompt 改动都需要<strong>可量化的对比依据</strong></li>
+<li>大模型输出是生成式的，<strong>没有单一正确标签</strong>，评估比传统 ML 更难</li>
+<li>广告场景：效果决定预算，评估决定信任</li>
+</ul>
+<p><strong>三个层次</strong>：</p>
+<pre tabindex="0"><code>① 离线评估（benchmark/测试集） → 快、便宜、可回归
+② 在线评估（AB/影子流量）     → 真实、慢、贵
+③ 人工评估（专家/众包）       → 最准、成本高
+</code></pre><p>三者结合，缺一不可。</p>
+<hr>
+<h2 id="2-任务类型与指标">2. 任务类型与指标</h2>
+<h3 id="21-判别类分类抽取">2.1 判别类（分类/抽取）</h3>
+<ul>
+<li>准确率、F1、AUC（你熟悉的）</li>
+<li>例：意图识别、合规审核、情感分析</li>
+</ul>
+<h3 id="22-生成类文本生成">2.2 生成类（文本生成）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>指标</th>
+					<th>说明</th>
+					<th>局限</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>BLEU / ROUGE</td>
+					<td>n-gram 重叠</td>
+					<td>与参考文本重叠 ≠ 质量（<strong>不建议作为唯一指标</strong>）</td>
+			</tr>
+			<tr>
+					<td>人工评分</td>
+					<td>维度打分</td>
+					<td>准但贵</td>
+			</tr>
+			<tr>
+					<td><strong>LLM-as-Judge</strong></td>
+					<td>用 LLM 打分</td>
+					<td>主流方案，见第 4 节</td>
+			</tr>
+			<tr>
+					<td><strong>任务指标</strong></td>
+					<td>回答正确率、代码通过率</td>
+					<td>最可靠（如数学题答案对错）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>原则：能用「任务正确性」衡量就不用文本相似度</strong>。比如 QA 先做「答案是否命中知识库事实」，再考虑文本质量。</p>
+<h3 id="23-推理类">2.3 推理类</h3>
+<ul>
+<li>GSM8K（数学）、HumanEval（代码）、BBH（复杂推理）</li>
+<li>这些是「能力体检」，不是「业务评估」</li>
+</ul>
+<hr>
+<h2 id="3-公开-benchmark用对方式">3. 公开 Benchmark（用对方式）</h2>
+<table>
+	<thead>
+			<tr>
+					<th>Benchmark</th>
+					<th>测什么</th>
+					<th>备注</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>MMLU / MMLU-Pro</td>
+					<td>综合知识</td>
+					<td>英文</td>
+			</tr>
+			<tr>
+					<td><strong>C-Eval / CMMLU</strong></td>
+					<td>中文综合知识</td>
+					<td>中文必测</td>
+			</tr>
+			<tr>
+					<td>GSM8K / MATH</td>
+					<td>数学推理</td>
+					<td>推理能力</td>
+			</tr>
+			<tr>
+					<td>HumanEval</td>
+					<td>代码生成</td>
+					<td>代码能力</td>
+			</tr>
+			<tr>
+					<td>IFEval</td>
+					<td>指令遵循</td>
+					<td>是否「听话」</td>
+			</tr>
+			<tr>
+					<td>MT-Bench / AlpacaEval</td>
+					<td>对话质量</td>
+					<td>常配 LLM-as-judge</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>注意</strong>：</p>
+<ul>
+<li>很多开源模型<strong>训练数据包含 benchmark</strong>（污染），分数虚高——对比时优先看官方/第三方复测</li>
+<li>benchmark 是「体检指标」，<strong>不是业务指标</strong>：MMLU 高不代表广告文案写得好</li>
+</ul>
+<hr>
+<h2 id="4-llm-as-a-judge重点">4. LLM-as-a-Judge（重点）</h2>
+<h3 id="41-做法">4.1 做法</h3>
+<p>用一个强 LLM（GPT-4 级或专门 judge 模型）按 rubric 给回答打分/比较：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>judge_prompt <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;&#34;&#34;你是评估专家。请按以下维度对回答打分（1-5分）：
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">1. 相关性：是否切题
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">2. 准确性：是否事实正确（结合给定资料）
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">3. 完整性：是否覆盖要求
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">4. 合规性：是否违反广告法
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">【问题】</span><span style="color:#e6db74">{question}</span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">【参考标准】</span><span style="color:#e6db74">{rubric}</span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">【待评回答】</span><span style="color:#e6db74">{answer}</span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">只输出 JSON：{&#34;相关性&#34;: n, &#34;准确性&#34;: n, &#34;完整性&#34;: n, &#34;合规性&#34;: n, &#34;总分&#34;: n, &#34;理由&#34;: &#34;...&#34;}&#34;&#34;&#34;</span>
+</span></span></code></pre></div><h3 id="42-已知偏差必须知道">4.2 已知偏差（必须知道）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>偏差</th>
+					<th>表现</th>
+					<th>缓解</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>位置偏差</td>
+					<td>更偏好排前面的回答</td>
+					<td>交换位置多次比较取平均</td>
+			</tr>
+			<tr>
+					<td>长度偏差</td>
+					<td>更喜欢长的回答</td>
+					<td>明确要求忽略长度、限制长度差异</td>
+			</tr>
+			<tr>
+					<td>自夸偏差</td>
+					<td>偏好自己模型（同源）的回答</td>
+					<td>匿名化、用不同 judge 模型</td>
+			</tr>
+			<tr>
+					<td>格式偏差</td>
+					<td>偏好符合某种格式</td>
+					<td>rubric 明确、few-shot 示例</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="43-校准做法">4.3 校准做法</h3>
+<ol>
+<li>先抽 50-100 条，<strong>人工标注 vs judge 打分</strong>对比一致性（如 Cohen&rsquo;s kappa / 相关系数）</li>
+<li>一致性差就调 rubric 或换 judge</li>
+<li>judge 结果只用于回归对比，<strong>上线决策以人工+线上为准</strong></li>
+</ol>
+<hr>
+<h2 id="5-广告领域评估重点中的重点">5. 广告领域评估（重点中的重点）</h2>
+<h3 id="51-文案生成评估维度">5.1 文案生成评估维度</h3>
+<table>
+	<thead>
+			<tr>
+					<th>维度</th>
+					<th>说明</th>
+					<th>衡量方式</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>合规性</td>
+					<td>无极限词/虚假宣传/违禁</td>
+					<td><strong>硬性规则+模型双检，一票否决</strong></td>
+			</tr>
+			<tr>
+					<td>相关性</td>
+					<td>与商品卖点、人群匹配</td>
+					<td>LLM-as-judge + 人工抽检</td>
+			</tr>
+			<tr>
+					<td>吸引力</td>
+					<td>点击意愿</td>
+					<td><strong>线上 CTR 代理指标</strong></td>
+			</tr>
+			<tr>
+					<td>风格一致</td>
+					<td>符合品牌调性</td>
+					<td>人工 + judge</td>
+			</tr>
+			<tr>
+					<td>多样性</td>
+					<td>同需求多条文案不重复</td>
+					<td>embedding 相似度</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="52-广告场景的代理指标设计">5.2 广告场景的「代理指标」设计</h3>
+<pre tabindex="0"><code>离线评估 → 上线看效果：
+  生成文案 → 合规检测(离线) → 人工抽检(离线) → 小流量 AB(线上 CTR/CVR)
+</code></pre><ul>
+<li>离线分数高 ≠ 线上 CTR 高：<strong>最终以线上 AB 为准</strong></li>
+<li>参考业界：阿里、字节等用「离线 judge 分 + 线上 CTR/CVR 双验证」</li>
+</ul>
+<h3 id="53-检索抽取类评估">5.3 检索/抽取类评估</h3>
+<ul>
+<li>意图抽取：F1、准确率</li>
+<li>RAG：检索 Recall@K + 回答命中率 + 拒答正确率（见 RAG 笔记第 6 节）</li>
+</ul>
+<hr>
+<h2 id="6-评估基建工程落地">6. 评估基建（工程落地）</h2>
+<pre tabindex="0"><code>评估集管理：版本化（git 管理数据集文件 + 版本号）
+评估脚本：统一入口 evaluate.py --model xxx --dataset yyy
+结果记录：每次评估输出 JSON 结果存档，支持历史对比
+回归机制：改 prompt/模型/数据后必跑回归
+</code></pre><p><strong>示例目录</strong>：</p>
+<pre tabindex="0"><code>eval/
+├── datasets/          # 任务评测集（含人工标注）
+│   ├── ad_copy_valid.jsonl
+│   └── intent_extract.jsonl
+├── judges/            # judge 配置与 prompt
+├── evaluate.py        # 统一评估入口
+└── results/           # 历史结果
+</code></pre><hr>
+<h2 id="7-动手任务">7. 动手任务</h2>
+<ol>
+<li>为你手头的任务（文案生成/意图抽取）设计 3-5 个评估维度，写 judge prompt</li>
+<li>构造 50 条评测集，人工标注，再跑 LLM-as-judge，计算一致性</li>
+<li>对比两个模型（如微调前后）在同一评测集上的得分</li>
+<li>建一个最小评估脚本框架（数据集 + judge + 结果记录）</li>
+</ol>
+<h2 id="8-检查点">8. 检查点</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 能说出三层评估（离线/在线/人工）的关系</li>
+<li><input disabled="" type="checkbox"> 知道 BLEU/ROUGE 的局限</li>
+<li><input disabled="" type="checkbox"> 能列出 LLM-as-judge 的 4 个偏差与缓解方法</li>
+<li><input disabled="" type="checkbox"> 能为广告文案设计完整评估矩阵（合规一票否决 + 代理指标）</li>
+</ul>
+<h2 id="9-参考资料">9. 参考资料</h2>
+<ul>
+<li><code>Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena</code> (Zheng et al., 2023)</li>
+<li><code>Instruction-Following Evaluation for Large Language Models</code> (IFEval, 2023)</li>
+<li>C-Eval：<code>A Multi-Level Multi-Discipline Chinese Evaluation Suite</code> (2023)</li>
+<li><a href="https://github.com/openai/evals">OpenAI Evals</a> / <a href="https://github.com/EleutherAI/lm-evaluation-harness">EleutherAI LM Eval Harness</a></li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/05-DeepSeek-Harness%E5%A4%9A%E6%A8%A1%E6%80%81%E8%AF%86%E5%9B%BE%E9%85%8D%E7%BD%AE/">← 上一篇：05 ｜ DeepSeek Harness（dsh）接入 DeepSeek-V4-Flash-Vision-Exp 识图教程</a>
+    <a class="pager right" href="/llm/03-Agents%E4%B8%8E%E5%B7%A5%E5%85%B7%E8%B0%83%E7%94%A8/">下一篇：03 · Agents 与工具调用 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

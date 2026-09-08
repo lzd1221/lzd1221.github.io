@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14-相关参考 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是整条“零基础到具身智能”学习路径末端的资源索引 / 参考项目收集页，把学习过程中值得关注的开源项目与资料链接集中归档，供读者按需跳转、延伸实战。
+章节简介 14-相关参考 在全书中承担“入口与扩展”的角色：前 13 章（以及后续 15–21 各章）把具身智能的概念、机器人基础、CV/3D、深度学习与 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="14-相关参考">
+<meta property="og:description" content=" 一句话定位：本章是整条“零基础到具身智能”学习路径末端的资源索引 / 参考项目收集页，把学习过程中值得关注的开源项目与资料链接集中归档，供读者按需跳转、延伸实战。
+章节简介 14-相关参考 在全书中承担“入口与扩展”的角色：前 13 章（以及后续 15–21 各章）把具身智能的概念、机器人基础、CV/3D、深度学习与强化学习、VLA 抓取、操作与导航、数据与基准、仿真工具等主线知识铺开，而本章不 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/14-%E7%9B%B8%E5%85%B3%E5%8F%82%E8%80%83/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>14-相关参考</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 1 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/14-%e7%9b%b8%e5%85%b3%e5%8f%82%e8%80%83.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a></li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是整条“零基础到具身智能”学习路径末端的<strong>资源索引 / 参考项目收集页</strong>，把学习过程中值得关注的开源项目与资料链接集中归档，供读者按需跳转、延伸实战。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p><code>14-相关参考</code> 在全书中承担“入口与扩展”的角色：前 13 章（以及后续 15–21 各章）把具身智能的概念、机器人基础、CV/3D、深度学习与强化学习、VLA 抓取、操作与导航、数据与基准、仿真工具等主线知识铺开，而本章<strong>不展开讲原理</strong>，只做一件事——把相关领域的<strong>参考项目</strong>整理成清单，告诉读者“学完之后可以去哪儿看源码、做复现”。</p>
+<ul>
+<li><strong>为什么重要</strong>：具身智能是一个重工程、重代码、重生态的领域，真正的理解往往来自阅读与复现开源项目。本章充当“拓展索引”，避免读者学完课程后不知道该从哪里继续深入。</li>
+<li><strong>面向谁</strong>：已有 Python 基础、希望在主线课程之外按项目扩展、准备动手复现与上手实操的学习者。</li>
+<li><strong>当前状态</strong>：⚠️ 本章内容<strong>极度精简</strong>，目前正文只有一个参考项目链接（见下文），尚未形成完整的项目/资料分类清单。这与章节“汇总参考资源”的定位尚不匹配，属于明显<strong>待完善</strong>状态（见“相关资源与备注”）。</li>
+</ul>
+<h2 id="子主题结构">子主题结构</h2>
+<p>按源码现状，本章目录结构只有<strong>一个分组</strong>，没有进一步细分：</p>
+<ul>
+<li><strong>参考项目</strong>（<code>参考项目.md</code>）：目前只收录了 1 个项目链接。</li>
+</ul>
+<blockquote>
+<p>源码未明确给出其他分组（如“论文 / 课程 / 工具 / 基准”等），也未提供多级子主题。若后续扩充，可分设“开源项目复现”“仿真平台”“数据集与基准”“论文与综述”“社区/公众号”等栏目。</p>
+</blockquote>
+<h2 id="关键内容概览">关键内容概览</h2>
+<p>本章列出的参考项目目前仅有一项：</p>
+<ul>
+<li><strong>zsibot/matrix</strong>（<code>https://github.com/zsibot/matrix</code>）
+<ul>
+<li><strong>用途</strong>：为学习者提供的一个值得关注的开源参考项目，供阅读源码与复现使用。</li>
+<li><strong>为什么值得关注</strong>：项目名与发布时间点上下文显示其与具身智能/机器人领域的高质量开源项目密切相关，可作为学完主线后的拓展入口。</li>
+<li>⚠️ <strong>注意</strong>：源文件仅给出该链接，<strong>没有</strong>在正文中说明该项目的用途、技术栈或「它适合解决什么问题」。下列补充信息来自外部检索，<strong>并非源码内容，需核实后参考</strong>（来源：项目页面与相关公开报道）：
+<ul>
+<li>该项目（MATRiX）被报道为把 <strong>MuJoCo（物理仿真）+ UE5（高保真渲染）</strong> 结合的开源仿真平台，用于机器人 / 具身智能的 AI 训练，并在 IROS 2025 期间公开，目标之一是打破机器人研发中的“虚实壁垒”。</li>
+<li>这些特性（仿真平台、虚实结合、训练用途）与前述 10-仿真工具、06-策略抓取/VLA、05-深度与强化学习等章节存在主题衔接。</li>
+<li>由于源仓库未在正文描述，<strong>建议以仓库 README 的实际说明为准</strong>；本总结不替项目下断言。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>除该项目外，本章<strong>没有</strong>列出论文、课程、测评基准、公众号等其他类别的参考资料。</p>
+</blockquote>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>因为本章目前只提供单一链接，可行的“上手”路径是围绕这一个项目做深度扩展：</p>
+<ol>
+<li><strong>点进仓库读 README</strong>：先看项目定位、是否提供开箱即用的 demo、依赖环境与硬件要求，判断自己的算力/设备是否跑得动。</li>
+<li><strong>沿主题横向衔接</strong>：把该项目与课程主线章节对照——若涉及仿真，回去看 10-仿真工具；若涉及仿真到真机的迁移，对照 09-数据与基准、09/16 中 sim-to-real 部分；若用于训练策略/抓取，对照 06-VLA 与 05-强化学习。</li>
+<li><strong>从“跑通 demo”到“读懂源码”</strong>：先把官方示例在自己的环境跑起来（记录依赖安装、版本、路径问题），再顺着代码看仿真环境封装、训练/数据接口与可视化模块，最后做一个小改动（如换负载、改奖励、换场景）理解其设计。</li>
+<li><strong>用“复现笔记”沉淀</strong>：把安装步骤、踩坑、参数含义、运行结果写成笔记，作为自己的参考索引——这也正是本章未来应该变成的样子。</li>
+<li><strong>主动补全这一章的空白</strong>：把你在学习过程中觉得值得推荐的参考项目、论文、仿真工具、数据集补充进来，让它从“1 条记录”长成一份真正可用的“相关参考”清单（这也契合 Datawhale 组队学习里“共建共享”的协作习惯）。</li>
+</ol>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>本章出现的资料链接 / 项目名：</strong></p>
+<ul>
+<li><a href="https://github.com/zsibot/matrix">zsibot/matrix</a>（源文件 <code>参考项目.md</code> 中列出的唯一参考项目）</li>
+</ul>
+<p><strong>待完善 / 🚧 部分：</strong></p>
+<ul>
+<li>🚧 本章正文仅含一个链接，缺少对参考项目的用途说明与分类，明显尚未完成“参考资源汇总”的规划作用。</li>
+<li>🚧 未按主题分组（如项目复现 / 仿真平台 / 数据基准 / 论文综述 / 课程与社区）整理，尚未形成可导航的索引结构。</li>
+<li>🚧 除 zsibot/matrix 外未收录其他资料；后续应在保持“忠实于源码”前提下，结合主线章节与社区实践持续扩充。</li>
+</ul>
+<blockquote>
+<p>说明：本总结严格依据源正文（仅一个链接）撰写；关于 zsibot/matrix 项目的额外描述来自外部公开资料的补充与<strong>待核实</strong>标注，不替代仓库 README 的权威说明。</p>
+</blockquote>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/15-Challenge%E7%AB%9E%E8%B5%9B/">← 上一篇：Challenge 竞赛</a>
+    <a class="pager right" href="/embodied/13-%E5%85%B6%E4%BB%96%E5%89%8D%E6%B2%BF%E9%A1%B9%E7%9B%AE%E5%A4%8D%E7%8E%B0/">下一篇：13-其他前沿项目复现 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

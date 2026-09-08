@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 进阶元学习器：X-Learner（可动手）与 R- / DR-Learner（概念） · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：理解 X-Learner 的四步流程（结果模型 → 伪增量 → 二次拟合 → 倾向得分加权）及其在组间样本不平衡下的优势，能直接在本仓库用 XLearner 与 S/T 做 Qini 对比；建立 R-Learner（残差化）与 DR-Learner（双稳健）的概念直觉——后两者本仓库未实现，文中会用伪代码 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="05 进阶元学习器：X-Learner（可动手）与 R- / DR-Learner（概念）">
+<meta property="og:description" content=" 本阶段目标：理解 X-Learner 的四步流程（结果模型 → 伪增量 → 二次拟合 → 倾向得分加权）及其在组间样本不平衡下的优势，能直接在本仓库用 XLearner 与 S/T 做 Qini 对比；建立 R-Learner（残差化）与 DR-Learner（双稳健）的概念直觉——后两者本仓库未实现，文中会用伪代码讲清思路并注明可用 econml 体验。 预计阅读：35 分钟。 前置阅读 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/05_%E8%BF%9B%E9%98%B6%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_X%E4%B8%8ER%E4%B8%8EDR/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>05 进阶元学习器：X-Learner（可动手）与 R- / DR-Learner（概念）</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 9 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/05_%e8%bf%9b%e9%98%b6%e5%85%83%e5%ad%a6%e4%b9%a0%e5%99%a8_X%e4%b8%8eR%e4%b8%8eDR.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-动机t-learner-在小样本组上带病运行">1. 动机：T-Learner 在小样本组上&quot;带病运行&quot;</a></li>
+    <li><a href="#2-x-learner两阶段伪增量--倾向得分加权">2. X-Learner：两阶段伪增量 + 倾向得分加权</a>
+      <ul>
+        <li><a href="#21-四步流程">2.1 四步流程</a></li>
+        <li><a href="#22-加权直觉倾向得分小就更信由可靠侧推算出的-g1">2.2 加权直觉：倾向得分小，就更信&quot;由可靠侧推算出的 g1&quot;</a></li>
+        <li><a href="#23-代码用本仓库的-xlearner">2.3 代码：用本仓库的 XLearner</a></li>
+        <li><a href="#24-use_estimated_propensity-选项与-rct-下的-ex">2.4 <code>use_estimated_propensity</code> 选项与 RCT 下的 e(x)</a></li>
+        <li><a href="#25-数值微例d1--d0-到底在算什么">2.5 数值微例：D1 / D0 到底在算什么</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-r-learner残差化概念本仓库未实现">3. R-Learner：残差化（概念；本仓库未实现）</a>
+      <ul>
+        <li><a href="#31-动机先去掉可预测的部分">3.1 动机：先去掉&quot;可预测的部分&quot;</a></li>
+        <li><a href="#32-robinson-变换把方程改写成残差对残差">3.2 Robinson 变换：把方程改写成&quot;残差对残差&quot;</a></li>
+        <li><a href="#33-两阶段伪代码">3.3 两阶段伪代码</a></li>
+        <li><a href="#34-直觉与特性">3.4 直觉与特性</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-dr-learner双稳健概念本仓库未实现">4. DR-Learner：双稳健（概念；本仓库未实现）</a>
+      <ul>
+        <li><a href="#41-动机回归与逆概率加权两个半吊子方案">4.1 动机：回归与逆概率加权，两个&quot;半吊子&quot;方案</a></li>
+        <li><a href="#42-dr-伪结果aipw">4.2 DR 伪结果（AIPW）</a></li>
+        <li><a href="#43-伪代码">4.3 伪代码</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-四个元学习器放在一起看">5. 四个元学习器放在一起看</a>
+      <ul>
+        <li><a href="#51-选型决策清单对着数据缺陷选">5.1 选型决策清单（对着数据缺陷选）</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-关键实现细节解读对照-upliftmeta_learnerspy-的-xlearner">6. 关键实现细节解读（对照 <code>uplift/meta_learners.py</code> 的 XLearner）</a>
+      <ul>
+        <li><a href="#62-单次运行的波动提示读表-1-前必看">6.2 单次运行的波动提示（读表 1 前必看）</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-易错点--常见误区">7. 易错点 / 常见误区</a></li>
+    <li><a href="#自测题">自测题</a></li>
+    <li><a href="#参考答案">参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：理解 X-Learner 的四步流程（结果模型 → 伪增量 → 二次拟合 → 倾向得分加权）及其在组间样本不平衡下的优势，能直接在本仓库用 <code>XLearner</code> 与 S/T 做 Qini 对比；建立 R-Learner（残差化）与 DR-Learner（双稳健）的概念直觉——后两者<strong>本仓库未实现</strong>，文中会用伪代码讲清思路并注明可用 econml 体验。
+预计阅读：35 分钟。
+前置阅读：docs/04（S/T 元学习器与本仓库接口）；<code>docs/api.md</code> 第 3 节。
+配套代码：<code>examples/03_元学习器_对比实验.py</code>（含 X 的对比，仓库根目录运行）；R/DR 部分可选 <code>pip install econml</code> 体验。
+配套练习：本文文末自测题（含 RCT 与非 RCT 下倾向得分角色对比的必答题）；动手把 <code>treat_prob</code> 调小对比 S/T/X 的 Qini。</p>
+</blockquote>
+<hr>
+<h2 id="1-动机t-learner-在小样本组上带病运行">1. 动机：T-Learner 在小样本组上&quot;带病运行&quot;</h2>
+<p>回顾第 4 篇，T-Learner 的短板在<strong>组间样本不平衡</strong>时最致命。设想一次昂贵干预（比如一对一人工客服），treatment 组只占 5%：</p>
+<ul>
+<li>$\hat f_1$ 只有 5% 的样本可学，同样复杂度的模型极易过拟合、方差巨大；</li>
+<li>$\hat\tau_T(x) = \hat f_1(x) - \hat f_0(x)$，误差由烂掉的那一侧主导——<strong>木桶效应</strong>；</li>
+<li>而数据充足的 control 组（95%）只贡献了一个 $\hat f_0$，大部分信息被&quot;浪费&quot;在学基线上。</li>
+</ul>
+<p>更糟的是 S-Learner 在这个场景通常崩得更早（w 作为弱特征更容易被淹没，见第 4 篇 2.3）。量化一下&quot;稀缺&quot;有多残酷：<code>n=3000</code>、<code>treat_prob=0.05</code> 时 treated 只有约 150 人，再切一半做训练，$\hat f_1$ 只有大约 75 个样本可学——任何复杂模型在这个体量上都近乎&quot;背题&quot;。本仓库数据可以直接验证这一点（见<strong>表 1</strong>，全部为留出集 Qini、6 个随机种子平均）：</p>
+<p><strong>表 1：不同 treatment 占比下各学习器的留出集 Qini（本仓库合成数据 n=3000、50/50 留出、6 种子平均；数值保留两位，详见 6.2 的波动提示）</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>treatment 占比</th>
+					<th>S</th>
+					<th>T</th>
+					<th>X</th>
+					<th>Oracle</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>50%（平衡）</td>
+					<td>0.32</td>
+					<td>0.32</td>
+					<td>0.32</td>
+					<td>0.32</td>
+			</tr>
+			<tr>
+					<td>10%</td>
+					<td>0.26</td>
+					<td>0.30</td>
+					<td><strong>0.32</strong></td>
+					<td>0.33</td>
+			</tr>
+			<tr>
+					<td>5%</td>
+					<td>0.18</td>
+					<td>0.27</td>
+					<td><strong>0.29</strong></td>
+					<td>0.32</td>
+			</tr>
+	</tbody>
+</table>
+<p>占比越低，S 掉得越快，T 也开始下滑，而 X-Learner 始终贴着 Oracle——这就是本篇主角存在的意义。</p>
+<p><strong>核心问题</strong>：能不能让&quot;数据充足的一侧&quot;去帮助&quot;数据稀缺的一侧&quot;？X-Learner（Künzel et al., 2019）给出了一个优雅的答案：<strong>先用充足侧训练出的结果模型，给稀缺侧&quot;补全&quot;伪增量；再用倾向得分决定最终信谁多一点</strong>。</p>
+<hr>
+<h2 id="2-x-learner两阶段伪增量--倾向得分加权">2. X-Learner：两阶段伪增量 + 倾向得分加权</h2>
+<h3 id="21-四步流程">2.1 四步流程</h3>
+<p>沿用统一记号：$Y(1)$/$Y(0)$ 为潜在结果，$w$ 为 treatment 指示，$\tau(x)=E[Y(1)-Y(0)\mid X=x]$，$e(x)=P(w=1\mid X=x)$ 为倾向得分。</p>
+<p><strong>第一步：先像 T-Learner 一样，分别学两个结果模型。</strong></p>
+<p>$$ \hat f_1(x) \approx E[Y \mid X=x, w=1], \qquad \hat f_0(x) \approx E[Y \mid X=x, w=0] $$</p>
+<p><strong>第二步：构造伪增量（pseudo-outcome）——把反事实&quot;补&quot;出来。</strong></p>
+<p>对 <strong>treated 组</strong>的每个样本 $i$：它的 $Y(1)$ 是观测到的 $y_i$，但 $Y(0)$ 没观测到——就用 control 组模型 $\hat f_0$ 替它回答&quot;如果他没被 treatment 会怎样&quot;：</p>
+<p>$$ D1_i = y_i - \hat f_0(x_i) \quad (\text{treated 样本：} y \text{ 减去&quot;反事实的 control 预测&quot;}) $$</p>
+<p>对 <strong>control 组</strong>的每个样本 $i$：它的 $Y(0)$ 已知，但 $Y(1)$ 没观测到——用 treated 组模型 $\hat f_1$ 替它回答&quot;如果她被 treatment 会怎样&quot;：</p>
+<p>$$ D0_i = \hat f_1(x_i) - y_i \quad (\text{control 样本：}\text{&ldquo;反事实的 treated 预测&rdquo;} \text{ 减去 } y) $$</p>
+<p>直觉：$D1_i$ 是&quot;这一次 treatment 在这个人身上留下的增量证据&quot;，$D0_i$ 是&quot;如果给这个人 treatment，预计会带来的增量&quot;。注意这两列<strong>不需要反事实标签</strong>——它们是用另一组的模型&quot;补&quot;出来的连续值。</p>
+<p><strong>第三步：在伪增量上做第二次回归。</strong></p>
+<p>$$ g_1(x) \approx E[D1 \mid X=x] \quad(\text{在 treated 组上拟合}), \qquad
+g_0(x) \approx E[D0 \mid X=x] \quad(\text{在 control 组上拟合}) $$</p>
+<p><strong>第四步：用倾向得分把两个估计加权融合。</strong></p>
+<p>$$ \hat\tau_X(x) = e(x)\cdot g_0(x) + \big(1 - e(x)\big)\cdot g_1(x) $$</p>
+<h3 id="22-加权直觉倾向得分小就更信由可靠侧推算出的-g1">2.2 加权直觉：倾向得分小，就更信&quot;由可靠侧推算出的 g1&quot;</h3>
+<p>为什么最后要按 $e(x)$ 加权？设身处地想想&quot;某个 x 附近谁的数据更足&quot;：</p>
+<ul>
+<li>$e(x)$ <strong>小</strong> → 这个 x 附近 control 是主力，control 模型 $\hat f_0$ 可靠；于是 treated 侧的伪增量 $D1 = y - \hat f_0(x)$ 是用<strong>可靠的 $\hat f_0$</strong> 补出来的，可信度高，应该多信 $g_1$——公式里 $e(x)$ 小恰好让 $(1-e(x))$ 大，权重偏向 $g_1$；</li>
+<li>$e(x)$ <strong>大</strong> → 这个 x 附近 treated 是主力，$\hat f_1$ 可靠，control 侧的 $D0 = \hat f_1(x) - y$ 可信，应该多信 $g_0$——公式里权重偏向 $g_0$。</li>
+</ul>
+<p>一句话：<strong>把权重交给&quot;伪增量由更可靠的结果模型推算&quot;的那一路</strong>。回到 treatment 只占 5% 的场景：$e\approx0.05$ 很小，最终估计主要落在 $g_1$ 上，而 $g_1$ 学的是&quot;被可靠的 $\hat f_0$ 补全过的 $D1$&quot;——稀缺侧的样本因此借到了充足侧的力量，这正是 X 比 T 稳的机理。</p>
+<blockquote>
+<p>严谨说明：上面是教学直觉；$g_1$ 毕竟只在稀缺侧样本上拟合，其方差优势来自&quot;伪增量目标更准 + 加权让最终估计偏向可靠证据链&quot;，完整论证涉及偏差-方差权衡，超出本篇范围。你只需记住结论的实证形态：占比越低，X 相对 T 的优势越明显（表 1）。</p>
+</blockquote>
+<h3 id="23-代码用本仓库的-xlearner">2.3 代码：用本仓库的 XLearner</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.meta_learners <span style="color:#f92672">import</span> SLearner, TLearner, XLearner
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.metrics <span style="color:#f92672">import</span> qini_coefficient
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.model_selection <span style="color:#f92672">import</span> train_test_split
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">3000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>, treat_prob<span style="color:#f92672">=</span><span style="color:#ae81ff">0.1</span>)    <span style="color:#75715e"># 低占比场景</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 想更极端可换 treat_prob=0.05——但占比越低，单次运行波动越大（见 6.2 提示）</span>
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> df[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>w, y, tau <span style="color:#f92672">=</span> df[<span style="color:#e6db74">&#34;w&#34;</span>]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;tau&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>idx_tr, idx_te <span style="color:#f92672">=</span> train_test_split(np<span style="color:#f92672">.</span>arange(len(df)), test_size<span style="color:#f92672">=</span><span style="color:#ae81ff">0.5</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> name, learner <span style="color:#f92672">in</span> [(<span style="color:#e6db74">&#34;S&#34;</span>, SLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)),
+</span></span><span style="display:flex;"><span>                      (<span style="color:#e6db74">&#34;T&#34;</span>, TLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)),
+</span></span><span style="display:flex;"><span>                      (<span style="color:#e6db74">&#34;X&#34;</span>, XLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>))]:
+</span></span><span style="display:flex;"><span>    th <span style="color:#f92672">=</span> learner<span style="color:#f92672">.</span>fit(X[idx_tr], w[idx_tr], y[idx_tr])<span style="color:#f92672">.</span>predict_tau(X[idx_te])
+</span></span><span style="display:flex;"><span>    print(name, <span style="color:#e6db74">&#34;Qini(留出) =&#34;</span>, round(qini_coefficient(y[idx_te], w[idx_te], th), <span style="color:#ae81ff">4</span>))
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;Oracle   Qini(留出) =&#34;</span>, round(qini_coefficient(y[idx_te], w[idx_te], tau[idx_te]), <span style="color:#ae81ff">4</span>))
+</span></span></code></pre></div><p>跑完把打印结果与第 1 节表 1 对照。<strong>注意表 1 是 6 个随机种子的均值</strong>：单次留出运行的绝对数值波动不小（低占比时 Oracle 本身都可能在 0.24~0.39 之间跳），所以请以两点为准：① <strong>相对顺序</strong>（预期 S 最低、X 最接近 Oracle、T 居中或与 X 接近）；② 想下稳定结论就固定数据多跑几个种子取均值（第 6.2 节会再提醒一次）。</p>
+<p><code>XLearner</code> 的接口与 S/T 完全一致（<code>fit(X, w, y)</code> / <code>predict_tau(X)</code>），y 只含 {0,1} 时同样自动按二值处理。关键构造参数：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>XLearner(base_model<span style="color:#f92672">=</span><span style="color:#66d9ef">None</span>,            <span style="color:#75715e"># 第一阶段的基模型（默认随机森林 200 棵）</span>
+</span></span><span style="display:flex;"><span>         propensity_model<span style="color:#f92672">=</span><span style="color:#66d9ef">None</span>,      <span style="color:#75715e"># 倾向得分模型（默认 LogisticRegression）</span>
+</span></span><span style="display:flex;"><span>         use_estimated_propensity<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>,   <span style="color:#75715e"># True:估计 e(x)；False:用常数 w.mean()</span>
+</span></span><span style="display:flex;"><span>         random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span></code></pre></div><h3 id="24-use_estimated_propensity-选项与-rct-下的-ex">2.4 <code>use_estimated_propensity</code> 选项与 RCT 下的 e(x)</h3>
+<ul>
+<li><strong>RCT 数据</strong>：$w$ 与 $X$ 独立，倾向得分是常数 $e(x)=p$（treatment 分配概率）。此时选项意义不大：<code>use_estimated_propensity=False</code> 直接用小样本比例 $\hat p$（更快、零方差）；默认的 <code>True</code> 用逻辑回归估计——估计出的 $e(x)$ 也会在常数附近波动，无害但略多余；</li>
+<li><strong>非 RCT（观察性）数据</strong>：$w$ 与 $X$ 相关，$e(x)$ <strong>随 x 变化</strong>，必须估计。此时 <code>use_estimated_propensity=True</code>（默认）就很重要了——它让加权能识别&quot;哪些区域 control 更足、哪些区域 treated 更足&quot;，逐点分配信任。</li>
+</ul>
+<p>仓库实现里估计出的倾向得分还会被 <code>np.clip(e, 0.02, 0.98)</code> 截断，防止极端值把权重顶爆——这是因果推断里的常见保护（截断倾向得分）。</p>
+<h3 id="25-数值微例d1--d0-到底在算什么">2.5 数值微例：D1 / D0 到底在算什么</h3>
+<p>用两个虚构样本把第二步走一遍（数值仅供示意，非仓库数据）：</p>
+<ul>
+<li><strong>treated 样本甲</strong>（$x$ 落在 <code>x1&gt;0.5</code> 区域，$y=4.2$）：control 模型回答&quot;若他没被治疗，结果约为 $\hat f_0(x_\text{甲})=1.7$&quot;，于是</li>
+</ul>
+<p>$$ D1_\text{甲} = 4.2 - 1.7 = 2.5 $$</p>
+<p>含义：甲的&quot;真实结果 − 反事实补全&quot;≈2.5，这就是甲这次治疗留下的增量证据；</p>
+<ul>
+<li><strong>control 样本乙</strong>（同区域，$y=1.6$）：treated 模型回答&quot;若她接受了治疗，结果约为 $\hat f_1(x_\text{乙})=4.1$&quot;，于是</li>
+</ul>
+<p>$$ D0_\text{乙} = 4.1 - 1.6 = 2.5 $$</p>
+<p>含义：乙虽没被治疗，但&quot;反事实补全 − 真实结果&quot;同样≈2.5。</p>
+<p>于是二次回归的池子里多了两条干净证据：甲告诉 $g_1$&ldquo;这个 $x$ 附近增量≈2.5&rdquo;，乙告诉 $g_0$ 同样的信息。若两组样本都充足、两个 $\hat f$ 都准，$g_0$ 与 $g_1$ 应该给出相近的曲面，加权只是稳健平均；若某一侧稀缺导致它的 $\hat f$ 不准，加权会把信任移向&quot;伪增量由可靠 $\hat f$ 补出来的那一支&quot;（2.2 节）。这正是&quot;让充足侧帮稀缺侧&quot;在数值上的落点：<strong>稀缺侧样本的伪增量，用的补全模型来自充足侧</strong>。</p>
+<hr>
+<h2 id="3-r-learner残差化概念本仓库未实现">3. R-Learner：残差化（概念；本仓库未实现）</h2>
+<h3 id="31-动机先去掉可预测的部分">3.1 动机：先去掉&quot;可预测的部分&quot;</h3>
+<p>X-Learner 解决&quot;样本不平衡&quot;，R-Learner（Robinson / Nie &amp; Wager 2017 体系）解决另一个问题：<strong>基线结果 $E[Y(0)\mid x]$ 波动太大，会把 $\tau(x)$ 的学习淹没</strong>。本仓库数据里 $y_0$ 由 <code>x2</code>/<code>x3</code> 驱动、还叠加噪声；如果直接在这些大尺度数字上拟合增量结构，模型的大部分容量都花在&quot;追基线&quot;上。</p>
+<h3 id="32-robinson-变换把方程改写成残差对残差">3.2 Robinson 变换：把方程改写成&quot;残差对残差&quot;</h3>
+<p>定义两个 nuisance（干扰项）模型：</p>
+<p>$$ m(x) = E[Y \mid X=x] \quad(\text{忽略 } w \text{ 的结果模型}), \qquad e(x) = P(w=1 \mid X=x) $$</p>
+<p>Robinson（1988）的核心观察是：对真实 $\tau(x)$，下面这个&quot;残差化&quot;方程成立（可视为把 $E[Y \mid x, w]$ 对 $w$ 展开后整理得到的恒等变形）：</p>
+<p>$$ y_i - m(x_i) ;=; \tau(x_i)\cdot\big(w_i - e(x_i)\big) + \varepsilon_i, \qquad E[\varepsilon_i \mid x_i, w_i] = 0 $$</p>
+<p>左边是&quot;结果里 $X$ 解释不掉的部分&quot;（残差结果 $\tilde y$），右边括号里是&quot;treatment 里 $X$ 解释不掉的部分&quot;（残差处理 $\tilde w$）。<strong>增量信号被压缩成&quot;$\tilde y$ 对 $\tilde w$ 的斜率&quot;</strong>——而 $\tilde y$ 已经不再包含 $y_0$ 的大幅波动。</p>
+<h3 id="33-两阶段伪代码">3.3 两阶段伪代码</h3>
+<pre tabindex="0"><code>阶段一（nuisance）：
+    m_hat  ← 在 (X, y) 上回归（预测 y，不看 w）
+    e_hat  ← 在 (X, w) 上估计倾向得分（如逻辑回归）
+阶段二（主回归）：
+    对每个样本计算残差：  y_tilde = y - m_hat(x)
+                          w_tilde = w - e_hat(x)
+    在 (X, y_tilde / w_tilde) 上最小化加权平方损失：
+        τ_hat ← argmin_τ  Σ_i ( y_tilde_i - τ(x_i) * w_tilde_i )²
+    返回每个样本的 τ_hat(x)
+</code></pre><h3 id="34-直觉与特性">3.4 直觉与特性</h3>
+<ul>
+<li><strong>去掉 $m(x)$</strong>：把基线水平（例如由 <code>x2</code> 决定的高低）从结果里扣掉，$\tau$ 的学习不再被&quot;这个人本来结果就高/低&quot;干扰；</li>
+<li><strong>去掉 $e(x)$</strong>：把&quot;被 treatment 的概率随 x 变化&quot;也扣掉，避免把&quot;某区域恰好更多 treated&quot;误当成效应（观察性数据的核心陷阱）；</li>
+<li><strong>正交性</strong>：可以证明 $\hat\tau$ 对 nuisance 模型 $m$、$e$ 的估计误差是<strong>一阶不敏感</strong>的（小误差只会带来二阶影响）——这是残差化方法的高级属性，先用直觉记住结论即可；</li>
+<li><strong>一个最小例子</strong>：假设两个区域里基线差别很大——A 区 $E[Y(0)\mid x]\approx0.5$、B 区 $\approx3.5$，但两边增量相同 $\tau=1.0$。不残差化时，主回归要把&quot;区域间 3.0 的基线差&quot;与&quot;组内 1.0 的增量差&quot;同时拟合，大部分容量花在追基线上；残差化后基线被 $m(x)$ 吸收，两个区域留下的 $\tilde y$ 都在同一水平附近，$\tilde y$ 对 $\tilde w$ 的斜率干净地读出 $\tau=1.0$——且估计方差远小于直接回归大尺度 $y$；</li>
+<li>与仓库的关联：<code>uplift.metrics.transformed_outcome</code> 提供的转换结果 $y^* = y(w-p)/(p(1-p))$ 满足 $E[y^<em>\mid x]=\tau(x)$，是最朴素的&quot;伪结果&quot;思路（直接回归 $y^</em>$）；R-Learner 是它的稳健进阶版。</li>
+</ul>
+<blockquote>
+<p><strong>仓库未实现 R-Learner / DR-Learner</strong>。想体验：先 <code>pip install econml</code>，再按 econml 官方文档的 notebook 使用（<code>econml.metalearners.RLearner</code> 需指定结果/倾向/最终回归的基模型，如 <code>model_y</code> / <code>model_t</code> / <code>model_final</code>；<code>DRLearner</code> 类似，常见参数如 <code>model_propensity</code> / <code>model_regression</code> / <code>model_final</code>——<strong>具体参数以官方文档为准</strong>）。跑通官方示例即可获得直觉，不必深究其内部实现。</p>
+</blockquote>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span><span style="color:#75715e"># 仓库根目录之外的独立环境（econml 不在本仓库依赖里）</span>
+</span></span><span style="display:flex;"><span>pip install econml
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 概念示意：接口风格与 uplift 包不同，完整用法见 econml 官方文档</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># from econml.metalearners import RLearner, DRLearner</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># est = DRLearner(model_propensity=..., model_regression=..., model_final=...)</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># est.fit(y, w, X=X)</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># est.effect(X_test)   # 得到每个样本的 τ̂(x)</span>
+</span></span></code></pre></div><hr>
+<h2 id="4-dr-learner双稳健概念本仓库未实现">4. DR-Learner：双稳健（概念；本仓库未实现）</h2>
+<h3 id="41-动机回归与逆概率加权两个半吊子方案">4.1 动机：回归与逆概率加权，两个&quot;半吊子&quot;方案</h3>
+<p>估计 $E[Y(1)\mid x]$ 有两条经典路线：</p>
+<ol>
+<li><strong>纯回归（model-based）</strong>：$\hat f_1(x)$ 直接学&quot;treated 组里 $Y$ 对 $X$ 的回归&quot;。若回归模型设定错了，估计就偏——<strong>错在模型</strong>；</li>
+<li><strong>纯逆概率加权 IPW（design-based）</strong>：只用倾向得分，给 treated 样本按 $1/e(x)$ 加权来&quot;代表&quot;全体。若倾向得分模型错了，估计就偏——<strong>错在分配</strong>。</li>
+</ol>
+<p>两条路线各有各的死法。Doubly Robust（双稳健）的思路是：<strong>把两者结合，只要其中一个是对的，结果就无偏</strong>。</p>
+<h3 id="42-dr-伪结果aipw">4.2 DR 伪结果（AIPW）</h3>
+<p>构造每个样本的&quot;双稳健伪结果&quot;：</p>
+<p>$$ \varphi_i = \underbrace{\hat f_1(x_i) - \hat f_0(x_i)}<em>{\text{回归项}} + \underbrace{\frac{w_i\big(y_i - \hat f_1(x_i)\big)}{e(x_i)} - \frac{(1-w_i)\big(y_i - \hat f_0(x_i)\big)}{1-e(x_i)}}</em>{\text{IPW 纠偏项}} $$</p>
+<p>然后对 $\varphi$ 做回归得到 $\hat\tau_{DR}(x)$。分两种情形看为什么&quot;双稳健&quot;：</p>
+<ul>
+<li><strong>若回归模型对</strong>（$\hat f_1=\mu_1,\ \hat f_0=\mu_0$）：回归项已经等于 $\tau(x)$；两个 IPW 项在期望上都是 0（残差 $y-\mu$ 期望为 0），不会添乱；</li>
+<li><strong>若只有倾向得分对</strong>（$e(x)=P(w=1\mid x)$ 正确、回归模型错了）：IPW 项在期望上恰好把回归项的偏差补回来——可以算出 $E[\varphi_i \mid x_i] = \mu_1(x_i) - \mu_0(x_i) = \tau(x_i)$，回归错多少，纠偏项就补多少。</li>
+</ul>
+<p>只要<strong>两个模型里有一个是对的</strong>，$\hat\tau_{DR}$ 就一致（渐近无偏）；两个都错才会出问题。生活化类比：让两个助手分别评估&quot;干预本身的效果&quot;（回归）和&quot;谁被干预了&quot;（倾向），一个懂行就行——比&quot;必须指望某一个绝对可靠&quot;的容错率高一个量级。</p>
+<h3 id="43-伪代码">4.3 伪代码</h3>
+<pre tabindex="0"><code>阶段一（nuisance）：
+    f1_hat ← treated 组上回归 (X, y)
+    f0_hat ← control 组上回归 (X, y)
+    e_hat  ← 在 (X, w) 上估计倾向得分
+阶段二：
+    按上面公式为每个样本构造 φ_i
+    τ_hat ← 在 (X, φ) 上做最终回归
+</code></pre><blockquote>
+<p><strong>仓库未实现 DR-Learner</strong>。体验方式同 R-Learner：<code>pip install econml</code>，其 <code>DRLearner</code> 实现了上述 AIPW 两阶段流程。注意别把&quot;双稳健&quot;记成&quot;双保险一定对&quot;——它的保证是&quot;两个条件满足其一即可&quot;，两个都错时照样错。</p>
+</blockquote>
+<hr>
+<h2 id="5-四个元学习器放在一起看">5. 四个元学习器放在一起看</h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>S-Learner</th>
+					<th>T-Learner</th>
+					<th>X-Learner</th>
+					<th>R-Learner / DR-Learner</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>主要拟合</td>
+					<td>$\hat f(x,w)$</td>
+					<td>$\hat f_1$、$\hat f_0$</td>
+					<td>$\hat f_1$、$\hat f_0$、$g_1$、$g_0$（+ 倾向 $e$）</td>
+					<td>nuisance（$m$ 或 $\hat f_1/\hat f_0$ + $e$）+ 最终回归</td>
+			</tr>
+			<tr>
+					<td>模型数</td>
+					<td>1</td>
+					<td>2</td>
+					<td>4~5</td>
+					<td>3~4</td>
+			</tr>
+			<tr>
+					<td>对付不平衡</td>
+					<td>差（w 被淹没）</td>
+					<td>中（小样本组是短板）</td>
+					<td><strong>好</strong>（加权偏信可靠侧）</td>
+					<td>好（倾向得分显式建模）</td>
+			</tr>
+			<tr>
+					<td>对付基线波动</td>
+					<td>差（靠模型自己）</td>
+					<td>中</td>
+					<td>中</td>
+					<td><strong>好</strong>（残差化/纠偏）</td>
+			</tr>
+			<tr>
+					<td>双稳健</td>
+					<td>否</td>
+					<td>否</td>
+					<td>否（单稳健回归式）</td>
+					<td><strong>是</strong>（DR 尤其）</td>
+			</tr>
+			<tr>
+					<td>实现复杂度</td>
+					<td>★</td>
+					<td>★★</td>
+					<td>★★★</td>
+					<td>★★★★</td>
+			</tr>
+			<tr>
+					<td>何时选</td>
+					<td>快速 baseline、数据少且 $\tau$ 简单</td>
+					<td>两组都充足时的通用主力</td>
+					<td><strong>treatment 占比低 / 组间不平衡</strong></td>
+					<td>观察性数据、基线波动大、追求稳健（仓库未实现）</td>
+			</tr>
+			<tr>
+					<td>本仓库</td>
+					<td><code>SLearner</code> ✅</td>
+					<td><code>TLearner</code> ✅</td>
+					<td><code>XLearner</code> ✅</td>
+					<td>❌（用 econml）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>实操建议</strong>：本仓库的练习主线就是&quot;用 <code>XLearner</code> 对比 S/T&quot;。在默认平衡数据上三者几乎不分胜负（都≈Oracle）；把 <code>treat_prob</code> 调小（0.1、0.05）后，S 先崩、T 次之、X 最抗跌——用第 1 节表 1 的实测值对照你自己的运行结果。</p>
+<h3 id="51-选型决策清单对着数据缺陷选">5.1 选型决策清单（对着数据缺陷选）</h3>
+<p>与其背&quot;X 比 T 好&quot;这种粗糙结论，不如按这张清单走：</p>
+<ol>
+<li><strong>两组都充足（占比≈50%）且样本量大</strong>？→ S/T 就够，先跑 T（默认主力），没必要上 X 的复杂度；</li>
+<li><strong>treatment 占比明显低（&lt;20%）或某组样本紧张</strong>？→ 优先 X，用表 1 的方式验证&quot;X 是否真的更稳&quot;；</li>
+<li><strong>基模型容量受限 / τ 结构依赖交互</strong>？→ 警惕 S（w 会被淹没），至少用 T 兜底；</li>
+<li><strong>数据是观察性的（非随机分配）、想严肃处理混杂</strong>？→ 考虑 R / DR 这类显式建模倾向得分的家族（本仓库未实现，用 econml）；X 的倾向加权只是&quot;信任分配器&quot;，不能替代完整的混杂控制；</li>
+<li><strong>基线波动极大、噪声强</strong>？→ 残差化/纠偏类（R/DR）概念上更对症；</li>
+<li><strong>永远先做对照实验</strong>：默认数据 + 一个不平衡设定，S/T/X 各跑一遍留出集 Qini，让数据说话，而不是凭名字选。</li>
+</ol>
+<hr>
+<h2 id="6-关键实现细节解读对照-upliftmeta_learnerspy-的-xlearner">6. 关键实现细节解读（对照 <code>uplift/meta_learners.py</code> 的 XLearner）</h2>
+<p>仓库的 X-Learner 实现有几处值得逐行读的细节：</p>
+<ol>
+<li><strong>交叉预测的方向不能错</strong>：伪增量里，&ldquo;另一组模型&quot;要在<strong>对面那组样本的 X</strong> 上预测：</li>
+</ol>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>f1_pred0 <span style="color:#f92672">=</span> _predict_proba_or_value(m1, X[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>], <span style="color:#f92672">...</span>)   <span style="color:#75715e"># f1 预测在 control 的 X 上</span>
+</span></span><span style="display:flex;"><span>f0_pred1 <span style="color:#f92672">=</span> _predict_proba_or_value(m0, X[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">1</span>], <span style="color:#f92672">...</span>)   <span style="color:#75715e"># f0 预测在 treated 的 X 上</span>
+</span></span><span style="display:flex;"><span>d1 <span style="color:#f92672">=</span> y[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">1</span>] <span style="color:#f92672">-</span> f0_pred1     <span style="color:#75715e"># treated 侧：观测 y − 反事实 f0</span>
+</span></span><span style="display:flex;"><span>d0 <span style="color:#f92672">=</span> f1_pred0 <span style="color:#f92672">-</span> y[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>]     <span style="color:#75715e"># control 侧：反事实 f1 − 观测 y</span>
+</span></span></code></pre></div><p>若把 $f_1$ 拿去预测 treated 自己的样本（<code>X[w==1]</code>），就是用训练数据评自己——伪增量会被训练噪声污染。
+2. <strong>第二次拟合一律用回归</strong>：$D1$/$D0$ 是连续伪增量（即使原始 $y$ 是 0/1），所以 <code>g1</code>/<code>g0</code> 固定用 <code>RandomForestRegressor</code>，不再走分类分支。
+3. <strong>倾向得分估计</strong>：默认 <code>LogisticRegression(max_iter=2000)</code> 在 $(X, w)$ 上拟合；<code>predict_tau</code> 时取 <code>predict_proba(X)[:, 1]</code> 并 <code>clip(0.02, 0.98)</code>。RCT 下估计出的 $e(x)$ 会在常数附近波动，因此也可 <code>use_estimated_propensity=False</code> 直接用小样本比例（更省、零方差，仅 RCT 适用）。
+4. <strong><code>is_binary_</code> 只作用于第一阶段</strong>：二值 $y$ 时 $\hat f_1$、$\hat f_0$ 输出概率差（转化率增量），随后伪增量、加权流程与连续情形完全一致。
+5. <strong>公平对比仍要留出集</strong>：X 拟合了更多模型、in-sample 拟合更充分，&ldquo;用训练数据评自己&quot;的虚高也更严重——第 4 篇 5.6 的诚实评估模板在这里更要遵守。</p>
+<h3 id="62-单次运行的波动提示读表-1-前必看">6.2 单次运行的波动提示（读表 1 前必看）</h3>
+<p>表 1 是<strong>均值</strong>，而单次留出运行的波动可能大得超乎直觉。原因有三层：① 评估样本只有一半数据，留出集里高增量人群（<code>x1 &gt; 0.5</code>）的构成随种子变化；② <code>w</code> 完全随机，前缀里 treated/control 的&quot;运气&quot;也会影响曲线高度；③ 占比越低，treated 训练样本越少，模型本身的随机性越大。实测中，<code>n=3000</code>、占比 10% 时，Oracle 的 Qini 单次可低至约 0.24、高至约 0.39（6 种子均值 0.33）。</p>
+<p>因此请遵守三条纪律：</p>
+<ol>
+<li><strong>以多种子均值为准</strong>：固定数据与留出比例，换 3~6 个随机种子分别运行，报均值（可顺手报标准差）；</li>
+<li><strong>先看相对顺序再看绝对值</strong>：同一次运行里&quot;S &lt; T ≲ X、X 离 Oracle 最近&quot;这类顺序比单个 Qini 数值更可靠；</li>
+<li><strong>别拿单次结果断言&quot;X 必胜&rdquo;</strong>：若某次运行里 X 略低于 T（占比越低越常见），不是方法失效，是抽样波动——这正是第 7 条易错点说的&quot;照搬 X 一定最好&quot;的陷阱来源。</li>
+</ol>
+<hr>
+<h2 id="7-易错点--常见误区">7. 易错点 / 常见误区</h2>
+<ol>
+<li><strong>把 $D1$/$D0$、$g_1$/$g_0$ 的阵营记反</strong>：$D1$ 是 <strong>treated</strong> 样本的伪增量（$y - f_0$），$g_1$ 在 <strong>treated</strong> 组上拟合；$D0$ 是 <strong>control</strong> 样本的（$f_1 - y$），$g_0$ 在 <strong>control</strong> 组上拟合。写代码前先在纸上画一遍。</li>
+<li><strong>加权方向写反</strong>：公式是 $e\cdot g_0 + (1-e)\cdot g_1$。把 $e$ 与 $1-e$ 对调，直觉上&quot;该信可靠侧&quot;就变成了&quot;信不可靠侧&rdquo;，低占比场景下会显著变差。</li>
+<li><strong>以为 X-Learner 只在非 RCT 有用</strong>：不对。即便 RCT 里 $e(x)$ 是常数，X 的伪增量结构依然在起作用——表 1 里 p=5% 的 RCT 数据上 X 就是最稳的。$e(x)$ 只是加权器，伪增量才是 X 的引擎。</li>
+<li><strong>在 RCT 数据上仍开着倾向估计却看不懂结果</strong>：估计出的 $e(x)\approx\hat p$ 是正常现象（$w$ 与 $X$ 独立），不是 bug；嫌慢可 <code>use_estimated_propensity=False</code>。</li>
+<li><strong>把 R/DR 的&quot;双稳健/正交&quot;夸大成&quot;永远对&quot;</strong>：它们保证的是&quot;回归、倾向两个模型<strong>至少一个</strong>正确时估计一致&quot;，两个都错照样错；R-Learner 对 nuisance 的一阶不敏感也不等于&quot;nuisance 随便估&quot;。</li>
+<li><strong>二值结果下给 $g$ 用分类器</strong>：伪增量是连续值，$g_1$/$g_0$ 必须回归（仓库已固定），手写实现时不要沿用分类分支。</li>
+<li><strong>照搬&quot;X 一定最好&quot;</strong>：X 的优势集中在&quot;组间不平衡 / 样本紧张 / 结构复杂&quot;；平衡大样本下 S/T/X 都逼近 Oracle，此时复杂度本身是成本。选型永远先诊断数据。</li>
+</ol>
+<hr>
+<h2 id="自测题">自测题</h2>
+<p><strong>第 1 题（选择）</strong>：X-Learner 的伪增量方向正确的是：
+A. 对 treated 样本算 $D1 = y - \hat f_1(x)$，对 control 样本算 $D0 = \hat f_0(x) - y$；
+B. 对 treated 样本算 $D1 = y - \hat f_0(x)$，对 control 样本算 $D0 = \hat f_1(x) - y$；
+C. 两类样本都用 $y - \hat f_0(x)$；
+D. 伪增量需要用反事实标签才能计算。</p>
+<p><strong>第 2 题（必答，简答）</strong>：在 <strong>RCT 数据</strong> vs <strong>非 RCT（观察性）数据</strong>下，X-Learner 里的倾向得分 $e(x)$ 分别扮演什么角色？若把观察性数据上估计出的 $e(x)$ 换成常数（比如 0.5），会发生什么？</p>
+<p><strong>第 3 题（简答）</strong>：treatment 只占 5% 时，为什么 X-Learner 通常比 T-Learner 稳？请按&quot;哪一侧数据充足 → 哪个结果模型可靠 → 哪一侧伪增量可信 → 加权偏向谁&quot;的链条说明。</p>
+<p><strong>第 4 题（简答/选择）</strong>：DR-Learner 被称为&quot;双稳健&quot;，准确含义是：
+A. 两个模型都正确时才无偏；
+B. 回归模型与倾向得分模型<strong>至少有一个</strong>正确时，估计就是一致的；
+C. 用了两个模型，所以方差一定更小；
+D. 它不需要任何 nuisance 模型。</p>
+<p><strong>第 5 题（简答）</strong>：R-Learner 先把 $y$ 残差化（减去 $m(x)$）、把 $w$ 残差化（减去 $e(x)$），分别&quot;去掉&quot;了什么？为什么这有助于学 $\tau(x)$？</p>
+<p><strong>第 6 题（动手）</strong>：用 <code>uplift.data.generate_experiment_data(n=3000, treat_prob=0.1, seed=42)</code> 生成数据，按第 4 篇 5.6 的留出模板对比 <code>SLearner</code> / <code>TLearner</code> / <code>XLearner</code> 的 Qini，把打印结果与表 1 对照；然后换 3~6 个不同的 <code>seed</code> 重跑，报告 S/T/X 的 Qini 均值与相对顺序。再加一步：把 <code>XLearner</code> 的 <code>use_estimated_propensity</code> 设为 <code>False</code> 重跑，说明在 RCT 下结果应基本不变。若时间允许，把 <code>treat_prob=0.05</code> 也试一次，体会&quot;占比越低、单次波动越大&quot;（见 6.2）。</p>
+<p><strong>第 7 题（选择）</strong>：下面哪种场景下 X-Learner 相对 T-Learner 的优势<strong>最可能</strong>最大？
+A. 平衡大样本、增量结构是简单线性；
+B. treatment 占比 50%、两组各 3000 样本；
+C. treatment 占比 5%、总量 3000、增量结构还依赖特征交互；
+D. 完全没有 treatment 组的数据。</p>
+<hr>
+<h2 id="参考答案">参考答案</h2>
+<details>
+<summary>点击展开 · 第 1 题答案</summary>
+<p>选 <strong>B</strong>。$D1$ 用于 treated 样本：观测 $y$ 减去 control 模型的反事实预测 $\hat f_0(x)$；$D0$ 用于 control 样本：treated 模型的反事实预测 $\hat f_1(x)$ 减去观测 $y$。A 把模型阵营搞反了（会变成&quot;用自己组模型补自己&quot;）；C 忽略了两侧补全方向不同；D 错误——伪增量用另一组模型&quot;补&quot;出反事实，不需要反事实标签。</p>
+</details>
+<details>
+<summary>点击展开 · 第 2 题答案</summary>
+<p><strong>RCT 数据</strong>：$w$ 与 $X$ 独立，$e(x)$ 是常数（=分配概率 $p$），X-Learner 的加权退化为固定比例 $p\cdot g_0 + (1-p)\cdot g_1$。倾向得分此时&quot;没有活干&quot;，只是把两组估计按分配比例混合；用 <code>use_estimated_propensity=False</code> 等价且更省。<strong>非 RCT 数据</strong>：$w$ 与 $X$ 相关，不同 x 区域里 treated/control 占比不同，$e(x)$ 随 x 变化，它的角色是<strong>逐点识别&quot;这一带哪侧数据更足、哪侧结果模型更可靠&quot;，从而决定最终估计更信 $g_0$ 还是 $g_1$</strong>；同时也承担了（部分）纠正选择偏差的作用。若把观察性数据上的 $e(x)$ 硬换成常数，加权就失去&quot;逐点分配信任&quot;的能力：在 control 稀缺的区域仍按全局比例给 $g_0$ 高权重，估计会被不可靠的一侧拖累，X 的稳健性优势显著缩水（在观察性数据上还叠加了混杂偏差，恢复因果需要无混杂 + 正确倾向得分的整套假设）。</p>
+</details>
+<details>
+<summary>点击展开 · 第 3 题答案</summary>
+<p>链条如下：treatment 占 5% → ① control 是充足侧，control 模型 $\hat f_0$ 可靠、treated 模型 $\hat f_1$ 不可靠；② treated 侧伪增量 $D1 = y - \hat f_0(x)$ 是用<strong>可靠的 $\hat f_0$</strong> 补出来的，可信度高（control 侧 $D0 = \hat f_1(x) - y$ 则被不可靠的 $\hat f_1$ 污染）；③ 此时 $e(x)\approx0.05$ 很小，最终 $\hat\tau_X = e\cdot g_0 + (1-e)\cdot g_1$ 把大部分权重给 $g_1$——也就是给&quot;由可靠侧推算出的伪增量&quot;那一支。相比之下 T-Learner 直接 $\hat f_1 - \hat f_0$，被烂掉的 $\hat f_1$ 主导（木桶效应）。实证上，表 1 里 p=5% 时 X 的 Qini（0.29）明显高于 T（0.27）与 S（0.18）。</p>
+</details>
+<details>
+<summary>点击展开 · 第 4 题答案</summary>
+<p>选 <strong>B</strong>。DR 的 AIPW 伪结果 = 回归项 + IPW 纠偏项：回归模型对时纠偏项期望为 0、直接得到 $\tau$；只有倾向得分对时，纠偏项在期望上恰好补回回归偏差。两个都错才无保证，因此 A 是常见误解；C 不成立（结合两个模型的目的不是降方差）；D 错误——DR 需要回归与倾向两类 nuisance 模型（只不过不要求它们同时都对）。</p>
+</details>
+<details>
+<summary>点击展开 · 第 5 题答案</summary>
+<p>减去 $m(x)=E[Y\mid x]$ 是去掉<strong>基线结果</strong>：把&quot;这个人本来结果就高/低&quot;（例如由 <code>x2</code> 决定的 $y_0$ 水平）从结果里扣掉，$\tau$ 的学习不再把容量浪费在追基线的大尺度波动上。减去 $e(x)$ 是去掉<strong>分配倾向</strong>：把&quot;不同 x 区域被 treatment 的概率不同&quot;扣掉，避免把&quot;某区域恰好更多 treated&quot;误当成真实效应（观察性数据的核心陷阱），同时让&quot;残差结果 vs 残差 treatment&quot;的斜率只反映增量。两者合起来使主回归在一个更干净（方差更小、不被基线/分配混淆）的空间里学 $\tau(x)$，且对 nuisance 的估计误差一阶不敏感。</p>
+</details>
+<details>
+<summary>点击展开 · 第 6 题答案</summary>
+<p>按第 4 篇 5.6 模板（先 <code>train_test_split</code>、留出集打分）运行。以 <code>n=3000, treat_prob=0.1, seed=42</code>、留出比例 50% 的一次实测为例，数量级约为：S≈0.15、T≈0.16、X≈0.17、Oracle≈0.24——<strong>单次数值明显低于表 1 的均值（0.26/0.30/0.32/0.33）是正常的</strong>（这组数据+切分恰好偏难），但相对顺序 S &lt; T ≲ X、X 最接近 Oracle 与表 1 一致。因此判断要点是：① 换多个 <code>seed</code> 后均值应接近表 1、顺序稳定为 S 最低、X 最高或与 T 相当；② <code>use_estimated_propensity=False</code> 后 X 的 Qini 基本不变——RCT 下 $e(x)$ 本就≈常数，用估计值还是用样本比例 $\hat p$ 几乎等价；③ <code>treat_prob=0.05</code> 时单次波动更大、偶尔出现反常顺序（某次 T 可能垫底），务必多种子取均值再下结论。若你的结果出现&quot;S 大幅高于 T/X&quot;或数值与 Oracle 倒挂严重，先检查是否忘了留出评估（in-sample 会把三个模型都虚高）。</p>
+</details>
+<details>
+<summary>点击展开 · 第 7 题答案</summary>
+<p>选 <strong>C</strong>。X 的优势在两个条件同时出现时最大：<strong>组间样本不平衡</strong>（treatment 占比低，T 的小样本组成为短板）+ <strong>增量结构需要借力</strong>（依赖特征交互、基线波动大，稀缺侧单靠自己学不动）。A、B 是&quot;资源充足&quot;场景，S/T/X 都逼近 Oracle，X 没有明显优势；D 意味着根本没有 treated 数据，任何元学习器都无法估计 $Y(1)$ 侧（属于数据缺失而非方法选择问题）。</p>
+</details>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/06_Uplift%E6%A0%91%E4%B8%8E%E5%9B%A0%E6%9E%9C%E6%A3%AE%E6%9E%97/">← 上一篇：06 Uplift 树与因果森林：让「增量」自己长出形状</a>
+    <a class="pager right" href="/causal/04_%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_S%E4%B8%8ET/">下一篇：04 元学习器（上）：S-Learner 与 T-Learner →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 其他辅助工具 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章整理具身智能实验中用到的&quot;非算法但决定效率&quot;的环境配置、模型/数据下载、GPU 算子加速、系统与网络排障等杂项工具，是让&quot;模型能训练起来、数据能下载下来、环境能跑通&quot;的&quot;后勤&#43;加速&quot;章节，面向零基础到入门的具身智能学习者。
+章节简介 这一章不 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="11 其他辅助工具">
+<meta property="og:description" content=" 一句话定位：本章整理具身智能实验中用到的&quot;非算法但决定效率&quot;的环境配置、模型/数据下载、GPU 算子加速、系统与网络排障等杂项工具，是让&quot;模型能训练起来、数据能下载下来、环境能跑通&quot;的&quot;后勤&#43;加速&quot;章节，面向零基础到入门的具身智能学习者。
+章节简介 这一章不涉及机器人算法本身（不是 VLA、不是控制框架、不是世界模型），但目录前言明确指 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/11-%E5%85%B6%E4%BB%96%E8%BE%85%E5%8A%A9%E5%B7%A5%E5%85%B7/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>11 其他辅助工具</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 8 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/11-%e5%85%b6%e4%bb%96%e8%be%85%e5%8a%a9%e5%b7%a5%e5%85%b7.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#一深度学习加速库--算子库">一、深度学习加速库 / 算子库</a></li>
+        <li><a href="#二模型与数据下载">二、模型与数据下载</a></li>
+        <li><a href="#三包管理与环境">三、包管理与环境</a></li>
+        <li><a href="#四容器化与版本控制">四、容器化与版本控制</a></li>
+        <li><a href="#五跨系统环境wsl--wsa">五、跨系统环境（WSL / WSA）</a></li>
+        <li><a href="#六ide-与系统配置">六、IDE 与系统配置</a></li>
+        <li><a href="#七设备与网络排障">七、设备与网络排障</a></li>
+        <li><a href="#八其他小技巧">八、其他小技巧</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章整理具身智能实验中用到的&quot;非算法但决定效率&quot;的环境配置、模型/数据下载、GPU 算子加速、系统与网络排障等杂项工具，是让&quot;模型能训练起来、数据能下载下来、环境能跑通&quot;的&quot;后勤+加速&quot;章节，面向零基础到入门的具身智能学习者。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>这一章不涉及机器人算法本身（不是 VLA、不是控制框架、不是世界模型），但目录前言明确指出：这些工具&quot;会影响环境配置、模型下载、数据处理、GPU 算子性能和日常开发效率&quot;。在具身智能学习中，真正卡住 pipeline（流程）的往往不是大模型推理本身，而是周边环节——检索、聚类、降维、数据下载、环境冲突、GPU 驱动、跨系统联调。本章把分散的&quot;工具与坑&quot;集中收录，让学习者按图索骥，少踩环境配置的坑。</p>
+<p>内容按主题分为几大板块：<strong>包管理与环境</strong>（conda/mamba/pip/uv、micromamba、conda 环境路径、pip 缓存）、<strong>深度学习加速库与算子库</strong>（FlashLib、flash-attn）、<strong>模型与数据下载</strong>（Hugging Face、ModelScope、Xget、Go+S3/s5cmd）、<strong>容器与版本控制</strong>（Docker、Git）、<strong>跨系统环境</strong>（WSL、WSA）、<strong>IDE 与系统配置</strong>（VS Code、Ubuntu 中文输入法、Vulkan、CUDA/nvcc）、<strong>设备与网络排障</strong>（JoyCon、虚拟网卡、远程主机、网络测试）等。</p>
+<p>适合人群：已有 Python 基础、想系统入门具身智能，需要自己搭环境、下载大模型/数据、跑 GPU 算子的学习者。本章是很多&quot;卡住不动&quot;问题的正确答案来源。</p>
+<blockquote>
+<p>说明：部分文档是真实使用中的截图/报错记录，属于&quot;坑与解决&quot;性质，信息以命令和思路为主；来源中出现的具体路径、版本号均为作者机器环境示例，复用前需按自己的环境替换。</p>
+</blockquote>
+<h2 id="子主题结构">子主题结构</h2>
+<p>按用途把各类辅助工具分组如下：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">类别</th>
+					<th style="text-align: left">包含内容</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>包管理与环境</strong></td>
+					<td style="text-align: left">conda 环境安装路径、清除 pip 缓存、Linux 快速安装 micromamba；conda/env 路径、</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>深度学习加速库/算子库</strong></td>
+					<td style="text-align: left">FlashLib 高速机器学习库、flash-attn 快速安装</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>模型与数据下载</strong></td>
+					<td style="text-align: left">Hugging Face 快速下载、ModelScope 快速下载、Xget 库、Go 语言安装 + S3 下载（s5cmd/awscli/boto3）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>容器化</strong></td>
+					<td style="text-align: left">Docker 安装、Docker 登录</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>版本控制</strong></td>
+					<td style="text-align: left">Git 子模块 HTTPS 切换、Git 合并提交/pull 冲突、Git PAT 与 API 推送仓库</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>跨系统环境</strong></td>
+					<td style="text-align: left">WSL（header 编译、xrdp 图形界面、蓝牙、CUDA 驱动 + nvcc、apt 镜像）、WSA（Windows 安装 APK）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>IDE 与系统配置</strong></td>
+					<td style="text-align: left">VS Code 自动换行、Ubuntu 安装中文输入法、Vulkan 重要环境配置</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>设备与网络排障</strong></td>
+					<td style="text-align: left">JoyCon 连接 X5、网络测试工具（nethogs）、虚拟网卡上网问题、解决远程服务器主机密钥变化</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>框架相关下载</strong></td>
+					<td style="text-align: left">openpi 快速下载模型、lerobot-pyav 依赖包安装问题</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>其他小技巧</strong></td>
+					<td style="text-align: left">Linux 命令行复制为 Markdown 带字体颜色</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="一深度学习加速库--算子库">一、深度学习加速库 / 算子库</h3>
+<p><strong>FlashLib（高速经典机器学习算子库）</strong></p>
+<ul>
+<li>由 FlashML-org 开源（https://github.com/FlashML-org/flashlib），Apache-2.0，PyPI 包名 <code>flashlib</code>。定位是&quot;面向现代 GPU 的 classical ML operator library&quot;：把 KMeans、KNN、ANN、PCA、SVD、UMAP、t-SNE、HDBSCAN、GEMM 等经典 ML/线性代数算子重写为更适合现代 GPU 的 fused/tiled/hardware-aware 实现。</li>
+<li>它不是机器人专用库，但很适合具身智能里的<strong>大规模 embedding、点云特征、视觉特征、轨迹特征、检索库、聚类与降维可视化</strong>。&ldquo;模型周边但很关键&quot;的一段。</li>
+<li><strong>覆盖算子</strong>（官方 release 说有 18 个 high-level primitives）：Clustering（flash_kmeans/dbscan/hdbscan/spectral_clustering）、Nearest neighbors（knn/ivf_flat/ivf_pq/cagra）、Decomposition（pca/truncated_svd）、Manifold（umap/tsne）、Regression（linear_regression/ridge/logistic_regression）、Classification（multinomial_nb/random_forest）、Preprocessing（standard_scaler）、Linear algebra（cov_gemm/gram_gemm/ab_gemm/eigh/polar/msign/cholqr2/split_basis 及多精度 GEMM）。</li>
+<li><strong>API 双形态</strong>：顶层 <code>flash_*</code> 函数（适合在 PyTorch pipeline 直接调用）+ sklearn 风格 class（<code>KMeans</code>/<code>PCA</code>/<code>HDBSCAN</code>/<code>IVFFlat</code>/<code>IVFPQ</code>/<code>CAGRA</code>，支持 <code>fit(...)</code>/<code>kneighbors(...)</code>）。</li>
+<li><strong>安装</strong>：<code>pip install flashlib</code>；源码 <code>git clone</code> 后 <code>pip install -e .</code>。建议在 CUDA 可用的 PyTorch 环境，输入需为 <code>device=&quot;cuda&quot;</code> 的 tensor；无 NVIDIA GPU 只能看源码或用它估算成本。</li>
+<li><strong>最小 KMeans 示例</strong>：在 GPU 上生成 100 万×128 维向量，<code>flash_kmeans(x, n_clusters=1024, max_iters=20)</code> 返回 labels/centroids/n_iter。这只能证明能跑通，不证明更快——要比较速度必须固定输入规模、dtype、GPU、warmup 和 baseline（cuML、FAISS、sklearn）。</li>
+<li><strong>ANN 检索</strong>：<code>IVFFlat</code>（聚类建倒排表，<code>nprobe</code> 扫列表）、<code>IVFPQ</code>（在 IVF 上加 product quantization，<code>m=16</code> 时 128 维 fp32 可从约 512 bytes 压到约 16 bytes，约 32 倍压缩）、<code>CAGRA</code>（proximity graph + fused greedy traversal，<code>itopk_size</code>/<code>graph_degree</code> 是速度/召回调节项）。不要断言某一种绝对最优，按 batch size、召回要求、库规模、显存预算选择。</li>
+<li><strong><code>flashlib.info</code>（成本预估）</strong>：可在纯 CPU 上约 5 微秒预测 primitive 的 runtime/FLOPs/HBM bytes，不 import torch/triton/cutlass。适合自动化数据处理 agent 在&quot;先 PCA 还是先 KMeans&quot;前估算开销。</li>
+<li><strong>设计思想</strong>：①数学等价重写（不显式 materialize N×K 距离矩阵，寄存器保留局部最小值）；②硬件感知 kernel（Triton + CuteDSL 多 variant，按 workload heuristic dispatch）；③tolerance-driven dispatch（暴露 <code>tol</code> 精度预算走快路径）；④成本可预测 API（<code>flashlib.info</code>）。</li>
+<li><strong>使用注意</strong>：先做数值对齐（对聚类/降维看目标指标而非逐元素比对）；区分 exact 和 approximate（ANN recall 要显式评估）；固定硬件和版本再报告速度（官方 benchmark 主要在 H200、CUDA 13.0、PyTorch 2.11、Triton 3.6、cuML 25.10）；注意 Triton/CuteDSL 的 JIT warmup（earliest call 有编译开销）；不要用它的几千条小数据（此时 CPU sklearn 已够）。&gt; 源码给出的是作者机器上的 benchmark 环境，仅作参考。</li>
+<li><strong>在本教程的定位</strong>：与 flash-attn、HF/Xget/modelScope 下载这些内容同属&quot;能显著影响实验效率、但非主线算法&quot;的辅助工具。</li>
+</ul>
+<p><strong>flash-attn 快速安装</strong></p>
+<ul>
+<li>核心思路：<strong>按 PyTorch、CUDA、Python 和 ABI 匹配预编译 wheel，避免从源码长时间编译</strong>。</li>
+<li>先检测环境：<code>python -V</code>（示例 Python 3.10）、<code>torch.__version__</code> 与 <code>torch.version.cuda</code>（示例 Torch 2.7.0+cu126/CUDA 12.6）、<code>torch._C._GLIBCXX_USE_CXX11_ABI</code>（示例 True）。</li>
+<li>到 <strong>Flash Attention GitHub Releases</strong> 页面（如 v2.7.4.post1）找符合命名规则的文件，形如 <code>flash_attn-2.7.4.post1+cu128torch2.7cxx11abiTrue-cp310-cp310-linux_x86_64.whl</code>。</li>
+<li>若找不到对应 <code>cu128</code> 预编译包，可找 <code>cu12x</code> 系列最接近版本，但<strong>不匹配会报错</strong>；必须用该版本又无预编译包时只能源码编译（耗时）。</li>
+<li>安装：<code>pip install flash_attn-&lt;版本&gt;.whl</code>；验证：<code>python -c &quot;import flash_attn; print(flash_attn.__version__)&quot;</code>。</li>
+</ul>
+<h3 id="二模型与数据下载">二、模型与数据下载</h3>
+<p><strong>Hugging Face 快速下载（并避免下载不需要的分支文件）</strong></p>
+<ul>
+<li>使用自定义脚本 <code>download_hf_files.py</code> / <code>hf_downloader.py</code> / <code>download_hf_files_new.py</code>，命令行格式：<code>python3 &lt;脚本&gt; &lt;repo_id&gt; &lt;branch&gt; --repo-type model|dataset --download_path &lt;路径&gt;</code>，可加 <code>--subfolder</code> 只下载指定子目录。</li>
+<li>支持 <code>--generate-only</code>（仅生成本地链接清单）和 <code>--download-only</code>（仅执行下载），配合 <code>aria2c -c -i download_links.txt</code> 断点续传、多线程下载（<code>-x 16 -s 16</code>，<code>-c</code> 续传，<code>--check-certificate=false</code> 防容器内证书报错）。</li>
+<li>两种 provider：<code>--provider hf</code>（默认）和 <code>--provider ms</code>（ModelScope）。用 MS 时需先 <code>export MS_TOKEN=...</code>，并注意 ModelScope API 会返回 302 重定向到 CDN，aria2c 必须处理重定向。</li>
+<li>脚本逻辑：先通过 HF <code>/api/{type}s/{repo_id}/tree/{branch}?recursive=true</code> 或 ModelScope <code>/repo/tree</code>（分页、Recursive=true）列出文件，生成 <code>download_links.txt</code>（每行 URL 后跟 <code>out=子路径</code> 保留目录结构），再调 aria2c 下载。认证 token 从环境变量 <code>HF_TOKEN</code>/<code>MS_TOKEN</code> 读取。</li>
+</ul>
+<p><strong>ModelScope 快速下载</strong></p>
+<ul>
+<li>安装：<code>pip install modelscope</code>，并 <code>pip install &quot;datasets&gt;=2.16.0,&lt;3.0.0&quot; -i https://pypi.tuna.tsinghua.edu.cn/simple</code>。</li>
+<li>在 Python 里用 <code>from modelscope.hub.snapshot_download import snapshot_download</code>，<code>snapshot_download(repo_id, local_dir=..., allow_patterns=[...], repo_type='dataset')</code>。</li>
+<li>关键点：<code>allow_patterns</code> 用于只下载匹配的子目录/文件（如 <code>'checkpoints/organize_items/**'</code>），节省时间和空间；<code>repo_type='dataset'</code> 明确是数据仓库。</li>
+</ul>
+<p><strong>Xget 库（HF 国内加速镜像）</strong></p>
+<ul>
+<li>原理：把原 Hugging Face URL 前缀 <code>https://huggingface.co/</code> 替换为 <code>https://xget.xi-xu.me/hf/</code>，即可走镜像加速。</li>
+<li>用法一（临时/命令行）：手动改 URL，用 wget/curl/aria2 下载，推荐 <code>aria2c -x 16 -s 16 &lt;加速URL&gt;</code> 多线程。</li>
+<li>用法二（Python 长期集成，推荐）：在代码开头设 <code>os.environ['HF_ENDPOINT'] = 'https://xget.xi-xu.me/hf'</code>，之后 <code>transformers.AutoTokenizer.from_pretrained</code>、<code>AutoModelForCausalLM.from_pretrained</code> 等自动走镜像，无需改后续代码。</li>
+</ul>
+<p><strong>Go 语言安装 + S3 下载（s5cmd / awscli / boto3）</strong></p>
+<ul>
+<li>装 Go 三方案：①Conda 最推荐（<code>conda install -c conda-forge go</code>，不需 root，只在该环境生效）；②Linux 官方二进制（<code>wget go.dev/dl/go1.23.4.linux-amd64.tar.gz</code>，解压到 <code>/usr/local</code>，配 <code>PATH=$PATH:/usr/local/go/bin</code> 和 <code>PATH=$PATH:$(go env GOPATH)/bin</code>）；③Windows <code>.msi</code> 一路 Next / macOS <code>brew install go</code>。</li>
+<li>🚨 <strong>国内必须配代理</strong>：<code>go env -w GO111MODULE=on</code> 和 <code>go env -w GOPROXY=https://goproxy.cn,direct</code>，否则 <code>go install github.com/...</code> 几乎必超时。验证：<code>go version</code>。</li>
+<li>下载 S3 数据的三种方式：
+<ul>
+<li><strong>s5cmd（推荐，最快）</strong>：<code>go install github.com/peak/s5cmd/v2@latest</code>，或 release 下载二进制 / <code>conda install -c conda-forge s5cmd</code>。用 <code>s5cmd --no-sign-request cp --concurrency 50 &quot;s3://&lt;bucket&gt;/&lt;prefix&gt;/*&quot; ./local_folder/</code>（<code>--no-sign-request</code>=匿名访问，<code>--concurrency</code> 调并发）。</li>
+<li><strong>AWS CLI</strong>：<code>pip install awscli</code> / <code>conda install -c conda-forge awscli</code>。公开桶用 <code>aws s3 sync s3://&lt;bucket&gt;/&lt;prefix&gt; ./target --no-sign-request</code>；Access Denied 则需注册 AWS、<code>aws configure</code> 配 key 并去掉 <code>--no-sign-request</code>。可调 <code>default.s3.max_concurrent_requests 20</code>、<code>max_queue_size 10000</code> 提速。</li>
+<li><strong>boto3</strong>：在代码里用 <code>boto3.client('s3', config=Config(signature_version=UNSIGNED))</code> 配匿名访问，<code>list_objects_v2</code> 分页列出、<code>download_file</code> 下载。</li>
+</ul>
+</li>
+<li>总结：先试 <code>aws s3 sync ... --no-sign-request</code> 验证是否公开；文件很大时用 s5cmd，速度通常是官方 CLI 数倍。（源码末尾作者主动提出&quot;是否需要自动检测桶公开并选最快方式的脚本&rdquo;——未落地，属待完善。）</li>
+</ul>
+<p><strong>openpi 相关：快速下载模型</strong></p>
+<ul>
+<li>用 s5cmd 下载 OpenPI 权重：<code>wget .../s5cmd_2.3.0_linux_amd64.deb</code> 后 <code>apt install</code>，设 <code>export S3_ENDPOINT_URL=https://storage.googleapis.com</code>，再 <code>s5cmd --no-sign-request cp --concurrency 50 &quot;s3://openpi-assets/checkpoints/pi0_fast_droid_jointpos/*&quot; ./pi0_fast_droid_jointpos/</code>。</li>
+<li>这条路径与&quot;目录精要/快速下载模型&quot;直接相关，属于 OpenPI 权重与数据的获取入口。</li>
+</ul>
+<p><strong>lerobot 相关：lerobot-pyav 依赖包安装问题</strong></p>
+<ul>
+<li>记录了一个真实踩坑：<code>uv sync</code> 时 <code>av==14.4.0</code>（PyAV）从源码构建失败，报错 <code>pkg-config could not find libraries ['avformat','avcodec',...]</code>、<code>You are REQUIRED to use ffmpeg 7. You MUST have Cython, pkg-config, and a C compiler</code>。</li>
+<li>解决思路：①克隆指定版本 LeRobot 到 <code>third_party/lerobot</code> 并 checkout 指定 commit；②把 LeRobot 的 <code>av&gt;=14.2.0</code> 改为更兼容的 <code>av==12.3.0</code>（该版本通常有预编译 wheel，不需要 FFmpeg 7）；③把 <code>openpi/pyproject.toml</code> 里 lerobot 来源从远程改为本地路径并加 <code>av==12.3.0</code> override；④重新 <code>uv sync</code> 成功。</li>
+<li>附带要点：<code>XLA_PYTHON_CLIENT_MEM_FRACTION=0.5 uv run scripts/serve_policy.py policy:checkpoint --policy.config=pi0_fast_droid_jointpos_polaris --policy.dir=gs://openpi-assets/checkpoints/pi0_fast_droid_jointpos</code> 会从 GCS 自动下载模型缓存到 <code>~/.cache/openpi/...</code> 并启动 8000 端口 WebSocket 推理服务；显存限制参数为 Isaac Sim 留空间；<code>uv</code> 用自建 <code>.venv</code>，不会破坏 <code>isaac</code> conda 环境。（来源末尾的 <code>@gpufree-data/openpi</code> 是 shell 提示符，运行时要删掉。）</li>
+</ul>
+<h3 id="三包管理与环境">三、包管理与环境</h3>
+<p><strong>conda / mamba / pip / uv 等包管理工具</strong></p>
+<ul>
+<li><strong>conda 环境指定安装路径</strong>（数据盘环境）：
+<ul>
+<li>方法一（最推荐，一劳永逸）：<code>conda config --add envs_dirs /root/gpufree-data/envs</code>，把数据盘目录加到环境搜索路径最前面，之后 <code>conda create -n &lt;name&gt; python=3.11 -y</code>、<code>conda activate &lt;name&gt;</code> 仍用短名字，但环境实际落在数据盘。用 <code>conda info</code> 看 &ldquo;envs directories&rdquo; 确认它排第一位。</li>
+<li>方法二（别名）：<code>echo 'alias act_openpi=&quot;conda activate /root/gpufree-data/envs/openpi-server&quot;' &gt;&gt; ~/.bashrc</code>，<code>source ~/.bashrc</code> 后直接 <code>act_openpi</code>。</li>
+</ul>
+</li>
+<li><strong>清除 pip 安装缓存</strong>：Ctrl+C 中断后残留大量文件时，删 <code>~/.cache/pip</code> 文件夹即可。</li>
+<li><strong>Linux 快速安装 micromamba</strong>：<code>sudo apt install bzip2</code>；<code>curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest | tar -xvj bin/micromamba</code>；<code>./bin/micromamba shell init -s bash --root-prefix ./micromamba</code>（新版不再支持 <code>-p</code>）；在 <code>~/.bashrc</code> 加 <code>alias mamba=micromamba</code>；再配置 <code>.condarc</code>。</li>
+</ul>
+<h3 id="四容器化与版本控制">四、容器化与版本控制</h3>
+<p><strong>Docker</strong></p>
+<ul>
+<li><code>docker安装.md</code>：Ubuntu 官方安装流程——<code>sudo apt-get update</code> &amp; 装依赖（ca-certificates curl gnupg）→ 添加官方 GPG 密钥到 <code>/etc/apt/keyrings/docker.gpg</code> → 设置 apt 仓库（<code>https://download.docker.com/linux/ubuntu</code> + 发行版代号 stable）→ <code>sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin</code>。</li>
+<li><code>docker登录.md</code>：<strong>文件为空（未填写内容）</strong>，属待完善。</li>
+</ul>
+<p><strong>Git</strong></p>
+<ul>
+<li><strong>Git 子模块用 HTTPS 替代 SSH</strong>：<code>git submodule update --init --recursive</code> 常因 SSH 地址失败。方法一（推荐）：全局 <code>git config --global url.&quot;https://github.com/&quot;.insteadOf git@github.com:</code>，之后重试（私有仓库会提示输 GitHub 用户名 + PAT 当密码）；方法二：改 <code>.gitmodules</code> 的 url 为 HTTPS 后需 <code>git submodule sync</code> 再 update；方法三：只改 <code>.git/config</code> 的 <code>[submodule &quot;...&quot;]</code> url（不污染文件）。推荐方法一。</li>
+<li><strong>Git 合并提交 / pull 冲突</strong>：<code>push</code> 被拒（<code>fetch first</code>）说明远端比你本地新。建议顺序：<code>git fetch origin</code> →（可选 <code>git log --oneline --graph --decorate origin/main..main</code> 看差异）→ <code>git pull --rebase origin main</code>（或 <code>git pull</code>，但会多个 merge commit）→ 冲突时 <code>git add &lt;冲突文件&gt;</code> 再 <code>git rebase --continue</code> → 正常 <code>git push</code>。<code>git pull</code> 弹 Vim 编辑器是为了填 merge message，按 <code>Esc</code> 后 <code>:wq</code> 保存退出即可完成。</li>
+<li><strong>Git 用 PAT / API 推送仓库</strong>：GitHub 自 2021-08-13 起不再支持账号密码。方法一（日常推荐）：生成 Personal Access Token，勾选 <code>repo</code> scope，设置过期时间，HTTPS pull/push 时用用户名 + PAT 当密码，凭证管理器会缓存；方法二（脚本用）：把 PAT 设成环境变量（Linux/macOS 在 <code>.bashrc</code> 加 <code>export GITHUB_TOKEN=&quot;ghp_...&quot;</code>，Windows 在系统环境变量里建 <code>GITHUB_TOKEN</code>）。另可考虑 SSH 密钥对（公钥加到 GitHub，免输密码）。</li>
+</ul>
+<h3 id="五跨系统环境wsl--wsa">五、跨系统环境（WSL / WSA）</h3>
+<p><strong>WSL</strong></p>
+<ul>
+<li><strong>WSL header 编译</strong>：WSL 内核有时需自定义编译。先 <code>cat /proc/version</code> 看内核版本（示例 6.6.87.2-microsoft-standard-WSL2）；<code>wget</code> 对应版本源码包（如 <code>linux-msft-wsl-6.6.87.2.tar.gz</code>）；装 <code>build-essential flex bison dwarves libssl-dev libelf-dev cpio qemu-utils</code>；<code>make menuconfig KCONFIG_CONFIG=Microsoft/config-wsl</code>、<code>make -j$(nproc) KCONFIG_CONFIG=Microsoft/config-wsl</code>、<code>make ... modules_install</code>、<code>sudo ./Microsoft/scripts/gen_modules_vhdx.sh &quot;$PWD/modules&quot; $(make -s kernelrelease) modules.vhdx</code>。生成的 modules.vhdx 与 bzImage 内核在各目录下。</li>
+<li><strong>WSL 图形界面配置（xrdp）</strong>：备选方法在装好后把 header 软链到 <code>/lib/modules/&lt;版本&gt;</code>；比较靠谱的是 xrdp。要点：WSL 若 NAT 模式不支持 localhost 代理，需把 <code>.wslconfig</code> 网络设为 mirror；装轻量 Xfce（<code>sudo apt install -y xfce4 xfce4-goodies</code>，或完整 ubuntu-desktop）→ <code>sudo apt install -y xrdp</code> → <code>echo &quot;xfce4-session&quot; &gt; ~/.xsession</code>，改 <code>/etc/xrdp/startwm.sh</code> 以 <code>startxfce4</code> 启动（或用 MATE 的 <code>mate-session</code>）→ 默认端口 3389 → <code>sudo service xrdp start</code> → Windows 用 <code>mstsc</code> 连 <code>localhost:3389</code>（或经 <code>wsl -d Ubuntu sudo service xrdp start</code>）。排障：<code>netstat -an | grep 3389</code>、看 <code>/var/log/xrdp*.log</code>；优化 <code>max_bpp=16</code>、<code>compression_level=9</code>；安全 <code>sudo ufw allow from 127.0.0.1 to any port 3389</code>。替代方案 VcXsrv/X410/WSLg。系统坏掉时可 <code>rsync -ah --info=progress2 /home/&lt;user&gt;/ /mnt/c/WSL_Backup/&lt;user&gt;/</code> 备份，<code>wsl --unregister</code> 后用 <code>tar</code> 解回 <code>/home</code>。</li>
+<li><strong>WSL 蓝牙</strong>：<code>sudo apt install linux-tools-generic hwdata</code>，<code>sudo update-alternatives --install /usr/local/bin/usbip usbip /usr/lib/linux-tools/*-generic/usbip 20</code>；Windows 端用 <code>usbipd list</code> 看设备（注意蓝牙在 Windows 侧被占用时报 &ldquo;Device busy&rdquo;，需先关掉 Windows 蓝牙再用 <code>usbipd attach --wsl --busid 1-3</code> 挂载到 WSL）。前提是 <code>usbipd</code> 已装、WSL 网络为 mirrored。</li>
+<li><strong>安装 CUDA 驱动和 nvcc</strong>：WSL 里 <code>nvidia-smi</code> 可用但 <code>nvcc</code> 不可用，是因为驱动(Driver)在 Windows 上、工具包(Toolkit)和用户态库要在 WSL 内装。步骤：下载并安装 WSL 的 CUDA repo pin（<code>cuda-wsl-ubuntu.pin</code>）→ 装 <code>cuda-repo-wsl-ubuntu-12-5-local_12.5.1-1_amd64.deb</code> → 拷 keyring → <code>sudo apt-get update</code> → <code>sudo apt-get -y install cuda-toolkit-12-5</code> → 把 <code>/usr/local/cuda/bin</code> 与 <code>lib64</code> 加进 <code>PATH</code>/<code>LD_LIBRARY_PATH</code> 写进 <code>.bashrc</code> → <code>nvcc --version</code> 验证。NVIDIA 驱动则从官网 GeForce 驱动页手动选型号下载（需登录 NVIDIA，否则 403）。</li>
+<li><strong>设置 apt 镜像</strong>：备份 <code>/etc/apt/sources.list</code> 后换成清华源（<code>mirrors.tuna.tsinghua.edu.cn/ubuntu/</code>，jammy 系列 main/universe/multiverse 及 updates/backports，另加 security），<code>sudo apt update</code>。</li>
+</ul>
+<p><strong>WSA（Windows 安装 APK）</strong></p>
+<ul>
+<li>内容为两个 Microsoft Store 链接（<code>9nn9k1426pbm</code>、推荐 <code>9nvh3mgqncn7</code>），用于在 Windows 上运行 Android 应用。信息量很少，注重实操链接即可。</li>
+</ul>
+<h3 id="六ide-与系统配置">六、IDE 与系统配置</h3>
+<p><strong>VS Code 自动换行</strong></p>
+<ul>
+<li><code>Ctrl+Shift+P</code> 打开命令面板 → 输入 settings / open user settings → 搜索 <code>wrap</code> 找到 <code>editor.wordWrap</code> → 把 <code>off</code> 改成 <code>on</code>。</li>
+</ul>
+<p><strong>Ubuntu 安装中文输入法</strong></p>
+<ul>
+<li><code>sudo apt update &amp;&amp; sudo apt install ibus-libpinyin</code>，<code>ibus restart</code>，<code>ibus-setup</code>；在 &ldquo;IBus Preferences&rdquo; 弹窗切到 <strong>Input Method</strong> 标签 → <strong>Add</strong> → 选 <strong>Chinese → Intelligent Pinyin</strong> → <strong>Add</strong>。</li>
+</ul>
+<p><strong>Vulkan 重要环境配置</strong></p>
+<ul>
+<li>安装：<code>sudo apt-get install libvulkan1</code>；测试：<code>sudo apt-get install vulkan-tools</code>，<code>vulkaninfo</code>。</li>
+<li>若 <code>vulkaninfo</code> 无输出，检查/创建三个文件：<code>/usr/share/vulkan/icd.d/nvidia_icd.json</code>（libGLX_nvidia.so.0）、<code>/usr/share/glvnd/egl_vendor.d/10_nvidia.json</code>（libEGL_nvidia.so.0，缺可 <code>sudo apt-get install libglvnd-dev</code>）、<code>/etc/vulkan/implicit_layer.d/nvidia_layers.json</code>（VK_LAYER_NV_optimus，某些 GPU 如 A100 必需）。</li>
+<li>驱动损坏的报错：<code>vk::Instance::enumeratePhysicalDevices: ErrorInitializationFailed</code>、<code>Some required Vulkan extension is not present...</code>、<code>Segmentation fault (core dumped)</code>。</li>
+<li>排查：<code>ldconfig -p | grep libGLX_nvidia</code>，找不到 <code>libGLX_nvidia.so</code> 说明驱动不对；Linux 推荐 <code>nvidia-driver-xxx</code>（不要装含 <code>server</code> 的包、不要用 runfile）。</li>
+<li>WSL 场景：<code>sudo -E apt-get install -y libnvidia-gl-580</code>（<code>-E</code> 可用环境变量网络）；点明 WSL 内驱动在 Windows、Toolkit/用户态库在 WSL，需装官方 CUDA Toolkit for WSL。</li>
+</ul>
+<h3 id="七设备与网络排障">七、设备与网络排障</h3>
+<p><strong>JoyCon 连接 X5</strong></p>
+<ul>
+<li>示例（JoyCon 机器人驱动编译）：<code>cd joycon-robotics &amp;&amp; make install</code>，若因 <code>linux-headers</code> 找不到，用 <code>make install --kernelsourcedir /usr/src/linux-headers-6.1.83</code>，并手动建 <code>/lib/modules/6.1.83/build</code>、<code>source</code> 软链。</li>
+</ul>
+<p><strong>网络测试工具（nethogs）</strong></p>
+<ul>
+<li><code>sudo apt install nethogs</code>，<code>sudo nethogs</code> 查看按进程的实时网络占用。</li>
+</ul>
+<p><strong>虚拟网卡上网问题</strong></p>
+<ul>
+<li>指向 linux.do 帖子；操作：<code>Win+R</code> → <code>secpol.msc</code> 开本地安全策略 → 网络列表管理器策略 → 双击 Mihomo → 网络位置选&quot;专用&quot;→ 重启 Clash 即可正常上网。属虚拟网卡/代理网络位置的排障。</li>
+</ul>
+<p><strong>解决远程服务器主机密钥变化</strong></p>
+<ul>
+<li>报错 <code>WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!</code> 是 SSH host key 变了。解决：<code>ssh-keygen -R &quot;[js1.blockelite.cn]:26116&quot;</code>（用报错里的 host:port 替换）清理 known_hosts 中旧记录，再重新 <code>ssh &lt;host&gt; -p &lt;port&gt;</code>。</li>
+</ul>
+<h3 id="八其他小技巧">八、其他小技巧</h3>
+<p><strong>Linux 命令行复制为 Markdown 带字体颜色</strong></p>
+<ul>
+<li>在终端里右键选择 &ldquo;copy as html&rdquo;，即可把带字体颜色的命令行输出复制为含格式的内容（可粘贴到富文本/Markdown 编辑器中）。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>对&quot;只有 Python 基础、想系统入门具身智能&quot;的学习者，建议优先掌握以下工具（按&quot;先能跑通，再求效率&quot;排列）：</p>
+<ol>
+<li><strong>包管理（必会）</strong>：conda/mamba（环境管理）+ pip/uv（依赖安装）。重点：<code>conda config --add envs_dirs</code> 把大环境放到数据盘（解决磁盘空间）、清除 <code>~/.cache/pip</code>、Linux 快速装 micromamba（无 root 时轻量替代）。uv 正在成为主流（快、自动 <code>.venv</code>、支持 override 解决依赖冲突）。</li>
+<li><strong>模型与数据下载（必会，决定能不能开始实验）</strong>：优先 HF 下载脚本（<code>--repo-type</code>、<code>--subfolder</code>、<code>--generate-only</code>/<code>--download-only</code> + aria2c 断点续传）、<code>HF_ENDPOINT</code> 指向 Xget 镜像加速、ModelScope 的 <code>snapshot_download</code> + <code>allow_patterns</code> 只下所需子目录。这几项能显著节省下载时间与磁盘。</li>
+<li><strong>S3/大文件下载</strong>：学会 s5cmd（<code>--no-sign-request</code> + <code>--concurrency</code>）在 OpenPI 等 GCS/S3 数据源上高速下载；无账号时用 <code>aws s3 sync ... --no-sign-request</code> 快速判断是否公开。</li>
+<li><strong>flash-attn / FlashLib（进阶，优化 GPU 算子）</strong>：flash-attn 按 PyTorch/CUDA/Python/ABI 匹配预编译 wheel 免源码编译；FlashLib 用于大规模 embedding 的 KMeans/KNN/ANN/PCA/UMAP/t-SNE 加速，适合做轨迹/示教聚类、相似 demo 检索、表征降维可视化。属&quot;需要时再深挖&quot;。</li>
+<li><strong>Git（必会）</strong>：<code>url.&quot;https://github.com/&quot;.insteadOf git@github.com:</code> 解决子模块 SSH 拉不下来；用 PAT 免账号密码；合并/rebase 处理 push 被拒。</li>
+<li><strong>Docker</strong>：掌握官方 apt 安装流程（<code>docker-ce</code> + <code>buildx</code> + <code>compose</code>），是复现他人环境/跑 GPU 推理的标准方式（登录文档待完善）。</li>
+<li><strong>WSL + CUDA/nvcc + Vulkan</strong>：在 Windows 上跑 Linux 环境时，明确&quot;驱动在 Windows、Toolkit/用户态库在 WSL&quot;；<code>wsl-header</code> 编译、xrdp 图形界面、蓝牙 usbip、apt 镜像都对应具体排障场景。Vulkan 驱动配置是很多仿真器（如 Isaac/sapien/ManiSkill）能渲染的前提。</li>
+<li><strong>系统小配置</strong>：VS Code 自动换行、Ubuntu 中文输入法（ibus-libpinyin）。随手可用，降低日常摩擦。</li>
+<li><strong>网络/排障</strong>：nethogs 查实时带宽、虚拟网卡&quot;专用&quot;网络位置、<code>ssh-keygen -R</code> 解决 host key 变化。遇到&quot;卡死&quot;时先想到这几条。</li>
+</ol>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>本章出现的工具 / 服务与用途</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">名称</th>
+					<th style="text-align: left">用途</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">FlashLib / flashlib</td>
+					<td style="text-align: left">GPU 高速经典 ML 算子库（KMeans/KNN/ANN/PCA/SVD/UMAP/t-SNE/HDBSCAN/GEMM 等），PyPI 包名 <code>flashlib</code>，Apache-2.0</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">flash-attn</td>
+					<td style="text-align: left">FlashAttention 注意力算子，按环境匹配预编译 wheel 快速装</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Hugging Face (HF)</td>
+					<td style="text-align: left">模型/数据集托管平台，本章用自定义脚本 + aria2c 高速/断点续传下载</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">ModelScope</td>
+					<td style="text-align: left">国内模型平台，<code>snapshot_download</code> + <code>allow_patterns</code> 按需下载子目录</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Xget</td>
+					<td style="text-align: left">HF 国内镜像，<code>HF_ENDPOINT=https://xget.xi-xu.me/hf</code> 加速</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Go 语言</td>
+					<td style="text-align: left">S3 相关工具（如 s5cmd）的运行/安装环境，需配 GOPROXY 国内代理</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">s5cmd</td>
+					<td style="text-align: left">Go 写的 S3 高速并发下载工具（<code>--no-sign-request</code>、<code>--concurrency</code>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">AWS CLI</td>
+					<td style="text-align: left">官方 S3 工具，<code>aws s3 sync ... --no-sign-request</code>，可调并发</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">boto3</td>
+					<td style="text-align: left">Python 访问 S3，<code>Config(signature_version=UNSIGNED)</code> 匿名访问</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">conda / mamba / micromamba / pip / uv</td>
+					<td style="text-align: left">包与虚拟环境管理</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Docker</td>
+					<td style="text-align: left">容器化（<code>docker-ce</code>/<code>cli</code>/<code>containerd.io</code>/<code>buildx</code>/<code>compose</code>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Git</td>
+					<td style="text-align: left">版本控制（HTTPS 子模块、合并/rebase、PAT+凭证管理器）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">WSL / WSA</td>
+					<td style="text-align: left">Windows 上的 Linux 子系统 / Android 子系统</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">VS Code</td>
+					<td style="text-align: left">编辑器（word wrap 自动换行）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">IBus / ibus-libpinyin</td>
+					<td style="text-align: left">Ubuntu 中文输入法</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Vulkan</td>
+					<td style="text-align: left">GPU 渲染/仿真环境（nvidia_icd.json 等配置）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">nethogs</td>
+					<td style="text-align: left">按进程查看实时网络带宽</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">usbipd</td>
+					<td style="text-align: left">把 Windows USB 设备（如蓝牙）挂载到 WSL</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">xrdp</td>
+					<td style="text-align: left">WSL 远程桌面图形界面服务</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">JoyCon</td>
+					<td style="text-align: left">连接 X5 的机器人控制器驱动编译</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">OpenPI</td>
+					<td style="text-align: left">机器人基础模型（π₀-FAST），权重在 GCS，用 s5cmd 下载</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">LeRobot</td>
+					<td style="text-align: left">机器人数据集/策略库，其 <code>av</code>(PyAV) 依赖需降版本兼容</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>标注为&quot;待完善 / 🚧&ldquo;的部分</strong></p>
+<ul>
+<li><code>docker相关/docker登录.md</code>：<strong>内容为空</strong>，Docker 登录部分待补充。</li>
+<li>FlashLib：官方 benchmark 主要在特定硬件/软件栈（H200、CUDA 13.0、PyTorch 2.11、Triton 3.6、cuML 25.10）上测得，换 A100/4090/L40S 或不同 CUDA/PyTorch 需重测；且官方声明部分路径（<code>flashlib.info</code> 在纯 CPU 预估）为作者环境记录。</li>
+<li><code>go语言安装和s3下载内容安装.md</code> 末尾作者提出写&quot;自动检测桶公开并选最快方式&quot;脚本，<strong>未落地</strong>。</li>
+<li>文中大量绝对路径（如 <code>/root/gpufree-data/...</code>）、版本号（<code>av==12.3.0</code>、<code>cuda-toolkit-12-5</code>、<code>6.6.87.2</code> 等）为作者机器示例，<strong>并非通用结论，复用时须按自己环境替换/核实</strong>。</li>
+<li>部分文档以真实报错/截图为主，细节（如 hf 下载脚本文件名 <code>download_hf_files.py</code> 与 <code>hf_downloader.py</code>、<code>download_hf_files_new.py</code> 并存）可能在源码中未完整给出，属&quot;以实际使用为准&rdquo;。</li>
+</ul>
+<blockquote>
+<p>注：上述&quot;待完善/待核实&quot;标注，均以源内容为准——凡源码未明确给出的数据、算法或结论，本总结已按&quot;源码未明确/待核实&quot;处理，未额外编造。</p>
+</blockquote>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/12-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%B1%87%E6%80%BB/">← 上一篇：12 具身智能面试问题汇总</a>
+    <a class="pager right" href="/embodied/10-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E5%85%B6%E4%BB%96%E4%BB%BF%E7%9C%9F%E5%B7%A5%E5%85%B7%E4%B8%8E%E4%BB%BF%E7%9C%9F%E5%89%8D%E6%B2%BF/">下一篇：10-具身智能其他仿真工具与仿真前沿 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

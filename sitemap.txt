@@ -1,7 +1,0 @@
-https://lzd1221.github.io/
-https://lzd1221.github.io/notes/llm-learning-notes.html
-https://lzd1221.github.io/notes/my_cs231n.html
-https://lzd1221.github.io/notes/quant-learning.html
-https://lzd1221.github.io/notes/a-share-learning-journal.html
-https://lzd1221.github.io/notes/uplift-learning-path.html
-https://lzd1221.github.io/notes/every-embodied-summary.html

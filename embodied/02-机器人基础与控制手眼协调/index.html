@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 机器人基础与控制、手眼协调 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是&quot;零基础到具身智能&quot;学习路径中的机器人本体与底层控制基石——先建立&quot;如何用数学描述机械臂并让它动起来&quot;的能力，再补上&quot;如何让带相机的机械臂看得清、抓得准&quot;的手眼标定与经典控制（PID/LQR/MPC）实战，是理解后续具身策略层（如何决策）之 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="02 机器人基础与控制、手眼协调">
+<meta property="og:description" content=" 一句话定位：本章是&quot;零基础到具身智能&quot;学习路径中的机器人本体与底层控制基石——先建立&quot;如何用数学描述机械臂并让它动起来&quot;的能力，再补上&quot;如何让带相机的机械臂看得清、抓得准&quot;的手眼标定与经典控制（PID/LQR/MPC）实战，是理解后续具身策略层（如何决策）之前必须先掌握的&quot;执行层精读&quot;。
+章节简介 本章覆盖机器人学从 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/02-%E6%9C%BA%E5%99%A8%E4%BA%BA%E5%9F%BA%E7%A1%80%E4%B8%8E%E6%8E%A7%E5%88%B6%E6%89%8B%E7%9C%BC%E5%8D%8F%E8%B0%83/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>02 机器人基础与控制、手眼协调</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 4 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/02-%e6%9c%ba%e5%99%a8%e4%ba%ba%e5%9f%ba%e7%a1%80%e4%b8%8e%e6%8e%a7%e5%88%b6%e6%89%8b%e7%9c%bc%e5%8d%8f%e8%b0%83.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#01-机器人空间描述与坐标变换">01 机器人空间描述与坐标变换</a></li>
+        <li><a href="#02-机器人运动学与-dh-参数">02 机器人运动学与 DH 参数</a></li>
+        <li><a href="#03-机器人动力学">03 机器人动力学</a></li>
+        <li><a href="#04-速度运动学与雅可比矩阵">04 速度运动学与雅可比矩阵</a></li>
+        <li><a href="#05-综合实战与仿真">05 综合实战与仿真</a></li>
+        <li><a href="#补充01-手眼协调手眼标定-hand-eye-calibration">补充01 手眼协调（手眼标定 Hand-Eye Calibration）</a></li>
+        <li><a href="#补充02-pid_control">补充02 PID_Control</a></li>
+        <li><a href="#补充代码教程-cartpole-三种控制算法实战">补充代码教程 Cartpole 三种控制算法实战</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是&quot;零基础到具身智能&quot;学习路径中的<strong>机器人本体与底层控制基石</strong>——先建立&quot;如何用数学描述机械臂并让它动起来&quot;的能力，再补上&quot;如何让带相机的机械臂看得清、抓得准&quot;的手眼标定与经典控制（PID/LQR/MPC）实战，是理解后续具身策略层（如何决策）之前必须先掌握的&quot;执行层精读&quot;。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章覆盖机器人学从<strong>静态几何</strong>（空间描述、正运动学）到<strong>动态运动</strong>（动力学、雅可比）再到<strong>控制与视觉引导</strong>（PID/LQR/MPC、手眼标定）的完整主干，串联起&quot;建模→运动→受力→控制→感知标定&quot;闭环。它面向只有 Python 基础（会 numpy/sympy/scipy 基本用法）想系统入门具身智能的学习者，帮助你在进入大模型驱动的高层决策之前，先理解机械臂&quot;为什么这样动、要多大扭矩、如何让末端精确到达目标、如何把视觉坐标换算到机器人坐标&quot;这些不可省略的底层原理。每个主题都配了可直接运行的最小 Python 实现，便于实践验证。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<p>按目录结构，本章由 5 个主文档 + 3 个补充文档组成，层层递进：</p>
+<ul>
+<li><strong>01 机器人空间描述与坐标变换</strong>：用旋转矩阵与齐次变换矩阵描述刚体位姿，是全书一切计算的数学底座。</li>
+<li><strong>02 机器人运动学与 DH 参数</strong>：正运动学，用 DH 参数法建立连杆坐标系并计算机械臂末端位姿。</li>
+<li><strong>03 机器人动力学</strong>：用拉格朗日法建立&quot;运动↔力/力矩&quot;关系，区分正动力学与逆动力学。</li>
+<li><strong>04 速度运动学与雅可比矩阵</strong>：雅可比矩阵作为&quot;关节空间↔笛卡尔空间、运动↔力&quot;的桥梁。</li>
+<li><strong>05 综合实战与仿真</strong>：UR5 的 DH 参数表练习 + 单摆动力学数值仿真（相图、时域响应）。</li>
+<li><strong>补充01 手眼协调</strong>：手眼标定（Eye-in-hand / Eye-to-hand），求解 AX=XB 问题（Park 法），OpenCV 接口与注意事项。</li>
+<li><strong>补充02 PID_Control</strong>：经典 PID 控制算法、位置式/增量式实现、调参口诀与变体。</li>
+<li><strong>补充代码教程 Cartpole 三种控制算法实战</strong>：倒立摆（Cartpole）建模，用 PID、LQR、MPC 三种控制器保持摆杆竖直与小车间于轨道中心的完整 Python 实战。</li>
+</ul>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="01-机器人空间描述与坐标变换">01 机器人空间描述与坐标变换</h3>
+<ul>
+<li><strong>位姿（Position &amp; Attitude）</strong>：描述刚体在空间中的&quot;位置 + 姿态&quot;是所有机器人分析的起点，由平移 + 旋转两部分构成。</li>
+<li><strong>旋转矩阵（Rotation Matrix）</strong>：绕 Z 轴旋转 θ 角的正交矩阵
+$$R_z(\theta)=\begin{bmatrix}\cos\theta&amp;-\sin\theta&amp;0\\sin\theta&amp;\cos\theta&amp;0\0&amp;0&amp;1\end{bmatrix}$$，是描述姿态的标准形式。</li>
+<li><strong>齐次变换矩阵（Homogeneous Transformation Matrix）</strong>：将旋转 $R$（3×3）和平移 $P$（3×1）统一到 4×4 矩阵 $T=\begin{bmatrix}R&amp;P\0&amp;1\end{bmatrix}$，从而让&quot;绕某坐标系旋转 + 平移&quot;可以用一次矩阵乘法完成。</li>
+<li><strong>坐标变换流程</strong>：给定基坐标系 {A}、目标坐标系 {B}，变换 $T_{AB}$ 把 {B} 中的点 $P_B$ 映射到 {A} 中：$P_A = T_{AB} \cdot P_B$。</li>
+<li><strong>Python 验证（numpy）</strong>：用 <code>get_rotation_z()</code> 生成绕 Z 轴旋转矩阵、<code>get_homogeneous_matrix(R, P)</code> 组合成 4×4 齐次矩阵；示例构造&quot;绕 Z 转 90°、沿 X 平移 2m、沿 Y 平移 1m&quot;的末端坐标系，并验证局部点 (1,0,0) 在全局系的计算结果。</li>
+</ul>
+<h3 id="02-机器人运动学与-dh-参数">02 机器人运动学与 DH 参数</h3>
+<ul>
+<li>
+<p><strong>正运动学（Forward Kinematics）</strong>：已知所有关节角度，计算末端执行器位姿。这是运动学的核心问题。</p>
+</li>
+<li>
+<p><strong>DH 参数法（Denavit-Hartenberg，标准型）</strong>：用 4 个参数描述相邻两连杆 i−1 与 i 之间的相对关系：</p>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>符号</th>
+					<th>物理含义</th>
+					<th>测量基准</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>连杆长度</td>
+					<td>$a_i$</td>
+					<td>沿 $x_i$ 轴，从 $z_{i-1}$ 到 $z_i$ 的距离</td>
+					<td>连杆结构</td>
+			</tr>
+			<tr>
+					<td>连杆扭角</td>
+					<td>$\alpha_i$</td>
+					<td>绕 $x_i$ 轴，从 $z_{i-1}$ 旋转到 $z_i$ 的角度</td>
+					<td>连杆结构</td>
+			</tr>
+			<tr>
+					<td>关节偏距</td>
+					<td>$d_i$</td>
+					<td>沿 $z_{i-1}$ 轴，从 $x_{i-1}$ 到 $x_i$ 的距离</td>
+					<td>关节变量（移动副）</td>
+			</tr>
+			<tr>
+					<td>关节角度</td>
+					<td>$\theta_i$</td>
+					<td>绕 $z_{i-1}$ 轴，从 $x_{i-1}$ 旋转到 $x_i$ 的角度</td>
+					<td>关节变量（旋转副）</td>
+			</tr>
+	</tbody>
+</table>
+</li>
+<li>
+<p><strong>相邻连杆变换矩阵</strong>：$T_{i-1}^{i} = \text{Rot}_z(\theta_i)\cdot\text{Trans}_z(d_i)\cdot\text{Trans}_x(a_i)\cdot\text{Rot}_x(\alpha_i)$。</p>
+</li>
+<li>
+<p><strong>正运动学链式乘法</strong>：$T_{0n} = T_{01}\cdot T_{12}\cdots T_{n-1,n}$，从基座一直乘到末端。</p>
+</li>
+<li>
+<p><strong>Python 验证（numpy）</strong>：<code>dh_matrix(theta, d, a, alpha)</code> 按标准 DH 公式生成 4×4 变换矩阵；<code>forward_kinematics_2link()</code> 用 2 连杆平面机械臂验证：设 L1=L2=1m，当 q1=0、q2=90° 时末端应为 (1,1,0)。注意 DH 有标准型与改进型（MDH）之分，两者对 $\alpha$ 的约定不同。</p>
+</li>
+</ul>
+<h3 id="03-机器人动力学">03 机器人动力学</h3>
+<ul>
+<li><strong>动力学问题</strong>：研究&quot;运动 ↔ 产生该运动所需的力/力矩&quot;之间的关系。
+<ul>
+<li><strong>正动力学</strong>：给定力矩 → 计算加速度/运动轨迹（用于仿真）。</li>
+<li><strong>逆动力学</strong>：给定运动轨迹（位置、速度、加速度）→ 计算所需关节力矩（<strong>用于控制</strong>）。</li>
+</ul>
+</li>
+<li><strong>拉格朗日法（Euler-Lagrange）</strong>：基于能量守恒，是最常用建模方法。拉格朗日函数 $L(q,\dot q) = K(q,\dot q) - P(q)$（动能 − 势能）。</li>
+<li><strong>欧拉-拉格朗日方程</strong>：$\frac{d}{dt}\big(\frac{\partial L}{\partial \dot q_i}\big)-\frac{\partial L}{\partial q_i}=\tau_i$。</li>
+<li><strong>标准机器人动力学形式</strong>：$M(q)\ddot q + C(q,\dot q)\dot q + G(q)=\tau$，其中 $M$ 为惯性矩阵、$C$ 为科里奥利力/离心力项、$G$ 为重力项。</li>
+<li><strong>Python 验证（sympy 符号推导）</strong>：用符号库自动推导单摆动力学。动能 $K=\tfrac12 m v^2$、势能 $P = mgh$（取 $h=-l\cos\theta$），构造 L=K−P 后套欧拉-拉格朗日方程，<code>sp.diff</code> 与 <code>sp.simplify</code> 自动得到 $\tau = ml^2\ddot\theta + mgl\sin\theta$ 形式的方程。</li>
+</ul>
+<h3 id="04-速度运动学与雅可比矩阵">04 速度运动学与雅可比矩阵</h3>
+<ul>
+<li><strong>雅可比矩阵（Jacobian）为什么是&quot;桥梁&quot;</strong>：微分层面连接运动学（位置）与动力学（力/力矩）两个领域。</li>
+<li><strong>关节速度 → 末端速度</strong>：$v = J(q),\dot q$，把关节速度映射为末端线速度与角速度。</li>
+<li><strong>末端力 → 关节力矩（虚功原理）</strong>：$\tau = J^T(q),F$，是动力学与控制的关键入口；对平面 2R 机械臂，末端广义力写为 $F=[f_x,f_y,m_z]^T$。</li>
+<li><strong>定义</strong>：$J(q)=\frac{\partial f}{\partial q}$，是末端位姿对关节变量的偏导矩阵；对 $n$ 自由度机械臂，$J$ 为 $m\times n$（$m$ 为输出位姿维度）。</li>
+<li><strong>作用</strong>：没有雅可比，就无法由末端目标速度反推关节转速，也无法由末端负载反推电机所需力矩。</li>
+<li><strong>Python 验证（sympy）</strong>：<code>calculate_jacobian_2link()</code> 用符号微分推导平面 2R 机械臂的完整位姿雅可比（3×2），并做数值验证——当 $\theta_2=0$（手臂完全伸直）时，线速度子矩阵 $J_v$（前两行）行列式接近 0，即位置奇异；同时演示 $\tau = J^T F$ 的力/力矩映射。注意非方阵 $J$ 不能直接取 det，位置任务以 $J_v$ 的行列式判断奇异性。</li>
+</ul>
+<h3 id="05-综合实战与仿真">05 综合实战与仿真</h3>
+<ul>
+<li><strong>实战 1：UR5 机器人 DH 参数表</strong>。UR5 是经典 6 自由度协作机器人，文档给出其<strong>标准 DH</strong> 参数（d、a 单位 mm，α、θ 单位 rad）：joint1 α=π/2、d=89.16；joint2 α=0、a=−425.00；joint3 α=0、a=−392.25；joint4 α=π/2、d=109.15；joint5 α=−π/2、d=94.65；joint6 α=0、d=82.30。练习题：用文档 2 的正运动学代码计算 UR5 零位（$q=[0,0,0,0,0,0]$）时的末端坐标。</li>
+<li><strong>实战 2：单摆动力学仿真</strong>。把二阶方程 $\ddot\theta = -\frac{g}{L}\sin\theta - \frac{b}{mL^2}\dot\theta$（加阻尼 $b$）改写为一阶状态空间 $\frac{dy}{dt}=[\omega,;-\frac{g}{L}\sin\theta-\frac{b}{mL^2}\omega]^T$（$y=[\theta,\omega]$）。</li>
+<li><strong>Python 仿真（scipy.integrate.odeint）</strong>：<code>pendulum_dynamics()</code> 定义导数函数，用 odeint 数值积分求 10 秒轨迹（初值接近顶点 $179°$），用 matplotlib 绘制<strong>时域图</strong>（角度随时间衰减）与<strong>相图</strong>（$\theta$–$\omega$ 螺旋线收敛到原点，直观展示系统稳定性）。</li>
+<li><strong>结果要点</strong>：时域图显示阻尼使振幅逐渐衰减趋于竖直向下；相图为向原点收缩的螺旋线，反映稳定性。</li>
+</ul>
+<h3 id="补充01-手眼协调手眼标定-hand-eye-calibration">补充01 手眼协调（手眼标定 Hand-Eye Calibration）</h3>
+<ul>
+<li><strong>定义</strong>：统一视觉系统与机器人坐标系，确定摄像头与机械臂末端的相对姿态（即&quot;手&quot;与&quot;眼&quot;之间的空间变换）。视觉引导抓取需知道三组相对关系：①末端与底座；②相机与末端；③物体与相机。手眼标定主要解决第②问。</li>
+<li><strong>两种形式</strong>（按相机安装方式）：
+<ul>
+<li><strong>Eye in hand（眼在手上）</strong>：相机装在末端，相机与末端相对固定；标定板固定于底座，机械臂带相机移动到不同位姿对板拍照。</li>
+<li><strong>Eye to hand（眼在手外）</strong>：相机固定在底座外，标定板装在末端；机械臂带板绕固定相机转动，一般拍摄 10 张以上。</li>
+</ul>
+</li>
+<li><strong>坐标系</strong>：$F_b$ 基座系、$F_e$ 末端系、$F_c$ 相机系、$F_t$ 标定目标系；用齐次变换 $T^i_j$ 描述两坐标系刚体变换。</li>
+<li><strong>统一数学模型 $AH=HB$</strong>：无论哪种形式，通过刚体约束推导都归结为求解 $AH=HB$，其中 $H$（即 $T^e_c$）为待求的相机-末端变换。Eye-in-hand 与 Eye-to-hand 都从&quot;某相对位姿不变&quot;的条件（标定板固定 / 标定板在末端）出发，最终都化简为 $AH=HB$。</li>
+<li><strong>分步解法（Park 法）</strong>：先解旋转再解平移。利用旋转矩阵属于 SO(3) 李群、有对应李代数（低维线性空间，经指数/对数映射转换），以及 SO(3) 的伴随性质 $\theta_A=\theta_X\theta_B\theta_X^T \Rightarrow \alpha=\theta_X\beta$，把旋转求解转化为点云配准/最小二乘问题；把求得旋转代入平移方程 $(\theta_A-I)b_X=\theta_X b_B-b_A$，用 $C^TC,b_X=C^TD$ 解出平移部分。</li>
+<li><strong>OpenCV 接口</strong>：OpenCV 实现了独立闭式解（TSAI/PARK/HORAUD）与同时闭式解（ANDREFF/DANIILIDIS），默认 TSAI；把多组机械臂位姿与标定板定位数据传入即可得到标定结果。三类方法各有取舍：独立解把旋转误差带入平移；同时解需旋转正交化但平移不一定重算；迭代解精度高但计算量大、n 大时增益减小。</li>
+<li><strong>标定注意事项（新手易错）</strong>：
+<ol>
+<li>用 calibrateCamera 求标定板到相机的 R,t 与抓取内参不同，会造成误差；</li>
+<li>标定板角点方向反了（默认从左到右），导致不在统一坐标系；</li>
+<li>标定板面积过小且只在中心移动，边缘不准；</li>
+<li>标定时要旋转；</li>
+<li>图片太少，需 10 张以上；</li>
+<li>某些相机（如 RGB-D）的变换矩阵需特别注意。</li>
+</ol>
+</li>
+<li><strong>评价</strong>：通过标定后的重投影/误差指标评价手眼标定效果（文档给出评价图，具体公式源码未明确）。</li>
+<li><strong>经典算法引用</strong>：Tsai-Lenz、Park；参考链接指向 Mech-Vision 手眼标定指南、OpenCV 相机标定与 3D 重建文档等。</li>
+</ul>
+<h3 id="补充02-pid_control">补充02 PID_Control</h3>
+<ul>
+<li><strong>PID 定义</strong>：工业自动化最常用控制算法，基于&quot;当前输出 − 期望输出&quot;的误差，用比例（P）、积分（I）、微分（D）三项调整控制输入。
+<ul>
+<li><strong>P（比例）</strong>：直接对误差比例放大，快速减小误差，但可能引起不稳定/超调。</li>
+<li><strong>I（积分）</strong>：对误差积分，消除静态（稳态）误差，但使响应变慢。</li>
+<li><strong>D（微分）</strong>：对误差求导预测变化趋势，提前调整，提高响应速度与稳定性。</li>
+</ul>
+</li>
+<li><strong>整体公式</strong>：$u(t) = K_p e(t) + K_i\int e(t)dt + K_d\frac{de(t)}{dt}$（文档以图片形式给出，源码未直接写出文本公式）。</li>
+<li><strong>实现步骤</strong>：算误差 → 算比例项 → 算积分项（累加误差×采样时间）→ 算微分项（误差差分/采样时间）→ 三项求和得控制输入 → 施加到被控系统。</li>
+<li><strong>Python 示例（位置式 PID）</strong>：<code>class PID</code>，含 <code>__init__(Kp, Ki, Kd, setpoint, sample_time)</code> 与 <code>update(measured_value)</code>：<code>error = setpoint - measured_value</code>；<code>integral += error * sample_time</code>；<code>derivative = (error - prev_error)/sample_time</code>；<code>output = Kp*error + Ki*integral + Kd*derivative</code>。</li>
+<li><strong>C 语言示例</strong>：<code>pid_init()</code> / <code>PID_calc()</code>，实现 <code>PID_POSITION</code>（位置式）与 <code>PID_DELTA</code>（增量式）两种模式；含积分限幅（max_ioutput）、积分分离（iout×error&lt;0 时清零 iout）、微分条件（|cur| 超过 0.707·set 才启用 D）等工程细节。</li>
+<li><strong>调参经验</strong>：先设大比例系数再逐步减小至响应平滑；I 消除静态误差但拖慢响应；D 预测趋势提升响应与稳定。Simulink 示例演示&quot;有稳态误差→加 I→出现超调→再加 D&quot;的整定过程。</li>
+<li><strong>调参口诀</strong>：参数整定找最佳，从小到大顺序查；先是比例后积分，最后再把微分加；曲线振荡很频繁，比例度盘要放大；曲线漂浮绕大弯，比例度盘往小扳；曲线偏离回复慢，积分时间往下降；曲线波动周期长，积分时间再加长；曲线振荡频率快，先把微分降下来；动差大来波动慢，微分时间应加长；理想曲线两个波，前高后低四比一。</li>
+<li><strong>PID 变体</strong>：位置式 PID 一般可稳定大部分控制，针对不同场景有积分分离 PID、变速积分 PID、不完全微分 PID 等优化（文档以公式图片给出）。</li>
+</ul>
+<h3 id="补充代码教程-cartpole-三种控制算法实战">补充代码教程 Cartpole 三种控制算法实战</h3>
+<ul>
+<li><strong>问题目标</strong>：保持摆杆竖直（角度为 0）且小车在轨道中心（位置为 0）。教程不作公式推导，重点讲实现；环境为 Windows，需矩阵论/控制理论基础。</li>
+<li><strong>建模（cartpole_env.py）</strong>：参考 Sutton《Reinforcement Learning》经典 CartPole（pole.c）。gym 环境观测为 4 维 Box（Cart Position、Cart Velocity、Pole Angle ±24°、Pole Velocity at Tip）；动作为离散 2 值（左推/右推）；终止条件为摆角超 ±12°、小车位置超 ±2.4、episode 长于 200；每步奖励 1，100 次连续试验平均奖励 ≥195 视为解。</li>
+<li><strong>线性近似建模</strong>：为适配线性控制器，将 $\theta$ 做小角度近似（$\sin\theta\approx\theta,;\cos\theta\approx1$），把非线性动力学线性化为状态空间方程 $\dot x=A x+B u$（状态 $[x,\dot x,\theta,\dot\theta]$），并对 A、B 做欧拉离散化：<code>A=eye(4)+del_t*A_cont</code>、<code>B=del_t*B_cont</code>。此近似后模型用于 LQR 与 MPC。注意 <code>cartpole_env.step()</code> 中直接用了这个离散线性模型做状态更新（非线性原始模型被注释掉）。</li>
+<li><strong>PID 控制器（实际为 PD）</strong>：分别对小车位置与摆杆角度做 PD 控制。<code>pid_cart()</code>：<code>bias=position; d_bias=bias-bias_cart_1; balance=kp_cart*bias+kd_cart*d_bias</code>；<code>pid_pole()</code> 对角度用负号：<code>balance=-kp_pole*bias-kd_pole*d_bias</code>；再合成 <code>control_output()</code> 得到控制作用。示例参数：<code>kp_cart=2, kd_cart=50, kp_pole=8, kd_pole=100</code>。</li>
+<li><strong>LQR 控制器</strong>：离散 LQR 最小化代价 $J=\frac12\sum[x^T Q x+u^T R u+2x^T N u]$（Cartpole 无交叉惩罚，N 设零矩阵）。步骤：1) 解离散黎卡提方程（用 <code>scipy.linalg.solve_discrete_are</code>）求 S；2) 算反馈矩阵 $K=R^{-1}B^T S$（代码用 <code>inv(B^T S B + R)(B^T S A)</code>）；3) 控制输入 $u=-10\cdot K(x_{now}-x_{des})$。默认 <code>Q=eye(4)</code>、<code>R=0.5*eye(1)</code>。</li>
+<li><strong>MPC 控制器</strong>：核心三要素——预测模型（由当前状态与控制输入预测未来轨迹）、滚动优化（在预测时域内最小化代价函数）、反馈校正（用新状态在线重新预测与优化）。代价含状态权重 Q、控制权重 R、终端权重 F（<code>F=eye(4)</code>），预测步长 <code>N=50</code>。实现分两步：<code>get_QPMatrix(A,B,Q,R,F,N)</code> 构造 QP 问题的矩阵 E、H；<code>mpc_prediction()</code> 用 CasADi 定义优化变量与目标 <code>0.5 U^T H U + U^T E x_k</code>，用 ipopt 求解 QP，取第一个控制量并放大 10 倍输出。</li>
+<li><strong>代码文件</strong>：<code>cartpole_env.py</code>（gym 环境）、<code>cartpole-PID.py</code>、<code>cartpole-LQR.py</code>、<code>cartpole_MPC.py</code>。三者都支持 <code>DIRECT_MAG</code>（用连续力）与 gym 原生 <code>CartPole-v1</code>（离散动作）两种模式，默认 <code>DIRECT_MAG=True</code>；并保存 GIF 与状态/控制输入曲线图（PID、LQR、MPC 各有对应图表）。</li>
+<li><strong>环境依赖</strong>：gym==0.21.0、matplotlib==3.7.5、pyglet==1.4.0、scipy==1.10.1、casadi==3.7.2（以 mamba 建 python=3.8 环境，先装 setuptools==65.5.0 等）。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>按&quot;先理解数学、再跑通最小实现、最后上控制与标定&quot;的顺序最顺：</p>
+<ol>
+<li><strong>环境准备（Cartpole 教程）</strong>：用 mamba 建 <code>ai-hardware</code>（python=3.8）环境，安装 <code>gym==0.21.0</code>、<code>matplotlib==3.7.5</code>、<code>pyglet==1.4.0</code>、<code>scipy==1.10.1</code>、<code>casadi==3.7.2</code>。</li>
+<li><strong>坐标变换与 DH</strong>（01、02）：跑 <code>get_rotation_z()</code> / <code>get_homogeneous_matrix()</code> 验证位姿映射；跑 <code>dh_matrix()</code> + <code>forward_kinematics_2link()</code> 验证 2 连杆末端 (1,1,0)。</li>
+<li><strong>动力学与雅可比</strong>（03、04）：用 sympy 跑单摆动力学符号推导；跑 <code>calculate_jacobian_2link()</code> 看符号雅可比与奇异点/力映射。</li>
+<li><strong>综合仿真</strong>（05）：用 scipy <code>odeint</code> 跑单摆时域与相图，观察阻尼收敛；练习用给定 UR5 DH 参数算出零位末端坐标（源码未给出答案，自行用 <code>dh_matrix</code> 连乘验证）。</li>
+<li><strong>PID 入门</strong>（补充02）：跑 <code>class PID</code> 位置式示例；进阶可看 C 版位置式/增量式实现与积分限幅、积分分离、微分启用条件等工程细节。</li>
+<li><strong>Cartpole 三种控制实战</strong>（重点动手）：先装好环境，然后依次跑 <code>python cartpole-PID.py</code>、<code>python cartpole-LQR.py</code>、<code>python cartpole_MPC.py</code>，对比三种控制器保持摆杆竖直的效果与状态/控制曲线。注意脚本用到自定义 <code>cartpole_env.py</code>，需在同一目录运行；字体文件路径 <code>AiDianFengYaHei（ShangYongMianFei）-2.ttf</code> 需改为本机正确路径。</li>
+<li><strong>手眼标定</strong>（补充01）：理解 <code>AH=HB</code> 模型与 Eye-in-hand / Eye-to-hand 区别；实践上优先用 OpenCV 的 <code>calibrateCamera</code> + 手眼标定接口，并重点规避&quot;板太小、只在中心、图片太少、角点方向反、未旋转&quot;这些新手坑。</li>
+</ol>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>关键概念/引用</strong>：</p>
+<ul>
+<li>齐次变换矩阵、DH 参数（标准型）、正/逆动力学、拉格朗日法、雅可比矩阵与虚功原理、奇异点（$J_v$ 行列式接近 0）、PID（P/I/D）、LQR（离散黎卡提方程）、MPC（CasADi + ipopt）、手眼标定（$AH=HB$，Park 法、Tsai-Lenz 法、OpenCV）。</li>
+<li>Cartpole 建模参考 Sutton &amp; Barto《Reinforcement Learning》<code>pole.c</code>（http://incompleteideas.net/sutton/book/code/pole.c）。</li>
+<li>手眼标定参考：Tsai-Lenz 算法、Mech-Vision 手眼标定指南、OpenCV calib3d 文档。</li>
+</ul>
+<p><strong>待完善 / 🚧 部分</strong>：</p>
+<ul>
+<li>各主文档正文较简练，DH 参数、动力学、雅可比等均只给出最小示例（2 连杆/单摆），尚未扩展为通用 n 自由度或真实机械臂完整求解。</li>
+<li><strong>PID 整体公式、PID 三种变体（积分分离/变速积分/不完全微分）均以图片形式给出而未以文本公式呈现</strong>（源码未明确文本公式，待核实/补全）。</li>
+<li><strong>UR5 零位末端坐标的练习题</strong>：正文只给参数表与任务，未给计算结果或推导（源码未明确，待自行验证）。</li>
+<li><strong>手眼标定效果评价部分</strong>：给出了评价配图但未展开具体评价指标/公式（源码未明确，待补充）。</li>
+<li><strong>Cartpole 教程</strong>：明确&quot;不涉及公式推导&quot;，PID/LQR/MPC 底层原理需自行学习；最终效果以 GIF/曲线图呈现，未给出量化跑分或收敛率。</li>
+<li>文档中的图片（assets/ 下的 .png、.gif）与字体资源在源仓库中，总结不引述具体图片内容。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/03-%E6%9C%BA%E5%99%A8%E4%BA%BA%E7%A1%AC%E4%BB%B6lerobot%E4%B8%8E%E5%9C%B0%E7%93%9CRDK-X5%E5%BC%80%E5%8F%91%E6%9D%BF%E6%8E%A7%E5%88%B6/">← 上一篇：03 机器人硬件、LeRobot 与地瓜 RDK-X5 开发板控制教程</a>
+    <a class="pager right" href="/embodied/01-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E6%A6%82%E8%BF%B0/">下一篇：01 具身智能概述 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

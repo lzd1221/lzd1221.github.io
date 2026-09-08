@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17 具身世界模型 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是面向&quot;零基础到具身智能&quot;学习路径的进阶/前沿章节，先用扩散、VAE、DDPM 三大生成模型把&quot;如何学会一个分布并生成&quot;的数理基础打牢，再系统导读多种具身世界模型——从 latent world model、动作条件视频世界模型、事件级 world action …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="17 具身世界模型">
+<meta property="og:description" content=" 一句话定位：本章是面向&quot;零基础到具身智能&quot;学习路径的进阶/前沿章节，先用扩散、VAE、DDPM 三大生成模型把&quot;如何学会一个分布并生成&quot;的数理基础打牢，再系统导读多种具身世界模型——从 latent world model、动作条件视频世界模型、事件级 world action model，一直到多智能体共享世界、数据合成引擎和闭环视频模拟器，帮学习者理解 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/17-%E5%85%B7%E8%BA%AB%E4%B8%96%E7%95%8C%E6%A8%A1%E5%9E%8B/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>17 具身世界模型</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 11 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/17-%e5%85%b7%e8%ba%ab%e4%b8%96%e7%95%8c%e6%a8%a1%e5%9e%8b.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#-基础为什么世界模型要用扩散">📚 基础：为什么世界模型要用扩散</a></li>
+        <li><a href="#vae带概率潜空间的生成模型">VAE：带概率潜空间的生成模型</a></li>
+        <li><a href="#ddpm多步去噪的扩散模型">DDPM：多步去噪的扩散模型</a></li>
+        <li><a href="#-前沿世界模型导览">🧭 前沿世界模型导览</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是面向&quot;零基础到具身智能&quot;学习路径的进阶/前沿章节，先用扩散、VAE、DDPM 三大生成模型把&quot;如何学会一个分布并生成&quot;的数理基础打牢，再系统导读多种具身世界模型——从 latent world model、动作条件视频世界模型、事件级 world action model，一直到多智能体共享世界、数据合成引擎和闭环视频模拟器，帮学习者理解&quot;世界模型到底在预测什么、又能怎样服务机器人&quot;。</p>
+</blockquote>
+<hr>
+<h2 id="章节简介">章节简介</h2>
+<p>本章内容分成两半：<strong>前半是生成/扩散的数理基础</strong>，<strong>后半是具身世界模型的前沿导读与部分复现</strong>。</p>
+<ul>
+<li><strong>为什么要先铺垫扩散/VAE/DDPM</strong>：几乎所有具身世界模型（尤其是视频世界模型、动作条件世界模型）底层都是&quot;学会一个条件分布再从中生成&quot;的扩散式生成模型。LeWM、BWM、RoboDream、Gamma-World、τ0-WM、GE-Sim-2.0 等要么直接用视频扩散 backbone，要么在 latent 空间里做去噪/预测。不懂 VAE 的潜空间与重参数化、不懂 DDPM 的&quot;加噪—去噪&quot;与噪声预测目标，就很难读懂它们的训练与生成。</li>
+<li><strong>为什么重要</strong>：世界模型是具身智能里&quot;让机器人先在脑内预演&quot;的关键。它不像 VLA 那样直接输出动作，而是预测&quot;如果我这样做，世界会变成什么样&quot;。这一能力支撑策略评估、想象 rollout、数据合成、长时域规划等多条下游用途。本章把这些前沿工作按&quot;预测什么 + 服务什么问题&quot;收窄，避免被&quot;world model&quot;一个词带偏。</li>
+<li><strong>面向谁</strong>：有一定 Python 基础、会一点 PyTorch、想系统入门具身智能的学习者。基础部分是数理白盒（公式+代码都有），前沿部分是论文导读（多数难以一键复现）。</li>
+</ul>
+<blockquote>
+<p>特别提醒：本章多个导读（RAW-Dream、WoG、WALL-WM、RoboDream、Gamma-World、BWM、τ0-WM、GE-Sim-2.0、RISE）中的 arXiv 编号、提交日期、榜单名次等均按各 README 原文标注呈现（部分为导读作者给出的未来年份/编号），读者应以源文章内容为准；凡源内容写&quot;待核实/未开源/coming soon&quot;的，本篇一律如实标注。</p>
+</blockquote>
+<hr>
+<h2 id="子主题结构">子主题结构</h2>
+<p><strong>基础部分（数理 &amp; 生成）</strong></p>
+<ol>
+<li><strong>扩散数理基础及问题解析入门</strong> —— 贝叶斯公式、詹森不等式、高斯分布（一维/多维）、KL 散度与交叉熵；再用&quot;手写规则生成圆环分布&quot;的案例直观演示直接采样、模拟 VAE 采样、模拟 DDPM 采样，并点明真实模型里&quot;哪个函数其实得不到、需要神经网络学&quot;。</li>
+<li><strong>VAE 详解与代码实现</strong> —— 从普通自编码器&quot;能重建但不可采样&quot;讲到隐变量生成模型，用 ELBO（詹森路线 + 似然分解路线）得到&quot;重建损失 + KL 损失&quot;，再给出 MNIST 上的 U-Net 风格 VAE 代码与重参数化技巧。</li>
+<li><strong>DDPM 详解与代码实现</strong> —— 从 VAE 的模糊/一步解码局限引出&quot;多步去噪&quot;，推导前向加噪、闭式任意时刻加噪、反向过程、ELBO、真实后验，最终落地为&quot;预测噪声的 MSE&quot;；再给出 STL10 上的 U-Net、正弦时间嵌入、<code>q_sample</code> 与 <code>sample</code> 的完整代码。</li>
+</ol>
+<p><strong>前沿世界模型导读</strong></p>
+<ul>
+<li><strong>LeWM / LEWM</strong> —— latent world model，用 SIGReg 从根上化解表征崩溃。</li>
+<li><strong>RISE</strong> —— 组合世界模型 + 进度价值模型，在&quot;想象中&quot;做策略自我改进。</li>
+<li><strong>RAW-Dream</strong> —— 任务无关世界模型里强化 VLA（world model 作为后训练虚拟环境）。</li>
+<li><strong>WoG / World Guidance</strong> —— 不重建完整未来，只蒸馏动作相关的未来 condition。</li>
+<li><strong>WALL-WM</strong> —— 按语义事件边界同时建模未来视频与动作（world action model）。</li>
+<li><strong>RoboDream</strong> —— 用 robot-only 轨迹 + scene/object prior 合成机器人示教数据。</li>
+<li><strong>Gamma-World (γ-World)</strong> —— 多智能体共享世界模型（可独立控制、视角一致、实时流式）。</li>
+<li><strong>BWM / Boundless-World-Model</strong> —— 物理一致的动作条件视频世界模型，低成本视觉模拟器。</li>
+<li><strong>τ0-WM</strong> —— 统一动作生成 + 视频预测 + 动作评估（VAM + ACVS + 测试时计算）。</li>
+<li><strong>GE-Sim 2.0</strong> —— 把视频世界模型包装成可闭环调用的 learned simulator（补本体状态、奖赏、加速）。</li>
+<li>（另：RoboDream 导读的推荐阅读顺序里把 <strong>RISE</strong> 放在 LeWM 之后、RAW-Dream 之前，作&quot;世界模型如何服务策略优化&quot;的衔接。）</li>
+</ul>
+<hr>
+<h2 id="关键内容概览">关键内容概览</h2>
+<blockquote>
+<p>主体部分。按&quot;每个模型预测什么 / 核心目标 / 开源可复现边界&quot;提炼。</p>
+</blockquote>
+<h3 id="-基础为什么世界模型要用扩散">📚 基础：为什么世界模型要用扩散</h3>
+<ul>
+<li><strong>生成模型核心</strong>：学会数据分布 <code>P_data(x)</code>，再从中采样新样本。核心难点是分布复杂、密度函数写不出来。</li>
+<li><strong>贝叶斯公式</strong>：<code>后验 = 似然 × 先验 / 证据</code>，即&quot;看到结果反推原因&quot;，是整条推导的基础。</li>
+<li><strong>詹森不等式</strong>：因 <code>log</code> 是凹函数，<code>log E[X] ≥ E[log X]</code>，由此构造可优化的<strong>下界</strong>（ELBO），把不可积的 <code>log p(x)</code> 变成可训练目标。</li>
+<li><strong>高斯分布</strong>：给出标准正态/一般一维/多维高斯密度，是潜空间先验 <code>N(0,I)</code> 与噪声建模的标配。</li>
+<li><strong>KL 散度</strong>：衡量用 <code>Q</code> 近似 <code>P</code> 平均多付出的信息量；<code>KL = 交叉熵 − 熵</code>，所以最小化交叉熵即最小化 KL。它是 VAE 先验约束项、DDPM 分布匹配项的来源。</li>
+<li><strong>圆环入门案例</strong>：分别用&quot;直接采样&quot;&ldquo;模拟 VAE（先采 z 再投影到圆周）&ldquo;&ldquo;模拟 DDPM（高斯噪声逐步推向圆周）&ldquo;手写规则演示三种生成范式；关键结论是——真实任务里无法像圆环那样显式写出分布，因此要用神经网络 + 编码解码 + 重参数化把分布学出来。</li>
+</ul>
+<h3 id="vae带概率潜空间的生成模型">VAE：带概率潜空间的生成模型</h3>
+<ul>
+<li><strong>动机</strong>：普通 AE 只保证训练样本能被映射到某些潜点，但不保证潜空间连续、规整、可采样（会有空洞、随机采样无效、插值无意义）。</li>
+<li><strong>模型结构</strong>：Encoder 输出分布 <code>q_φ(z|x)=N(μ,diag(σ²))</code>（输出 μ 和对数方差 logvar），Decoder 输出 <code>p_θ(x|z)</code>，先验 <code>p(z)=N(0,I)</code>。</li>
+<li><strong>ELBO 两条路线</strong>：①詹森路线：在积分里乘除 <code>q_φ(z|x)</code>，用詹森不等式得到下界 <code>L = E_q[log p_θ(x|z)] − KL(q_φ(z|x)‖p(z))</code>；②似然分解路线：<code>log p_θ(x) = ELBO + KL(q_φ(z|x)‖p_θ(z|x))</code>，KL 非负故 ELBO 是下界，且说明&quot;和真实似然差了一个不可直接训练的后验 KL&rdquo;。</li>
+<li><strong>重参数化</strong>：<code>z = μ + σ⊙ε, ε~N(0,I)</code>，把随机性放在 <code>ε</code> 上，使 <code>z</code> 关于 <code>μ,logvar</code> 可导，梯度能回传到 Encoder。</li>
+<li><strong>最终目标</strong>：<code>Loss = 重建损失(BCE/MSE) + β·KL</code>；实现技巧：输出 logvar 更稳、重建与 KL 分开看、潜变量维度别盲目增大（MNIST 16/32/64 起试）。</li>
+<li><strong>代码</strong>：MNIST，U-Net 风格卷积下/上采样（注意生成阶段无输入图，故不用依赖输入 skip 的完整 U-Net），<code>train_mnist_unet_vae.py</code> / <code>generate_mnist_unet_vae.py</code>。</li>
+</ul>
+<h3 id="ddpm多步去噪的扩散模型">DDPM：多步去噪的扩散模型</h3>
+<ul>
+<li><strong>动机</strong>：VAE 的压缩和解码易丢失高频细节、MSE 鼓励&quot;平均答案&rdquo;、一次解码压力大 → 改用&quot;先从噪声出发，逐步去噪&rdquo;。</li>
+<li><strong>前向加噪</strong>：<code>q(x_t|x_{t-1})=N(√α_t x_{t-1},(1-α_t)I)</code>，<code>α_t=1-β_t</code>；系数用平方根是为了让信号/噪声方差配比稳定。</li>
+<li><strong>闭式任意时刻</strong>：<code>x_t = √ᾱ_t x_0 + √(1-ᾱ_t)·ε</code>，<code>ᾱ_t=∏α_s</code>；可一次从 <code>x_0</code> 得到任意步的 <code>x_t</code>，不必逐步加噪。</li>
+<li><strong>反向过程</strong>：<code>p_θ(x_{t-1}|x_t)=N(μ_θ(x_t,t),σ_t²I)</code>，网络输入带噪图 <code>x_t</code> 和时间步 <code>t</code>。</li>
+<li><strong>训练目标</strong>：由负 ELBO 分解得到核心项 <code>KL(q(x_{t-1}|x_t,x_0)‖p_θ(x_{t-1}|x_t))</code>（让反向一步逼近真实后验）；最终简化成预测噪声的 MSE：<code>L_simple = E‖ε − ε_θ(x_t,t)‖²</code>。</li>
+<li><strong>实现</strong>：STL10 (96×96)、线性 beta schedule、正弦时间嵌入 + MLP、残差块把时间特征加进卷积图、<code>UNet96</code> 带 skip、<code>Diffusion</code> 类预计算系数并提供 <code>q_sample</code>/<code>sample</code>；最后一步不加噪声（<code>z=0</code>）。</li>
+<li><strong>局限</strong>：基础版采样慢（数百到上千步），后续可用 DDIM/加速采样器/蒸馏减少步数。</li>
+</ul>
+<hr>
+<h3 id="-前沿世界模型导览">🧭 前沿世界模型导览</h3>
+<h4 id="lewmlewm--stable-worldmodel-latent-world-model化解表征崩溃">LeWM（LEWM / stable-worldmodel）—— latent world model，化解表征崩溃</h4>
+<ul>
+<li><strong>结构极简</strong>：编码器 <code>z_t=enc_θ(o_t)</code>（ViT）+ 预测器 <code>ẑ_{t+1}=pred_φ(z_t,a_t)</code>。做潜在空间里的未来状态预测。</li>
+<li><strong>核心痛点</strong>：编码器与预测器端到端一起训练会&quot;走捷径&rdquo;——把所有输入都编成同一个常数向量（如全 0），损失直接归零，模型&quot;躺赢&quot;，特征完全无用。</li>
+<li><strong>现有方案对比</strong>：启发式规则（不泛化）、多目标损失（PLDM 用 7 个损失，权重难调、曲线不稳）、冻住预训练模型编码器（DINO-WM，逃避问题且上限被锁死）、JEPA 系 SG+EMA（管用但数学上说不清、超参数敏感）。</li>
+<li><strong>核心创新 SIGReg</strong>：用&quot;随机投影 + 一维正态性检验&quot;逼高维特征服从高维正态。只需在 d 维空间随机抽 M 个方向，把 192 维特征投影成一维，分别用成熟的 Epps-Pulley 检验判是否正态。底层有 <strong>Cramér–Wold 定理</strong>兜底（所有一维投影都正态 ⇒ 高维必正态）。既然特征不能是&quot;全 0 单点&quot;，表征崩溃的捷径就被切断。</li>
+<li><strong>损失</strong>：<code>pred_loss + λ·SIGReg</code>，只调 M 和 λ 两个超参数，比 PLDM 的 7 个损失简单稳定。</li>
+<li><strong>如何驱动智能体</strong>：①编码当前帧与目标帧得 <code>z_1, z_g</code>；②随机采样一大批候选动作序列，用预测器自回归推演到 H 步；③用 <code>C(ẑ_H)=‖ẑ_H−z_g‖²</code> 筛选最优动作并迭代（类似交叉熵/进化）；④不一次性执行完 H 步，因为自回归误差会累积，走一步看一步。</li>
+<li><strong>边界/方向</strong>：192 维潜空间对 tworoom 这种低维任务&quot;杀鸡用牛刀&quot;；复杂真实环境待验证；依赖每步动作标签，难用无标注互联网视频（可加逆动力学模块摆脱依赖）。</li>
+<li><strong>复现</strong>：官方用 uv/conda（python=3.10）+<code>stable-worldmodel[train,env]</code>；因官方 Google Drive 权重无法访问，教程从零训练了 tworoom 与 cube。tworoom 任务成功率 <strong>98%</strong>（完整轮数）；cube <strong>64%</strong>（只训 12 轮，且官方成功判定只按方块位置 ≤4cm，可能偏高）。数据/权重在 HF：<code>Datawhale/lewm</code>（模型）、<code>quentinll/lewm-*</code>（任务数据）。</li>
+</ul>
+<h4 id="rise--组合世界模型--进度价值模型在想象中强化学习">RISE —— 组合世界模型 + 进度价值模型，在&quot;想象中&quot;强化学习</h4>
+<ul>
+<li><strong>一/句话架构</strong>：<code>真实机器人数据 → 离线策略(OpenPI/Pi0/Pi05 风格 VLA) + 进度价值模型 + 动作条件 world model → 在 world model 里 imagined rollout → value model 打分得 advantage → advantage-conditioned policy improvement</code>。</li>
+<li><strong>组合式世界模型</strong>（拆成两块而非黑盒）：<strong>dynamics model</strong> 预测&quot;执行动作后多视角未来变什么样&quot;；<strong>progress value model</strong> 判断&quot;这个未来离成功更近还是更远&quot;。分别利用视频扩散能力与策略对成功/失败的理解。</li>
+<li><strong>advantage 定义</strong>（值得记）：<code>A(o_t,a_t,l)=(1/H)·Σ_k[V(ẑ_{t+k},l)−V(o_t,l)]</code>，即&quot;一个动作 chunk 好不好，看 world model 预测执行后 value 平均提升了多少&quot;。只有 dynamics 没 value 就没有学习信号，只有 value 没 dynamics 就无法评价新动作。</li>
+<li><strong>value 训练两个互补损失</strong>：progress regression（<code>t/T</code> 稠密信号，稳定可优化）+ TD learning（对失败/卡住/偏离更敏感，尤其对接触丰富任务）。消融显示去掉 progress 或 TD 都会明显下降。</li>
+<li><strong>dynamics model</strong>：基于 LTX-Video（tokenizer、T5 text encoder、VAE）+ 自训 action-conditioned diffusion transformer。建模&quot;当前/历史多视角图 + 未来动作序列 + 任务条件 → 未来多视角&quot;。<strong>注意</strong>：官方 <code>infer.py</code> 把 prompt 置空，入口验证的是&quot;观测 + 动作 → 未来视觉&quot;链路，不是文生视频。训练很看<strong>速度</strong>和<strong>动作一致性</strong>（RL 需大量 rollout；预测必须跟动作一致）。</li>
+<li><strong>复现</strong>：Blackwell GPU 需装支持 <code>sm_120</code> 的 torch（<code>2.8.0+cu128</code>）；本地已验证 torch/cuda/<code>sm_120</code>/矩阵乘、下载并校验公开 dynamics 资产（LTX-Video backbone + <code>OpenDriveLab-org/RISE_Assets</code>，13 个必需文件、两个 safetensors 可读）。已跑通官方 dynamics checkpoint 的最小前向推理并生成三视角未来视频。</li>
+<li><strong>边界</strong>：<strong>policy/value checkpoint 未发布</strong>（release 配置里是占位路径 <code>path/to/ckpt</code>），只有 dynamics model 资产公开；完整复现论文数值还需真实机器人数据 + policy/value 训练 + dynamics finetune + online RL + 真机评估。论文在动态分拣/背包整理/盒子闭合上相对强基线提升约 35%–45%。dynamics/value 只在训练阶段用，真机部署只跑改进后的 policy。</li>
+<li><strong>数据格式</strong>：围绕 LeRobot（parquet + meta + videos，预处理到 256×192 的 <code>videos_small/</code>）；流程：准备数据 → 算 norm stats → 训离线 policy → 训 value → 标 advantage → 备 dynamics → 配 online RL → 跑想象 rollout。最易卡点是<strong>字段对齐</strong>（相机名、动作维度、action chunk、norm key、checkpoint 路径）。</li>
+</ul>
+<h4 id="raw-dream--任务无关世界模型强化-vla">RAW-Dream —— 任务无关世界模型强化 VLA</h4>
+<ul>
+<li><strong>方法</strong>：先用任务无关行为数据训练一个可复用 world model，再用现成 VLM 给新任务打&quot;成功/失败&quot;奖励，让 VLA 在 world model 里做 RL。定位是&quot;世界模型 + VLA 后训练&quot;的前沿阅读入口。</li>
+<li><strong>三块基座</strong>（不要混）：VLA 策略 = <strong>OpenVLA-OFT</strong>（非 pi0.5）；world model = 基于 <strong>Wan2.1-T2V-1.3B DiT</strong> 改的动作条件视频模型；reward model = 冻结 <strong>Qwen3-VL</strong> 做二分类成功判断。策略保留分类式 action tokenization 以便 GRPO 采样（与 OpenVLA-OFT 偏确定性的 L1 regression head 不同）。</li>
+<li><strong>最值得记的技巧</strong>：
+<ul>
+<li><strong>Dual-Noise Verification (DNV)</strong>：仅对 VLM 判成功的 imagined rollout 用第二组 diffusion noise 再生成一次，若第二次失败则说明第一次成功可能是 world model 幻觉，用来过滤&quot;幻想成功→reward hacking→策略学歪&quot;。</li>
+<li><strong>零样本 VLM reward</strong>：不给每个新任务训复杂 reward，直接用 Qwen3-VL 二分类；消融显示用 10 条 1-shot demo 训 VideoMAE reward 反而更差（易过拟合专家外观）。</li>
+<li><strong>first-frame anchoring + progressive noise</strong>：每个自回归步都锚定第一帧、逐步加大 first-frame noise，缓解长 rollout 的&quot;ghosting&quot;（物体被抓走后原位置仍像残影）。</li>
+</ul>
+</li>
+<li><strong>评测</strong>：world model 在 LIBERO-90 上训练，在 held-out 的 LIBERO-Spatial/Object/Goal/Long 四套上测（每套 10 任务）。核心：1-shot SFT 43.4% → <strong>Zero-Shot WM 52.3%</strong>（无额外 target rollout）→ <strong>ID-FT WM 66.0%</strong>（给 world model 少量 in-domain 微调）。真实机器人是作者自己的 AgileX Piper，30 次/任务，3-shot SFT 平均 50.0%，RL 后 71.7%。</li>
+<li><strong>开源边界</strong>：截至导读标注的 2026-06-27，作者主页和 arXiv 页面还没有官方代码，<strong>当前只作论文导读，不建议投入复现</strong>。可先看其依赖公开项目：openvla-oft、openvla、Wan2.1、Qwen3-VL、LIBERO、Open X-Embodiment。</li>
+</ul>
+<h4 id="wog--world-guidance--条件空间世界模型">WoG / World Guidance —— 条件空间世界模型</h4>
+<ul>
+<li><strong>一句话</strong>：<code>当前观测 + 语言 → 预测未来观测压缩出的动作条件 → 辅助动作生成</code>。不重建完整未来图像，而是把未来帧压缩成一个对动作有用的 latent condition。</li>
+<li><strong>为什么叫 world model 却不像 world model</strong>：它不满足 <code>p(s_{t+1}|s_t,a_t)</code> 或 <code>p(o_{t+k}|o≤t,a≤t+k)</code> 的强定义；更贴切叫法=condition-space world model / future-conditioned action representation / <strong>未来观测蒸馏辅助动作生成</strong>。是&quot;future observation distillation for action generation&quot;。</li>
+<li><strong>两阶段训练</strong>：
+<ul>
+<li><strong>Stage I（World Guidance，教师）</strong>：将来帧经冻结视觉模型（DINOv2/SigLIP/Wan VAE）编码，用可训练 Q-Former Future Encoder 压成低维 future condition，注入 action head，让动作头学会&quot;有未来小抄时怎么产生动作&quot;。重点不是预测未来，而是让 condition 对动作预测有帮助。</li>
+<li><strong>Stage II（World Inference，学生）</strong>：Future Encoder 冻结，模型只能从当前观测和语言里预测同样的 condition，同时继续预测动作。（推理时未来帧不存在。）</li>
+</ul>
+</li>
+<li><strong>关键超参</strong>：action horizon 16 步；未来帧按动作序列 1/4 频率采样（默认 4 帧）；Future Encoder 用 <code>N=16</code> 个 learnable query tokens；condition 维度 <code>D=32</code>。</li>
+<li><strong>边界</strong>：latent 不可直接解释（不是 RGB/深度/flow/显式状态）、<strong>不可直接规划</strong>（不能像 dynamics model 那样 rollout 多步搜索）；它不是可交互 rollout 的 world simulator。</li>
+<li><strong>实验</strong>：SIMPLER 上 Google Robot overall 69.4%（对比 pi0-FAST 60.5%）、WidowX 63.5%（对比 ViPRA 62.5%，grasp 平均 85.4% 更高）；真实机器人 20 次/任务（Microwave 100%、P&amp;P 60%、Fold 60%）；人类视频（约 1920h，其中 220h 带动作标注）+UMI 数据二阶段微调后 P&amp;P 60%→85%、Fold 60%→80%。OOD 下更稳，但柔性物体/跨 embodiment 仍有 gap。</li>
+<li><strong>复现</strong>：GitHub <code>Selen-Suyue/WoG</code>（README 标注 unofficial implementation，按&quot;开源实现&quot;而非严格复现处理），权重 HF <code>selensu/WoG</code>；完整训练依赖 OXE 数据、OpenVLA 权重、视觉模型权重、多卡，门槛不低，建议先跑 SIMPLER evaluation。</li>
+</ul>
+<h4 id="wall-wm--事件级世界动作模型">WALL-WM —— 事件级世界动作模型</h4>
+<ul>
+<li><strong>核心</strong>：把未来视频预测和动作预测绑在一起，并<strong>按语义动作事件（而非固定 action chunk）训练和执行</strong>。不是&quot;当前图像直接出动作&quot;的 VLA，而是 <code>当前多视角观测 + 下一事件描述 → 预演该事件期间世界怎么变 + 生成对应动作段 → 执行 → 重新观察 → 进入下一事件</code>。</li>
+<li><strong>为什么从 fixed chunk 改成 semantic event</strong>：一个&quot;抓起杯子&quot;可能 18 步或 70 步；固定 32 步 chunk 会切碎或揉合事件。自然粒度上语言=语义目标、视觉=连续世界变化、动作=高频控制轨迹，三者都跨越不等长事件。WALL-WM 用 <strong>action-grounded semantic event</strong> 作学习单位（必须语言能描述、视频里能看到变化、动作能执行）。</li>
+<li><strong>架构（三层）</strong>：事件/语言入口（next-event description、T5 text conditioner、Staircase decoder）；视觉世界模型（Multi-View Video DiT，继承 Wan 系列 prior）；动作模型（Action Transformer/Action DiT）。核心是 <strong>layer-coupled video-action denoising</strong>——动作塔逐层读视频塔特征，动作不只从当前图像回归，而是受&quot;预测中的世界变化&quot;约束。</li>
+<li><strong>两种推理模式</strong>：<strong>Event mode</strong>（贴近&quot;先预演再执行&quot;、支持可变长度动作段，但需要上层给 next-event instruction，若上层事件分解错则被带偏）；<strong>Unified mode</strong>（兼容已有固定 chunk 控制接口，通过 VLM 的 Staircase Decoding 生成连续 latent reasoning 指导动作）。</li>
+<li><strong>多视角融合</strong>：Camera RoPE（注入相机视角旋转位置编码）+ Sight-cone mask（只允许视锥有物理交集的跨视角 token 互相关注）+ Tube patch masking（遮挡某视角时空 tube，逼模型用其他视角补全）。</li>
+<li><strong>数据体系</strong>：四层 caption tracks（Task/Subtask/Action/Segment 对齐到同一视频时间线）；数据来源含互联网视频、第一视角视频、非具身采集、异构遥操作、公开机器人数据，并强调 recovery/re-grasp/retry/contact correction/failure intervention 这类在全局 caption 里易被淹没的事件。</li>
+<li><strong>强点</strong>：事件粒度正确、视频与动作耦合、数据和训练系统完整；<strong>边界</strong>：不是纯底层自主规划长任务（event mode 需 next-event description）、高度依赖大规模事件级数据与标注、细接触/插入/窄容差未必仅靠事件分解解决。</li>
+<li><strong>开源边界</strong>：论文/PDF/WALL 系列工程入口公开（<code>X-Square-Robot/wall-x</code>、HF <code>x-square-robot</code>）；但暂未看到单独的 WALL-WM checkpoint、完整事件级数据生态和训练 recipe 明确放齐——<strong>定位为方法导读 + 后续跟踪入口</strong>。</li>
+</ul>
+<h4 id="robodream--可组合世界模型数据合成">RoboDream —— 可组合世界模型数据合成</h4>
+<ul>
+<li><strong>一句话</strong>：<strong>不是实时可交互仿真器</strong>，而是一个&quot;以 robot-only 轨迹为骨架、用 scene prior 和 object prior 重新绘制示教视频的<strong>数据合成世界模型</strong>&quot;。目标是缓解模仿学习数据瓶颈。</li>
+<li><strong>问题意识</strong>：旧数据里的动作轨迹可能有价值，真正难复用是视觉域（相机视角、桌布布局、物体实例、轨迹有用但 observation 域不匹配）。RoboDream 不做单纯图像增强，而是把机器人运动、物体外观、场景背景、视角拆开再重组（Compositional）。</li>
+<li><strong>五类条件</strong>：Noisy video latent（扩散待去噪目标）、Robot-only video（只渲染机器人、不渲染物体和真实背景，锚定本体形态/像素位置/轨迹）、Scene prior（去物体后的背景）、Object prior（任务物体裁剪图）、Instruction + 全局轨迹。<strong>三个关键设计</strong>：robot-only video 是像素级运动锚点（类似视频版 ControlNet）；scene prior 沿时间展开成静态视频后 channel 拼接；object prior 编码成 object tokens 走 self-attention（学到&quot;物体长什么样&quot;而非&quot;物体必须在某坐标&quot;）。</li>
+<li><strong>Prior extraction 自动拆解</strong>：VLM 定位任务相关物体 → Grounded-SAM 分割并随机旋转缩放摆放 → OmniPaint 把任务物体从原图移除得干净 scene prior（避免 scene/object prior 冲突）。</li>
+<li><strong>两种部署模式</strong>：<strong>Retrieval and Rebirth</strong>（按语义相似度检索 DROID 轨迹 → Isaac Lab replay 出 robot-only video → 换目标 scene/object prior 重绘）；<strong>Prop-free teleoperation</strong>（对空气/空桌面做&quot;假装操作&quot;，只记录合法轨迹，后台再把物体和场景画进去，采集更快但缺少真实接触反馈）。</li>
+<li><strong>实验怎么读</strong>：用 Diffusion Policy 在下游训练 + 真机评测。<code>Orig-100=0%</code>（直接用检索到的 DROID 原始数据完全失败，证明 domain shift 严重）；<code>Gen-100=15.0%</code>（纯生成数据不强，低于 Real-50 的 36.3%）；<strong><code>Gen-Mix=62.5%</code> &gt; Real-50 和 Orig-Mix</strong>（少量真实数据打底 + 混入生成的目标域数据，能显著增强训练）；Prop-free 平均 32.5%（略低于 Real-50，但采集 50 条 prop-free 约 55 分钟 vs 真实约 2 小时，约 2.2 倍更快）；scaling 收益在 Mix-200 左右开始饱和。</li>
+<li><strong>关键边界</strong>：photorealism ≠ action consistency（物体偏 2cm 就可能让策略学错）；robot-only 轨迹必须本就合理；接触物理是软肋；纯生成数据还不够强；<strong>代码未完整释放</strong>（GitHub README 写 &ldquo;Code coming soon&rdquo;，训练/生成/策略 pipeline 尚未放出）。基于 <strong>Cosmos-Predict2 2B</strong> fine-tune（注意上游 cosmos-predict2 仓库已归档、建议迁移到 2.5，复现需先固定论文对应版本）；约 4 万条 DROID 带相机标定 episode；2 节点 × 8 张 A100 训练约 1 周。</li>
+</ul>
+<h4 id="gamma-world-γ-world--多智能体共享世界模型">Gamma-World (γ-World) —— 多智能体共享世界模型</h4>
+<ul>
+<li><strong>定位</strong>：不是 VLA 基座，也不是单纯视频生成，而是面向交互式仿真的<strong>多智能体生成式世界模型</strong>：给定多个 agent 的同步观测和动作，生成同一共享世界里多个视角的<strong>同步未来视频</strong>。</li>
+<li><strong>核心</strong>：不是把多个单智能体世界模型并排跑，而是在模型里显式加 <strong>agent 轴</strong>，让多个可独立控制的 agent 在同一生成世界里保持因果耦合、视角一致、实时响应。</li>
+<li><strong>三个难点 → 三个设计</strong>：独立可控性/置换对称性/通信成本 → <strong>Simplex Rotary Agent Encoding</strong> / <strong>Sparse Hub Attention</strong> / <strong>block-causal student + KV cache + few-step distillation</strong>。
+<ul>
+<li><strong>Simplex Rotary Agent Encoding</strong>：把 agent 放到 rotatary angle space 中<strong>正单纯形</strong>顶点上，顶点间距离相等、无&quot;谁特殊&quot;偏置（permutation-equivalent），能 2-agent 训练泛化到 4-agent 推理。训练 trick：用大小为 4 的 simplex pool 但只激活 2 个 runtime slots，随机采样 2 个顶点并打乱顺序，逼模型用 simplex marker 而不是 slot 编号区分玩家。</li>
+<li><strong>Sparse Hub Attention</strong>：用少量 hub token（默认 <code>K=8</code>）作为跨 agent 共享通信通道，把跨 agent 通信成本从平方级 <code>O(N²)</code> 压到线性级。消融显示 K 从 1→8 质量明显提升，8→32/128 略增但开销也增。</li>
+<li><strong>三阶段训练</strong>：bidirectional teacher（质量高但不能实时）→ causal student（block 自回归，支持 KV cache，质量略降）→ DMD/few-step student（4 步去噪，面向 24FPS 交互）。</li>
+</ul>
+</li>
+<li><strong>评测</strong>：FVD/FID 全面优于 Solaris、frame concat（Memory/Grounding/Movement/Building/Consistency 五个维度，尤其 Consistency 对应多智能体共享世界最易崩处）；消融显示 sequence concat &gt; spatial concat、Simplex &gt; view embedding、Sparse Hub 进一步更好。</li>
+<li><strong>应用</strong>：Minecraft 类多人场景（25 维动作/agent：23 离散键盘 + 2 连续相机）、真实机器人双臂协调（各臂 10 维连续动作：3D 末端位姿 + 6D 姿态 + 夹爪开合，RealOmin-Open 数据）。<strong>注意</strong>：机器人部分是动作条件视频 rollout 用于理解多 agent 未来观测，<strong>不是闭环控制器，也不是 MuJoCo/Isaac Sim 替代</strong>。</li>
+<li><strong>开源</strong>：代码 <code>nv-tlabs/Gamma-World</code>（Apache-2.0），权重 <code>chijw/Gamma-World</code>，基座 <code>nvidia/Cosmos-Predict2.5-2B</code>、文本编码器 <code>nvidia/Cosmos-Reason1-7B</code>（需接受 NVIDIA 许可）；官方文档含 Setup/Inference/Training。<strong>训练非常重</strong>（teacher 和 causal student 在 32 张 GB200 上训），建议先跑 <code>causal_few_step</code> 推理 smoke test（<code>torchrun scripts/inference.py --mode causal_few_step --n-players 2 --eval-dir data</code>），再读多 agent 数据格式，最后只做 mock data 小规模 smoke training。</li>
+</ul>
+<h4 id="bwm-boundless-world-model--物理一致的动作条件视频世界模型">BWM (Boundless-World-Model) —— 物理一致的动作条件视频世界模型</h4>
+<ul>
+<li><strong>定位</strong>：不是 VLA 策略，也不是只看文本生成视频的普通视频模型；是在 <strong>Wan2.2-TI2V-5B</strong> 基础上，把<strong>机器人动作轨迹作为条件</strong>注入视频扩散模型，从初始观测和动作序列自回归生成后续机器人操作视频。用途=评估动作合理性、生成数据、辅助策略训练/调试。</li>
+<li><strong>总体架构</strong>：<code>RoboTwinUnifiedDataset → Wan VAE(历史latent) + Action Encoder(动作轨迹 eef_abs/14维) → Wan2.2 TI2V DiT → denoised future latents → Wan VAE decoder → 未来视频 → 自回归 rollout</code>。关键点：<strong>不是文本驱动</strong>（<code>text_mode: none</code>，关掉 Wan2.2 文本路径，主要靠历史帧 + 动作轨迹）；<code>WanVideoActionEncoder</code> 把动作编码成 <code>action_emb</code> 和 <code>action_mod_emb</code>，<code>action_mode=adaln</code> 时把动作调制加到时间调制 embedding 上，同时 action embedding 进入上下文序列；用历史帧约束自回归生成（下一窗口用生成的历史作条件），支持长时域 rollout。</li>
+<li><strong>可配置参数</strong>（infer.yaml）：<code>height=672, width=896, num_frames=57, num_history_frames=9, fps=24, action_dim=14, action_type=eef_abs, action_mode=adaln, cfg_scale=1.0, num_inference_steps=50</code>。注意模型卡摘要（480×640、81 帧）与 demo 推理 profile 不完全等价。</li>
+<li><strong>WorldArena 成绩</strong>：Track1 open-source <strong>第 1</strong>、Track2 Data Engine open-source <strong>第 1</strong>、Track1 overall <strong>第 2</strong>（BWM-fast）。WorldArena 不只评画质，还评 Visual Quality、Motion Quality、Content Consistency、<strong>Physics Adherence、3D Accuracy、Controllability</strong>（后三项对机器人尤其关键）。</li>
+<li><strong>定性</strong>：按大小排列积木（多物体身份/空间顺序/接触稳定）、打开微波炉（铰链物体状态持续保持）、挂杯子（细粒度 affordance）、双臂递交积木（多臂协同+遮挡）、放物体进柜（长时域约束）；还展示 <strong>OOD 泛化</strong>（用 GPT-Image-2 生成新初始场景，沿用原动作序列）。<strong>注意</strong>：OOD 不代表真实闭环泛化已解决（动作序列来自原 benchmark、初始图由图像生成模型构造、视频 rollout 成功 ≠ 策略执行成功）。</li>
+<li><strong>开源边界</strong>：已发布推理代码、模型定义、模型权重（GitHub <code>boundless-large-model/boundless-world-model</code>，HF <code>BLM-Lab/Boundless-World-Model</code>，依赖 DiffSynth-Studio）；<strong>训练代码未发布、技术报告撰写中</strong>。建议只跑推理 smoke test（<code>bash scripts/infer_example.sh</code>），它证明 Wan2.2 base/BWM checkpoint/demo 数据/动作条件自回归链路能跑通，不证明训练代码可用或能复现榜单分数。</li>
+</ul>
+<h4 id="τ0-wm--统一视频-动作世界模型">τ0-WM —— 统一视频-动作世界模型</h4>
+<ul>
+<li><strong>定位</strong>：不是单纯 VLA，也不是只会生成视频的世界模型；把三件事放进同一框架：<strong>Action Generation</strong>（像策略一样输出可执行 action chunk）、<strong>Video Prediction</strong>（预测未来多视角视频）、<strong>Action Evaluation</strong>（像 learned simulator/reward model 一样给候选动作 rollout 出未来并估计进度）。核心是&quot;执行前先提出动作、想象后果、评估后果、必要时修正&quot;。</li>
+<li><strong>两个互补接口</strong>（共享视频生成 backbone）：
+<ul>
+<li><strong>VAM (Video Action Model)</strong>：输入多视角观测 + 语言指令 + 机器人状态 + 带噪动作 token；输出未来视频 latent + 连续 action chunk。Action DiT 通过 layer-wise cross-attention 读视频中间表征，所以动作分支被迫用&quot;未来会怎么变化&quot;来预测动作（<code>image+lang+state → future latent + action</code>，而非普通 VLA 的 <code>→ action</code>）。</li>
+<li><strong>ACVS (Action-Conditioned Video Simulator)</strong>：输入当前观测 + 指令 + 候选 action chunk；输出预测多视角未来 + dense task-progress/reward score。<strong>不是显式物理仿真器</strong>，更像 learned visual consequence evaluator。</li>
+</ul>
+</li>
+<li><strong>Test-Time Computation</strong>：<code>VAM 采样多个候选 → Re-denoising Consistency Score 排序 → 若质量足够则执行最高分，否则 ACVS 模拟候选动作未来 → 根据 progress/reward 选较好未来 → 用 imagined future 条件化第二次 VAM。</code>（类比 LLM 的 test-time compute。）</li>
+<li><strong>异构数据训练</strong>：约 <strong>27,300 小时</strong>异构数据（真实机器人遥操作 17,800h 65%、UMI-style 6,500h 24%、第一人称人类交互 3,000h 11%），用 <strong>modality-specific supervision masks</strong>——有动作才训动作、无动作只训视频、有 progress/failure 才训评价、缺某视角就 mask 掉。</li>
+<li><strong>参数量口径</strong>：VAM 基于 Wan2.2-TI2V-5B + 约 0.5B Action DiT ≈ <strong>5.5B</strong>；外部常说&quot;5B 级&quot;，教程统一称 5B 级开源具身世界模型、架构细节处补 5.5B 口径。</li>
+<li><strong>实验</strong>：三个 embodiment（AGIBOT-G01、ARX、双臂 Franka），四个长时程/精细几何对齐任务（Toolbox、School Bag、Badminton、Faucet），均不在预训练语料中。τ0-WM 平均成功率和平均任务进度最高，优于 Fast-WAM、π0.5（π0.5 是 baseline 不是基座）。数据消融显示 Robot+UMI+Ego 明显优于 Robot-only，尤其在 cluttered 场景（zero-shot Pen-to-holder 0.14→0.55）。</li>
+<li><strong>开源边界</strong>：GitHub <code>sii-research/tau-0-wm</code>（Apache-2.0），已发布 post-training 与 inference 代码、VAM 预训练权重（HF <code>sii-research/tau-0-wm</code>）；<strong>Simulator 权重和完整 Test-Time Computation 代码仍在官方计划中</strong>（&ldquo;will be released soon&rdquo;）。当前可做：读方法、跑通 VAM 推理链路（需 VAM 权重 + Wan2.2 + VAE + text encoder，改 <code>configs/deployment/tau_pretrain_rela_eef6d.yaml</code>）、下游 post-training（建议先用官方 <code>taco_play</code> 示例，不要一上来接自己机器人；action/state layout 极易错：14 维双臂末端绝对位姿 <code>xyz+quaternion(xyzw)</code>、夹爪 2 维 0–120、输出 <code>{T,16}</code>、预训练内部预测 20 维相对末端位姿含 6D rotation）。真机推理约 220ms/query（RTX 5090），缓存文本后约 180ms，优化后约 140ms。</li>
+</ul>
+<h4 id="ge-sim-20--闭环视频世界模拟器genie-envisioner-world-simulator-20">GE-Sim 2.0 —— 闭环视频世界模拟器（Genie Envisioner World Simulator 2.0）</h4>
+<ul>
+<li><strong>定位</strong>：把<strong>动作条件视频生成</strong>往<strong>闭环世界模拟器</strong>推一步。不是 VLA 策略，也不是 MuJoCo/Isaac Sim 显式物理引擎。核心问题不是&quot;策略怎么输出动作&quot;，而是&quot;给定一个策略动作，世界模型能否像 simulator 一样生成后果，并让策略在 learned world 里闭环执行、评估、学习&quot;。</li>
+<li><strong>为什么只生成视频还不够</strong>：策略下一步还需 proprioception；rollout 结果需自动打分；生成速度要够快。对应三个补模块：
+<ul>
+<li><strong>Proprioceptive State Expert</strong>：从视频 latent 解码双臂关节角与夹爪状态，让策略能拿到下一 chunk 所需的视觉+状态观测（真实机器人里 commanded action 和 actual state 可能不一致：打滑、接触偏移、顺应性、执行误差、碰撞等）。</li>
+<li><strong>World Judge</strong>：根据任务指令 + 生成视频输出 ongoing/success 信号，把&quot;人工看视频判断成败&quot;变成机器可验证 reward（用于 policy evaluation、数据筛选、reward-driven learning）。</li>
+<li><strong>Acceleration Framework</strong>：少步推理 + 跳帧，让 rollout 更快（25 帧在单张 H100 上约 <strong>2.3s</strong>，最多 4× frame skipping）。</li>
+</ul>
+</li>
+<li><strong>三代关系</strong>：<strong>GE-Base</strong>=多视角视频世界基础模型（Cosmos-Predict2-2B-Video2World DiT + latent flow-matching + cross-view attention，<code>multi-view text-and-image-to-video</code>）；<strong>GE-Sim</strong>=把 GE-Base 从文本驱动改成<strong>动作驱动</strong>（14 维双臂末端动作，用 <strong>Pose Image</strong> + <strong>Camera Raymap</strong> 两种像素对齐空间条件下采样后与视频 latent 通道拼接，即 <strong>Pixel-aligned Action Condition</strong>）；<strong>GE-Sim 2.0</strong>=再加 state/judge/acceleration 补齐闭环缺口。</li>
+<li><strong>为什么动作叫 pixel-aligned</strong>：纯 action vector 注入时，模型要自己推断&quot;这串数字对应画面里哪只手/哪个像素/哪个视角&quot;，对多视角机器人视频很难（腕部/头部相机看到的末端位置不同）。Pose Image（投影末端位置+方向轴+夹爪开合）+ Raymap（每像素相机射线）让动作与图像同分辨率对齐，减少跨视角错位。</li>
+<li><strong>WorldArena 第一怎么看</strong>：2B 参数下在 public WorldArena leaderboard 上 top score，超过 dedicated robotic world models 与闭源通用视频生成器，HF 模型卡称 WorldArena CVPR Challenge champion。<strong>强在</strong> 2B 规模、多指标、闭环方向（还做 closed-loop policy consistency、World Judge reward quality、WM-filtered BC）；<strong>边界在</strong> 榜单第一 ≠ 任意真机替代仿真器、WorldArena 仍是 benchmark 协议、当前开源权重是 G01+OmniPicker 版本（G02 在 roadmap）。</li>
+<li><strong>WM-filtered BC</strong>：策略先在 GE-Sim 2.0 中闭环 rollout → World Judge/reward 打分 → 保留高 reward 轨迹 → 混入原始 BC 数据重新训练 π0.5 → 接触密集任务成功率提升。关键是 <strong>filtered</strong>（必须经 reward/judge 筛选，否则错误轨迹、幻觉成功会污染策略）。</li>
+<li><strong>开源</strong>：GitHub <code>AgibotTech/GE-Sim-V2</code>（Apache-2.0，含 server/examples/docs/tests 和 openpi 子模块），HF <code>agibot-world/Genie-Envisioner-Sim-v2.0</code>（已发布 2B world simulator 权重 <code>gesim_community_v2.0.1_g01op_distill_2B</code> 和 pi05 demo policy 权重 <code>pi05_gesim_g01op_test</code>）。<strong>World Judge 在 HF 模型卡写 coming soon，GitHub README 说明 reward 默认 None、需通过 RewardClient 外接</strong>，因此当前可复现的是 replay、world-model server、closed-loop pi05 rollout 和 dashboard，<strong>完整 World Judge reward 学习闭环还不能一键复现</strong>。</li>
+<li><strong>复现路径</strong>：先 replay（<code>serve_world_model.sh</code> + <code>replay.py</code>，验证 server/demo bundle/action conditioning/视频输出），再闭环 rollout（world-model server + pi05 policy server + <code>closed_loop.py</code>，接近 <code>obs,reward,state,info = env.step(actions)</code>，<code>state</code> 为 <code>(T,16)</code> 预测状态、<code>reward</code> 默认 None）。<strong>边界</strong>：不是严格物理仿真器（无接触力/碰撞/刚体求解/关节动力学）；长时域、遮挡、柔性物/透明物、液体、细接触仍可能出错；算力门槛不低（单 H100 2.3s/25 帧）。</li>
+</ul>
+<hr>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<ul>
+<li>
+<p><strong>进阶方向整体定性</strong>：这一章是<strong>前沿导读为主、部分可复现</strong>。基础三篇（扩散/VAE/DDPM）是<strong>可运行代码 + 完整公式</strong>的学习重点；前沿十篇多数是论文方法拆解，作者在 README 里给了明确的&quot;当前开源边界&quot;。</p>
+</li>
+<li>
+<p><strong>有明显可复现入口（有代码/有权重，能跑起来）</strong>：</p>
+<ul>
+<li><strong>LeWM</strong>：有官方训练/推理代码（<code>stable-worldmodel</code>），教程自己也从头训练了 tworoom/cube 并给出权重与数据下载地址（HF <code>Datawhale/lewm</code>、<code>quentinll/lewm-*</code>），tworoom 成功率 98%。<strong>最值得上手跑自己的第一个 latent world model</strong>。</li>
+<li><strong>RISE</strong>：公开训练代码、文档、sample data、预训练 dynamics model（<code>OpenDriveLab-org/RISE_Assets</code> + LTX-Video）；已能跑通官方 dynamics checkpoint 的最小前向推理。但 <strong>policy/value checkpoint 未发布</strong>，无法直接复现论文完整结果。</li>
+<li><strong>Gamma-World</strong>：代码 + 权重全开源（<code>nv-tlabs/Gamma-World</code>、<code>chijw/Gamma-World</code>），可先跑 <code>causal_few_step</code> 推理；<strong>训练太重（32×GB200）</strong>，建议只做推理和小数据 smoke。</li>
+<li><strong>BWM</strong>：推理代码 + 模型权重开源，可跑 <code>infer_example.sh</code> 得到动作条件视频；<strong>训练代码未发布</strong>。</li>
+<li><strong>τ0-WM</strong>：post-training / inference 代码 + VAM 权重已发布，可跑通 policy server/client 链路；<strong>Simulator 权重和完整 TTC 代码未发布</strong>。</li>
+<li><strong>GE-Sim 2.0</strong>：仓库可跑 replay、world-model server、闭环 pi05 rollout、dashboard；<strong>World Judge 未开源（reward 需自接 RewardClient）</strong>。</li>
+</ul>
+</li>
+<li>
+<p><strong>目前只能当论文导读 / 难一键复现</strong>：</p>
+<ul>
+<li><strong>RAW-Dream</strong>：截至导读标注日<strong>无官方代码</strong>，作&quot;世界模型 + VLA 后训练&quot;阅读入口；可先看其依赖的 openvla-oft / Wan2.1 / Qwen3-VL / LIBERO / Open X-Embodiment。</li>
+<li><strong>WoG</strong>：GitHub 是 unofficial implementation，权重在 HF；完整训练依赖 OXE/OpenVLA 权重/多卡，门槛高，建议先跑 SIMPLER 评估。</li>
+<li><strong>WALL-WM</strong>：论文/工程入口公开（wall-x、HF x-square-robot），但<strong>无单独 WALL-WM checkpoint、无完整事件级数据生态和训练 recipe</strong>。</li>
+<li><strong>RoboDream</strong>：仓库已公开但 <strong>README 写 &ldquo;Code coming soon&rdquo;</strong>，训练/生成/策略 pipeline 尚未完整释放；复现还需等代码 + 权重 + 配置 + 数据脚本，且需固定 Cosmos-Predict2（上游已归档迁移到 2.5）。</li>
+</ul>
+</li>
+<li>
+<p><strong>建议学习顺序（先基础后前沿）</strong>：</p>
+<ol>
+<li><strong>先啃基础三篇</strong>：扩散数理（贝叶斯/詹森/高斯/KL）→ 圆环生成案例 → VAE（ELBO、重参数化、MNIST 代码）→ DDPM（前向/反向、噪声预测、STL10 代码）。这才能读懂后续所有世界模型的训练与生成。</li>
+<li><strong>再读 latent &amp; 策略改进</strong>：LeWM（latent dynamics + 表征崩溃 + SIGReg）→ RISE（组合 world model + value + 想象 RL）。</li>
+<li><strong>再看世界模型如何服务 VLA / 动作</strong>：RAW-Dream（world model 作为后训练环境）→ WoG（只建模动作相关的未来 condition）→ WALL-WM（按事件边界建模未来视频+动作）。</li>
+<li><strong>落到数据与多智能体/闭环</strong>：RoboDream（数据合成引擎）→ Gamma-World（多智能体共享世界）→ BWM / τ0-WM（动作条件视频世界模型、统一 video-action）→ GE-Sim 2.0（闭环模拟器接口）。</li>
+</ol>
+<ul>
+<li>若时间有限，可读 README 自带的&quot;学习路线/推荐顺序&quot;：很多导读都给出了（如 Gamma-World 建议：扩散基础 → WoG → RAW-Dream → RoboDream → γ-World；RoboDream 建议：LeWM → RISE → RAW-Dream → WoG → WALL-WM → RoboDream）。</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>论文/项目/权重与用途一览</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">名称</th>
+					<th style="text-align: left">论文编号/入口</th>
+					<th style="text-align: left">关键资产</th>
+					<th style="text-align: left">用途/定位</th>
+					<th style="text-align: left">开源边界</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">LeWM</td>
+					<td style="text-align: left">stable-worldmodel</td>
+					<td style="text-align: left">HF 权重 <code>Datawhale/lewm</code>，数据 <code>quentinll/lewm-*</code></td>
+					<td style="text-align: left">latent world model + SIGReg 抗表征崩溃；规划</td>
+					<td style="text-align: left">官方权重站点不可达，教程自训 tworoom/cube</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">RISE</td>
+					<td style="text-align: left">arXiv:2602.11075</td>
+					<td style="text-align: left"><code>OpenDriveLab-org/RISE_Assets</code> + LTX-Video</td>
+					<td style="text-align: left">组合 world model + 进度 value + 想象 RL</td>
+					<td style="text-align: left"><strong>仅 dynamics model 资产公开；policy/value checkpoint 未发布</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">RAW-Dream</td>
+					<td style="text-align: left">arXiv:2605.12334</td>
+					<td style="text-align: left">依赖 openvla-oft / Wan2.1 / Qwen3-VL / LIBERO</td>
+					<td style="text-align: left">任务无关 world model 强化 VLA</td>
+					<td style="text-align: left"><strong>截至导读标注日无官方代码</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">WoG</td>
+					<td style="text-align: left">arXiv:2602.22010</td>
+					<td style="text-align: left"><code>Selen-Suyue/WoG</code>（unofficial）、HF <code>selensu/WoG</code></td>
+					<td style="text-align: left">condition-space world model，蒸馏动作相关未来条件</td>
+					<td style="text-align: left">unofficial 实现，训练门槛高</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">WALL-WM</td>
+					<td style="text-align: left">arXiv:2606.01955</td>
+					<td style="text-align: left"><code>X-Square-Robot/wall-x</code>、HF <code>x-square-robot</code></td>
+					<td style="text-align: left">事件级 world action model，视频+动作耦合</td>
+					<td style="text-align: left"><strong>无单独 WALL-WM checkpoint / 完整数据与 recipe</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">RoboDream</td>
+					<td style="text-align: left">arXiv:2606.02577</td>
+					<td style="text-align: left"><code>Jay-Ye/RoboDream</code>（Apache-2.0）、Cosmos-Predict2 2B</td>
+					<td style="text-align: left">robot-only 轨迹 + scene/object prior 数据合成</td>
+					<td style="text-align: left"><strong>README 写 &ldquo;Code coming soon&rdquo;</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Gamma-World</td>
+					<td style="text-align: left">arXiv:2605.28816</td>
+					<td style="text-align: left"><code>nv-tlabs/Gamma-World</code>、<code>chijw/Gamma-World</code>、Cosmos-Predict2.5-2B、Cosmos-Reason1-7B</td>
+					<td style="text-align: left">多智能体共享世界模型</td>
+					<td style="text-align: left">代码+权重开源；<strong>训练需 32×GB200 很重</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">BWM</td>
+					<td style="text-align: left">——</td>
+					<td style="text-align: left"><code>boundless-large-model/boundless-world-model</code>、HF <code>BLM-Lab/Boundless-World-Model</code>、Wan2.2-TI2V-5B、DiffSynth-Studio</td>
+					<td style="text-align: left">物理一致的动作条件视频世界模型</td>
+					<td style="text-align: left"><strong>训练代码未发布，技术报告撰写中</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">τ0-WM</td>
+					<td style="text-align: left">arXiv:2606.01027</td>
+					<td style="text-align: left"><code>sii-research/tau-0-wm</code>（GitHub/HF）、Wan2.2-TI2V-5B</td>
+					<td style="text-align: left">统一 video-action（VAM+ACVS+测试时计算）</td>
+					<td style="text-align: left">VAM 权重 + post-training/inference code 已发布；<strong>Simulator 权重与 TTC 代码未发布</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">GE-Sim 2.0</td>
+					<td style="text-align: left">arXiv:2605.27491</td>
+					<td style="text-align: left"><code>AgibotTech/GE-Sim-V2</code>、HF <code>agibot-world/Genie-Envisioner-Sim-v2.0</code>（2B world simulator + pi05 demo policy）</td>
+					<td style="text-align: left">闭环视频世界模拟器</td>
+					<td style="text-align: left">World Judge/ reward 默认 None 需自接；<strong>仅 G01+OmniPicker 版本</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">基础三篇</td>
+					<td style="text-align: left">（章节内教程）</td>
+					<td style="text-align: left">MNIST / STL10 代码</td>
+					<td style="text-align: left">扩散/VAE/DDPM 数理与实现</td>
+					<td style="text-align: left">完整可运行（<code>code/</code> 内）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>标注为&quot;代码未开源 / 仅导读 / 待核实&quot;的部分</strong></p>
+<ul>
+<li><strong>RAW-Dream</strong>：官方代码未发布，仅论文导读；论文编号/提交日期按 README 原文标注，作者主页与 arXiv 页面暂无仓库。</li>
+<li><strong>WALL-WM</strong>：WALL-WM 自身 checkpoint、事件级数据生态、完整训练 recipe 待官方放出；现定位为方法导读 + 后续跟踪（WALL-X/WALL-OSS 工程代码可用）。</li>
+<li><strong>RoboDream</strong>：训练/生成/策略 pipeline 标 &ldquo;Code coming soon&rdquo;；<code>Cosmos-Predict2</code> 上游已归档，建议迁移 2.5，复现需先固定论文对应版本（待核实）。</li>
+<li><strong>BWM</strong>：训练代码未发布，技术报告撰写中；WorldArena 成绩来自官方 README/榜单截图。</li>
+<li><strong>τ0-WM</strong>：ACVS/Simulator 预训练权重待发布；完整 test-time computation 代码待发布。</li>
+<li><strong>GE-Sim 2.0</strong>：World Judge 在 HF 模型卡标 &ldquo;coming soon&rdquo;，GitHub 说明 reward 默认为 None、需自接 <code>RewardClient</code>；当前权重为 G01+OmniPicker 版本，G02 支持在 roadmap。</li>
+<li><strong>LeWM</strong>：官方 Google Drive 权重无法访问，教程自训权重/数据在 HF（待核实与原论文数值一致性）；cube 只训 12 轮，成功率 64% 且官方可能只按方块位置判定，可能偏高。</li>
+<li><strong>数据时间/编号口径</strong>：多个导读给出未来年份/未来 arXiv 编号（如 2605、2606），均按各 README 原文标注呈现，<strong>待核实</strong>；世界模型评测指标（FVD/FID、success rate、WorldArena 名次）为论文/项目页自述，非本篇独立验证。</li>
+</ul>
+<p><strong>备注</strong>：本章内容忠实来自
+<code>D:\dSH_project\every-embodied\17-具身世界模型</code> 目录；本篇仅整理与总结，未改动源仓库任何文件。凡源内容未明确的（如各模型的论文实验资源占用、榜单名次、训练 epoch 数与成功率），均按导读文字转述并标注&quot;待核实/仅导读/未开源/coming soon&quot;。</p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/18-%E6%97%A0%E4%BA%BA%E6%9C%BA%E4%B8%93%E9%A2%98/">← 上一篇：18-无人机专题（四旋翼飞行器的建模、控制与轨迹规划）</a>
+    <a class="pager right" href="/embodied/16-%E4%B8%93%E9%A2%98%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/">下一篇：16 专题组队学习 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

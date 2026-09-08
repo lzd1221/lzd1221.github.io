@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 提示工程（Prompt Engineering） · Jack 的学习笔记</title><meta name="description" content=" 目标：不训练模型也能显著提升输出质量的核心技能。对广告算法工程师，这是最快产生业务价值的技能。 迁移点：prompt 设计 = 特征工程 &#43; 规则模板，你的工程化思维直接适用。
+1. Prompt 的本质 Prompt 是「输入侧的特征工程」：模型能力固定，但你能通过输入设计激发/约束它。
+一个好的 prompt 回 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="01 · 提示工程（Prompt Engineering）">
+<meta property="og:description" content=" 目标：不训练模型也能显著提升输出质量的核心技能。对广告算法工程师，这是最快产生业务价值的技能。 迁移点：prompt 设计 = 特征工程 &#43; 规则模板，你的工程化思维直接适用。
+1. Prompt 的本质 Prompt 是「输入侧的特征工程」：模型能力固定，但你能通过输入设计激发/约束它。
+一个好的 prompt 回答四个问题：
+你是谁（角色） 你要干什么（任务） 有什么限制（约束：格式、长度、 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/01-%E6%8F%90%E7%A4%BA%E5%B7%A5%E7%A8%8B/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>01 · 提示工程（Prompt Engineering）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/03-%e5%ba%94%e7%94%a8%e7%af%87/01-%e6%8f%90%e7%a4%ba%e5%b7%a5%e7%a8%8b.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-prompt-的本质">1. Prompt 的本质</a></li>
+    <li><a href="#2-基本结构万能模板">2. 基本结构（万能模板）</a>
+      <ul>
+        <li><a href="#21-system-prompt-最佳实践">2.1 System Prompt 最佳实践</a></li>
+        <li><a href="#22-user-prompt-结构任务四要素">2.2 User Prompt 结构（任务四要素）</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-上下文学习in-context-learning">3. 上下文学习（In-Context Learning）</a>
+      <ul>
+        <li><a href="#31-zero-shot--few-shot">3.1 Zero-shot / Few-shot</a></li>
+        <li><a href="#32-few-shot-的关键">3.2 Few-shot 的关键</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-思维链chain-of-thought-cot">4. 思维链（Chain-of-Thought, CoT）</a>
+      <ul>
+        <li><a href="#41-为什么有效">4.1 为什么有效</a></li>
+        <li><a href="#42-常用技巧">4.2 常用技巧</a></li>
+        <li><a href="#43-提示模型推理的最新方式">4.3 提示模型「推理」的最新方式</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-结构化输出工程必备">5. 结构化输出（工程必备）</a></li>
+    <li><a href="#6-关键超参">6. 关键超参</a></li>
+    <li><a href="#7-提示工程的工程化广告团队落地">7. 提示工程的工程化（广告团队落地）</a></li>
+    <li><a href="#8-广告场景-prompt-案例">8. 广告场景 Prompt 案例</a>
+      <ul>
+        <li><a href="#案例广告文案生成含合规约束">案例：广告文案生成（含合规约束）</a></li>
+        <li><a href="#案例用户意图抽取结构化输出">案例：用户意图抽取（结构化输出）</a></li>
+      </ul>
+    </li>
+    <li><a href="#9-动手任务">9. 动手任务</a></li>
+    <li><a href="#10-检查点">10. 检查点</a></li>
+    <li><a href="#11-参考资料">11. 参考资料</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>目标：不训练模型也能显著提升输出质量的核心技能。对广告算法工程师，这是<strong>最快产生业务价值</strong>的技能。
+迁移点：prompt 设计 = 特征工程 + 规则模板，你的工程化思维直接适用。</p>
+</blockquote>
+<hr>
+<h2 id="1-prompt-的本质">1. Prompt 的本质</h2>
+<p><strong>Prompt 是「输入侧的特征工程」</strong>：模型能力固定，但你能通过输入设计激发/约束它。</p>
+<p>一个好的 prompt 回答四个问题：</p>
+<ol>
+<li><strong>你是谁</strong>（角色）</li>
+<li><strong>你要干什么</strong>（任务）</li>
+<li><strong>有什么限制</strong>（约束：格式、长度、风格、禁止项）</li>
+<li><strong>给我什么</strong>（输出格式）</li>
+</ol>
+<hr>
+<h2 id="2-基本结构万能模板">2. 基本结构（万能模板）</h2>
+<pre tabindex="0"><code>[System Prompt] 系统设定：角色、全局规则、背景
+[User Prompt]   任务 + 上下文 + 约束 + 输出格式 + 示例
+</code></pre><h3 id="21-system-prompt-最佳实践">2.1 System Prompt 最佳实践</h3>
+<pre tabindex="0"><code>你是一位资深的广告文案专家，擅长电商、快消、游戏行业。
+规则：
+1. 输出不超过30个字
+2. 不使用&#34;超值&#34;&#34;史上最低&#34;等违规词
+3. 结尾必须有行动号召（CTA）
+4. 只输出文案本身，不要解释
+</code></pre><p>要点：<strong>具体、可执行、给反例</strong>（&ldquo;不要做什么&quot;比&quot;做什么&quot;更有约束力）。</p>
+<h3 id="22-user-prompt-结构任务四要素">2.2 User Prompt 结构（任务四要素）</h3>
+<pre tabindex="0"><code>任务：生成一条咖啡广告文案
+上下文：品牌=XX咖啡，卖点=现磨+低因，受众=上班族
+约束：30字以内，风格简洁
+输出格式：{&#34;文案&#34;: &#34;...&#34;, &#34;卖点&#34;: &#34;...&#34;}（JSON）
+</code></pre><hr>
+<h2 id="3-上下文学习in-context-learning">3. 上下文学习（In-Context Learning）</h2>
+<h3 id="31-zero-shot--few-shot">3.1 Zero-shot / Few-shot</h3>
+<ul>
+<li><strong>Zero-shot</strong>：不给例子，直接问</li>
+<li><strong>Few-shot</strong>：给 2-5 个「输入-输出」示例，模型模仿示例风格与格式</li>
+</ul>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>prompt <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;&#34;&#34;把以下需求转成结构化广告需求，输出 JSON。
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">例子1：
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">需求：帮我写个奶茶广告，学生党
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">输出：{&#34;商品&#34;:&#34;奶茶&#34;,&#34;人群&#34;:&#34;学生党&#34;,&#34;风格&#34;:&#34;活泼&#34;,&#34;字数&#34;:30}
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">例子2：
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">需求：高端白酒广告，商务送礼
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">输出：{&#34;商品&#34;:&#34;白酒&#34;,&#34;人群&#34;:&#34;商务人士&#34;,&#34;风格&#34;:&#34;大气&#34;,&#34;字数&#34;:30}
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">现在：需求：咖啡广告，加班人群
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">输出：&#34;&#34;&#34;</span>
+</span></span></code></pre></div><h3 id="32-few-shot-的关键">3.2 Few-shot 的关键</h3>
+<ul>
+<li><strong>示例要覆盖任务多样性</strong>（不同人群、风格、长度）</li>
+<li>示例本身要<strong>高质量</strong>（模型会模仿示例的错误）</li>
+<li>顺序影响效果：把最难的示例放最后</li>
+<li>示例数不是越多越好（超出窗口/注意力分散，3-8 个常见）</li>
+</ul>
+<hr>
+<h2 id="4-思维链chain-of-thought-cot">4. 思维链（Chain-of-Thought, CoT）</h2>
+<h3 id="41-为什么有效">4.1 为什么有效</h3>
+<p>复杂任务（数学、推理、规划）直接出答案容易错；让模型<strong>先推理再回答</strong>能大幅提升正确率：</p>
+<pre tabindex="0"><code>❌ 直接问：一个广告计划预算是1万元，CPM是50元，能获得多少次曝光？
+✅ 引导：请一步一步思考，先写出推理过程，再给出最终答案。
+</code></pre><h3 id="42-常用技巧">4.2 常用技巧</h3>
+<table>
+	<thead>
+			<tr>
+					<th>技巧</th>
+					<th>做法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>CoT</td>
+					<td>prompt 里写「请一步步思考」</td>
+			</tr>
+			<tr>
+					<td><strong>Few-shot CoT</strong></td>
+					<td>给带推理过程的示例</td>
+			</tr>
+			<tr>
+					<td><strong>Self-Consistency</strong></td>
+					<td>采样多次（temperature&gt;0），投票取多数答案</td>
+			</tr>
+			<tr>
+					<td><strong>ToT（思维树）</strong></td>
+					<td>多分支搜索，更强但成本高</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="43-提示模型推理的最新方式">4.3 提示模型「推理」的最新方式</h3>
+<ul>
+<li>推理型模型（o1、DeepSeek-R1）内部自带长思维链，<strong>不需要</strong>在 prompt 里写「请思考」，写了反而可能被忽略或报错</li>
+<li>传统模型的「请一步步思考」技巧依然有效</li>
+</ul>
+<hr>
+<h2 id="5-结构化输出工程必备">5. 结构化输出（工程必备）</h2>
+<p>广告业务要求<strong>稳定格式</strong>（JSON 解析），几种方式：</p>
+<ol>
+<li><strong>Prompt 约束</strong>：明确指定输出 schema + 给 JSON 示例（最简单，偶发失败）</li>
+<li><strong>JSON Mode</strong>：<code>response_format={&quot;type&quot;:&quot;json_object&quot;}</code>（API 级强制）</li>
+<li><strong>Function Calling</strong>：声明函数签名，让模型填参数（最稳，见 Agents 笔记）</li>
+<li><strong>正则/模板后处理</strong>：兜底解析</li>
+</ol>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> openai <span style="color:#f92672">import</span> OpenAI
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>client <span style="color:#f92672">=</span> OpenAI(base_url<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;http://localhost:8000/v1&#34;</span>, api_key<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;EMPTY&#34;</span>)  <span style="color:#75715e"># vLLM 部署的本地模型</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>resp <span style="color:#f92672">=</span> client<span style="color:#f92672">.</span>chat<span style="color:#f92672">.</span>completions<span style="color:#f92672">.</span>create(
+</span></span><span style="display:flex;"><span>    model<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;Qwen/Qwen2.5-7B-Instruct&#34;</span>,
+</span></span><span style="display:flex;"><span>    messages<span style="color:#f92672">=</span>[{<span style="color:#e6db74">&#34;role&#34;</span>: <span style="color:#e6db74">&#34;user&#34;</span>, <span style="color:#e6db74">&#34;content&#34;</span>: prompt}],
+</span></span><span style="display:flex;"><span>    response_format<span style="color:#f92672">=</span>{<span style="color:#e6db74">&#34;type&#34;</span>: <span style="color:#e6db74">&#34;json_object&#34;</span>},
+</span></span><span style="display:flex;"><span>    temperature<span style="color:#f92672">=</span><span style="color:#ae81ff">0.3</span>,
+</span></span><span style="display:flex;"><span>)
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> json
+</span></span><span style="display:flex;"><span>data <span style="color:#f92672">=</span> json<span style="color:#f92672">.</span>loads(resp<span style="color:#f92672">.</span>choices[<span style="color:#ae81ff">0</span>]<span style="color:#f92672">.</span>message<span style="color:#f92672">.</span>content)
+</span></span></code></pre></div><hr>
+<h2 id="6-关键超参">6. 关键超参</h2>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>作用</th>
+					<th>建议</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>temperature</code></td>
+					<td>随机性：0=贪心，1=多样</td>
+					<td>结构化任务 0-0.3；创意任务 0.7-1.0</td>
+			</tr>
+			<tr>
+					<td><code>top_p</code></td>
+					<td>核采样：只从累计概率 p 的 token 中采</td>
+					<td>与 temperature 二选一调</td>
+			</tr>
+			<tr>
+					<td><code>max_tokens</code></td>
+					<td>输出上限</td>
+					<td>按任务估算</td>
+			</tr>
+			<tr>
+					<td><code>stop</code></td>
+					<td>停止词</td>
+					<td>按输出格式设置</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>广告场景</strong>：文案生成要多样性（A/B 素材）→ temperature 0.8+ 多次采样；意图抽取要确定性 → temperature 0。</p>
+<hr>
+<h2 id="7-提示工程的工程化广告团队落地">7. 提示工程的工程化（广告团队落地）</h2>
+<ol>
+<li><strong>Prompt 版本管理</strong>：像代码一样 git 管理，每次改动记录效果</li>
+<li><strong>Prompt 评估集</strong>：固定 50-100 条代表性子任务，每次改 prompt 跑回归</li>
+<li><strong>模板化</strong>：用 Jinja2 等做模板 + 变量注入，避免字符串拼接错误</li>
+<li><strong>兜底策略</strong>：解析失败重试、降级到规则引擎</li>
+<li><strong>Prompt 不等于特征工程的黑盒</strong>：改 prompt 必须配评估，否则不知道改好改坏</li>
+</ol>
+<hr>
+<h2 id="8-广告场景-prompt-案例">8. 广告场景 Prompt 案例</h2>
+<h3 id="案例广告文案生成含合规约束">案例：广告文案生成（含合规约束）</h3>
+<pre tabindex="0"><code>你是一位资深广告文案专家。
+背景：客户是{品牌}，投放平台是{渠道}，目标人群是{人群}，商品卖点是{卖点}。
+任务：生成{条数}条广告文案。
+约束：
+1. 每条不超过{字数}字
+2. 符合广告法：禁止&#34;最&#34;&#34;第一&#34;&#34;绝对&#34;等极限词，禁止虚假承诺
+3. 结合{卖点}与{人群}痛点
+4. 风格：{风格}（可选：幽默/专业/感性/年轻化）
+输出：JSON 数组，每条含&#34;文案&#34;和&#34;卖点解释&#34;两个字段。
+</code></pre><h3 id="案例用户意图抽取结构化输出">案例：用户意图抽取（结构化输出）</h3>
+<pre tabindex="0"><code>从用户评论/搜索词中抽取结构化信息，输出 JSON：
+{&#34;意图&#34;: 购买意向|咨询|投诉|对比, &#34;商品类目&#34;: ..., &#34;价格敏感度&#34;: 高|中|低, &#34;情绪&#34;: 正|中|负}
+规则：意图不明时填&#34;咨询&#34;，情绪不明时填&#34;中&#34;。
+</code></pre><hr>
+<h2 id="9-动手任务">9. 动手任务</h2>
+<ol>
+<li>写一套「广告文案生成」prompt（角色+约束+few-shot+JSON 输出），在任意模型上跑 20 条，统计 JSON 解析成功率</li>
+<li>对同一任务对比 temperature=0 与 0.8 的输出多样性</li>
+<li>把 5 条容易失败的 case 记下来，改进 prompt 后再跑一遍</li>
+<li>搭一个「prompt 模板 + 评估集」的最小框架（为团队复用做准备）</li>
+</ol>
+<h2 id="10-检查点">10. 检查点</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 能讲出 prompt 四要素（角色/任务/约束/输出格式）</li>
+<li><input disabled="" type="checkbox"> 能用 few-shot 控制输出风格</li>
+<li><input disabled="" type="checkbox"> 知道什么时候用 CoT、什么时候用 JSON mode</li>
+<li><input disabled="" type="checkbox"> 能说出 temperature 对业务任务的影响</li>
+</ul>
+<h2 id="11-参考资料">11. 参考资料</h2>
+<ul>
+<li><a href="https://platform.openai.com/docs/guides/prompt-engineering">OpenAI Prompt Engineering Guide</a></li>
+<li><a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/overview">Anthropic Prompt Engineering Guide</a></li>
+<li><code>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</code> (Wei et al., 2022)</li>
+<li><code>Self-Consistency Improves Chain of Thought Reasoning</code> (Wang et al., 2022)</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/02-RAG%E6%A3%80%E7%B4%A2%E5%A2%9E%E5%BC%BA%E7%94%9F%E6%88%90/">← 上一篇：02 · RAG：检索增强生成</a>
+    <a class="pager right" href="/llm/03-RLHF%E4%B8%8EDPO%E5%AF%B9%E9%BD%90/">下一篇：03 · RLHF 与 DPO：让模型对齐人类偏好 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

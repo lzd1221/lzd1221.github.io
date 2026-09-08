@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 推理与部署（工程篇） · Jack 的学习笔记</title><meta name="description" content=" 目标：理解 LLM 推理的成本构成（显存/延迟），掌握 vLLM 部署与量化，会估算服务成本。 广告迁移点：广告对延迟和成本极度敏感，这篇的「算账」能力正是你的优势——把广告的预算思维搬到大模型服务。
+1. 推理与训练的本质区别 训练 推理（生成） 计算 一次前向 &#43; 反向 逐 token 前向（自回归） 瓶颈 算力 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="01 · 推理与部署（工程篇）">
+<meta property="og:description" content=" 目标：理解 LLM 推理的成本构成（显存/延迟），掌握 vLLM 部署与量化，会估算服务成本。 广告迁移点：广告对延迟和成本极度敏感，这篇的「算账」能力正是你的优势——把广告的预算思维搬到大模型服务。
+1. 推理与训练的本质区别 训练 推理（生成） 计算 一次前向 &#43; 反向 逐 token 前向（自回归） 瓶颈 算力 &#43; 显存 显存（KV Cache）&#43; 访存带宽 批处理 大 batch 连续批 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/01-%E6%8E%A8%E7%90%86%E4%B8%8E%E9%83%A8%E7%BD%B2/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>01 · 推理与部署（工程篇）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 3 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/04-%e5%b7%a5%e7%a8%8b%e7%af%87/01-%e6%8e%a8%e7%90%86%e4%b8%8e%e9%83%a8%e7%bd%b2.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-推理与训练的本质区别">1. 推理与训练的本质区别</a></li>
+    <li><a href="#2-显存账本必会估算">2. 显存账本（必会估算）</a>
+      <ul>
+        <li><a href="#21-推理显存三件套">2.1 推理显存三件套</a></li>
+        <li><a href="#22-模型权重">2.2 模型权重</a></li>
+        <li><a href="#23-kv-cache回顾基础篇-63">2.3 KV Cache（回顾基础篇 6.3）</a></li>
+        <li><a href="#24-激活值">2.4 激活值</a></li>
+        <li><a href="#25-一个完整算例">2.5 一个完整算例</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-vllm推理服务的事实标准">3. vLLM：推理服务的事实标准</a>
+      <ul>
+        <li><a href="#31-它解决了什么">3.1 它解决了什么</a></li>
+        <li><a href="#32-一句话原理">3.2 一句话原理</a></li>
+        <li><a href="#33-部署示例">3.3 部署示例</a></li>
+        <li><a href="#34-关键配置项">3.4 关键配置项</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-量化quantization">4. 量化（Quantization）</a>
+      <ul>
+        <li><a href="#41-为什么量化">4.1 为什么量化</a></li>
+        <li><a href="#42-主流方案">4.2 主流方案</a></li>
+        <li><a href="#43-量化后的精度损失">4.3 量化后的精度损失</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-其他提速手段">5. 其他提速手段</a></li>
+    <li><a href="#6-成本估算广告人最关心">6. 成本估算（广告人最关心）</a>
+      <ul>
+        <li><a href="#61-每秒-token-吞吐">6.1 每秒 token 吞吐</a></li>
+        <li><a href="#62-服务成本估算公式">6.2 服务成本估算公式</a></li>
+        <li><a href="#63-延迟预算广告红线">6.3 延迟预算（广告红线）</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-部署架构建议从简到繁">7. 部署架构建议（从简到繁）</a></li>
+    <li><a href="#8-动手任务">8. 动手任务</a></li>
+    <li><a href="#9-检查点">9. 检查点</a></li>
+    <li><a href="#10-参考资料">10. 参考资料</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>目标：理解 LLM 推理的成本构成（显存/延迟），掌握 vLLM 部署与量化，会估算服务成本。
+广告迁移点：广告对延迟和成本极度敏感，这篇的「算账」能力正是你的优势——把广告的预算思维搬到大模型服务。</p>
+</blockquote>
+<hr>
+<h2 id="1-推理与训练的本质区别">1. 推理与训练的本质区别</h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>训练</th>
+					<th>推理（生成）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>计算</td>
+					<td>一次前向 + 反向</td>
+					<td><strong>逐 token 前向</strong>（自回归）</td>
+			</tr>
+			<tr>
+					<td>瓶颈</td>
+					<td>算力 + 显存</td>
+					<td><strong>显存（KV Cache）+ 访存带宽</strong></td>
+			</tr>
+			<tr>
+					<td>批处理</td>
+					<td>大 batch</td>
+					<td>连续批处理（动态）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>关键认知</strong>：生成式推理是「内存带宽密集型」任务——生成速度主要受限于<strong>显存带宽</strong>（读取权重 + KV Cache），而非计算峰值。这就是为什么量化（减权重体积）能显著加速。</p>
+<hr>
+<h2 id="2-显存账本必会估算">2. 显存账本（必会估算）</h2>
+<h3 id="21-推理显存三件套">2.1 推理显存三件套</h3>
+<pre tabindex="0"><code>总显存 ≈ 模型权重 + KV Cache + 激活/开销
+</code></pre><h3 id="22-模型权重">2.2 模型权重</h3>
+<table>
+	<thead>
+			<tr>
+					<th>精度</th>
+					<th>每 10 亿参数（1B）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>FP32</td>
+					<td>4 GB</td>
+			</tr>
+			<tr>
+					<td>FP16 / BF16</td>
+					<td>2 GB</td>
+			</tr>
+			<tr>
+					<td>INT8</td>
+					<td>1 GB</td>
+			</tr>
+			<tr>
+					<td>INT4</td>
+					<td>0.5 GB</td>
+			</tr>
+	</tbody>
+</table>
+<p>例：7B FP16 ≈ 14 GB；7B INT4 ≈ 3.5 GB。</p>
+<h3 id="23-kv-cache回顾基础篇-63">2.3 KV Cache（回顾基础篇 6.3）</h3>
+<pre tabindex="0"><code>KV 每 token 每层 = 2 × n_kv_heads × d_head × 字节数
+</code></pre><p>简化公式：<code>KV bytes/token ≈ 2 × n_layers × d_model × 2（FP16）</code>（MHA 时）</p>
+<p>例：LLaMA-7B（28 层 × 4096 维）→ 每 token ≈ 0.45 MB</p>
+<ul>
+<li>上下文 4K：~1.8 GB</li>
+<li>上下文 32K：~14 GB！（长上下文很贵）</li>
+</ul>
+<p><strong>对策</strong>：GQA（KV 头共享）、KV 量化（INT8/INT4）、上下文长度限制、前缀缓存。</p>
+<h3 id="24-激活值">2.4 激活值</h3>
+<ul>
+<li>推理时激活比训练小得多，但大 batch / 长序列仍不可忽略</li>
+<li>vLLM 等框架会精细管理</li>
+</ul>
+<h3 id="25-一个完整算例">2.5 一个完整算例</h3>
+<p>7B FP16 + 4K 上下文 + batch 32：</p>
+<pre tabindex="0"><code>权重: 14 GB
+KV Cache: 1.8 GB × (并发序列数) ≈ 57 GB ← 大头的其实是 KV！
+</code></pre><p>→ 结论：<strong>长上下文 × 高并发 = 显存爆炸</strong>。这就是为什么服务化要做「连续批处理」和「KV 管理」。</p>
+<hr>
+<h2 id="3-vllm推理服务的事实标准">3. vLLM：推理服务的事实标准</h2>
+<h3 id="31-它解决了什么">3.1 它解决了什么</h3>
+<table>
+	<thead>
+			<tr>
+					<th>传统框架的问题</th>
+					<th>vLLM 的解法</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>显存浪费（KV 预分配）</td>
+					<td><strong>PagedAttention</strong>：KV 按页管理，像操作系统内存分页，利用率 ~90%+</td>
+			</tr>
+			<tr>
+					<td>批处理不灵活（一个慢序列拖累全 batch）</td>
+					<td><strong>连续批处理（Continuous Batching）</strong>：每步动态进出序列</td>
+			</tr>
+			<tr>
+					<td>多模型/多卡管理麻烦</td>
+					<td>高吞吐、多卡支持</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="32-一句话原理">3.2 一句话原理</h3>
+<p>PagedAttention 把 KV Cache 切成固定大小的「页」，按需分配、可共享（前缀缓存），把显存利用率从 40% 提到 90%+。</p>
+<h3 id="33-部署示例">3.3 部署示例</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>pip install vllm
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 命令行启动 OpenAI 兼容服务</span>
+</span></span><span style="display:flex;"><span>vllm serve Qwen/Qwen2.5-7B-Instruct <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --gpu-memory-utilization 0.9 <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --max-model-len <span style="color:#ae81ff">8192</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --tensor-parallel-size <span style="color:#ae81ff">1</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --port <span style="color:#ae81ff">8000</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 客户端（OpenAI 兼容）</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> openai <span style="color:#f92672">import</span> OpenAI
+</span></span><span style="display:flex;"><span>client <span style="color:#f92672">=</span> OpenAI(base_url<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;http://localhost:8000/v1&#34;</span>, api_key<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;EMPTY&#34;</span>)
+</span></span><span style="display:flex;"><span>resp <span style="color:#f92672">=</span> client<span style="color:#f92672">.</span>chat<span style="color:#f92672">.</span>completions<span style="color:#f92672">.</span>create(
+</span></span><span style="display:flex;"><span>    model<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;Qwen/Qwen2.5-7B-Instruct&#34;</span>,
+</span></span><span style="display:flex;"><span>    messages<span style="color:#f92672">=</span>[{<span style="color:#e6db74">&#34;role&#34;</span>: <span style="color:#e6db74">&#34;user&#34;</span>, <span style="color:#e6db74">&#34;content&#34;</span>: <span style="color:#e6db74">&#34;写一句咖啡广告文案&#34;</span>}],
+</span></span><span style="display:flex;"><span>    temperature<span style="color:#f92672">=</span><span style="color:#ae81ff">0.7</span>,
+</span></span><span style="display:flex;"><span>    max_tokens<span style="color:#f92672">=</span><span style="color:#ae81ff">128</span>,
+</span></span><span style="display:flex;"><span>)
+</span></span><span style="display:flex;"><span>print(resp<span style="color:#f92672">.</span>choices[<span style="color:#ae81ff">0</span>]<span style="color:#f92672">.</span>message<span style="color:#f92672">.</span>content)
+</span></span></code></pre></div><h3 id="34-关键配置项">3.4 关键配置项</h3>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>作用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>--gpu-memory-utilization</code></td>
+					<td>最多用多少显存（留一部分给其他任务）</td>
+			</tr>
+			<tr>
+					<td><code>--max-model-len</code></td>
+					<td>最大上下文（<strong>直接决定 KV 上限与并发</strong>）</td>
+			</tr>
+			<tr>
+					<td><code>--tensor-parallel-size</code></td>
+					<td>单机多卡并行度</td>
+			</tr>
+			<tr>
+					<td><code>--max-num-seqs</code></td>
+					<td>最大并发序列数</td>
+			</tr>
+			<tr>
+					<td><code>--quantization</code></td>
+					<td>量化方式（awq/gptq/fp8）</td>
+			</tr>
+			<tr>
+					<td><code>--enable-prefix-caching</code></td>
+					<td>前缀缓存（相同 system prompt 复用）</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="4-量化quantization">4. 量化（Quantization）</h2>
+<h3 id="41-为什么量化">4.1 为什么量化</h3>
+<ul>
+<li>减显存：FP16 → INT4 权重减 4 倍</li>
+<li>加速：访存带宽瓶颈下，权重越小读得越快</li>
+<li>省成本：同样显存能服务更多并发</li>
+</ul>
+<h3 id="42-主流方案">4.2 主流方案</h3>
+<table>
+	<thead>
+			<tr>
+					<th>方案</th>
+					<th>原理</th>
+					<th>特点</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>GPTQ</strong></td>
+					<td>训练后逐层量化（二阶误差最小化）</td>
+					<td>显存友好、GPU 推理，主流</td>
+			</tr>
+			<tr>
+					<td><strong>AWQ</strong></td>
+					<td>按「激活值重要度」保护关键权重</td>
+					<td>精度保持更好，vLLM 推荐</td>
+			</tr>
+			<tr>
+					<td><strong>GGUF</strong>（llama.cpp）</td>
+					<td>多种精度、CPU/小显存友好</td>
+					<td>本地/边缘部署首选</td>
+			</tr>
+			<tr>
+					<td>FP8</td>
+					<td>英伟达 H 卡原生</td>
+					<td>精度损失小，新趋势</td>
+			</tr>
+			<tr>
+					<td>KV 量化</td>
+					<td>只量化 KV Cache</td>
+					<td>长上下文显存减半</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="43-量化后的精度损失">4.3 量化后的精度损失</h3>
+<ul>
+<li>4bit 量化对大多数业务任务<strong>几乎无感</strong>（7B 级别 loss 极小）</li>
+<li>敏感场景（数学、代码、长文档）建议测 benchmark 对比</li>
+<li>经验顺序：<strong>先跑 FP16 定基线 → 试 AWQ/GPTQ INT4 → 对比评测集 → 达标才上</strong></li>
+</ul>
+<hr>
+<h2 id="5-其他提速手段">5. 其他提速手段</h2>
+<table>
+	<thead>
+			<tr>
+					<th>手段</th>
+					<th>原理</th>
+					<th>适合</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>投机解码（Speculative Decoding）</td>
+					<td>小模型草稿 + 大模型验证</td>
+					<td>自回归瓶颈场景</td>
+			</tr>
+			<tr>
+					<td>前缀缓存</td>
+					<td>相同 system prompt 复用 KV</td>
+					<td>客服/固定 prompt 场景</td>
+			</tr>
+			<tr>
+					<td>并行采样（n 个回答一次出）</td>
+					<td>batch 内并行</td>
+					<td>文案多样生成</td>
+			</tr>
+			<tr>
+					<td>多卡张量并行</td>
+					<td>权重切分</td>
+					<td>大模型单卡放不下</td>
+			</tr>
+			<tr>
+					<td>结构化输出约束</td>
+					<td>跳过非法 token</td>
+					<td>JSON/格式稳定场景</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="6-成本估算广告人最关心">6. 成本估算（广告人最关心）</h2>
+<h3 id="61-每秒-token-吞吐">6.1 每秒 token 吞吐</h3>
+<p>7B FP16 单卡 A100（~2 TB/s 带宽）：理论上限 ≈ <code>2TB/s / 14GB ≈ 140 token/s</code>（单序列）。
+实际并发下框架效率：多序列并发时<strong>总吞吐</strong>可到几千 token/s（batch 越大吞吐越高，单序列延迟越大）。</p>
+<h3 id="62-服务成本估算公式">6.2 服务成本估算公式</h3>
+<pre tabindex="0"><code>每日 token 量 = QPS × 平均输入 token × 86400 × 峰值系数
+GPU 卡数 ≈ 每日 token 量 / (单卡日吞吐 × 利用率)
+</code></pre><p>例：广告文案生成服务，10 QPS，平均 500 token/请求：</p>
+<pre tabindex="0"><code>日 token ≈ 10 × 500 × 86400 × 0.3（峰值系数）≈ 1.3 亿 token/天
+单卡日吞吐（7B, batch 16）≈ 3000 token/s × 86400 ≈ 2.6 亿 → 1-2 张 A100 足够
+</code></pre><h3 id="63-延迟预算广告红线">6.3 延迟预算（广告红线）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>场景</th>
+					<th>延迟预算</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>投放后台生成文案（异步）</td>
+					<td>秒级可接受</td>
+			</tr>
+			<tr>
+					<td>实时推荐/CTR 链路内联 LLM</td>
+					<td><strong>一般不可行</strong>（几十 ms 预算）</td>
+			</tr>
+			<tr>
+					<td>客服/助手（同步）</td>
+					<td>1-3 秒</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>结论</strong>：LLM 直接内联进广告实时链路（延迟 &lt;100ms）几乎不可能；正确姿势是「<strong>离线/异步生成 + 缓存复用</strong>」或「<strong>小模型 + 蒸馏/量化</strong>」。</p>
+<hr>
+<h2 id="7-部署架构建议从简到繁">7. 部署架构建议（从简到繁）</h2>
+<pre tabindex="0"><code>① 单机单卡：vLLM 起服务 → 团队内部用（MVP）
+② 单机多卡 + 前缀缓存 + 并发调优 → 业务正式上线
+③ 多副本 + 负载均衡 + 服务发现 → 高可用
+④ 加网关：限流、熔断、计费、缓存 → 平台化
+</code></pre><p><strong>运维要点</strong>：监控显存/延迟/吞吐/token 消耗；部署前用压测脚本定容。</p>
+<hr>
+<h2 id="8-动手任务">8. 动手任务</h2>
+<ol>
+<li>用 vLLM 部署一个微调/量化过的模型，用 OpenAI SDK 调通</li>
+<li>分别跑 FP16 与 INT4（AWQ）两个版本，对比：显存、吞吐、评测集得分</li>
+<li>写一个压测脚本（并发 N 请求），记录 P50/P95 延迟与吞吐</li>
+<li>给你团队的业务场景估算：需要几张卡、每月成本多少</li>
+</ol>
+<h2 id="9-检查点">9. 检查点</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 能估算任意模型的权重显存与 KV Cache 显存</li>
+<li><input disabled="" type="checkbox"> 能解释 PagedAttention 与连续批处理解决什么问题</li>
+<li><input disabled="" type="checkbox"> 知道 GPTQ / AWQ / GGUF 的适用场景</li>
+<li><input disabled="" type="checkbox"> 能为一句话业务需求给出「卡数 + 成本 + 延迟」的估算</li>
+</ul>
+<h2 id="10-参考资料">10. 参考资料</h2>
+<ul>
+<li><code>Efficient Memory Management for Large Language Model Serving with PagedAttention</code> (vLLM, Kwon et al., 2023)</li>
+<li><code>AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration</code> (2023)</li>
+<li><a href="https://docs.vllm.ai/">vLLM 官方文档</a></li>
+<li><a href="https://github.com/ggerganov/llama.cpp">llama.cpp</a>（GGUF 生态）</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/01-%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B/">← 上一篇：01 · 广告算法与大模型：应用地图与落地路径</a>
+    <a class="pager right" href="/llm/05-DeepSeek-Harness%E5%A4%9A%E6%A8%A1%E6%80%81%E8%AF%86%E5%9B%BE%E9%85%8D%E7%BD%AE/">下一篇：05 ｜ DeepSeek Harness（dsh）接入 DeepSeek-V4-Flash-Vision-Exp 识图教程 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

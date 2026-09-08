@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工具与 Web 站点（tools / web / scripts） · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：这三个目录不是教程内容本身，而是让内容「看得下去、跑得起来、维护得动」的配套基础设施——tools/ 提供可复现的本地演示包装器，web/ 是把全部教程 Markdown 渲染成在线电子书的阅读器站点，scripts/ 提供静态构建与中译英的自动化脚本；它们共同串起「零基础到具身智能」学习资源的最后一公里 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="工具与 Web 站点（tools / web / scripts）">
+<meta property="og:description" content=" 一句话定位：这三个目录不是教程内容本身，而是让内容「看得下去、跑得起来、维护得动」的配套基础设施——tools/ 提供可复现的本地演示包装器，web/ 是把全部教程 Markdown 渲染成在线电子书的阅读器站点，scripts/ 提供静态构建与中译英的自动化脚本；它们共同串起「零基础到具身智能」学习资源的最后一公里：在线浏览、双语维护、GitHub Pages 自动发布。
+区域简介 仓库主体是 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/%E5%B7%A5%E5%85%B7%E4%B8%8EWeb%E7%AB%99%E7%82%B9-tools-web-scripts/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>工具与 Web 站点（tools / web / scripts）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 3 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/extras/%e5%b7%a5%e5%85%b7%e4%b8%8eWeb%e7%ab%99%e7%82%b9-tools-web-scripts.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#区域简介">区域简介</a></li>
+    <li><a href="#内容结构">内容结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#tools-下的演示工具lingbot_map_web_demo">tools 下的演示工具（lingbot_map_web_demo）</a></li>
+        <li><a href="#web-下的在线文档站点">web 下的在线文档站点</a></li>
+        <li><a href="#scripts-下的构建与翻译脚本">scripts 下的构建与翻译脚本</a></li>
+        <li><a href="#根-packagejson">根 package.json</a></li>
+        <li><a href="#关联的-translation-配置与-github-actions被脚本使用">关联的 <code>.translation/</code> 配置与 GitHub Actions（被脚本使用）</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：这三个目录不是教程内容本身，而是让内容「看得下去、跑得起来、维护得动」的配套基础设施——<code>tools/</code> 提供可复现的本地演示包装器，<code>web/</code> 是把全部教程 Markdown 渲染成在线电子书的阅读器站点，<code>scripts/</code> 提供静态构建与中译英的自动化脚本；它们共同串起「零基础到具身智能」学习资源的最后一公里：在线浏览、双语维护、GitHub Pages 自动发布。</p>
+</blockquote>
+<h2 id="区域简介">区域简介</h2>
+<p>仓库主体是 01–21 章 + examples 的中文教程 Markdown，但这些 <code>.md</code> 直接看并不友好（公式、目录、图片、上下篇都缺少支撑）。本组目录补上三层能力：</p>
+<ul>
+<li><strong><code>tools/</code>（演示工具）</strong>：把某个教程里较重的算法（如 LingBot-Map 三维重建）包成一个「上传视频→看渲染结果」的轻量 Web 页面，用于教程 smoke test，让读者先看到结果再读原理。</li>
+<li><strong><code>web/</code>（在线文档站点）</strong>：一个 Node/Express 阅读器，自动扫描仓库里所有「中文正文」Markdown，动态生成分组目录、渲染正文（含 KaTeX 数学公式）、重写图片/链接、提供搜索与上下篇翻页，既能本地实时预览，也能由 <code>build-pages</code> 固化成静态站后发布到 GitHub Pages。</li>
+<li><strong><code>scripts/</code>（自动构建与翻译）</strong>：把内容工程化——<code>build-pages</code> 生成站点产物；<code>translate-markdown</code> 及配套脚本把中文教程增量/全量翻译成 <code>en/</code> 英文树，全程走本地 llama.cpp 离线模型，不调用付费翻译 API。</li>
+</ul>
+<p><strong>为什么重要</strong>：它们决定了教程的「呈现方式」和「维护成本」。对学习者，在线站点可直接读、可直接跳转复现章节；对维护者，构建+翻译流水线让中文更新能自动同步出可发布的中英文站点。<strong>面向谁</strong>：想直接浏览教程的读者（web 阅读器）、想跑通某个演示的复现党（tools demo）、以及要增补/翻译教程的贡献者与社区组织者。</p>
+<h2 id="内容结构">内容结构</h2>
+<ul>
+<li><strong><code>tools/</code></strong>：仅一个子目录 <code>lingbot_map_web_demo/</code>，含 <code>app.py</code>（Flask 微服务）、<code>README.md</code>、<code>requirements.txt</code>。</li>
+<li><strong><code>web/</code></strong>：
+<ul>
+<li><code>server.js</code> —— Express 服务器（本地预览入口）；</li>
+<li><code>lib/content.js</code> —— 目录扫描/正文渲染的通用模块（被 <code>server.js</code> 和 <code>scripts/build-pages.js</code> 共用）；</li>
+<li><code>public/</code> —— 前端静态资源：<code>index.html</code>（页面骨架）、<code>app.js</code>（单页路由/目录/搜索）、<code>styles.css</code>（样式）。</li>
+</ul>
+</li>
+<li><strong><code>scripts/</code></strong>：<code>build-pages.js</code>（构建静态站）、<code>translate-markdown.mjs</code>（翻译库+CLI）、<code>build-translation-path-map.mjs</code>（路径映射）、<code>merge-translation-shards.mjs</code>（合并全量翻译分片）、<code>translate-markdown.test.mjs</code>（单元测试）。</li>
+<li><strong>根 <code>package.json</code></strong>：包名 <code>every-embodied-reader</code>，集中定义上述脚本入口与 Node 依赖。</li>
+</ul>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="tools-下的演示工具lingbot_map_web_demo">tools 下的演示工具（lingbot_map_web_demo）</h3>
+<ul>
+<li><strong>用途</strong>：LingBot-Map 的轻量本地 Web 包装器，用于教程 smoke test。接收一段连续视频，调用本地 LingBot-Map 的 <code>demo_render/batch_demo.py</code>，再展示点云渲染结果。</li>
+<li><strong>依赖</strong>：<code>flask&gt;=3.0</code>、<code>werkzeug&gt;=3.0</code>，轻量无重依赖。</li>
+<li><strong>关键实现（app.py）</strong>：用四个环境变量定位外部 LingBot-Map——<code>LINGBOT_MAP_ROOT</code>（检出目录）、<code>LINGBOT_MAP_CKPT</code>（权重 <code>.pt</code>）、<code>LINGBOT_MAP_PYTHON</code>（mamba 环境 python）、<code>LINGBOT_MAP_RUN_ROOT</code>（运行产物目录）。校验通过才能运行。</li>
+<li><strong>渲染管线</strong>：调用 <code>batch_demo.py</code>，参数含 <code>--target_frames</code>（采样帧数，界面 16–512、默认 120）、<code>--video_width 640 / --video_height 360 / --video_fps 12</code>、<code>--use_sdpa</code>、<code>--camera_vis default</code>、<code>--num_scale_frames 4</code>、<code>--save_predictions</code>、<code>--video_suffix _pointcloud</code> 等。</li>
+<li><strong>交互</strong>：上传视频（允许 <code>.mp4/.mov/.m4v/.avi/.webm/.mkv</code>），按时间戳生成 run 目录，结果页内嵌渲染视频并显示 <code>run.log</code> 尾部日志。</li>
+<li><strong>访问与边界</strong>：<code>python app.py</code> 后打开 <code>http://127.0.0.1:7860</code>；产物默认写入 <code>LINGBOT_MAP_RUN_ROOT</code>。README 明确提醒「不要把权重、原始视频、<code>.npz</code> 预测文件或长视频输出提交到教程仓库」——它只是教程配套，不要当成品上传。关联教程是第 04 章《LingBot-Map 视频流式三维重建》。</li>
+</ul>
+<h3 id="web-下的在线文档站点">web 下的在线文档站点</h3>
+<ul>
+<li><strong><code>server.js</code>（本地实时预览）</strong>：Express 服务器，默认端口 <code>5178</code>（可用 <code>PORT</code> 覆盖），从仓库<strong>实时</strong>读取 Markdown（不写 <code>dist</code>）。路由：
+<ul>
+<li><code>/data/catalog.json</code> —— 目录（<code>collectCatalog</code>）；</li>
+<li><code>/data/github.json</code> —— GitHub star/fork/更新时间，带 5 分钟缓存；</li>
+<li><code>/data/docs/:id.json</code> —— 单篇正文（<code>buildDocPayload</code>）；</li>
+<li><code>/files/*</code> —— 仓库原始资源（图片/附件）；</li>
+<li><code>/vendor/katex</code> —— KaTeX 静态资源；</li>
+<li>其余落到 <code>public/index.html</code>。</li>
+</ul>
+</li>
+<li><strong><code>lib/content.js</code>（核心逻辑，server 与 build 共用）</strong>：
+<ul>
+<li>递归扫描仓库，跳过 <code>.git/.github/.specstory/node_modules/web/dist/__pycache__</code>，只收录「中文正文」Markdown（含 ≥6 个汉字；<code>en/</code> 与 <code>*.en.md</code>、资源说明目录被剔除）。路径用 base64url 编码作为文档 <code>id</code>。</li>
+<li>按一级目录分组、按路径排序；自动提取标题、摘要、标题树；剥离正文顶部的「作者/联系方式」元信息。</li>
+<li>用 <code>markdown-it</code> + <code>markdown-it-texmath</code> + <code>katex</code> 渲染，公式用 <code>$</code>/<code>$$</code> 定界；给所有标题加唯一 id、给链接加跳转解析、给图片加懒加载、把表格包进可横向滚动的容器；外部链接自动 <code>target=_blank</code>。</li>
+<li>目录标题、星标、项目资产（封面、logo、favicon、首页背景图）都从 <code>assets/</code> 读取。</li>
+</ul>
+</li>
+<li><strong><code>public/</code>（前端单页应用）</strong>：<code>index.html</code> 定义顶栏（品牌、快速入口：首页/导航模型/操作模型/世界模型/应用实践/电子书/GitHub）、左栏「章节目录+搜索」、中栏正文、右栏「本文目录」，另有首页 hero 动画、项目实践卡片、四大模块卡片。<code>app.js</code> 用 hash 路由（<code>#/</code>、<code>#/book</code>、<code>#/doc/:id</code>、<code>#/home/*</code>）实现：目录折叠/搜索过滤、上下篇翻页、目录总览、刷新目录、GitHub star 徽章、首页打字机标题等；<code>styles.css</code> 提供绿色主题与移动端自适应。</li>
+</ul>
+<h3 id="scripts-下的构建与翻译脚本">scripts 下的构建与翻译脚本</h3>
+<ul>
+<li><strong><code>build-pages.js</code>（构建静态站）</strong>：清空 <code>dist/</code>，把 <code>web/public</code> 与 <code>node_modules/katex/dist</code> 拷到 <code>dist/zh-cn</code>；将每篇文档渲染成 <code>data/docs/&lt;id&gt;.json</code>，收集正文与首页/项目图引用的仓库资源复制到 <code>files/</code>；写 <code>catalog.json</code>、<code>github.json</code>、根部 <code>index.html</code>（重定向到 <code>./zh-cn/</code>）、<code>404.html</code>、<code>.nojekyll</code>。产物即 GitHub Pages 站点。</li>
+<li><strong><code>translate-markdown.mjs</code>（翻译核心库+CLI）</strong>：中译英的核心。把 Markdown 切成「待翻译段」与「保护段」（front-matter、代码围栏、行内代码、公式、URL、HTML 标签用 <code>[[EE_KEEP_0000]]</code> 占位），翻译后必须逐 token 原样还原，否则报错拒绝；用 <code>tencent/Hy-MT2-1.8B</code> 模型经本地 llama.cpp server（OpenAI 兼容 <code>/v1/chat/completions</code>，默认 <code>http://127.0.0.1:8080</code>）翻译，温度 0.2；支持超长自动按句拆半重试；支持 <code>--base/--head</code> 增量（diff 中文改动）、<code>--backfill</code> 全量、<code>--shard-index/--shard-count</code> 分片、<code>--max-files</code> 上限、<code>--state-delta</code> 输出增量；用 <code>state.json</code> 记录源内容 hash 与目标路径，未变更的跳过；翻译前先 <code>rewriteLocalLinks</code> 重定位相对链接到英文树。</li>
+<li><strong><code>build-translation-path-map.mjs</code>（路径映射）</strong>：生成「中文源文件 → 英文路径」的一一映射 <code>path-map.json</code>。把中文目录/文件名翻译成带数字序号的英文 slug（如 <code>1、扩散数理基础</code> → <code>01-diffusion-mathematics…</code>），处理 README、去重，并套用 <code>path-overrides.json</code> 的人工修正（避免字面机翻跑偏，例如 <code>1X 世界模型挑战</code> 保留项目名）。</li>
+<li><strong><code>merge-translation-shards.mjs</code>（合并全量分片）</strong>：把全量翻译产出的多个分片（各含 <code>state-delta.json</code> 与 <code>en/</code> 树）合并进仓库 <code>en/</code>，更新 <code>state.json</code>；加 <code>--replace-en</code> 会先清空旧 <code>en/</code> 再全新替换。适用于 20 个并行分片的后处理。</li>
+<li><strong><code>translate-markdown.test.mjs</code>（单元测试）</strong>：用 <code>node:test</code> 覆盖路径映射、分片/按大小均衡、front-matter/代码围栏保护、行内语法保护与还原、上下文超长重试、本地链接重写、rename 解析、<code>mergeTranslationShards</code> 等，保证流水线不被破坏。</li>
+</ul>
+<h3 id="根-packagejson">根 package.json</h3>
+<ul>
+<li><code>name: every-embodied-reader</code>，<code>private: true</code>。</li>
+<li><code>scripts</code>：<code>start</code> → <code>node web/server.js</code>；<code>build:pages</code> → <code>node scripts/build-pages.js</code>；<code>test:translation</code> → <code>node --test scripts/translate-markdown.test.mjs</code>；<code>translation:paths</code> → <code>node scripts/build-translation-path-map.mjs</code>。</li>
+<li><code>dependencies</code>：<code>cheerio</code>、<code>express</code>、<code>katex</code>、<code>markdown-it</code>、<code>markdown-it-texmath</code>。</li>
+</ul>
+<h3 id="关联的-translation-配置与-github-actions被脚本使用">关联的 <code>.translation/</code> 配置与 GitHub Actions（被脚本使用）</h3>
+<ul>
+<li><code>config.json</code> 指定模型 <code>tencent/Hy-MT2-1.8B-GGUF:Q4_K_M</code>、<code>targetRoot: en</code>、各中文章节→英文 slug 目录的 <code>chapterMap</code>、<code>maxFilesPerRun: 3</code>、<code>maxBlockChars: 2000</code>、<code>translationConcurrency: 2</code>。</li>
+<li><code>glossary.txt</code> 是术语表（如「具身智能 = embodied AI」「机械臂 = robotic arm」），译前注入提示词保证一致。</li>
+<li><code>path-overrides.json</code> 人工修正后仍不易自动生成的名字。</li>
+<li>工作流在 <code>.github/workflows/</code>：<code>offline-translate-en.yml</code>（push/定时/手动，跑单测+模型 smoke test+增量或小批量翻译+校验+提交到 main）、<code>offline-translate-full.yml</code>（手动全量，20 分片并行，最后 merge+覆盖率+构建校验）、<code>pages.yml</code>（<code>npm run build:pages</code> 后部署 GitHub Pages）。README 强调整个翻译在标准 GitHub runner 上跑，<strong>不调用付费 API、不需要仓库 secrets</strong>。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<ul>
+<li><strong>本地预览在线站点</strong>：<code>npm install &amp;&amp; npm start</code>，打开 <code>http://localhost:5178</code>。它实时扫描仓库 Markdown，改动某篇后点“刷新目录”即可看到新内容，无需重建。</li>
+<li><strong>构建静态站（GitHub Pages 产物）</strong>：<code>npm run build:pages</code>，产物在 <code>dist/</code>；可本地托管 <code>dist</code>，或交给 <code>pages.yml</code> 部署。阅读器只收录「中文正文」Markdown，<code>en/</code>、<code>*.en.md</code> 与资源说明目录会被跳过。</li>
+<li><strong>翻译相关</strong>：
+<ul>
+<li>需先起一个本地 llama.cpp 的 OpenAI 兼容 server（默认 <code>http://127.0.0.1:8080</code>，可用 <code>TRANSLATION_SERVER_URL</code> 覆盖，模型与二进制在 workflow 运行时按 pinned SHA-256 下载）。</li>
+<li>更新路径映射：<code>npm run translation:paths</code>。</li>
+<li>增量翻译：<code>node scripts/translate-markdown.mjs --base &lt;base&gt; --head &lt;head&gt; --max-files &lt;n&gt;</code>；全量：<code>--backfill</code>；可加分片参数以并行。</li>
+<li>跑单测：<code>npm run test:translation</code>。</li>
+<li>全量翻译建议直接触发 <code>offline-translate-full.yml</code>（20 分片）+ <code>merge-translation-shards.mjs</code> 合并。</li>
+</ul>
+</li>
+<li><strong>LingBot-Map 演示</strong>：先设置 <code>LINGBOT_MAP_ROOT/LINGBOT_MAP_CKPT/LINGBOT_MAP_PYTHON/LINGBOT_MAP_RUN_ROOT</code> 四个环境变量指向本地 LingBot-Map 检出/权重/环境/产物目录，再 <code>pip install -r requirements.txt &amp;&amp; python app.py</code>，打开 <code>http://127.0.0.1:7860</code>。</li>
+</ul>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<ul>
+<li><strong>工具/脚本/依赖名称与作用</strong>：
+<ul>
+<li><code>web</code>：<code>express</code>、<code>cheerio</code>、<code>katex</code>、<code>markdown-it</code>、<code>markdown-it-texmath</code>。</li>
+<li><code>tools</code>：<code>flask</code>、<code>werkzeug</code>（<code>lingbot_map_web_demo</code>）。</li>
+<li><code>scripts</code>：纯 Node 内置（<code>node:crypto/fs/path/child_process</code>），无额外第三方依赖；共享 <code>web/lib/content</code> 的依赖。</li>
+<li>翻译模型：<code>tencent/Hy-MT2-1.8B-GGUF:Q4_K_M</code>（约 1.13 GB，<code>llama.cpp</code> 推理，Apache-2.0）。</li>
+</ul>
+</li>
+<li><strong>外部前置</strong>：LingBot-Map 的权重、建模环境（<code>LINGBOT_MAP_*</code>），以及翻译所需的 llama.cpp 模型/二进制，都不随仓库提供，需自行下载或复用官方镜像。</li>
+<li><strong>待完善 / 🚧 / 注意点</strong>：
+<ul>
+<li>根 README 学习地图中第 4 章「软件基础设施」、第 6 章「运动与控制」标记为 <strong>🚧（未完全完成）</strong>——这是教程内容层面的状态，不在本三区。</li>
+<li>本三区内未见醒目 <code>🚧</code> 标记；但 <code>lingbot_map_web_demo/README.md</code> 明确提醒「不要把权重、原始视频、<code>.npz</code> 文件或长视频输出提交到仓库」，属于工程边界。</li>
+<li><code>web</code> 阅读器「只收录中文 Markdown 正文」：英文文档、资源说明、或已移动的文档会显示为“不在目录中”，说明该站点不承载英文教程展示。</li>
+<li>翻译配置 <code>maxFilesPerRun: 3</code> 限制了单次增量翻译的文件数，<code>maxBlockChars: 2000</code> 是单块翻译上限。</li>
+<li>源码未明确/待核实：LingBot-Map 演示到底依赖的具体 <code>LingBot-Map</code> 版本/权重、以及离线翻译在非 Linux 环境（如 Windows）的可运行性，源码未说明，需以各自项目的 README 为准。</li>
+</ul>
+</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/%E7%A4%BA%E4%BE%8B%E4%BB%A3%E7%A0%81-examples/">← 上一篇：examples：快速体验 Every-Embodied 的可运行示例</a>
+    <a class="pager right" href="/embodied/21-%E6%9C%BA%E6%A2%B0%E8%87%82%E5%92%8C%E6%9C%BA%E5%99%A8%E4%BA%BA%E8%AE%BE%E8%AE%A1/">下一篇：21-机械臂和机器人设计 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

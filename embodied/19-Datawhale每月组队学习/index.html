@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datawhale 每月组队学习：具身智能零基础入门路线演进（v1–v6） · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是整个「零基础到具身智能」学习路径的组织与交付大纲——它不新增算法，而是把仓库里其余章节的内容按「一条 20 天、分 5 个 Task 的组队学习路线」编排成可打卡、可交付、可复用的学习计划；最新 v6 进一步按「操作控制 / 感知建图 / 导航规划 / 世界模型」四大核心能力重新组织，解决初学者「不 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="Datawhale 每月组队学习：具身智能零基础入门路线演进（v1–v6）">
+<meta property="og:description" content=" 一句话定位：本章是整个「零基础到具身智能」学习路径的组织与交付大纲——它不新增算法，而是把仓库里其余章节的内容按「一条 20 天、分 5 个 Task 的组队学习路线」编排成可打卡、可交付、可复用的学习计划；最新 v6 进一步按「操作控制 / 感知建图 / 导航规划 / 世界模型」四大核心能力重新组织，解决初学者「不知道第一步做什么」的问题。
+章节简介 本章是 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/19-Datawhale%E6%AF%8F%E6%9C%88%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>Datawhale 每月组队学习：具身智能零基础入门路线演进（v1–v6）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 4 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/19-Datawhale%e6%af%8f%e6%9c%88%e7%bb%84%e9%98%9f%e5%ad%a6%e4%b9%a0.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#一为何-v6-要重组源文档开篇的动机">一、为何 v6 要重组（源文档开篇的动机）</a></li>
+        <li><a href="#二v6-课程信息与目标">二、v6 课程信息与目标</a></li>
+        <li><a href="#三v6怎么选方向按兴趣直接对应第一份作业">三、v6「怎么选方向」：按兴趣直接对应第一份作业</a></li>
+        <li><a href="#四v6-总体打卡规则">四、v6 总体打卡规则</a></li>
+        <li><a href="#五v6-任务安排20-天--5-task">五、v6 任务安排（20 天 / 5 Task）</a></li>
+        <li><a href="#六task02方向入门各方向第一份可交付结果">六、Task02：方向入门（各方向第一份可交付结果）</a></li>
+        <li><a href="#七task03方向实践进入更完整复现方法阅读">七、Task03：方向实践（进入更完整复现/方法阅读）</a></li>
+        <li><a href="#八task04进阶复盘对比或深入拆解">八、Task04：进阶复盘（对比或深入拆解）</a></li>
+        <li><a href="#九task05成果整理与交叉分享不再开新环境">九、Task05：成果整理与交叉分享（不再开新环境）</a></li>
+        <li><a href="#十v6-四条完整路线示例">十、v6 四条完整路线示例</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是整个「零基础到具身智能」学习路径的<strong>组织与交付大纲</strong>——它不新增算法，而是把仓库里其余章节的内容按「一条 20 天、分 5 个 Task 的组队学习路线」编排成可打卡、可交付、可复用的学习计划；最新 v6 进一步按「操作控制 / 感知建图 / 导航规划 / 世界模型」四大核心能力重新组织，解决初学者「不知道第一步做什么」的问题。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章是 datawhalechina/every-embodied 仓库 <strong>「19-Datawhale每月组队学习」</strong> 目录下的系列文档，内容为 Datawhale 组织的<strong>具身智能零基础入门（Zero to Hero）</strong> 组队学习路径。仓库内以 <code>01组队学习路径v1.md</code> … <code>06组队学习路径v6.md</code> 共 6 个版本迭代保存，每个版本对应一期（或一次修订）的学习计划。</p>
+<p><strong>这一章为什么重要</strong>：仓库其余章节（具身智能概述、机器人基础、VLA、导航、世界模型等）都是分散的<strong>知识点 / 复现资料</strong>；而本章负责把这些资料<strong>串成一条能按周打卡、有截止时间、有最低/推荐完成目标、有打卡规则的进阶路线</strong>。它是「从零入门者」真正落地的入口——不告诉你学什么知识点，而是告诉你<strong>这一周先做什么、后做什么、交什么作业</strong>。</p>
+<p><strong>面向谁</strong>：对具身智能感兴趣的学生、工程师、研究人员；建议具备 <strong>Python 基础和基本命令行经验</strong>。各版反复强调减轻「资料碎、门槛高、配环境配到怀疑人生」的三大痛点，定位是<strong>基础友好、工程可复现、前沿可拓展</strong>。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<p>按版本演进，可以看出路径组织的核心矛盾是「内容越来越多，初学者如何知道第一步做什么」，处理方式从「线性」到「先通识后分支」再到「按核心能力重组」。</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">版本</th>
+					<th style="text-align: left">标题/编号</th>
+					<th style="text-align: left">组织方式</th>
+					<th style="text-align: left">关键变化</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>v1</strong></td>
+					<td style="text-align: left">2具身智能零基础入门（编号 929）</td>
+					<td style="text-align: left">5 个 Task <strong>线性递进</strong></td>
+					<td style="text-align: left">具身智能基础与控制 → 视觉感知与手眼协调 → 强化学习与智能决策 → 硬件与前沿 → 前沿项目复现；强调「热门内容（春晚机器人）」与「优先完成作业」，配套视频教程</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>v2</strong></td>
+					<td style="text-align: left">2具身智能零基础入门</td>
+					<td style="text-align: left"><strong>「先通识、后分支」</strong></td>
+					<td style="text-align: left">前半程共学（概述/机器人基础/控制/视觉/仿真/强化学习），后半程拆成三类分支：<strong>操作模型与世界模型</strong>、<strong>导航模型与无人机导航</strong>、<strong>应用实践与系统部署</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>v3</strong></td>
+					<td style="text-align: left">2具身智能零基础入门</td>
+					<td style="text-align: left">延续 v2 三分支</td>
+					<td style="text-align: left">保留 <strong>Task01 原安排不变</strong>（以复用既有助教排期和打卡链接），从 Task02 起分阶段调整；Task04 改为「沿所选方向补新内容，形成一次可复现成果」</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>v4</strong></td>
+					<td style="text-align: left">2具身智能零基础入门</td>
+					<td style="text-align: left">三分支 + <strong>优先复现/进阶复现</strong></td>
+					<td style="text-align: left">默认规则：每个 Task 优先完成 <strong>1 个最稳、最经典、最容易形成打卡结果</strong>的复现，其它作为进阶选做；避免初学者同时面对 ManiSkill/GenieSim/Isaac Sim/Habitat/OpenVLA/GR00T/SIM1 等一堆环境而不知从哪开始</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>v5</strong></td>
+					<td style="text-align: left">2具身智能零基础入门</td>
+					<td style="text-align: left">三分支 + 优先/进阶复现</td>
+					<td style="text-align: left">与 v4 结构基本一致；<strong>课程设计者扩为陈可为、李昀迪、张天一</strong>；导航/无人机等方向补充更细的进阶内容（无人机控制、规划等）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>v6</strong></td>
+					<td style="text-align: left">具身智能零基础入门 v6</td>
+					<td style="text-align: left"><strong>按四大核心能力重组</strong></td>
+					<td style="text-align: left">弃用「VLA/视觉/CAD/仿真/硬件/世界模型」散列，改为<strong>操作控制、感知建图、导航规划、世界模型</strong>四个方向；新增「怎么选方向」判据表、打卡规则、四条路线示例、内容索引；面向<strong>新一期 20 天</strong>组队学习（Task01 截止 07 月 17 日）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>演进主线概括</strong>：v1 是「按知识主题线性铺」，v2–v5 是「先通识、后分支」，并把「选一个方向跑通一条链路」的诉求逐步强化（v4/v5 加入优先复现/进阶复现的收束机制）；v6 最终把组织维度从「教学内容/平台」切换为「<strong>具身智能系统的四个核心能力</strong>」，并从「给任务」升级为「先帮你选方向、再给出该方向的完整路线与标准打卡交付」。</p>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="一为何-v6-要重组源文档开篇的动机">一、为何 v6 要重组（源文档开篇的动机）</h3>
+<blockquote>
+<p>「v5 之后仓库新增了很多内容，如果继续按『VLA / 视觉 / CAD / 仿真 / 硬件 / 世界模型』散开列，初学者很容易不知道第一步该做什么。v6 重新按具身智能系统的四个核心能力组织。」</p>
+</blockquote>
+<p><strong>四个方向</strong>不是一个互斥的列表——一个完整机器人系统最终会同时用到操作、感知、规划和世界模型；但组队学习阶段建议<strong>先选一个主方向，跑通一条清楚的链路</strong>。</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">方向</th>
+					<th style="text-align: left">解决的问题</th>
+					<th style="text-align: left">适合人群（源文档列出的关键词）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>操作控制</strong></td>
+					<td style="text-align: left">机器人怎么动、怎么抓、怎么执行动作策略</td>
+					<td style="text-align: left">想做机械臂、ACT、Pi0、SmolVLA、OpenVLA、PhysBrain、PRTS、G0.5、Dexora、LWD、VisualThink-VLA、Agentic-VLA、Dexbotic-RLinf、DM0.5、EVA-Client、奖励对齐、LeRobot、真实控制</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>感知建图</strong></td>
+					<td style="text-align: left">机器人怎么看、怎么定位目标、怎么理解 3D 场景和资产</td>
+					<td style="text-align: left">想做 SAM、Locate Anything、LingBot-Map、3D/CAD、Shape Your Body、场景重建和机器人设计</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>导航规划</strong></td>
+					<td style="text-align: left">机器人怎么在环境中移动、规划路线、主动选择观察位置、完成 VLN 或无人机任务</td>
+					<td style="text-align: left">想做 Habitat、ETPNav、VLN、主动感知、NBS、无人机控制和路径规划</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>世界模型</strong></td>
+					<td style="text-align: left">机器人如何预测未来、合成数据、在想象中评估策略</td>
+					<td style="text-align: left">想做 LeWM、RISE、RAW-Dream、WoG、WALL-WM、RoboDream、Gamma-World、BWM、τ0-WM、GE-Sim 2.0</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="二v6-课程信息与目标">二、v6 课程信息与目标</h3>
+<ul>
+<li><strong>面向人群</strong>：对具身智能感兴趣的学生、工程师、研究人员；建议具备 <strong>Python 基础和基本命令行经验</strong>。</li>
+<li><strong>学习周期</strong>：<strong>20 天，分 5 个 Task，每个 Task 4 天</strong>。</li>
+<li><strong>时间安排</strong>：Task01 截止 <strong>07 月 17 日 03:00</strong>，后续 Task 按 4 天节奏顺延（故 Task05 截止约 08 月 02 日 03:00）。</li>
+<li><strong>最低完成目标</strong>：完成 <strong>Task01</strong>，并在 <strong>Task02–Task04</strong> 中沿一个方向完成至少一个优先任务。</li>
+<li><strong>推荐完成目标</strong>：完成一个<strong>优先复现</strong>、一个<strong>进阶复盘</strong>，并在 <strong>Task05</strong> 输出一份可复用报告。</li>
+</ul>
+<table>
+	<thead>
+			<tr>
+					<th>角色</th>
+					<th>姓名</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>航路开辟者（课程设计者）</td>
+					<td>陈可为、李昀迪、张天一</td>
+			</tr>
+			<tr>
+					<td>领航员（运营助教）</td>
+					<td>以当期公告为准</td>
+			</tr>
+			<tr>
+					<td>航海士（专业助教）</td>
+					<td>以当期公告为准</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="三v6怎么选方向按兴趣直接对应第一份作业">三、v6「怎么选方向」：按兴趣直接对应第一份作业</h3>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">你更想做什么</th>
+					<th style="text-align: left">建议方向</th>
+					<th style="text-align: left">第一份作业</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">让机械臂抓杯子、移动物体、跑 ACT / VLA</td>
+					<td style="text-align: left">操作控制</td>
+					<td style="text-align: left">MuJoCo ACT/Pi0/SmolVLA 或 OpenVLA</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">让机器人看懂目标、估计深度、重建场景、生成 3D 模型</td>
+					<td style="text-align: left">感知建图</td>
+					<td style="text-align: left">SAM/深度估计、Locate Anything 或 Build123d</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">让机器人/无人机在房间、地图、路径中移动，并主动选择该看哪里</td>
+					<td style="text-align: left">导航规划</td>
+					<td style="text-align: left">Habitat Sim/Lab、ETPNav 或 NBS 主动感知</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">想读最近很热的机器人世界模型论文</td>
+					<td style="text-align: left">世界模型</td>
+					<td style="text-align: left">VAE/DDPM 基础、LeWM 或 RoboDream/RAW-Dream 导读</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>硬件/算力判据</strong>：没有硬件和高性能 GPU → 优先<strong>感知建图</strong>或<strong>导航规划</strong>；有机械臂、RDK-X5、LeRobot 或 MuJoCo 经验 → 优先<strong>操作控制</strong>；想做论文阅读和方法拆解 → 优先<strong>世界模型</strong>。</p>
+<h3 id="四v6-总体打卡规则">四、v6 总体打卡规则</h3>
+<p>每个 Task 只提交<strong>一个方向的一份作业</strong>，不要把所有链接都跑一遍。四种打卡形式：</p>
+<ol>
+<li><strong>优先复现</strong>：提交截图、日志、视频、结果图或简短复现报告。</li>
+<li><strong>阅读导读</strong>：提交方法拆解，说明任务定义、输入输出、核心模块和边界。</li>
+<li><strong>环境诊断</strong>：若没跑通，提交系统版本、GPU/CPU、Python/Conda 环境、报错位置和下一步排查方案。</li>
+<li><strong>最终报告</strong>：不要堆链接，重点讲清楚<strong>你选的链路、完成证据、失败点和下一步</strong>。</li>
+</ol>
+<h3 id="五v6-任务安排20-天--5-task">五、v6 任务安排（20 天 / 5 Task）</h3>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">任务</th>
+					<th style="text-align: left">天数</th>
+					<th style="text-align: left">截止时间</th>
+					<th style="text-align: left">目标</th>
+					<th style="text-align: left">推荐作业</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>Task01：共同基础与方向选择</strong></td>
+					<td style="text-align: left">4 天</td>
+					<td style="text-align: left"><strong>07月17日03:00</strong></td>
+					<td style="text-align: left">建立具身智能整体框架，确定后续主方向</td>
+					<td style="text-align: left">跑通<a href="https://github.com/datawhalechina/every-embodied/blob/main/examples/README.md">项目快速入门</a>，或阅读<a href="https://github.com/datawhalechina/every-embodied/blob/main/01-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E6%A6%82%E8%BF%B0/01%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E6%A6%82%E8%BF%B0.md">具身智能概述</a>、<a href="https://github.com/datawhalechina/every-embodied/blob/main/02-%E6%9C%BA%E5%99%A8%E4%BA%BA%E5%9F%BA%E7%A1%80%E5%92%8C%E6%8E%A7%E5%88%B6%E3%80%81%E6%89%8B%E7%9C%BC%E5%8D%8F%E8%B0%83/01%E6%9C%BA%E5%99%A8%E4%BA%BA%E7%A9%BA%E9%97%B4%E6%8F%8F%E8%BF%B0%E4%B8%8E%E5%9D%90%E6%A0%87%E5%8F%98%E6%8D%A2.md">机器人空间描述与坐标变换</a>；提交「我选择哪个方向，为什么」</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>Task02：方向入门</strong></td>
+					<td style="text-align: left">4 天</td>
+					<td style="text-align: left"><strong>07月21日03:00</strong></td>
+					<td style="text-align: left">在所选方向完成最小可验证任务</td>
+					<td style="text-align: left">四方向四选一（见下方说明）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>Task03：方向实践</strong></td>
+					<td style="text-align: left">4 天</td>
+					<td style="text-align: left"><strong>07月25日03:00</strong></td>
+					<td style="text-align: left">跑通或精读一个主线任务，形成可展示结果</td>
+					<td style="text-align: left">沿 Task02 方向继续做，<strong>不建议临时换方向</strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>Task04：进阶复盘</strong></td>
+					<td style="text-align: left">4 天</td>
+					<td style="text-align: left"><strong>07月29日03:00</strong></td>
+					<td style="text-align: left">做一次更深入的复现/论文拆解/对比分析</td>
+					<td style="text-align: left">重点回答「这个方法证明了什么，没有证明什么」</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>Task05：成果整理与交叉分享</strong></td>
+					<td style="text-align: left">4 天</td>
+					<td style="text-align: left"><strong>08月02日03:00</strong></td>
+					<td style="text-align: left">输出最终报告、演示视频、复现笔记或方向综述</td>
+					<td style="text-align: left">提交一份完整成果，方便下一期同学复用</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="六task02方向入门各方向第一份可交付结果">六、Task02：方向入门（各方向第一份可交付结果）</h3>
+<p>目标不是做大项目，而是让每位同学在一个方向完成<strong>第一份可交付结果</strong>。</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">方向</th>
+					<th style="text-align: left">优先任务</th>
+					<th style="text-align: left">交付建议</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">操作控制</td>
+					<td style="text-align: left"><a href="https://github.com/datawhalechina/every-embodied/blob/main/06-%E7%AD%96%E7%95%A5%E6%8A%93%E5%8F%96%E6%88%96%E6%8A%93%E5%8F%96VLA/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A7%E5%88%B6%E3%80%81VLA%E3%80%81VLM/04mujoco%E5%A4%8D%E7%8E%B0ACT%E3%80%81Pi0%E3%80%81SmolVLA/README.md">MuJoCo 复现 ACT、Pi0、SmolVLA</a> 或 <a href="https://github.com/datawhalechina/every-embodied/blob/main/06-%E7%AD%96%E7%95%A5%E6%8A%93%E5%8F%96%E6%88%96%E6%8A%93%E5%8F%96VLA/%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A7%E5%88%B6%E3%80%81VLA%E3%80%81VLM/02OpenVLA%E5%A4%8D%E7%8E%B0/02openvla%E5%A4%8D%E7%8E%B0.md">OpenVLA 复现</a></td>
+					<td style="text-align: left">提交环境启动截图、一次推理/训练 smoke test，或说明 VLA 输入输出链路</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">感知建图</td>
+					<td style="text-align: left"><a href="https://github.com/datawhalechina/every-embodied/blob/main/04-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E3%80%813D%E9%87%8D%E5%BB%BA/01-sam%E5%92%8C%E6%B7%B1%E5%BA%A6%E4%BC%B0%E8%AE%A1.md">SAM 和深度估计</a>、<a href="https://github.com/datawhalechina/every-embodied/blob/main/04-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E3%80%813D%E9%87%8D%E5%BB%BA/04-Locate-Anything%E8%A7%86%E8%A7%89%E8%AF%AD%E8%A8%80%E5%AE%9A%E4%BD%8D.md">Locate Anything 视觉语言定位</a> 或 <a href="https://github.com/datawhalechina/every-embodied/blob/main/21-%E6%9C%BA%E6%A2%B0%E8%87%82%E5%92%8C%E6%9C%BA%E5%99%A8%E4%BA%BA%E8%AE%BE%E8%AE%A1/01Build123d%E4%BB%A3%E7%A0%81%E5%BB%BA%E6%A8%A1%E5%85%A5%E9%97%A8/README.md">Build123d 代码建模入门</a></td>
+					<td style="text-align: left">提交分割/定位结果图、深度结果，或一个导出的 3D 模型</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">导航规划</td>
+					<td style="text-align: left"><a href="https://github.com/datawhalechina/every-embodied/blob/main/08-%E5%85%B7%E8%BA%AB%E5%AF%BC%E8%88%AA%E5%8F%8AVLN/02%E4%BB%BF%E7%9C%9F%E7%8E%AF%E5%A2%83%E5%9F%BA%E7%A1%80/habitat%E5%AF%BC%E8%88%AA%E7%8E%AF%E5%A2%83/habitat_sim%E5%9F%BA%E7%A1%80%E5%AE%9E%E8%B7%B5.md">Habitat Sim 基础实践</a> 或 <a href="https://github.com/datawhalechina/every-embodied/blob/main/08-%E5%85%B7%E8%BA%AB%E5%AF%BC%E8%88%AA%E5%8F%8AVLN/02%E4%BB%BF%E7%9C%9F%E7%8E%AF%E5%A2%83%E5%9F%BA%E7%A1%80/habitat%E5%AF%BC%E8%88%AA%E7%8E%AF%E5%A2%83/habitat_lab%E5%9F%BA%E7%A1%80%E5%AE%9E%E8%B7%B5.md">Habitat Lab 基础实践</a></td>
+					<td style="text-align: left">提交导航环境启动截图、观测图、轨迹或配置说明</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">世界模型</td>
+					<td style="text-align: left"><a href="https://github.com/datawhalechina/every-embodied/blob/main/17-%E5%85%B7%E8%BA%AB%E4%B8%96%E7%95%8C%E6%A8%A1%E5%9E%8B/2%E3%80%81VAE%E8%AF%A6%E8%A7%A3%E4%B8%8E%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0/VAE%E8%AF%A6%E8%A7%A3%E4%B8%8E%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0.md">VAE 详解</a>、<a href="https://github.com/datawhalechina/every-embodied/blob/main/17-%E5%85%B7%E8%BA%AB%E4%B8%96%E7%95%8C%E6%A8%A1%E5%9E%8B/3%E3%80%81DDPM%E8%AF%A6%E8%A7%A3%E4%B8%8E%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0/DDPM%E8%AF%A6%E8%A7%A3%E4%B8%8E%E4%BB%A3%E7%A0%81%E5%AE%9E%E7%8E%B0.md">DDPM 详解</a> 或 <a href="https://github.com/datawhalechina/every-embodied/blob/main/17-%E5%85%B7%E8%BA%AB%E4%B8%96%E7%95%8C%E6%A8%A1%E5%9E%8B/Leworldmodel%E5%88%86%E6%9E%90%E8%A7%A3%E8%AF%BB%E4%B8%8E%E5%AE%9E%E9%AA%8C%E5%A4%8D%E7%8E%B0/Leworldmodel%E5%88%86%E6%9E%90%E8%A7%A3%E8%AF%BB%E4%B8%8E%E5%AE%9E%E9%AA%8C%E5%A4%8D%E7%8E%B0.md">LeWorldModel 分析解读</a></td>
+					<td style="text-align: left">提交一页方法笔记，说明世界模型在预测什么、输入输出是什么</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="七task03方向实践进入更完整复现方法阅读">七、Task03：方向实践（进入更完整复现/方法阅读）</h3>
+<p><strong>操作控制</strong>（优先选）：OpenVLA 复现、MuJoCo 复现 ACT/Pi0/SmolVLA、RDK-X5 连接 LeRobot 机械臂遥操作、EVA-Client 真机部署与评测工程导航、Robots That Know What to Ask 奖励对齐导读。交付重点是把**「观测 → 模型/策略 → 动作 → 执行或评估」<strong>的链路讲清楚；真机可交遥操作照片/视频/数据采集记录，仿真可交训练/推理截图和失败案例；奖励对齐方向不强制复现真机，重点讲清</strong>示教、特征方差、欠指定检测、解释提问与 reward 更新**的关系。</p>
+<p><strong>感知建图</strong>（优先选）：Locate Anything、LingBot-Map 视频流式三维重建、Text-to-CAD 工程化建模入门、ForgeCAD 视觉逆向工程入门、Shape Your Body 价值梯度机器人设计导读。交付重点是说明<strong>输入是什么、模型或工具做了什么、输出如何服务机器人</strong>；CAD 方向要写清真实链路（自然语言/参考图 → 参数化源码 → CAD runtime 导出 PNG/GIF/STEP/STL/3MF）；Shape Your Body 方向要讲清<strong>身体参数、仿真控制、价值函数与梯度设计</strong>间关系。</p>
+<p><strong>导航规划</strong>（优先选）：Habitat Sim / Habitat Lab 基础实践、ETPNav 代码复现、NBS 主动感知路径规划导读、无人机多模态大模型实践。交付重点是说清<strong>地图、观测、目标、路径、信息收益和动作</strong>的关系；不只记录是否到达终点，还要记录失败原因——定位漂移、观察不足、路径绕行、语言目标不明确、主动感知里 frontier/gain 估计不准。</p>
+<p><strong>世界模型</strong>（优先选）：LeWorldModel 分析解读与实验复现、RISE 自我改进机器人策略、RoboDream 可组合世界模型数据合成、Gamma-World 多智能体世界模型、BWM 动作条件世界模型、τ0-WM 统一视频-动作世界模型、GE-Sim 2.0 闭环视频世界模拟器。交付重点是判断它属于哪种世界模型：预测 latent / 预测视频 / imagined RL / 增强 VLA / 合成示教数据 / 生成多智能体共享世界 / 用动作轨迹条件化视频 rollout / 统一视频预测与测试时动作评估修正 / 把世界模型包装成可闭环调用的 learned simulator。<strong>该方向不强制复现实验，方法边界讲清楚即算有效作业</strong>。</p>
+<h3 id="八task04进阶复盘对比或深入拆解">八、Task04：进阶复盘（对比或深入拆解）</h3>
+<ul>
+<li><strong>操作控制</strong>：在 DiT4DiT-LIBERO、EventVLA、WALL-OSS、WALL-X、3DVLA、PhysBrain 1.0、PRTS、Galaxea G0.5、Dexora、LWD、VisualThink-VLA、Agentic-VLA、Dexbotic-RLinf、DM0.5、EVA-Client、Robots That Know What to Ask 中，对比<strong>经典 VLA 与新 VLA</strong>在动作表示、记忆、3D 空间实例理解、物理常识预训练、目标可达性/CRL 预训练、自回归 CoT+动作 token 流、高自由度双臂双手/质量感知训练、真机机群 RL / DIVL / QAM、视觉证据 token / routed evidence / 低延迟推理、agentic online adaptation、Dexbotic+RLinf 工程化后训练、DM0.5 高性能 VLA 推理、EVA-Client 真机部署与可审计评测、示教欠指定与奖励对齐、工程框架、开源边界等方面的差异。</li>
+<li><strong>感知建图</strong>：Locate Anything vs YOLO、LingBot-Map 流式建图、ForgeCAD 3D 打印机/键盘/灵巧手案例、Shape Your Body 价值梯度机器人设计。交付一组输入输出图并解释每个中间结果的意义；Shape Your Body 重点解释 multi-embodiment policy/value、VGDS 与设计诊断。</li>
+<li><strong>导航规划</strong>：Habitat 基础任务 vs ETPNav，或 NBS 主动感知路径规划，或无人机控制/无人机规划链路。提交轨迹、配置、成功/失败案例和规划模块拆解；NBS 重点解释 node-wise beam search、expected gain 与 RRAG。</li>
+<li><strong>世界模型</strong>：对比 RAW-Dream、WoG、WALL-WM、RoboDream、Gamma-World、BWM、τ0-WM、GE-Sim 2.0 对应的「可 rollout 世界模型」「条件空间世界模型」「事件级世界动作模型」「数据合成世界模型」「多智能体共享世界模型」「动作条件视频世界模型」「统一视频-动作世界模型」「闭环视频世界模拟器」。</li>
+</ul>
+<p><strong>有算力/hardware 条件的进阶实践（选做）</strong>：SIM1 柔体仿真与数据生成、UniLab + MotrixSim 异构机器人 RL、Genesis World 1.0 完整体验与机器人仿真流水线、AMD ROCm 策略复刻专题、AGILE 人形机器人 Loco-Manipulation、HIMLoco 四足机器人运动控制、HumanoidMimicGen 全身规划数据生成、1X 世界模型挑战（源 v6 未列入挑战，出现于 v4/v5，待核实是否仍在 v6 正文——v6 正文未含 1X 挑战）。</p>
+<h3 id="九task05成果整理与交叉分享不再开新环境">九、Task05：成果整理与交叉分享（不再开新环境）</h3>
+<p>推荐报告结构（6 点）：</p>
+<ol>
+<li>我选择的方向：操作控制 / 感知建图 / 导航规划 / 世界模型。</li>
+<li>我完成的优先任务：运行了什么、读了什么、结果是什么。</li>
+<li>关键证据：截图、日志、视频、生成图、轨迹、3D 模型或表格。</li>
+<li>方法理解：输入、输出、核心模块、评价指标和失败边界。</li>
+<li>踩坑记录：环境、依赖、显存、数据、路径、硬件或论文理解上的问题。</li>
+<li>给下一期同学的建议：先做什么、后做什么、哪些内容可选做。</li>
+</ol>
+<h3 id="十v6-四条完整路线示例">十、v6 四条完整路线示例</h3>
+<ul>
+<li><strong>路线 A（操作控制）</strong>：Task01 跑通项目最小 demo → Task02 选 MuJoCo 或 OpenVLA → Task03 完成 ACT/Pi0/SmolVLA 或 OpenVLA 复现 → Task04 阅读 DiT4DiT / EventVLA / WALL-OSS / 3DVLA / PhysBrain / PRTS / G0.5 / Dexora / LWD / VisualThink-VLA / Agentic-VLA / Dexbotic-RLinf / DM0.5 / EVA-Client / Robots That Know What to Ask → Task05 输出「VLA/操作策略/后训练工程/高性能推理/真机部署评测/奖励对齐复盘」。</li>
+<li><strong>路线 B（感知建图）</strong>：Task01 理解具身系统结构 → Task02 做 SAM/深度估计或 Locate Anything → Task03 做 LingBot-Map 或 ForgeCAD → Task04 做 Locate Anything vs YOLO / Text-to-CAD / 3D 模型案例 / Shape Your Body → Task05 输出「机器人如何看懂场景并形成 3D 资产/机器人设计参数」报告。</li>
+<li><strong>路线 C（导航规划）</strong>：Task01 理解机器人系统和坐标变换 → Task02 跑 Habitat Sim/Lab → Task03 做 ETPNav、NBS 主动感知或无人机多模态导航 → Task04 分析 Habitat/ETPNav、NBS 主动感知、无人机控制/规划中的路径规划、信息收益、语言目标和失败轨迹 → Task05 输出「导航系统从观测到动作」复盘。</li>
+<li><strong>路线 D（世界模型）</strong>：Task01 理解世界模型和 VLA 的区别 → Task02 学 VAE/DDPM 或 LeWM → Task03 读 RISE、RoboDream、Gamma-World、BWM、τ0-WM 或 GE-Sim 2.0 → Task04 对比 RAW-Dream、WoG、WALL-WM、Gamma-World、BWM、τ0-WM、GE-Sim 2.0 → Task05 输出「世界模型到底在预测什么、怎么服务机器人」报告。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<ul>
+<li><strong>先做 Task01、别急着进方向</strong>：20 天里 Task01 是唯一「大家都做」的公共任务（搭框架、跑项目快速入门、读懂坐标变换），并为「我选哪个方向、为什么」写一句话理由；这一步决定后续 4 个 Task 是走 A/B/C/D 哪条线。</li>
+<li><strong>全程只锁定一个方向</strong>：v6 反复强调「不要把所有链接都跑一遍」「不建议临时换方向」。四个方向不互斥，但组队阶段选一个方向、跑通一条主线，比四个方向都浅尝辄止收获得多。</li>
+<li><strong>每个 Task 的进度节奏</strong>：Task01 全体共学（4 天）；Task02–04 各自选一个方向做「入门 → 实践 → 复盘」三级递进；Task05 收束，汇总成可复用成果。<strong>不要再开新环境</strong>。</li>
+<li><strong>没有算力/硬件怎么办</strong>：优先<strong>感知建图、导航规划</strong>（纯软，仿真即可）；<strong>世界模型</strong>以论文导读/方法拆解为主、不强制复现；只有<strong>操作控制</strong>对机械臂/真机要求较高，无硬件者可只做 MuJoCo/OpenVLA 仿真复现。</li>
+<li><strong>打卡的四种形态按自身进度选</strong>：跑通就交「优先复现」，读懂了就交「阅读导读」，没跑通就交「环境诊断」（把系统版本、GPU/CPU、Python/Conda、报错位置和下一步排查方案写清楚），最后交「最终报告」。<strong>环境诊断也是一种合格作业</strong>，不要因为一开始配不上环境就卡住。</li>
+<li><strong>交付避免「堆链接」</strong>：无论哪一步，都要讲清楚「观测 → 模型 → 动作 → 执行/评估」或「输入 → 输出 → 核心模块 → 失败边界」；失败点（定位漂移、观察不足、frontier/gain 估计不准等）被视为有价值的理解证据。</li>
+<li><strong>配套资源</strong>：打卡信息、优秀作业、助教协作表以<strong>当期 Datawhale 群公告</strong>为准（各版都注明）；仓库提供开箱即用的环境脚本与配套视频教程（v1 描述）。</li>
+</ul>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>本章 = 学习路径/交付大纲</strong>，它的作用是<strong>引用仓库其余章节</strong>。v6 正文中与本路径强相关的交叉引用（相对路径、均为只读引用）：</p>
+<ul>
+<li>项目快速入门：<code>examples/README.md</code></li>
+<li>具身智能概述：<code>01-具身智能概述/01具身智能概述.md</code></li>
+<li>机器人空间描述与坐标变换：<code>02-机器人基础和控制、手眼协调/01机器人空间描述与坐标变换.md</code></li>
+<li>VLA/操作：<code>06-策略抓取或抓取VLA/大模型控制、VLA、VLM/</code>（OpenVLA、MuJoCo ACT/Pi0/SmolVLA、DiT4DiT、EventVLA、WALL-OSS/X、3DVLA、PhysBrain、PRTS、G0.5、Dexora、LWD、VisualThink-VLA、Agentic-VLA、Dexbotic-RLinf、DM0.5、EVA-Client 等）</li>
+<li>奖励对齐：<code>05-具身场景的深度和强化学习/04-Robots-That-Know-What-to-Ask奖励对齐导读/</code></li>
+<li>计算机视觉/3D：<code>04-具身场景的计算机视觉、3D重建/</code>（SAM、LingBot-Map、Locate Anything）</li>
+<li>机器人设计/CAD：<code>21-机械臂和机器人设计/</code>（Build123d、Text-to-CAD、ForgeCAD、Shape Your Body）</li>
+<li>导航/VLN：<code>08-具身导航及VLN/</code>（Habitat Sim/Lab、ETPNav、NBS 主动感知）</li>
+<li>无人机：<code>13-其他前沿项目复现/</code>（无人机多模态大模型）、<code>18-无人机专题/</code>（无人机控制、规划）</li>
+<li>世界模型：<code>17-具身世界模型/</code>（VAE、DDPM、LeWM、RISE、RAW-Dream、WoG、WALL-WM、RoboDream、Gamma-World、BWM、τ0-WM、GE-Sim 2.0）</li>
+<li>其它仿真/前沿：<code>10-具身智能其他仿真工具及仿真前沿/</code>（SIM1、UniLab+MotrixSim、Genesis World 1.0、HumanoidMimicGen）、<code>05-.../</code>（AGILE、HIMLoco）、<code>16-专题组队学习/</code>（AMD ROCm 策略复刻专题）</li>
+<li>外部链接：开源内容 <code>Every-Embodied: Zero to Hero in Embodied AI</code>（<code>../README.md</code>）；学习指南知识库与问题记录/汇总均指向飞书 wiki 链接；打卡、优秀作业、助教协作表以当期群公告为准。</li>
+</ul>
+<p><strong>标注为「待完善 / 🚧」的部分</strong>（源文档未明确、需以当期公告或其它章节核实）：</p>
+<ul>
+<li><strong>Task02–04 的具体截止时间与日期</strong>：v6 只明确给出了 <strong>Task01 截止 07月17日03:00</strong>，并说明「后续 Task 按 4 天节奏顺延」；表格中 Task02/03/04/05 的截止时间（07月21日/25日/29日、08月02日 03:00）是<strong>体例上按 4 天顺延推算</strong>，源表格未逐项原文给出，<strong>视为「顺延推算」而非源文逐条列出</strong>。</li>
+<li><strong>「1X 世界模型挑战」等竞赛条目</strong>：见于 v4/v5 的进阶建议，但 v6 正文未再列出，是否需要纳入以当期公告为准。</li>
+<li><strong>领航员（运营助教）/ 航海士（专业助教）姓名</strong>：v6 明确写「<strong>以当期公告为准</strong>」，源文件未填入具体人名。</li>
+<li><strong>「课程编号 929」及群数量/人数（180 人/群、2 群）</strong>：见于 v1–v5，<strong>v6 未再提及</strong>，是否沿用需以当期报名公告为准。</li>
+<li><strong>上一期日期与「新一期」对应关系</strong>：v1–v5 用「04月13日正式开始」系上一批，v6 为「新一期 20 天」（Task01 于 07 月），两批之间是否间隔、以及 v6 是否仍沿用编号 929，源文档未明确。</li>
+</ul>
+<blockquote>
+<p>注：本总结忠实于源文件。文中所有算法、模型名、任务名、日期与交付要求均来自六个版本的原文；凡源文档未逐条明确的（如各 Task 顺延截止时间、未公布的助教姓名、编号是否沿用）均已按上文标注「源码未明确 / 待核实」，不臆造。</p>
+</blockquote>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/20-%E5%85%AC%E4%BC%97%E5%8F%B7%E7%9F%AD%E6%96%87%E5%AE%A3%E5%8F%91/">← 上一篇：20-公众号短文宣发</a>
+    <a class="pager right" href="/embodied/18-%E6%97%A0%E4%BA%BA%E6%9C%BA%E4%B8%93%E9%A2%98/">下一篇：18-无人机专题（四旋翼飞行器的建模、控制与轨迹规划） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

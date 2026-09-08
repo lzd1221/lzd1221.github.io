@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自实现核心库 API 参考（uplift 包） · Jack 的学习笔记</title><meta name="description" content=" 本仓库配套的自实现代码库。刻意不依赖 econml / causalml 等专业库， 而是把核心算法用 numpy/pandas/sklearn 重新实现一遍 —— 目标是让你能 逐行读懂原理。仓库根目录下运行任意脚本即可 import uplift。
+安装与运行 # Windows (PowerShell) cd …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="自实现核心库 API 参考（uplift 包）">
+<meta property="og:description" content=" 本仓库配套的自实现代码库。刻意不依赖 econml / causalml 等专业库， 而是把核心算法用 numpy/pandas/sklearn 重新实现一遍 —— 目标是让你能 逐行读懂原理。仓库根目录下运行任意脚本即可 import uplift。
+安装与运行 # Windows (PowerShell) cd uplift-learning-path python -m venv …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/api/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>自实现核心库 API 参考（uplift 包）</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/api.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#安装与运行">安装与运行</a></li>
+    <li><a href="#1-upliftdata--合成数据">1. <code>uplift.data</code> —— 合成数据</a>
+      <ul>
+        <li><a href="#generate_experiment_datan6000-seed42-treat_prob05-noise05-tau_scale10---pddataframe"><code>generate_experiment_data(n=6000, seed=42, treat_prob=0.5, noise=0.5, tau_scale=1.0) -&gt; pd.DataFrame</code></a></li>
+        <li><a href="#generate_binary_experiment_datan6000-seed42-treat_prob05---pddataframe"><code>generate_binary_experiment_data(n=6000, seed=42, treat_prob=0.5) -&gt; pd.DataFrame</code></a></li>
+      </ul>
+    </li>
+    <li><a href="#2-upliftmetrics--评估指标">2. <code>uplift.metrics</code> —— 评估指标</a></li>
+    <li><a href="#3-upliftmeta_learners--s--t--x-元学习器">3. <code>uplift.meta_learners</code> —— S / T / X 元学习器</a></li>
+    <li><a href="#4-uplifttrees--uplift-tree-与-causal-forest">4. <code>uplift.trees</code> —— Uplift Tree 与 Causal Forest</a></li>
+    <li><a href="#5-upliftplotting">5. <code>uplift.plotting</code></a>
+      <ul>
+        <li><a href="#plot_uplift_curvesy-w-scores-dict-title-save_pathnone"><code>plot_uplift_curves(y, w, scores: dict, title=..., save_path=None)</code></a></li>
+      </ul>
+    </li>
+    <li><a href="#常用组合拳评估一个模型">常用组合拳（评估一个模型）</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本仓库配套的自实现代码库。<strong>刻意不依赖 econml / causalml 等专业库</strong>，
+而是把核心算法用 numpy/pandas/sklearn 重新实现一遍 —— 目标是让你能
+逐行读懂原理。仓库根目录下运行任意脚本即可 <code>import uplift</code>。</p>
+</blockquote>
+<h2 id="安装与运行">安装与运行</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-powershell" data-lang="powershell"><span style="display:flex;"><span><span style="color:#75715e"># Windows (PowerShell)</span>
+</span></span><span style="display:flex;"><span>cd uplift-learning-path
+</span></span><span style="display:flex;"><span>python -m venv .venv
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe examples\01_基础_AB实验与增量直觉.py
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span><span style="color:#75715e"># macOS / Linux</span>
+</span></span><span style="display:flex;"><span>cd uplift-learning-path
+</span></span><span style="display:flex;"><span>python3 -m venv .venv
+</span></span><span style="display:flex;"><span>source .venv/bin/activate
+</span></span><span style="display:flex;"><span>pip install -r requirements.txt
+</span></span><span style="display:flex;"><span>python examples/01_基础_AB实验与增量直觉.py
+</span></span></code></pre></div><p>所有脚本都应<strong>在仓库根目录</strong>运行，这样 <code>uplift</code> 包才能被导入。</p>
+<hr>
+<h2 id="1-upliftdata--合成数据">1. <code>uplift.data</code> —— 合成数据</h2>
+<h3 id="generate_experiment_datan6000-seed42-treat_prob05-noise05-tau_scale10---pddataframe"><code>generate_experiment_data(n=6000, seed=42, treat_prob=0.5, noise=0.5, tau_scale=1.0) -&gt; pd.DataFrame</code></h3>
+<p>生成 RCT 风格的合成数据（连续结果，默认教学用）。返回 DataFrame，列：</p>
+<table>
+	<thead>
+			<tr>
+					<th>列</th>
+					<th>含义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>x1</code> ~ <code>x4</code></td>
+					<td>特征（相互独立 ~ N(0,1)；<code>x4</code> 为纯噪声）</td>
+			</tr>
+			<tr>
+					<td><code>w</code></td>
+					<td>treatment 指示 0/1（完全随机分配）</td>
+			</tr>
+			<tr>
+					<td><code>y</code></td>
+					<td>观测结果（w=1 时来自 y1，否则来自 y0）</td>
+			</tr>
+			<tr>
+					<td><code>tau</code></td>
+					<td><strong>真实个体增量</strong>（Oracle，现实数据观测不到，仅学习对照用）</td>
+			</tr>
+	</tbody>
+</table>
+<p>数据生成公式（供理解与练习调参）：</p>
+<pre tabindex="0"><code>y0   = 1.0 + 0.8*x2 - 0.4*x3 + eps,     eps ~ N(0, noise)
+tau  = [2.5*I(x1&gt;0.5) - 1.2*I(x2&lt;-0.8) + 0.3] * tau_scale
+y1   = y0 + tau
+</code></pre><ul>
+<li><code>tau_scale</code>：整体缩放真实增量，练习里调大/调小可观察评估指标的灵敏度。</li>
+<li>特征作用：<code>x2/x3</code> 影响基线 y0 但不影响增量（传统预测模型的陷阱）；<code>x1&gt;0.5</code>
+是&quot;说服型&quot;人群（强正向）；<code>x2&lt;-0.8</code> 是&quot;沉睡狗&quot;人群（负向）。</li>
+</ul>
+<h3 id="generate_binary_experiment_datan6000-seed42-treat_prob05---pddataframe"><code>generate_binary_experiment_data(n=6000, seed=42, treat_prob=0.5) -&gt; pd.DataFrame</code></h3>
+<p>二值转化结果版本（进阶练习用）。<code>y</code> 为 0/1（是否转化），<code>tau</code> 列为真实概率
+增量 p1-p0（Oracle）。适合练习&quot;分类式元学习器要输出概率差而不是标签差&quot;。</p>
+<hr>
+<h2 id="2-upliftmetrics--评估指标">2. <code>uplift.metrics</code> —— 评估指标</h2>
+<p>统一口径：把样本按分数<strong>降序</strong>排列，对前 k 人（触达比例 x=k/n）：</p>
+<pre tabindex="0"><code>curve(k) = (Σ treated 的 y)/n_t − (Σ control 的 y)/n_c
+</code></pre><table>
+	<thead>
+			<tr>
+					<th>函数</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>ate(y, w) -&gt; float</code></td>
+					<td>全样本 ATE = mean(y|w=1) − mean(y|w=0)</td>
+			</tr>
+			<tr>
+					<td><code>uplift_curve(y, w, score, n_bins=None) -&gt; (x, curve)</code></td>
+					<td>逐点曲线；<code>n_bins</code> 给定则降采样到 n_bins 段便于画图</td>
+			</tr>
+			<tr>
+					<td><code>qini_coefficient(y, w, score) -&gt; float</code></td>
+					<td>曲线与随机线（x·ATE）围成的面积，&gt;0 说明有排序能力</td>
+			</tr>
+			<tr>
+					<td><code>auuc(y, w, score) -&gt; float</code></td>
+					<td>曲线下面积（未归一化），越大越好</td>
+			</tr>
+			<tr>
+					<td><code>transformed_outcome(y, w, p=None) -&gt; ndarray</code></td>
+					<td>转换结果 y* = y(w−p)/(p(1−p))，RCT 下 E[y*|x]=τ(x)</td>
+			</tr>
+			<tr>
+					<td><code>lift_table(y, w, score, quantiles=5) -&gt; DataFrame</code></td>
+					<td>分桶表：每桶 treated/control 均值与桶内增量</td>
+			</tr>
+	</tbody>
+</table>
+<p>参数约定：<code>y</code>/<code>w</code>/<code>score</code> 接受数组或 pandas Series，<code>w</code> 只允许 0/1。</p>
+<hr>
+<h2 id="3-upliftmeta_learners--s--t--x-元学习器">3. <code>uplift.meta_learners</code> —— S / T / X 元学习器</h2>
+<p>三个类接口完全一致：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>learner <span style="color:#f92672">=</span> SLearner(base_model<span style="color:#f92672">=</span><span style="color:#66d9ef">None</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)   <span style="color:#75715e"># 或 TLearner / XLearner</span>
+</span></span><span style="display:flex;"><span>learner<span style="color:#f92672">.</span>fit(X, w, y)
+</span></span><span style="display:flex;"><span>tau_hat <span style="color:#f92672">=</span> learner<span style="color:#f92672">.</span>predict_tau(X)   <span style="color:#75715e"># 每个样本的增量估计</span>
+</span></span></code></pre></div><ul>
+<li><code>X</code>：(n, p) 数组或 DataFrame；<code>w</code>：0/1；<code>y</code>：结果。</li>
+<li><code>y</code> 只含 {0,1} 时自动判定为二值结果：基模型自动选<strong>分类器</strong>并输出
+<strong>概率差</strong>（转化率增量）；否则按连续结果回归处理。</li>
+<li><code>base_model=None</code> 时默认 <code>RandomForest(n_estimators=200)</code>（分类或回归
+自动选择）。也可传入任意带 <code>fit/predict(_proba)</code> 的 sklearn 模型。</li>
+<li>拟合后可访问：<code>learner.model_</code> / <code>model1_</code>、<code>model0_</code>（T）、
+<code>g1_</code>、<code>g0_</code>、<code>propensity_</code>（X）。</li>
+</ul>
+<table>
+	<thead>
+			<tr>
+					<th>类</th>
+					<th>思路</th>
+					<th>适合</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>SLearner</code></td>
+					<td>w 作为普通特征训练单模型，预测时 f(x,1)−f(x,0)</td>
+					<td>快速 baseline</td>
+			</tr>
+			<tr>
+					<td><code>TLearner</code></td>
+					<td>两组分别建模 f1/f0，相减</td>
+					<td>通用主力</td>
+			</tr>
+			<tr>
+					<td><code>XLearner(base_model=None, propensity_model=None, use_estimated_propensity=True)</code></td>
+					<td>两阶段伪增量 + 倾向得分加权</td>
+					<td>组间样本不平衡时</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="4-uplifttrees--uplift-tree-与-causal-forest">4. <code>uplift.trees</code> —— Uplift Tree 与 Causal Forest</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>tree <span style="color:#f92672">=</span> UpliftTree(max_depth<span style="color:#f92672">=</span><span style="color:#ae81ff">4</span>, min_samples_leaf<span style="color:#f92672">=</span><span style="color:#ae81ff">60</span>, min_gain<span style="color:#f92672">=</span><span style="color:#ae81ff">1e-6</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>tree<span style="color:#f92672">.</span>fit(X, w, y)
+</span></span><span style="display:flex;"><span>tree<span style="color:#f92672">.</span>predict_tau(X)
+</span></span><span style="display:flex;"><span>print(tree<span style="color:#f92672">.</span>show_tree(feature_names<span style="color:#f92672">=</span>[<span style="color:#e6db74">&#34;x1&#34;</span>,<span style="color:#e6db74">&#34;x2&#34;</span>,<span style="color:#e6db74">&#34;x3&#34;</span>,<span style="color:#e6db74">&#34;x4&#34;</span>]))   <span style="color:#75715e"># 打印树结构</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>forest <span style="color:#f92672">=</span> CausalForest(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">100</span>, max_depth<span style="color:#f92672">=</span><span style="color:#ae81ff">5</span>, min_samples_leaf<span style="color:#f92672">=</span><span style="color:#ae81ff">30</span>,
+</span></span><span style="display:flex;"><span>                      max_features<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;sqrt&#34;</span>, honest_frac<span style="color:#f92672">=</span><span style="color:#ae81ff">0.5</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>forest<span style="color:#f92672">.</span>fit(X, w, y)
+</span></span><span style="display:flex;"><span>forest<span style="color:#f92672">.</span>predict_tau(X)
+</span></span></code></pre></div><ul>
+<li>教学简化实现：叶子增量 = 叶子内 treated 均值 − control 均值；分裂准则为
+&ldquo;子节点增量相对父节点的样本加权方差缩减&rdquo;（工业版 divergence/CTS 的
+均值化近似，详见 <code>docs/06</code>）。</li>
+<li><code>CausalForest</code> 实现了 <strong>诚实划分</strong>：树结构由 bootstrap 子样本决定，叶子
+增量由独立的估计子样本计算，避免选择性偏差。</li>
+<li>调参旋钮就是上面参数：<code>max_depth</code>/<code>min_samples_leaf</code> 控制过拟合；
+<code>max_features=&quot;sqrt&quot;</code> 控制随机性；<code>honest_frac</code> 为估计子样本比例。</li>
+</ul>
+<hr>
+<h2 id="5-upliftplotting">5. <code>uplift.plotting</code></h2>
+<h3 id="plot_uplift_curvesy-w-scores-dict-title-save_pathnone"><code>plot_uplift_curves(y, w, scores: dict, title=..., save_path=None)</code></h3>
+<p>把多个模型的 Uplift Curve 画在一张图上（含随机线），图例自动标注 Qini/AUUC。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.plotting <span style="color:#f92672">import</span> plot_uplift_curves
+</span></span><span style="display:flex;"><span>plot_uplift_curves(y, w, {<span style="color:#e6db74">&#34;T-Learner&#34;</span>: tau_t, <span style="color:#e6db74">&#34;Oracle&#34;</span>: df[<span style="color:#e6db74">&#34;tau&#34;</span>]},
+</span></span><span style="display:flex;"><span>                   save_path<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;examples/figures/compare.png&#34;</span>)
+</span></span></code></pre></div><hr>
+<h2 id="常用组合拳评估一个模型">常用组合拳（评估一个模型）</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.meta_learners <span style="color:#f92672">import</span> TLearner
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.metrics <span style="color:#f92672">import</span> qini_coefficient, lift_table
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>X, w, y <span style="color:#f92672">=</span> df[[<span style="color:#e6db74">&#34;x1&#34;</span>,<span style="color:#e6db74">&#34;x2&#34;</span>,<span style="color:#e6db74">&#34;x3&#34;</span>,<span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;w&#34;</span>]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>m <span style="color:#f92672">=</span> TLearner()<span style="color:#f92672">.</span>fit(X, w, y)
+</span></span><span style="display:flex;"><span>tau_hat <span style="color:#f92672">=</span> m<span style="color:#f92672">.</span>predict_tau(X)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;Qini =&#34;</span>, qini_coefficient(y, w, tau_hat))          <span style="color:#75715e"># 排序质量</span>
+</span></span><span style="display:flex;"><span>print(lift_table(y, w, tau_hat, quantiles<span style="color:#f92672">=</span><span style="color:#ae81ff">5</span>))             <span style="color:#75715e"># 分层看增量</span>
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;Oracle Qini =&#34;</span>, qini_coefficient(y, w, df[<span style="color:#e6db74">&#34;tau&#34;</span>])) <span style="color:#75715e"># 上限对照</span>
+</span></span></code></pre></div>
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/causal/08_%E8%BF%9B%E9%98%B6%E8%AF%9D%E9%A2%98%E4%B8%8E%E5%AD%A6%E4%B9%A0%E8%B5%84%E6%BA%90/">下一篇：08 进阶话题与学习资源：从这里走向真实世界 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

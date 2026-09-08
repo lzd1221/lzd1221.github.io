@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>具身智能学习总结 · Jack 的学习笔记</title><meta name="description" content="Datawhale every-embodied 的系统中文导读">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="具身智能学习总结">
+<meta property="og:description" content="Datawhale every-embodied 的系统中文导读">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/embodied/index.xml">
+
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<div class="list-head"><span class="sec-icon">🤖</span>
+  <div>
+    <h1>具身智能学习总结</h1><p class="sec-blurb">对数据鲸（Datawhale）开源项目 every-embodied 的系统性中文学习总结/笔记：21 章全覆盖，按「章节简介/子主题结构/关键内容/实践要点/相关资源」组织。</p>
+  </div>
+</div>
+
+
+<article class="sec-content prose">
+  <blockquote>
+<p>源仓库：<a href="https://github.com/lzd1221/every-embodied-summary">lzd1221/every-embodied-summary</a>（私有，正文已在本站公开）
+原项目：<a href="https://github.com/datawhalechina/every-embodied">datawhalechina/every-embodied</a>（CC BY 4.0，零基础到具身智能）</p>
+</blockquote>
+<p>面向只有 Python 基础的学习者，帮助快速了解 every-embodied 覆盖了哪些内容、每章讲了什么、哪些可以动手复现。可归纳为四条主线：</p>
+<ol>
+<li><strong>操作控制线</strong>：01/02/03/06/07 —— 机器人学基础 → 硬件与遥控 → 操作/运动控制 → VLA 策略</li>
+<li><strong>感知建图线</strong>：04/09 —— 计算机视觉与 3D 重建、数据与评测基准</li>
+<li><strong>导航规划线</strong>：08/18 —— 具身导航与 VLN、无人机专题</li>
+<li><strong>世界模型 + 前沿线</strong>：05/10/13/15/16/17/19/20/21 —— 深度强化学习、仿真、竞赛、世界模型、机器人设计</li>
+</ol>
+<p>按章节编号顺序阅读，或沿主线挑章节跳读。</p>
+
+</article>
+
+
+
+<section class="home-block">
+  <div class="block-head"><h2>📄 文章（24）</h2></div>
+  <ul class="post-list">
+    <li>
+      <a class="pl-title" href="/embodied/01-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E6%A6%82%E8%BF%B0/">01 具身智能概述</a>
+      <span class="pl-meta">2026-08-28 · 4 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/02-%E6%9C%BA%E5%99%A8%E4%BA%BA%E5%9F%BA%E7%A1%80%E4%B8%8E%E6%8E%A7%E5%88%B6%E6%89%8B%E7%9C%BC%E5%8D%8F%E8%B0%83/">02 机器人基础与控制、手眼协调</a>
+      <span class="pl-meta">2026-08-28 · 4 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/03-%E6%9C%BA%E5%99%A8%E4%BA%BA%E7%A1%AC%E4%BB%B6lerobot%E4%B8%8E%E5%9C%B0%E7%93%9CRDK-X5%E5%BC%80%E5%8F%91%E6%9D%BF%E6%8E%A7%E5%88%B6/">03 机器人硬件、LeRobot 与地瓜 RDK-X5 开发板控制教程</a>
+      <span class="pl-meta">2026-08-28 · 6 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/04-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E4%B8%8E3D%E9%87%8D%E5%BB%BA/">04 具身场景的计算机视觉与 3D 重建</a>
+      <span class="pl-meta">2026-08-28 · 5 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/05-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E6%B7%B1%E5%BA%A6%E4%B8%8E%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">05-具身场景的深度与强化学习</a>
+      <span class="pl-meta">2026-08-28 · 9 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/06-%E7%AD%96%E7%95%A5%E6%8A%93%E5%8F%96%E4%B8%8E%E6%8A%93%E5%8F%96VLA/">06-策略抓取与抓取 VLA（视觉-语言-动作模型）</a>
+      <span class="pl-meta">2026-08-28 · 11 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/07-%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%93%8D%E4%BD%9C%E4%B8%8E%E8%BF%90%E5%8A%A8%E6%8E%A7%E5%88%B6/">07 · 机器人操作与运动控制（Locomotion / video2robot「春晚舞蹈机器人复刻」）</a>
+      <span class="pl-meta">2026-08-28 · 5 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/08-%E5%85%B7%E8%BA%AB%E5%AF%BC%E8%88%AA%E5%8F%8AVLN/">08-具身导航及VLN</a>
+      <span class="pl-meta">2026-08-28 · 7 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/09-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E6%95%B0%E6%8D%AE%E4%B8%8E%E8%AF%84%E4%BC%B0%E5%9F%BA%E5%87%86benchmark/">09 具身智能数据与评估基准（Benchmark）</a>
+      <span class="pl-meta">2026-08-28 · 4 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/10-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E5%85%B6%E4%BB%96%E4%BB%BF%E7%9C%9F%E5%B7%A5%E5%85%B7%E4%B8%8E%E4%BB%BF%E7%9C%9F%E5%89%8D%E6%B2%BF/">10-具身智能其他仿真工具与仿真前沿</a>
+      <span class="pl-meta">2026-08-28 · 13 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/11-%E5%85%B6%E4%BB%96%E8%BE%85%E5%8A%A9%E5%B7%A5%E5%85%B7/">11 其他辅助工具</a>
+      <span class="pl-meta">2026-08-28 · 8 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/12-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%B1%87%E6%80%BB/">12 具身智能面试问题汇总</a>
+      <span class="pl-meta">2026-08-28 · 3 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/13-%E5%85%B6%E4%BB%96%E5%89%8D%E6%B2%BF%E9%A1%B9%E7%9B%AE%E5%A4%8D%E7%8E%B0/">13-其他前沿项目复现</a>
+      <span class="pl-meta">2026-08-28 · 4 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/14-%E7%9B%B8%E5%85%B3%E5%8F%82%E8%80%83/">14-相关参考</a>
+      <span class="pl-meta">2026-08-28 · 1 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/15-Challenge%E7%AB%9E%E8%B5%9B/">Challenge 竞赛</a>
+      <span class="pl-meta">2026-08-28 · 7 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/16-%E4%B8%93%E9%A2%98%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/">16 专题组队学习</a>
+      <span class="pl-meta">2026-08-28 · 8 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/17-%E5%85%B7%E8%BA%AB%E4%B8%96%E7%95%8C%E6%A8%A1%E5%9E%8B/">17 具身世界模型</a>
+      <span class="pl-meta">2026-08-28 · 11 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/18-%E6%97%A0%E4%BA%BA%E6%9C%BA%E4%B8%93%E9%A2%98/">18-无人机专题（四旋翼飞行器的建模、控制与轨迹规划）</a>
+      <span class="pl-meta">2026-08-28 · 4 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/19-Datawhale%E6%AF%8F%E6%9C%88%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/">Datawhale 每月组队学习：具身智能零基础入门路线演进（v1–v6）</a>
+      <span class="pl-meta">2026-08-28 · 4 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/20-%E5%85%AC%E4%BC%97%E5%8F%B7%E7%9F%AD%E6%96%87%E5%AE%A3%E5%8F%91/">20-公众号短文宣发</a>
+      <span class="pl-meta">2026-08-28 · 2 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/21-%E6%9C%BA%E6%A2%B0%E8%87%82%E5%92%8C%E6%9C%BA%E5%99%A8%E4%BA%BA%E8%AE%BE%E8%AE%A1/">21-机械臂和机器人设计</a>
+      <span class="pl-meta">2026-08-28 · 7 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/%E5%B7%A5%E5%85%B7%E4%B8%8EWeb%E7%AB%99%E7%82%B9-tools-web-scripts/">工具与 Web 站点（tools / web / scripts）</a>
+      <span class="pl-meta">2026-08-28 · 3 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/%E7%A4%BA%E4%BE%8B%E4%BB%A3%E7%A0%81-examples/">examples：快速体验 Every-Embodied 的可运行示例</a>
+      <span class="pl-meta">2026-08-28 · 2 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+    <li>
+      <a class="pl-title" href="/embodied/%E8%8B%B1%E6%96%87%E7%BF%BB%E8%AF%91-en/">every-embodied「en」英文教程区</a>
+      <span class="pl-meta">2026-08-28 · 2 分钟 · every-embodied-summary / 具身智能 / Embodied AI</span>
+    </li>
+  </ul>
+</section>
+
+
+
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

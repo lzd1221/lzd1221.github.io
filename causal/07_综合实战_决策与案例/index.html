@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 综合实战：从增量模型到营销决策 · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：把前面学的数据、模型（S/T/X、Uplift 树、因果森林）与评估（Uplift Curve / Qini / lift_table）串成一条端到端工作流：划分数据 → 训练候选模型 → 验证集选模型 → 定投放门槛 → 算业务收益 → 给投放建议；并学会把流程迁移到真实数据集（Hillstrom 营销 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="07 综合实战：从增量模型到营销决策">
+<meta property="og:description" content=" 本阶段目标：把前面学的数据、模型（S/T/X、Uplift 树、因果森林）与评估（Uplift Curve / Qini / lift_table）串成一条端到端工作流：划分数据 → 训练候选模型 → 验证集选模型 → 定投放门槛 → 算业务收益 → 给投放建议；并学会把流程迁移到真实数据集（Hillstrom 营销实验）上；预计阅读：40 分钟；前置阅读：docs/01–docs/06 全部（ …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/07_%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98_%E5%86%B3%E7%AD%96%E4%B8%8E%E6%A1%88%E4%BE%8B/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>07 综合实战：从增量模型到营销决策</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 7 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/07_%e7%bb%bc%e5%90%88%e5%ae%9e%e6%88%98_%e5%86%b3%e7%ad%96%e4%b8%8e%e6%a1%88%e4%be%8b.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#71-从模型到决策还差什么">7.1 从「模型」到「决策」：还差什么</a></li>
+    <li><a href="#72-第--步划分训练集与验证集">7.2 第 ① 步：划分训练集与验证集</a></li>
+    <li><a href="#73-第--步候选模型--验证集-qini-选模型">7.3 第 ②③ 步：候选模型 + 验证集 Qini 选模型</a>
+      <ul>
+        <li><a href="#731-为什么是候选模型集合">7.3.1 为什么是「候选模型集合」</a></li>
+        <li><a href="#732-用-plot_uplift_curves-一眼看排序质量">7.3.2 用 <code>plot_uplift_curves</code> 一眼看排序质量</a></li>
+      </ul>
+    </li>
+    <li><a href="#74-第--步lift_table-与累计曲线--定投放门槛">7.4 第 ④ 步：lift_table 与累计曲线 → 定投放门槛</a></li>
+    <li><a href="#75-第--步业务测算三种投放策略谁赚得多">7.5 第 ⑤ 步：业务测算——三种投放策略谁赚得多</a></li>
+    <li><a href="#76-第--步从分数到四象限投放建议">7.6 第 ⑥ 步：从分数到「四象限投放建议」</a></li>
+    <li><a href="#77-换真数据hillstrom-营销实验">7.7 换真数据：Hillstrom 营销实验</a>
+      <ul>
+        <li><a href="#771-数据集长什么样">7.7.1 数据集长什么样</a></li>
+        <li><a href="#772-一个常用的分析设定">7.7.2 一个常用的分析设定</a></li>
+        <li><a href="#773-下载失败时的替代方案">7.7.3 下载失败时的替代方案</a></li>
+      </ul>
+    </li>
+    <li><a href="#78-常见工程坑每个都是真金白银换来的">7.8 常见工程坑（每个都是真金白银换来的）</a></li>
+    <li><a href="#79-小结一张图记住整个流程">7.9 小结：一张图记住整个流程</a></li>
+    <li><a href="#710-自测题">7.10 自测题</a></li>
+    <li><a href="#参考答案">参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：把前面学的数据、模型（S/T/X、Uplift 树、因果森林）与评估（Uplift Curve / Qini / lift_table）串成一条<strong>端到端工作流</strong>：划分数据 → 训练候选模型 → 验证集选模型 → 定投放门槛 → 算业务收益 → 给投放建议；并学会把流程迁移到真实数据集（Hillstrom 营销实验）上；预计阅读：40 分钟；前置阅读：docs/01–docs/06 全部（尤其是 Qini / AUUC 评估口径与 CausalForest）；配套代码：<code>examples/05_综合案例_端到端营销决策.py</code>、<code>tools/download_hillstrom.py</code>（仓库根目录运行）；配套练习：文末自测题。</p>
+</blockquote>
+<hr>
+<h2 id="71-从模型到决策还差什么">7.1 从「模型」到「决策」：还差什么</h2>
+<p>截止上一章，你已经会：造数据、训 S/T/X 与 Uplift 树/森林、在验证集上画 Uplift Curve、算 Qini/AUUC。但业务不会只问「你的 Qini 是多少」，它问的是三件事：</p>
+<ol>
+<li><strong>该给谁发？</strong> —— 需要把模型分数变成一个明确的「投放人群」；</li>
+<li><strong>发到多大比例？</strong> —— 发少了浪费增量，发多了连不划算的人也发了；</li>
+<li><strong>到底多赚了多少？</strong> —— 需要把增量换算成钱：收入增量减去发放成本。</li>
+</ol>
+<p>Qini 只能回答「这个模型的排序质量比随机好多少」，它<strong>不包含成本</strong>，也不告诉你阈值。这一章补上最后一块拼图：<strong>把增量分数 + 单位成本转成投放决策</strong>。</p>
+<p>整章围绕一条流水线展开，每个环节都能在 <code>examples/05_综合案例_端到端营销决策.py</code> 里找到对应代码：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>原始数据(RCT)
+</span></span><span style="display:flex;"><span>   │ ① 划分训练/验证（随机 7:3）
+</span></span><span style="display:flex;"><span>   ▼
+</span></span><span style="display:flex;"><span>训练集 ──► 候选模型集合：T-Learner / S-Learner / CausalForest（+UpliftTree 备选）
+</span></span><span style="display:flex;"><span>   │             ② 各自在训练集 fit
+</span></span><span style="display:flex;"><span>   ▼
+</span></span><span style="display:flex;"><span>验证集 ──► ③ 用 Qini / Uplift Curve 选模型（绝不看训练集自评）
+</span></span><span style="display:flex;"><span>   │
+</span></span><span style="display:flex;"><span>   ▼
+</span></span><span style="display:flex;"><span>   │       ④ lift_table / 累计曲线 → 定「投放门槛」（增量 vs 成本）
+</span></span><span style="display:flex;"><span>   ▼
+</span></span><span style="display:flex;"><span>   │       ⑤ 业务测算：随机投放 vs 全部投放 vs 按模型投 top X%
+</span></span><span style="display:flex;"><span>   ▼
+</span></span><span style="display:flex;"><span>   │       ⑥ 输出：四象限人群 + 投放建议
+</span></span></code></pre></div><p>下面按步骤走一遍，每一步都给出代码、真实输出与「为什么这么做」的解读。</p>
+<hr>
+<h2 id="72-第--步划分训练集与验证集">7.2 第 ① 步：划分训练集与验证集</h2>
+<p>建模的第一步是划分数据。为什么要划？因为我们要<strong>用验证集做两件事：选模型、定阈值</strong>。任何「模型见过」的数据都会高估模型——还记得上一章 T-Learner 训练集自评 Qini <code>+0.3968</code>、验证集只有 <code>+0.3625</code> 吗？差的那 0.03 就是乐观偏差。如果你拿训练集 Qini 去选模型，你选的其实是「最会背答案」的模型。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.metrics <span style="color:#f92672">import</span> ate, qini_coefficient, lift_table
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.meta_learners <span style="color:#f92672">import</span> SLearner, TLearner
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.trees <span style="color:#f92672">import</span> CausalForest
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)          <span style="color:#75715e"># RCT：w 随机，y 连续</span>
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> df[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>w, y <span style="color:#f92672">=</span> df[<span style="color:#e6db74">&#34;w&#34;</span>]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># ① 固定随机种子、随机 7:3 划分</span>
+</span></span><span style="display:flex;"><span>rng <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>random<span style="color:#f92672">.</span>default_rng(<span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>idx <span style="color:#f92672">=</span> rng<span style="color:#f92672">.</span>permutation(len(X))
+</span></span><span style="display:flex;"><span>n_tr <span style="color:#f92672">=</span> int(len(X) <span style="color:#f92672">*</span> <span style="color:#ae81ff">0.7</span>)
+</span></span><span style="display:flex;"><span>Xtr, Xva <span style="color:#f92672">=</span> X[idx[:n_tr]], X[idx[n_tr:]]
+</span></span><span style="display:flex;"><span>wtr, wva <span style="color:#f92672">=</span> w[idx[:n_tr]], w[idx[n_tr:]]
+</span></span><span style="display:flex;"><span>ytr, yva <span style="color:#f92672">=</span> y[idx[:n_tr]], y[idx[n_tr:]]
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;训练集&#34;</span>, len(Xtr), <span style="color:#e6db74">&#34;验证集&#34;</span>, len(Xva))
+</span></span></code></pre></div><p>三个注意点：</p>
+<ul>
+<li><strong>固定随机种子</strong>：划分、训练都要可复现，否则你没法判断两次实验的差异来自「模型真的变好」还是「随机运气」；</li>
+<li><strong>验证集只准看，不准训</strong>：选模型、定阈值、算收益全在验证集上做，验证集永远不参与任何一次 <code>fit</code>；</li>
+<li><strong>真实业务里，划分要考虑时间</strong>：如果数据是按时间采集的，通常用「前 70% 时间训练、后 30% 时间验证」，而不是纯随机——因为你要部署的未来更像「后面的时间」（详见 7.7 工程坑）。</li>
+</ul>
+<p>划分完先看一眼全局：验证集上 <code>ate(yva, wva)</code> 实测 <code>+0.803</code>，即全人群平均增量约 +0.80。这个数字后面会反复用到：它是「对所有人发」的期望收益基准，也是 Uplift Curve 上 x=1 处的终点。</p>
+<hr>
+<h2 id="73-第--步候选模型--验证集-qini-选模型">7.3 第 ②③ 步：候选模型 + 验证集 Qini 选模型</h2>
+<h3 id="731-为什么是候选模型集合">7.3.1 为什么是「候选模型集合」</h3>
+<p>没有任何一个模型在所有数据上都最优，所以实践里先搭一个「参赛阵容」：元学习器（S/T，基线）、因果森林（树系代表），条件允许再加 X-Learner、UpliftTree。然后在<strong>同一个验证集</strong>上用同一个指标（Qini 系数）排序。本仓库统一接口让这件事变得极其简单——所有模型都是 <code>fit(X, w, y)</code> / <code>predict_tau(X)</code>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>candidates <span style="color:#f92672">=</span> {
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;SLearner&#34;</span>:     SLearner()<span style="color:#f92672">.</span>fit(Xtr, wtr, ytr),
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;TLearner&#34;</span>:     TLearner()<span style="color:#f92672">.</span>fit(Xtr, wtr, ytr),
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;CausalForest&#34;</span>: CausalForest(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">100</span>)<span style="color:#f92672">.</span>fit(Xtr, wtr, ytr),
+</span></span><span style="display:flex;"><span>}
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> name, m <span style="color:#f92672">in</span> candidates<span style="color:#f92672">.</span>items():
+</span></span><span style="display:flex;"><span>    tau_hat <span style="color:#f92672">=</span> m<span style="color:#f92672">.</span>predict_tau(Xva)
+</span></span><span style="display:flex;"><span>    print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;</span><span style="color:#e6db74">{</span>name<span style="color:#e6db74">:</span><span style="color:#e6db74">14s</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> 验证集 Qini = </span><span style="color:#e6db74">{</span>qini_coefficient(yva, wva, tau_hat)<span style="color:#e6db74">:</span><span style="color:#e6db74">+.4f</span><span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span></code></pre></div><p>一次真实运行的输出（seed=42、7:3 划分）长这样，连同 Oracle 上限一起看：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Oracle(真实tau)    Qini(val)=+0.3610   &lt;- 理论上限（现实拿不到，仅教学对照）
+</span></span><span style="display:flex;"><span>TLearner         Qini(val)=+0.3625
+</span></span><span style="display:flex;"><span>SLearner         Qini(val)=+0.3542
+</span></span><span style="display:flex;"><span>CausalForest     Qini(val)=+0.3580
+</span></span><span style="display:flex;"><span>TLearner  Qini(训练集自评)=+0.3968      &lt;- 明显高于验证集：乐观偏差
+</span></span></code></pre></div><p>两个要点：</p>
+<ol>
+<li><strong>Oracle 曲线是「天花板」</strong>：合成数据里我们知道每个用户的真实 <code>tau</code>，用它当分数能得到 Qini 上限 +0.3610。真实数据里永远没有这一列，但合成数据练习时一定要画——它能告诉你「模型还有多少提升空间」；</li>
+<li><strong>本例 T-Learner 险胜</strong>，但差距（0.3625 vs 0.3580 vs 0.3542）非常小，属于同一梯队。<strong>不要在 Qini 只差 0.005 的模型之间反复横跳</strong>——这种差距通常没有统计意义；真到了生产环境，CausalForest 的稳定性、树系的可解释性会反过来加分。选型看 Qini，但最终选谁还要结合 7.7 说的部署约束。</li>
+</ol>
+<h3 id="732-用-plot_uplift_curves-一眼看排序质量">7.3.2 用 <code>plot_uplift_curves</code> 一眼看排序质量</h3>
+<p>除了单个数字，把几条曲线画在一起更有信息量：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.plotting <span style="color:#f92672">import</span> plot_uplift_curves
+</span></span><span style="display:flex;"><span>plot_uplift_curves(yva, wva, {
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;TLearner&#34;</span>: candidates[<span style="color:#e6db74">&#34;TLearner&#34;</span>]<span style="color:#f92672">.</span>predict_tau(Xva),
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;CausalForest&#34;</span>: candidates[<span style="color:#e6db74">&#34;CausalForest&#34;</span>]<span style="color:#f92672">.</span>predict_tau(Xva),
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;Oracle&#34;</span>: df[<span style="color:#e6db74">&#34;tau&#34;</span>]<span style="color:#f92672">.</span>values[idx[n_tr:]],      <span style="color:#75715e"># 教学对照</span>
+</span></span><span style="display:flex;"><span>})
+</span></span></code></pre></div><p>图里会有一条灰色随机直线（<code>x * ATE</code>）和多条模型曲线；曲线<strong>越早翘起</strong>说明模型把高增量的人排得越靠前，图例会标注每条曲线的 Qini/AUUC。留意 x 轴是「触达比例」：在 x=0.2 处就明显高于随机线的模型，意味着「只发 20% 的人也能吃到大部分增量」——这正是下一步定门槛想要的形状。</p>
+<hr>
+<h2 id="74-第--步lift_table-与累计曲线--定投放门槛">7.4 第 ④ 步：lift_table 与累计曲线 → 定投放门槛</h2>
+<p>选定了模型（下面以 CausalForest 为例），下一步回答「发到多大比例」。这里要用两个互补的工具：</p>
+<ul>
+<li><strong>lift_table（局部视角）</strong>：把验证集按分数分桶，逐桶看「桶内增量」——它告诉你<strong>每一档人各自</strong>值不值得发；</li>
+<li><strong>Uplift Curve（累计视角）</strong>：看「发到前 x%」累计能拿到多少提升——它告诉你<strong>累计</strong>效果与边际效果。</li>
+</ul>
+<p>在验证集上跑 <code>lift_table(yva, wva, tau_cf, quantiles=10)</code>，真实输出（180 人/桶）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>桶(1=最低分..最高分)  样本数  treated均值  control均值      桶内增量
+</span></span><span style="display:flex;"><span>             1  180  -1.061  -0.080  -0.981     &lt;- 沉睡狗集中地
+</span></span><span style="display:flex;"><span>             2  180   0.430   0.642  -0.212
+</span></span><span style="display:flex;"><span>             3  180   1.655   1.626   0.030
+</span></span><span style="display:flex;"><span>             4  180   1.796   1.403   0.393
+</span></span><span style="display:flex;"><span>             5  180   1.716   1.445   0.271
+</span></span><span style="display:flex;"><span>             6  180   1.264   1.189   0.075
+</span></span><span style="display:flex;"><span>             7  180   1.342   0.546   0.797
+</span></span><span style="display:flex;"><span>             8  180   3.103   0.562   2.541     &lt;- 说服型开始出现
+</span></span><span style="display:flex;"><span>             9  180   4.072   1.530   2.543
+</span></span><span style="display:flex;"><span>            10  180   4.188   1.402   2.786     &lt;- 增量最高
+</span></span></code></pre></div><p>读表三件事：</p>
+<ol>
+<li><strong>验证集上的分桶增量整体随分数上升</strong>（桶 1 的 -0.98 → 桶 10 的 +2.79），说明模型排序有效；</li>
+<li><strong>但单调性不完美</strong>：桶 4（+0.39）、桶 5（+0.27）、桶 6（+0.08）、桶 7（+0.80）之间来回跳——这是每桶只有 180 人、两臂各 ~90 人时的抽样噪声。<strong>不要因为某个桶的数字就精细调门槛</strong>，要看趋势与累计曲线；</li>
+<li><code>control均值</code> 一栏提醒我们：分数高的人<strong>基线也不低</strong>（桶 8–10 的 control 均值 0.56~1.53，比桶 1 的 -0.08 高得多），因为 <code>x1&gt;0.5</code> 与基线特征有重叠——这正是「不能只看基线发券」的活例子。</li>
+</ol>
+<p>现在引入<strong>成本</strong>。设每发一张券/一次触达的成本为 <code>c</code>（单位与 <code>y</code> 相同，本例取 <code>c = 1.0</code>，可理解为「为换取增量而付出的单位成本」，y 是每个用户的收益口径）。对第 <code>k</code> 桶的人，发券的期望净收益 ≈ 桶内增量 − <code>c</code>：</p>
+<table>
+	<thead>
+			<tr>
+					<th>决策</th>
+					<th>条件</th>
+					<th>含义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>发</td>
+					<td>桶内增量 &gt; c</td>
+					<td>增量盖过成本，发</td>
+			</tr>
+			<tr>
+					<td>边际</td>
+					<td>桶内增量 ≈ c</td>
+					<td>发不发几乎打平，看预算与风险偏好</td>
+			</tr>
+			<tr>
+					<td>不发</td>
+					<td>桶内增量 &lt; c</td>
+					<td>发了亏钱，别发</td>
+			</tr>
+	</tbody>
+</table>
+<p>对上面的表：<code>c=1.0</code> 时桶内增量超过 1.0 的是 <strong>桶 8、9、10</strong>，即<strong>按分数从高到低投前约 30%</strong>。低于门槛的桶 1–7 里既有负增量人群（桶 1、2：沉睡狗，千万不能发），也有「微弱正向但盖不过成本」的人（桶 3–7：无动于衷，发了浪费钱）。这就是「投放门槛」的由来：<strong>它不是拍脑袋定的 30%，而是「增量恰好等于成本」的那条线对应的分位</strong>。</p>
+<hr>
+<h2 id="75-第--步业务测算三种投放策略谁赚得多">7.5 第 ⑤ 步：业务测算——三种投放策略谁赚得多</h2>
+<p>门槛定了，最后一步是把三种策略的「全人群人均净收益」算出来对比。口径统一为<strong>全人群人均</strong>（除以全体 n），这样不同触达比例的方案可以直接比较：</p>
+<p>$$\text{人均净收益}(\text{策略}) = \frac{1}{n}\sum_{i \in \text{被投放}} \big(\tau_i - c\big)$$</p>
+<ul>
+<li>若「被投放」= 排序前 x 比例的人，则 $\frac{1}{n}\sum_{i \in \text{top }x} \tau_i$ 正可由验证集 Uplift Curve 在 x 处的取值 <code>curve(x)</code> 估计（RCT 下前缀里 treated/control 的可比性保证这一点），于是人均净收益 ≈ <code>curve(x) − c·x</code>；</li>
+<li>随机投放同样比例 x：被投放者的人均增量期望 = 全人群 ATE，故人均净收益 ≈ <code>x·ATE − c·x = x(ATE−c)</code>；</li>
+<li>全部投放（x=1）：人均净收益 ≈ <code>ATE − c</code>。</li>
+</ul>
+<p>用验证集实测数字（<code>c=1.0</code>，沿用 7.4 的 CausalForest 分数；<code>examples/05</code> 会打印同款表格，并把 T-Learner 分数也跑一遍做对照——两者结论一致）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>按模型投 top 10% : 累计人均提升 +0.248 | 人均净利 ≈ +0.148 | 被投放者人均增量 ≈ +2.48
+</span></span><span style="display:flex;"><span>按模型投 top 20% : 累计人均提升 +0.570 | 人均净利 ≈ +0.370 | 被投放者人均增量 ≈ +2.85
+</span></span><span style="display:flex;"><span>按模型投 top 30% : 累计人均提升 +0.812 | 人均净利 ≈ +0.512 | 被投放者人均增量 ≈ +2.71
+</span></span><span style="display:flex;"><span>按模型投 top 50% : 累计人均提升 +0.904 | 人均净利 ≈ +0.404 | 被投放者人均增量 ≈ +1.81
+</span></span><span style="display:flex;"><span>按模型投 top100% : 累计人均提升 +0.803 | 人均净利 ≈ -0.197 |（=全部投放）
+</span></span><span style="display:flex;"><span>随机投放 30%      :                             人均净利 ≈ -0.059
+</span></span><span style="display:flex;"><span>全部投放          :                             人均净利 ≈ -0.197
+</span></span></code></pre></div><p>结论非常清晰，也很有代表性：</p>
+<ul>
+<li><strong>全部投放是亏的</strong>（净 -0.197/人）：全人群 ATE 只有 +0.80，盖不过 1.0 的成本——「雨露均沾」在增量营销里几乎总是错的；</li>
+<li><strong>随机投 30% 也亏</strong>（-0.059/人）：预算砍对了，但<strong>人发错了</strong>——随机 30% 里一半是沉睡狗和无动于衷；</li>
+<li><strong>按模型投 top 30% 净赚 +0.512/人</strong>：同样是 30% 的预算，从随机换成按增量排序，人均净收益从 -0.059 跳到 +0.512——<strong>这就是增量模型的价值，不是 0.36 的 Qini 数字本身，而是它帮你把预算花对了人</strong>。</li>
+</ul>
+<p>若以 6000 人全量上线、按 top 30%（1800 人）投放：预估净收益 ≈ <code>6000 × 0.512 ≈ 3072</code>（单位同 y）。把「×总人数」这步做出来，业务才算真正听懂了模型。</p>
+<p><strong>必须强调的口径</strong>：以上「净收益」用的是验证集上的<strong>估计值</strong>（用验证集里对照组的结果近似「如果不发的反事实」）。它比拍脑袋靠谱，但仍是估计——上线前还应做一轮<strong>小流量随机验证</strong>（见 7.7），用新一期 A/B 数据确认这批 top 人群的真实增量真的≈2.7 再全量放量。</p>
+<hr>
+<h2 id="76-第--步从分数到四象限投放建议">7.6 第 ⑥ 步：从分数到「四象限投放建议」</h2>
+<p>模型的分数是连续的，但业务沟通需要「人群」。回到 docs/01、docs/02 介绍过的<strong>营销四象限</strong>：把每个用户放在「基线倾向（不发会不会买，近似用 <code>c均值</code>/基模型预测）」×「增量（发不发区别大不大）」的二维平面上：</p>
+<table>
+	<thead>
+			<tr>
+					<th>象限</th>
+					<th>基线高？</th>
+					<th>增量？</th>
+					<th>策略</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>必然型（Sure Thing）</td>
+					<td>高</td>
+					<td>低 / 0</td>
+					<td><strong>不打扰</strong>：不发券他也会买，发了纯亏成本</td>
+			</tr>
+			<tr>
+					<td>说服型（Persuadable）</td>
+					<td>低~中</td>
+					<td><strong>高</strong></td>
+					<td><strong>优先投放</strong>：不发不买、发了才买，增量模型的「金矿」</td>
+			</tr>
+			<tr>
+					<td>无动于衷（Lost Cause）</td>
+					<td>低</td>
+					<td>低 / 0</td>
+					<td><strong>不投</strong>：发了也不买，预算留给别人</td>
+			</tr>
+			<tr>
+					<td>沉睡狗（Sleeping Dog）</td>
+					<td>高</td>
+					<td><strong>负</strong></td>
+					<td><strong>千万别发</strong>：不打扰他会买，发了反而流失/反感</td>
+			</tr>
+	</tbody>
+</table>
+<p>用模型落地这套分类时，本仓库里最自然的做法是：</p>
+<ul>
+<li><strong>增量轴</strong>：直接用 <code>predict_tau(X)</code> 分数（或树系叶子 tau）；</li>
+<li><strong>基线轴</strong>：用 T-Learner 里 control 组模型 <code>model0_.predict(X)</code>（它在 docs/05 里本来就训练好了）当「不发时的期望结果」。</li>
+</ul>
+<p>然后按两个分位（比如都取中位数）切四块，逐块打印平均增量与平均基线，就能得到一张给业务看的「四象限投放建议表」。对应前面真实输出的四类人群：</p>
+<ul>
+<li><code>x1 &gt; 0.5 且 x2 &gt; -0.8</code>（增量 ≈ +2.8，基线偏高）→ <strong>说服型偏必然，发，但要盯成本</strong>；</li>
+<li><code>x1 &lt;= 0.5 且 x2 &lt; -0.8</code>（增量 ≈ -0.9）→ <strong>沉睡狗，严禁发</strong>（lift_table 桶 1、2 就是他们）；</li>
+<li><code>x1 &lt;= 0.5 且 x2 &gt; -0.8</code>（增量 ≈ +0.2~0.3，占了大部队）→ <strong>无动于衷，成本盖不过就别发</strong>；</li>
+<li>桶 8–10 里基线最高的那批 → 必然型占比高，别用「高消费」当发放理由（那是普通预测模型的陷阱，见 docs/01–03）。</li>
+</ul>
+<p>最终一句话投放建议示例：「验证集上，把预算投给模型分数最高的约 30% 用户（主要是 <code>x1&gt;0.5</code> 的说服型与部分必然型）；沉睡狗与无动于衷人群一律不发；按此方案全量预估净收益约 +3072，建议先小流量验证再放量。」</p>
+<hr>
+<h2 id="77-换真数据hillstrom-营销实验">7.7 换真数据：Hillstrom 营销实验</h2>
+<p>上面的流程用的是合成数据——它的好处是「真实 tau 已知」，方便对答案；坏处是太干净。真实案例请用经典公开数据集 <strong>Hillstrom（E-mail Analytics and Data Mining Challenge，Kevin Hillstrom 整理）</strong> 练手。</p>
+<h3 id="771-数据集长什么样">7.7.1 数据集长什么样</h3>
+<table>
+	<thead>
+			<tr>
+					<th>要素</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>样本</td>
+					<td>64,000 名客户（过去 12 个月内有购买记录）</td>
+			</tr>
+			<tr>
+					<td>实验设计</td>
+					<td>随机分三组：约 1/3 收到「男装邮件」、1/3 收到「女装邮件」、1/3 不发邮件（control）</td>
+			</tr>
+			<tr>
+					<td>观测窗口</td>
+					<td>邮件发出后两周</td>
+			</tr>
+			<tr>
+					<td>结果变量</td>
+					<td><code>visit</code>（是否访问网站，0/1）、<code>conversion</code>（是否购买，0/1）、<code>spend</code>（消费金额，美元，大量为 0）</td>
+			</tr>
+			<tr>
+					<td>特征</td>
+					<td>客户历史：<code>recency</code>（距上次购买月数）、<code>history</code>（历史消费额）、<code>history_segment</code>、<code>mens</code>/<code>womens</code>（历史类目）、<code>zip_code</code>、<code>newbie</code>、<code>channel</code> 等</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>它天然就是一次随机对照实验</strong>：treatment 由邮件系统随机分配，和特征独立——这正是本仓库所有方法的前提假设，所以流程几乎可以原样复用。</p>
+<h3 id="772-一个常用的分析设定">7.7.2 一个常用的分析设定</h3>
+<p>经典问题：「男装邮件对客户有多大增量、发给谁最划算」。于是：</p>
+<ul>
+<li><code>w = 1</code>：收到男装邮件（mens 组）；<code>w = 0</code>：control 组（<strong>不收女装邮件样本进建模</strong>，把女装组当另一个待评估 campaign 用）；</li>
+<li><code>y = spend</code>（连续口径）或 <code>y = conversion</code>（二值口径，uplift 模型会自动识别 <code>y</code> 只含 0/1 并按概率差输出）；</li>
+<li><code>X</code> = 其余客户特征列。</li>
+</ul>
+<p>仓库里 <code>tools/download_hillstrom.py</code> 负责下载并整理成 CSV（在仓库根目录运行 <code>python tools/download_hillstrom.py</code>）。下载成功后，接上同一套流水线只需换数据入口：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> pandas <span style="color:#66d9ef">as</span> pd
+</span></span><span style="display:flex;"><span>hill <span style="color:#f92672">=</span> pd<span style="color:#f92672">.</span>read_csv(<span style="color:#e6db74">&#34;data/hillstrom.csv&#34;</span>)          <span style="color:#75715e"># 路径以工具实际输出为准</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 例：把列名映射成约定（以实际列名为准做一次 rename）</span>
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> hill[[<span style="color:#e6db74">&#34;recency&#34;</span>, <span style="color:#e6db74">&#34;history&#34;</span>, <span style="color:#e6db74">&#34;mens&#34;</span>, <span style="color:#e6db74">&#34;womens&#34;</span>, <span style="color:#e6db74">&#34;zip_code&#34;</span>,
+</span></span><span style="display:flex;"><span>          <span style="color:#e6db74">&#34;newbie&#34;</span>, <span style="color:#e6db74">&#34;channel&#34;</span>, <span style="color:#e6db74">&#34;segment&#34;</span>]]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>w <span style="color:#f92672">=</span> hill[<span style="color:#e6db74">&#34;mens_email&#34;</span>]<span style="color:#f92672">.</span>values                     <span style="color:#75715e"># 是否收到男装邮件</span>
+</span></span><span style="display:flex;"><span>y <span style="color:#f92672">=</span> hill[<span style="color:#e6db74">&#34;spend&#34;</span>]<span style="color:#f92672">.</span>values                          <span style="color:#75715e"># 或换成 hill[&#34;conversion&#34;]</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 之后：划分 → 候选模型 fit → 验证 Qini → lift_table → 门槛 → 收益，全部复用 7.2-7.5 的代码</span>
+</span></span></code></pre></div><p>换数据后立刻会遇到的三个「真实感」问题，正好检验你是否真懂前面的概念：</p>
+<ol>
+<li><strong><code>spend</code> 严重零膨胀</strong>：大部分客户没花钱。直接回归 <code>spend</code> 时，模型其实在学「会不会买」与「买多少」的混合。常见拆法：先对 <code>conversion</code> 建增量模型（决定发不发），再对「已转化人群」的 <code>spend</code> 建增量模型（决定发什么券）——两个问题分开回答；</li>
+<li><strong>类别特征</strong>：<code>zip_code</code>、<code>segment</code> 是字符串类别。本仓库的树按数值阈值切分，需要先把类别做成数值（如 <code>sklearn.preprocessing.OrdinalEncoder</code> 或 one-hot 后交给元学习器）；</li>
+<li><strong>特征里有 <code>mens</code>/<code>womens</code> 与 treatment 高度相关的变量</strong>：建模前想清楚它到底是「客户固有属性」（可以进 <code>X</code>）还是「这次活动导致的」（绝不能进 <code>X</code>，否则就是泄漏，见 7.8）。</li>
+</ol>
+<h3 id="773-下载失败时的替代方案">7.7.3 下载失败时的替代方案</h3>
+<p>如果网络受限、<code>download_hillstrom.py</code> 拉不下来，用合成数据跑<strong>同一套代码</strong>即可，练习目标不变：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>, treat_prob<span style="color:#f92672">=</span><span style="color:#ae81ff">0.5</span>, noise<span style="color:#f92672">=</span><span style="color:#ae81ff">0.5</span>)
+</span></span></code></pre></div><p>想更接近 Hillstrom 的「转化率」口径，就用二值版本 <code>generate_binary_experiment_data(n=6000, seed=42)</code>：它的 <code>y</code> 是 0/1 转化、<code>tau</code> 列给真实<strong>概率增量</strong>，能让你练习「二值结果下 lift_table 的桶内增量是概率差（如 +3.4% 而不是 +3.4 元）」这类口径换算。两套数据喂给 7.2–7.5 的代码都不需要改动。</p>
+<hr>
+<h2 id="78-常见工程坑每个都是真金白银换来的">7.8 常见工程坑（每个都是真金白银换来的）</h2>
+<ol>
+<li><strong>用训练集 Qini 选模型</strong>：训练集自评 0.3968 vs 验证集 0.3625（7.3 实测）——选模型、定阈值、报收益，一律只准用验证/测试集。这是本仓库最想让你内化的纪律。</li>
+<li><strong>用整体转化率 / 基线 <code>y</code> 排序代替增量排序</strong>：<code>control均值</code> 高的桶不一定增量高（7.4 表里桶 7 基线 0.55、桶 10 基线 1.40，但桶 1 的 control 均值 -0.08、增量却是 -0.98）。拿「高消费人群」当投放名单，等于把钱发给必然型，增量模型白做。</li>
+<li><strong>样本量不足还硬读 lift_table 细节</strong>：7.4 表里桶 5–7 的增量乱跳就是 180 人/桶的抽样噪声。对策：桶数减少（<code>quantiles=5</code>）、优先看累计曲线、桶内样本少于几百时别做精细决策、必要时用 <code>n_bins</code> 平滑画图。</li>
+<li><strong>把验证集估计当最终真相、跳过上线前验证</strong>：验证集再干净也是「历史反事实的近似」。落地前做一轮小流量随机实验（新一期 A/B），确认 top 人群增量≈预期，再全量放量；上线后持续回流新实验数据。</li>
+<li><strong>忽略分数分布漂移</strong>：人群结构、渠道、竞品一变，增量分布会整体偏移（比如券的吸引力下降、top 30% 的平均增量从 2.7 掉到 1.8）。对策：监控分数分布与 Qini 漂移、定期用最新实验数据重训、阈值按新数据重定——「训练一次用一年」在增量建模里尤其危险。</li>
+<li><strong>特征泄漏的隐蔽形态</strong>：<code>w</code> 本身绝不能当特征（那是把答案喂给模型）；任何「活动后才知道」的变量（如本次转化、本次点击）也不能进 <code>X</code>。Hillstrom 里尤其注意 <code>mens</code>/<code>womens</code> 这类容易与 treatment 混淆的变量（7.7.2 第 3 点）。</li>
+<li><strong>二值结果当连续结果处理</strong>：<code>y</code> 是 0/1 时模型应输出<strong>概率差</strong>（本仓库自动切换分类器+概率输出），别拿二值标签直接回归，也别把概率差解读成金额差。</li>
+</ol>
+<hr>
+<h2 id="79-小结一张图记住整个流程">7.9 小结：一张图记住整个流程</h2>
+<table>
+	<thead>
+			<tr>
+					<th>步骤</th>
+					<th>做什么</th>
+					<th>用什么</th>
+					<th>常见错误</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>① 划分</td>
+					<td>训练/验证 7:3，固定种子</td>
+					<td><code>train_test_split</code>/手写 perm</td>
+					<td>随机种子不固定、验证集参与训练</td>
+			</tr>
+			<tr>
+					<td>② 候选</td>
+					<td>S/T/X、CausalForest、UpliftTree</td>
+					<td>统一 <code>fit/predict_tau</code> 接口</td>
+					<td>只训一个模型就下结论</td>
+			</tr>
+			<tr>
+					<td>③ 选模型</td>
+					<td>验证集 Qini/AUUC + 曲线</td>
+					<td><code>qini_coefficient</code>、<code>plot_uplift_curves</code></td>
+					<td>看训练集 Qini；纠结 0.005 的差距</td>
+			</tr>
+			<tr>
+					<td>④ 定门槛</td>
+					<td>lift_table 桶内增量 vs 成本 c</td>
+					<td><code>lift_table(y, w, score)</code></td>
+					<td>逐桶精细决策、忽略噪声</td>
+			</tr>
+			<tr>
+					<td>⑤ 算收益</td>
+					<td>随机 vs 全投 vs top X%</td>
+					<td><code>curve(x) − c·x</code>、<code>x(ATE−c)</code></td>
+					<td>忘了减成本；用验证集数字当最终真相</td>
+			</tr>
+			<tr>
+					<td>⑥ 给建议</td>
+					<td>四象限 + 一句话话术</td>
+					<td>基线模型 + 增量分数</td>
+					<td>把必然型当说服型发</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>核心心法一句话</strong>：增量模型的产出不是「发还是不发」的分数本身，而是「<strong>把预算从低增量人群搬到高增量人群</strong>」这件事——验证它是否成立，永远看验证集上的 Qini 与带成本的门槛测算，而不是训练集上的漂亮数字。</p>
+<hr>
+<h2 id="710-自测题">7.10 自测题</h2>
+<p>1.（选择）下列哪个环节可以用训练集完成？A. 选模型超参；B. 比较 S-Learner 与 CausalForest 谁该上线；C. 用 lift_table 定投放门槛；D. 拟合模型本身。并说明其余选项为什么不能用训练集。
+2.（计算）某 RCT 数据共 10,000 人，验证集上按某模型分数从高到低分成 5 个桶，每桶 2,000 人，桶内增量分别为 <code>+2.6, +1.8, +1.0, +0.2, -0.7</code>；每张券成本 <code>c = 1.2</code>。问：① 应该发哪几个桶？触达比例是多少？② 该方案的全人群人均净收益估计是多少？③ 若把桶 3 也发掉，人均净收益会怎样变化？说明你的依据。
+3.（简答）为什么「全部投放」在本章的例子中是亏的，而「随机投 30%」依然亏，只有「按模型投 top 30%」赚钱？这说明了增量模型的什么价值？
+4.（判断/简答）在 Hillstrom 数据上用 <code>spend</code> 当 <code>y</code>：a) <code>w</code> 应该取「收到男装邮件」还是「收到任一类邮件」？为什么建议把女装组从 <code>w=0</code> 里剔除？b) <code>conversion</code> 做 <code>y</code> 与 <code>spend</code> 做 <code>y</code> 的模型输出口径有何不同？c) <code>mens</code>（历史购买过男装）这种特征能不能进 <code>X</code>？
+5.（场景题）上线一个月后，你把新一期 5,000 人的随机实验结果（top 30% 人群实测增量 ≈1.7，建模时是 2.7）汇报给老板，老板问「模型是不是废了」。请列出至少三条可能原因与对应的排查/处置动作。
+6.（动手）运行 <code>examples/05_综合案例_端到端营销决策.py</code>：① 把 <code>cost</code> 参数改成 2.0，观察门槛与 top 比例怎么变；② 把 CausalForest 换成 UpliftTree，看四象限建议表是否仍成立；③ 若用 <code>generate_experiment_data(n=3000, noise=1.2)</code>，Qini 与 lift_table 的噪声如何变化？</p>
+<h2 id="参考答案">参考答案</h2>
+<details>
+<summary>点击展开（参考答案）</summary>
+<p><strong>题 1</strong>：D。拟合模型本身当然用训练集。A/B/C 都是「评估与决策」，必须用模型没见过的验证/测试集：用训练集选超参或选模型会吃乐观偏差（本章实测 Qini 0.3968 → 0.3625），用训练集 lift_table 定门槛会把噪声分裂的假增量当成真增量。</p>
+<p><strong>题 2</strong>：① 增量 &gt; 1.2 的桶是桶 1（2.6）与桶 2（1.8），发这两桶 → 触达比例 40%。② 人均净收益 = Σ(桶人数/总人数)·(桶增量 − c) = 0.2×(2.6−1.2) + 0.2×(1.8−1.2) = 0.2×1.4 + 0.2×0.6 = 0.28+0.12 = <strong>+0.40</strong>。③ 桶 3 增量 1.0 &lt; 1.2，发它会新增 0.2×(1.0−1.2) = −0.04 的净损失，人均净收益降到 +0.36——所以不发桶 3；桶 3 恰好处在「边际≈成本」附近，若桶内估计有噪声，可把它作为边界人群做小流量验证后再决定。</p>
+<p><strong>题 3</strong>：全部投放时人人发券，但全人群 ATE（+0.80）盖不过成本（1.0），所以整体亏；随机 30% 只是把同样亏钱的逻辑缩小了规模，人没选对——随机 30% 里混着大量沉睡狗与无动于衷；按模型投 top 30% 把预算集中到增量 ≈2.7 的说服型身上，人均净收益 +0.512。这说明增量模型的价值不是预测分数本身，而是<strong>预算的重新分配</strong>：同样的钱，花在对的人身上就从亏损变成盈利。</p>
+<p><strong>题 4</strong>：a) <code>w=1</code> 应为「收到男装邮件」；女装组既没收到男装邮件、又可能被女装邮件影响，混进 <code>w=0</code> 会污染对照组（对照组应近似「什么都没收到」的反事实），所以建模时剔除女装组（它可作为另一个 campaign 单独分析）。b) <code>conversion</code> 是二值结果：模型输出的是<strong>转化概率增量</strong>（如 +3.4 个百分点），lift_table 桶内增量是概率差；<code>spend</code> 是连续结果：输出金额增量。两者量纲不同、不可混用，业务解读也不同（要不要发 vs 发什么面额）。c) 可以进 <code>X</code>——它是客户历史属性、与本次是否收到邮件无关，属于合法的协变量；要注意的是别把「本次活动的邮件打开/点击」这类结果变量当特征。</p>
+<p><strong>题 5</strong>：可能原因与动作（写出三条即可）：① 人群/渠道结构漂移 → 检查新一期人群特征分布与建模期是否一致，必要时重训；② 模型分数分布漂移（券的吸引力整体下降）→ 监控分数分布、按新数据重定阈值；③ 验证集估计本身有偏或新实验样本量不足、噪声大 → 扩大验证样本、用置信区间判断 1.7 与 2.7 是否显著不同；④ 竞争/季节性等外部因素 → 用同期对照组（不发券人群）的差值口径再看；⑤ 部署执行问题（券没发出去、人群包选错）→ 核查投放链路日志。</p>
+<p><strong>题 6</strong>：动手题。参考方向：① cost 变大 → 门槛线抬高，值得发的桶变少、top 比例下降（可能从 30% 降到 20%），净收益降低；② 换 UpliftTree 后四象限结构应基本一致（说服型/沉睡狗仍在老位置），但叶子粒度更粗、数字更「阶梯化」；③ 样本更少、噪声更大 → Qini 下降、lift_table 桶间乱跳加剧——请以自己实测数据为准，并练习用「累计曲线优先、精细分桶靠后」的原则解读。</p>
+</details>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/08_%E8%BF%9B%E9%98%B6%E8%AF%9D%E9%A2%98%E4%B8%8E%E5%AD%A6%E4%B9%A0%E8%B5%84%E6%BA%90/">← 上一篇：08 进阶话题与学习资源：从这里走向真实世界</a>
+    <a class="pager right" href="/causal/06_Uplift%E6%A0%91%E4%B8%8E%E5%9B%A0%E6%9E%9C%E6%A3%AE%E6%9E%97/">下一篇：06 Uplift 树与因果森林：让「增量」自己长出形状 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

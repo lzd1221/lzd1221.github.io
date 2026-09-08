@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>21-机械臂和机器人设计 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章位于“从 CAD 建模到学习型机器人设计”的过渡段，教你如何把机器人的“身体/结构”用代码、AI 与价值梯度生成和优化，是具身智能课程中**从‘仿真/算法’走向‘真实硬件与本体设计’**的一环。
+章节简介 本章围绕“机械臂/机器人的几何与本体是如何被定义、生成、复现和优化的”来组织内容，分四层递进： …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="21-机械臂和机器人设计">
+<meta property="og:description" content=" 一句话定位：本章位于“从 CAD 建模到学习型机器人设计”的过渡段，教你如何把机器人的“身体/结构”用代码、AI 与价值梯度生成和优化，是具身智能课程中**从‘仿真/算法’走向‘真实硬件与本体设计’**的一环。
+章节简介 本章围绕“机械臂/机器人的几何与本体是如何被定义、生成、复现和优化的”来组织内容，分四层递进：
+用代码画几何（Build123d 参数化 CAD） 用代码智能体做工程化 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/21-%E6%9C%BA%E6%A2%B0%E8%87%82%E5%92%8C%E6%9C%BA%E5%99%A8%E4%BA%BA%E8%AE%BE%E8%AE%A1/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>21-机械臂和机器人设计</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 7 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/21-%e6%9c%ba%e6%a2%b0%e8%87%82%e5%92%8c%e6%9c%ba%e5%99%a8%e4%ba%ba%e8%ae%be%e8%ae%a1.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#1-build123d-代码建模cad-as-code">1. Build123d 代码建模（CAD-as-code）</a></li>
+        <li><a href="#2-text-to-cad-工程化建模">2. Text-to-CAD 工程化建模</a></li>
+        <li><a href="#3-forgecad-视觉逆向工程code-first-cad">3. ForgeCAD 视觉逆向工程（code-first CAD）</a></li>
+        <li><a href="#4-shape-your-body价值梯度机器人设计论文导读">4. Shape Your Body：价值梯度机器人设计（论文导读）</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章位于“从 CAD 建模到学习型机器人设计”的过渡段，教你如何把机器人的“身体/结构”用代码、AI 与价值梯度生成和优化，是具身智能课程中**从‘仿真/算法’走向‘真实硬件与本体设计’**的一环。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章围绕“机械臂/机器人的几何与本体是如何被定义、生成、复现和优化的”来组织内容，分四层递进：</p>
+<ol>
+<li><strong>用代码画几何</strong>（Build123d 参数化 CAD）</li>
+<li><strong>用代码智能体做工程化 CAD</strong>（Text-to-CAD）</li>
+<li><strong>用 code-first CAD 复现复杂装配</strong>（ForgeCAD）</li>
+<li><strong>用学习到的控制价值反向指导身体参数</strong>（Shape Your Body）</li>
+</ol>
+<p>为什么重要：机器人本体设计（morphology / embodiment）是具身智能绕不开的一环。传统的“设计—仿真—训练”往往靠人工在 CAD 里手绘、靠多轮试错；本章把几何、机器人描述文件（URDF/SDF/SRDF/MJCF）、仿真控制参数和学习式设计串成一条可复现、可版本管理的链路，让“只有 Python 基础”的学习者能真正做出一份可打开的 CAD 文件，并理解更高层的“用价值梯度设计机器人”这一前沿方向。</p>
+<p>面向谁：已经学过基础机器人/仿真/强化学习、希望补上“机械结构怎么来、几何文件怎么产生、身体参数如何影响控制”这块拼图的进阶学习者。建议先掌握 Python 基础，读过本仓库前序章节（机器人硬件、仿真、强化学习）后再进入本章更顺。</p>
+<blockquote>
+<p>学习顺序（官方推荐）：<strong>Build123d → Text-to-CAD → ForgeCAD → Shape Your Body</strong>。前三者偏“如何生成/编辑几何”，最后者偏“如何用学习到的控制价值反向指导身体参数”。</p>
+</blockquote>
+<h2 id="子主题结构">子主题结构</h2>
+<p>本章四个子主题对应四个子目录，功能各不相同：</p>
+<table>
+	<thead>
+			<tr>
+					<th>子主题</th>
+					<th>一句话说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>01Build123d代码建模入门</code></td>
+					<td>用 Python/build123d 把“设计意图”写成可复现的几何代码，导出 STEP/STL/预览图；理解 CAD-as-code 基础语法。</td>
+			</tr>
+			<tr>
+					<td><code>02Text-to-CAD工程化建模入门</code></td>
+					<td>基于 <code>earthtojake/text-to-cad</code>，用代码智能体、CAD skill 与 CAD Explorer 串起源文件、派生文件与几何检查，把 CAD 做成“软件工程化”流程。</td>
+			</tr>
+			<tr>
+					<td><code>03ForgeCAD视觉逆向工程入门</code></td>
+					<td>复刻 ForgeCAD public kit 的 <code>3dprinter-gpt52codex</code> benchmark，并补充键盘与可动灵巧手，体验 JS/TS 生态的 code-first CAD、参数化装配、渲染与导出。</td>
+			</tr>
+			<tr>
+					<td><code>04-Shape-Your-Body价值梯度机器人设计导读</code></td>
+					<td>导读 Darmstadt 团队的 <em>Shape Your Body</em> 论文，讲解用多具身 value function 的价值梯度优化连续机器人身体参数（VGDS）。</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="1-build123d-代码建模cad-as-code">1. Build123d 代码建模（CAD-as-code）</h3>
+<p><strong>核心定位</strong>：Build123d 不是一个“自然语言直接生成 STL”的工具，它真正执行的是 <strong>Python 几何代码</strong>。自然语言只是“设计任务书”，AI 或开发者再把它翻译成 <code>Cylinder</code>、<code>Box</code>、<code>Sphere</code>、<code>Mode.SUBTRACT</code> 等代码。</p>
+<p><strong>数据流</strong>（关键理解）：</p>
+<pre tabindex="0"><code>自然语言设计需求
+→ Python / Build123d 几何代码
+→ Open CASCADE 实体建模（BREP）
+→ STEP / STL 文件
+→ CAD 编辑 或 3D 打印切片
+</code></pre><p><strong>示例对象</strong>：作者刻意不用完整机械臂当第一个例子（连杆、关节、公差、装配约束、运动范围概念密度太高），而是用一枚“机器人纪念币”跑通全链路。它在一个模型里同时覆盖三类典型操作：</p>
+<ul>
+<li><strong>实体添加</strong>：圆形币面 <code>Cylinder(radius=34, height=4)</code>、机器人头部 <code>Box(34, 22, 5)</code>、双眼（2× <code>Cylinder</code>）、手臂和腿（4× <code>Box</code>）、天线（<code>Cylinder</code> + <code>Sphere</code>）。</li>
+<li><strong>实体减法</strong>：顶部挂孔 <code>Cylinder(radius=3.2, height=8, mode=Mode.SUBTRACT)</code>，在 <code>Locations((0, 25, 0))</code> 放置并“减”出通孔，对应真实穿绳孔/钥匙圈孔。</li>
+<li><strong>输出格式差异</strong>：<strong>STEP</strong> 保留更完整边界表示、适合 CAD 二次编辑（FreeCAD/SolidWorks/Fusion/Onshape）；<strong>STL</strong> 是网格、适合切片和 3D 打印预览（Bambu Studio/PrusaSlicer/Cura）。</li>
+</ul>
+<p><strong>关键点与复现</strong>：</p>
+<ul>
+<li>核心脚本 <code>robot_coin_build123d.py</code> 中的 <code>build_robot_coin()</code> 函数把全部形状写成几何语句，再用 <code>BuildPart()</code> 上下文、<code>Locations(...)</code> 定位合并成整体零件。模型形状可由代码参数反复修改重新生成，是“可解释、可修改”的设计程序，而非一次性图片。</li>
+<li>用 <code>render_robot_coin_preview.py</code> 调用 VTK 离屏渲染 PNG 预览图（<code>assets/robot_coin_preview.png</code>），<strong>无需手动打开 CAD 截图</strong>。</li>
+<li>包围盒是检查模型形状的“第一把尺子”：本机输出 <code>x,y ∈ [-34,34]</code>（圆币半径 34mm）、<code>z ∈ [-2.0, 7.4]</code>（4mm 币面 + 机器人凸起与天线），整体约 <strong>68 mm × 68 mm × 9.4 mm</strong>。</li>
+<li><strong>务必用独立虚拟环境</strong>：Build123d 会牵动 Open CASCADE/VTK/NumPy/SciPy，直接装进已有机器人仿真环境易与 ManiSkill 等冲突。</li>
+<li>本机验证：Windows PowerShell + Python 3.12.3 + build123d 0.10.0；输出 STEP/STL/PNG。</li>
+<li>可调参数示例：币面大小改 <code>Cylinder(radius=34, height=4)</code> 的半径/高度；挂孔位置改 <code>Locations((0,25,0))</code> 的第二个坐标；头部改 <code>Box(34, 22, 5)</code> 的三参数（长宽高）；天线长度改 <code>Cylinder(radius=1.2, height=8, rotation=(90,0,0))</code> 的 <code>height</code>。</li>
+<li>常见坑：导入时字体警告 <code>cannot open font ... mstmc.ttf</code> 不影响 STEP/STL 导出；教程归档建议保留脚本 + STEP，STL 可让读者本地生成。</li>
+</ul>
+<h3 id="2-text-to-cad-工程化建模">2. Text-to-CAD 工程化建模</h3>
+<p><strong>核心定位</strong>：基于开源项目 <code>earthtojake/text-to-cad</code>，官方定位是 “Open Source CAD Skills And Harnesses”。它<strong>不是</strong>“一句话变完美 3D 模型”的魔法，而是一套把“自然语言需求 + 代码智能体 + 参数化 CAD 脚本 + 几何导出 + 本地预览”串起来的<strong>工程化工作流</strong>。</p>
+<p><strong>关键认知</strong>（作者强调的三件事）：</p>
+<ol>
+<li>Text-to-CAD 的“文本”主要是<strong>需求描述和迭代指令</strong>，不是直接喂给几何内核的 prompt。</li>
+<li>真正可复现的资产是 <strong>CAD/URDF/SDF/SRDF 源文件和生成脚本</strong>，不是聊天记录。</li>
+<li>工程化闭环必须包含<strong>预览、引用、检查和提交</strong>，否则只能停留在“看起来像”的演示阶段。</li>
+</ol>
+<p><strong>工作流闭环</strong>：</p>
+<pre tabindex="0"><code>自然语言需求（夹具/支架/机械臂/机器人描述）
+→ 代码智能体（Codex / Claude Code）
+→ 源文件（Python CAD / URDF / SDF / SRDF）
+→ 生成步骤（build123d / Open CASCADE / skill scripts）
+→ 派生文件（STEP / STL / 3MF / DXF / GLB）+ 机器人描述（URDF / SDF / SRDF）
+→ CAD Explorer 本地预览
+→ @cad[...] 引用与截图反馈 → 回到智能体继续迭代
+</code></pre><p><strong>原创 6DOF 教学机械臂</strong>：教程不直接复刻网络推文图片（避免版权/归属不清），而是提供原创简化桌面机械臂模型 <code>examples/every_embodied_6dof_arm.py</code>。它由底座、肩部支架、上臂、肘关节、前臂、腕部三轴、工具法兰和简化夹爪组成（J1 底座绕 Z 回转、J2 肩、J3 肘、J4-J6 腕部三轴），用基础圆柱/盒体/球体/布尔孔位表达，<strong>是教学模型，不是可直接制造/承载的真实机械臂</strong>。</p>
+<ul>
+<li>关键点是“<strong>Codex 调用 CAD skill</strong>”的正确流程：先让智能体把需求转成 <code>build123d</code> 源文件（定义 <code>gen_step()</code> 返回闭合实体），再调用官方生成入口 <code>skills/cad/scripts/step</code>，最后用 <code>skills/cad/scripts/inspect</code> 做几何检查。若只是人工复制 Python 再运行，那是 Build123d 教程；由 Codex 按任务书建源文件、跑 skill 的生成/检查并根据结果修正源文件，才算 Text-to-CAD 工程化。</li>
+<li><strong>路径规则</strong>：<code>--stl/--3mf/--glb</code> 输出路径必须用 POSIX 分隔符 <code>/</code>，用 <code>\</code> 会报 <code>stl must use POSIX '/' separators</code>；且 STL/3MF/GLB 是对 STEP 输出目录相对解析，会落在 <code>examples/outputs/</code> 下。</li>
+<li><strong>导出与 sidecar</strong>：STEP 为主输出，其余为显式副产物；隐藏的 <code>.step.glb</code> 是 CAD Explorer 用的拓扑/预览 sidecar。</li>
+<li><strong>几何检查</strong>：<code>inspect refs ... --facts --planes --positioning</code> 本机 <code>ok: true</code>，4 个 shape、96 面、249 边，<code>size: [295.0, 83.97, 104.0]</code>——模型沿 X 展开的桌面机械臂骨架（长约 295mm、高约 104mm、底座宽约 84mm）。证明几何可解析，<strong>不证明具备真实运动学、强度或可制造性</strong>。</li>
+<li><strong>CAD Explorer</strong>：是本地 Web 查看器（非几何内核），用于查看 STEP/STL/3MF/DXF/URDF/SDF/SRDF，把“代码生成了文件”变成“我能看见并检查这个模型”。安装前端依赖后 <code>npm run dev -- --host 127.0.0.1 --port 4178</code>，浏览器访问 <code>http://127.0.0.1:4178/?file=examples/every_embodied_6dof_arm.step</code>。</li>
+<li><strong>skills 集合</strong>：官方提供 CAD、CAD Explorer、URDF、SDF、SRDF/MoveIt2、SendCutSend 等 skill。CAD skill 负责生成 STEP/STL/3MF/DXF/GLB 与几何引用；URDF skill 负责 link/joint/limit/mesh 引用；SRDF skill 面向 MoveIt2 语义配置。安装可用 <code>python .\scripts\install-skills.py --agent codex</code>（Win 无 Bash 也可用 Python 入口），装完需<strong>重启 Codex</strong> 才能加载新 skill。</li>
+<li><strong>一次最小迭代</strong>：写清需求 → 让智能体建/改源文件 → 只生成明确目标 → 打开 CAD Explorer 检查 → 不满足就复制截图或 <code>@cad[...]</code> 引用说明具体问题 → 满足则提交源文件与必要派生文件。<strong>不要直接手改 STEP/STL 这类派生文件，优先改源文件再重新生成</strong>。</li>
+<li><strong>好的需求示例</strong>（比“生成一个机械臂”更有效）：
+<pre tabindex="0"><code>创建一个 100mm×60mm×20mm 的安装块，中心留 20mm 直径通孔，四角各一个 6mm 垂直通孔（孔心距外边缘 12mm），上表面外轮廓加 2mm 倒角，导出 STEP 和 STL 并生成预览图。
+</code></pre></li>
+<li><strong>边界</strong>：复杂曲面、真实材料强度、装配公差、有限元、疲劳、加工工艺、安全认证仍需专业 CAD/CAE 与工程经验；Text-to-CAD 更适合概念设计、夹具草模、教学复刻、参数化模板与机器人描述文件生成的起点。</li>
+<li>环境：官方标 Python 3.11+，推荐 venv（更贴近官方文档）；已有 micromamba 也可用。CAD runtime 依赖约含 build123d、vtk、trimesh、ezdxf。</li>
+</ul>
+<h3 id="3-forgecad-视觉逆向工程code-first-cad">3. ForgeCAD 视觉逆向工程（code-first CAD）</h3>
+<p><strong>核心定位</strong>：复刻 ForgeCAD public kit 官方 benchmark <code>3dprinter-gpt52codex</code>，并补充视频里的键盘与官方可动灵巧手。这是 <strong>JS/TS 生态的 code-first CAD</strong>，<code>.forge.js</code> 是 CAD 的源码而非最终文件；最终可交换几何仍是 STEP/STL/3MF。</p>
+<p><strong>关键认知</strong>：这是 <strong>AI-assisted CAD</strong>，不是“图片直接变 CAD”。大模型把自然语言需求、参考图观察与工程结构拆解写成 <code>.forge.js</code> 源码，ForgeCAD CLI 再执行脚本调用几何建模/布尔/装配/渲染/导出能力。</p>
+<p><strong>流程</strong>：</p>
+<pre tabindex="0"><code>自然语言需求/官方 prompt
+→ 大模型生成或修改 .forge.js
+→ ForgeCAD 执行脚本生成几何对象
+→ forgecad run（参数与脚本检查）
+→ forgecad render 3d（截图/GIF 帧）
+→ forgecad export（STEP / STL / 3MF）
+→ forgecad check print（制造边界检查）
+</code></pre><p><strong>案例一：3D 打印机</strong>（对应 benchmark <code>3dprinter-gpt52codex</code>，v2，时间戳 <code>2026-02-13 14-36-06</code>）。官方 prompt 为 “Make a detailed home 3D printer, showing the internal details… Add some params for controlling positions, etc.”，<strong>public kit 当前未公开对应 <code>.forge.js</code></strong>，本章用本地复刻脚本 <code>forgecad_3d_printer_demo.forge.js</code> 演示可运行流程。按功能模块拆多个对象（<strong>不合并成一个大 union</strong>，以保留局部颜色：黑框架、银导轨、蓝热床、橙加热板、青构建体积框、红料盘、控制盒）。关键参数集中在文件开头（对应 prompt 的 “params for controlling positions”）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-javascript" data-lang="javascript"><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">headX</span>   <span style="color:#f92672">=</span> <span style="color:#a6e22e">Param</span>.<span style="color:#a6e22e">number</span>(<span style="color:#e6db74">&#34;Print Head X&#34;</span>, <span style="color:#ae81ff">22</span>, { <span style="color:#a6e22e">min</span><span style="color:#f92672">:</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">70</span>, <span style="color:#a6e22e">max</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">70</span>,  <span style="color:#a6e22e">unit</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;mm&#34;</span> });
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">bedY</span>    <span style="color:#f92672">=</span> <span style="color:#a6e22e">Param</span>.<span style="color:#a6e22e">number</span>(<span style="color:#e6db74">&#34;Print Bed Y&#34;</span>, <span style="color:#ae81ff">12</span>, { <span style="color:#a6e22e">min</span><span style="color:#f92672">:</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">45</span>, <span style="color:#a6e22e">max</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">45</span>,  <span style="color:#a6e22e">unit</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;mm&#34;</span> });
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">gantryZ</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">Param</span>.<span style="color:#a6e22e">number</span>(<span style="color:#e6db74">&#34;Gantry Z&#34;</span>, <span style="color:#ae81ff">128</span>, { <span style="color:#a6e22e">min</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">70</span>, <span style="color:#a6e22e">max</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">175</span>, <span style="color:#a6e22e">unit</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;mm&#34;</span> });
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">buildVolumeW</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">Param</span>.<span style="color:#a6e22e">number</span>(<span style="color:#e6db74">&#34;Build Volume Width&#34;</span>, <span style="color:#ae81ff">118</span>, { <span style="color:#a6e22e">min</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">80</span>, <span style="color:#a6e22e">max</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">150</span>, <span style="color:#a6e22e">unit</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;mm&#34;</span> });
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">const</span> <span style="color:#a6e22e">buildVolumeD</span> <span style="color:#f92672">=</span> <span style="color:#a6e22e">Param</span>.<span style="color:#a6e22e">number</span>(<span style="color:#e6db74">&#34;Build Volume Depth&#34;</span>, <span style="color:#ae81ff">105</span>, { <span style="color:#a6e22e">min</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">80</span>, <span style="color:#a6e22e">max</span><span style="color:#f92672">:</span> <span style="color:#ae81ff">135</span>, <span style="color:#a6e22e">unit</span><span style="color:#f92672">:</span> <span style="color:#e6db74">&#34;mm&#34;</span> });
+</span></span></code></pre></div><p>运行本机结果：<code>Objects: 13</code>、<code>Verifications: 5 pass, 0 fail</code>、<code>Time: 563ms</code>。5 个验证包括整体宽/深/高、龙门高度、打印头是否仍在机架内部（非强度校核，只是防参数改坏导致失真）。三视图渲染 <code>Size: 224×224×229mm</code>、<code>Volume: 449408mm³</code>。渲染要点：深色背景 <code>--background &quot;#242424&quot;</code>、<code>--render-style classic</code> 保持硬朗 CAD 质感、<code>--camera 55:20</code> 让红料盘与控制盒同框。官方未公开原始 <code>.forge.js</code>/viewport/相机 JSON/材质，故无法做到像素级一致。</p>
+<p><strong>案例二：键盘</strong>（<code>forgecad_keyboard_demo.forge.js</code>）。与 3D 打印机的教学重点不同：3D 打印机强调复杂装配与运动部件，键盘强调<strong>规则阵列、外壳倾角、局部强调色与大量重复零件</strong>的组织方式。可调参数：<code>Columns</code>(12)、<code>Key Pitch</code>(15mm)、<code>Case Angle</code>(6deg)、<code>Knob Offset</code>(0mm)、<code>Accent Key X</code>(2 keys)。本机 <code>Objects: 5</code>、<code>Verifications: 4 pass</code>、<code>Time: 3127ms</code>。几何边界 <code>Size: 214×119.9×33.9mm</code>、<code>Volume: 327930mm³</code>。</p>
+<p><strong>案例三：官方可动灵巧手</strong>。直接复用 public kit 官方示例 <code>examples/mechanical/5-finger-robot-hand.forge.js</code>（复制为 <code>forgecad_robot_hand_publickit.forge.js</code>）。它把参数、连杆、铰链、肌腱线缆和装配对象都放在同一个 <code>.forge.js</code> 里，最贴合机器人方向。本机 <code>Objects: 76</code>、<code>Params: Scale=1, Finger Curl=40, Thumb Curl=35, Finger Spread=8</code>、<code>Time: 530ms</code>。“能动”靠<strong>参数驱动姿态</strong>：同一脚本在不同参数下渲染成帧再合成 GIF（低成本动画）。修改 <code>Finger Curl</code>/<code>Thumb Curl</code>/<code>Finger Spread</code> 即可驱动动作。</p>
+<p><strong>导出与打印检查</strong>：<code>forgecad export step/stl/3mf</code>。本机文件大小概览：3D 打印机 step 1.1MB / stl 256KB / 3mf 54KB；键盘 step 3.2MB / stl 153KB / 3mf 39KB；灵巧手 step 3.7MB / stl 717KB / 3mf 261KB。<code>forgecad check print</code> 本机为 <strong>FAIL</strong>——不是脚本失败，而是检查器指出装配展示模型<strong>不适合当单件直接 FDM 打印</strong>（含 14 个正体积碰撞、壁厚低于 1.2mm、8 个对象超过 45° 悬垂；但网格闭合且流形通过）。这正是教学点：官方 GIF 展示的是复杂装配能力，<strong>不等于整台可一次性打印</strong>；真要制造需把机架/热床/导轨支座/打印头壳体拆成单件，再加壁厚、倒角、螺孔、公差与支撑。</p>
+<p><strong>环境/资源</strong>：不需要 micromamba，只依赖 Node.js/npm 与 Chrome 渲染（不涉 PyTorch/CUDA/仿真、不吃显存）。本机 Node 22.16.0、npm 10.9.2、<code>npx --yes forgecad@0.9.14</code>。冷却启动耗时/mem：<code>forgecad run</code> 4.67s（ForgeCAD 自报约 0.5s）、单张 render 7.77s（826MB 含 Chrome 冷启动）、export step 最慢约 19–32s。量级对普通笔记本很轻。</p>
+<h3 id="4-shape-your-body价值梯度机器人设计论文导读">4. Shape Your Body：价值梯度机器人设计（论文导读）</h3>
+<p><strong>核心问题</strong>：</p>
+<pre tabindex="0"><code>能不能像优化神经网络参数一样，用梯度优化机器人身体参数？
+</code></pre><p>传统做法是“人工设计机械结构 → 再为它训练控制策略”；学习式 co-design 虽能“身体+控制器一起优化”，但外层搜索身体、内层为每个候选身体重训/适配控制器的循环非常贵。Shape Your Body 把设计成本摊薄：</p>
+<pre tabindex="0"><code>先训练多具身 policy + value function
+→ 冻结 policy 和 critic
+→ 把 critic 当可微分的设计代理模型
+→ 对机器人身体参数求 value gradient
+→ 用梯度更新新的机器人设计
+</code></pre><p>论文将此法命名 <strong>Value-Gradient Design Search (VGDS)</strong>。</p>
+<p><strong>论文信息</strong>：<em>Shape Your Body: Value Gradients for Multi-Embodiment Robot Design</em>，作者 Nico Bohlinger 与 Jan Peters，来自 TU Darmstadt / Robotics Institute Germany / DFKI / hessian.AI，arXiv <code>2606.00702v1</code>（2026-05-30 提交），项目页 <code>nico-bohlinger.github.io/shape-your-body</code>。</p>
+<p><strong>训练集</strong>：官方项目页展示最大训练集含 <strong>50 个机器人</strong>（15 四足、31 双足/人形、4 六足），每个机器人有 <strong>190 到 1177 个连续设计参数</strong>。参数不只有几何尺寸，还包括：</p>
+<table>
+	<thead>
+			<tr>
+					<th>参数类别</th>
+					<th>例子</th>
+					<th>为何影响控制</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>几何参数</td>
+					<td>link geometry、foot size、joint origins</td>
+					<td>改变质心、支撑面、腿部摆动范围、碰撞</td>
+			</tr>
+			<tr>
+					<td>质量与惯量</td>
+					<td>body mass、inertia、COM offset</td>
+					<td>影响动态稳定性、加速度响应、能耗</td>
+			</tr>
+			<tr>
+					<td>关节属性</td>
+					<td>joint axis、joint range、damping、friction</td>
+					<td>决定自由度、阻尼、可达姿态</td>
+			</tr>
+			<tr>
+					<td>执行器属性</td>
+					<td>actuator torque/velocity limits</td>
+					<td>决定可输出力矩与速度上限</td>
+			</tr>
+			<tr>
+					<td>控制参数</td>
+					<td>PD gains、action scale</td>
+					<td>影响低层跟踪、稳定性、动作放大</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>核心架构</strong>：基于 URMA 这类 multi-embodiment policy architecture。URMA 把 observation 拆成“general observations + per-joint observations + per-joint description vectors”，每个关节单独编码，再用 attention/aggregation 把可变数量 joint latent 汇聚成固定维度表示。关键改动在 critic：把标准 URMA critic 改成 <strong>direct-design URMA critic</strong>，让观察与描述一起进入 value-side encoder，使 critic 对设计参数更敏感，从而给出更有用的 <code>∇design V</code>；并用 <strong>ensemble value heads</strong>（多 critic head 取 mean）降低单个 value approximation error 导致的灾难性设计更新风险。</p>
+<p><strong>VGDS 目标</strong>（带软信任域）：</p>
+<pre tabindex="0"><code>J_hat_lambda(f) = mean_m V_bar(s_m, Φ(f)) - λ * ||f - f_ref||² / d_design
+</code></pre><ul>
+<li><code>f</code>：归一化 design vector；<code>Φ(f)</code>：映射到真实物理参数的 design map（可微分）。</li>
+<li><code>s_m</code>：来自固定 state bank；<code>V_bar</code>：frozen critic ensemble 平均价值；<code>f_ref</code>：reference design（nominal URDF 或初始设计）；<code>λ</code>：控制离参考设计多远；<code>d_design</code>：归一化不同维度设计空间的惩罚强度。</li>
+</ul>
+<p><strong>为什么需要 trust region</strong>：critic 不是物理真理，只在训练分布附近可靠。无约束最大化 value 会把设计推到边界（极端质量/尺寸/actuator limit），让 critic 误以为回报高但真实 rollout 崩掉。VGDS 每步：在 state bank minibatch 上算 critic mean value → 对 <code>f</code> 求梯度同时加 reference 的软信任域惩罚 → Adam 上升一步并裁剪单步更新与最终设计范围（伪代码：<code>f = clip(f + clipped_adam_step(grad), valid_bounds)</code>）。</p>
+<p><strong>与黑盒优化器的区别</strong>：黑盒方法（CMA-ES / PSO / BO 等）只看“某个设计得分是多少”；VGDS 还利用“往哪个方向移动更好”的梯度，在高维连续设计空间更有优势。</p>
+<p><strong>单机器人设计实验结果</strong>：在 Unitree Go2、MIT Humanoid、Golem 等目标机器人上，从 perturbed design 出发，VGDS 的 return improvement 与 BO、CMA-ES、PSO、CEM、DE、ARS、TuRBO、GC-PFO 等强黑盒优化器对比（项目页总结为 “matches or outperforms strong surrogate-search baselines”）。含义不是“梯度设计永远比进化算法好”，而是在这类任务里 trained critic 的解析梯度能给高维参数搜索提供有效方向。</p>
+<p><strong>成本差异（Amortized robot design，重点）</strong>：RL co-design baseline 需为每个初始设计重训/适配策略；VGDS 在一次 <strong>7–9 小时</strong>训练后，每个新增设计只需约 <strong>1–2 分钟</strong> value-gradient search。把训练成本从“每个设计付一次”变成“先付一次大成本、再为很多设计摊薄”。但若目标机器人分布与训练分布差太远，frozen critic 梯度可能不可信，仍需重训或扩展多具身训练集。</p>
+<p><strong>跨机器人泛化</strong>：把目标机器人从训练集 held out，验证多具身 critic 是否能指导其设计优化。结论：用 full 50-robot set 训练可使 Go2/MIT Humanoid/Golem 超过 nominal URDF；但对 Golem 这类六足，hexapod-only model 最好（因为 full set 主要由四足/双足人形构成，六足样本少）。说明多具身价值函数泛化<strong>非无条件</strong>，需训练分布覆盖目标 morphology。</p>
+<p><strong>设计诊断（实用副产品）</strong>：将 <code>f* - f_ref</code> 按 body part 和 parameter type 分组形成热力图，帮助工程师定位最影响回报的参数。如 MIT Humanoid 强变化集中在 nominal joint positions、PD gains、reduced foot size；Golem 集中在 reduced action scale、lower P gain、higher D gain；Unitree Go2 更偏物理参数（rear-leg joint axes、foot geometry、front hip/calf actuator velocity limits）。</p>
+<p><strong>复现边界</strong>：项目页当前标注 <code>Code (soon)</code>（截至 2026-07-18 核查未见公开代码仓库入口），故本章只写成方法导读+图解+复现准备说明，不写成手把手训练教程。现实学习路径分三档：</p>
+<ol>
+<li><strong>方法阅读与交互 demo</strong>：项目页浏览器 demo 可选 Go2/MIT Humanoid/Golem/ANYmal C/Booster T1/Mini PI/Fourier GR1-T2 等，切换 Reference/Co-Design 查看迭代，并用速度命令控制 policy。</li>
+<li><strong>复现思路设计</strong>（代码公开前）：用 MJX/MuJoCo/Isaac Lab 搭缩小版——选一个机器人 → 定义少量连续设计参数（腿长/脚尺寸/质量/PD gain/actuator limit）→ 参数随机化下训练 embodiment-aware policy + critic → 冻结 critic → 对设计参数求 <code>∇design V</code> → rollout 验证。这一版不能证明 50-robot 泛化，但能理解闭环。</li>
+<li><strong>完整复现</strong>（等代码公开后）：重点模块为多具身机器人模型与设计参数定义、design map 到 MJCF/URDF/MJX 的可微分映射、URMA policy / direct-design critic、PPO 多具身训练 curriculum、state bank 收集、VGDS optimizer（trust-region penalty/Adam step/clip）、rollout 验证与黑盒 baseline 对齐。<strong>最关键的坑在 differentiable design map</strong>——必须让几何/质量/惯量/关节限位/actuator limit/PD 增益稳定映射到仿真器可接受参数，并避免负质量、不可制造尺寸、重叠 body、不合理关节限位。</li>
+</ol>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>能动手建出模型/文件的子主题（按推荐上手顺序）：</p>
+<ol>
+<li>
+<p><strong>Build123d 代码建模</strong>（最易上手）</p>
+<ul>
+<li>依赖：Python 3.11/3.12 + <code>build123d</code>（建议独立 venv，避免污染已有机器人环境）。本机验证 build123d 0.10.0。</li>
+<li>能产出：<code>outputs/robot_coin.step</code>、<code>outputs/robot_coin.stl</code>、离屏渲染 <code>assets/robot_coin_preview.png</code>。</li>
+<li>难度：低。先跑通“建模→导出→预览”最稳，可立即看到三维结果；改参数即可重新生成。</li>
+</ul>
+</li>
+<li>
+<p><strong>Text-to-CAD 工程化建模</strong>（中等）</p>
+<ul>
+<li>依赖：Python 3.11+ venv（CAD runtime 含 build123d/vtk/trimesh/ezdxf）；Node.js/npm（CAD Explorer）；若要 agent 参与还需 Codex/Claude Code。</li>
+<li>能产出：<code>examples/every_embodied_6dof_arm.py</code> 经 <code>skills/cad/scripts/step</code> 生成 <code>step/stl/3mf/glb</code> 与 <code>.step.glb</code> sidecar，<code>inspect refs</code> 做几何检查，CAD Explorer 本地预览。</li>
+<li>难度：中。建议先跑小零件（安装块/支架/法兰）暴露环境、生成、导出、预览链路，再上机械臂。</li>
+</ul>
+</li>
+<li>
+<p><strong>ForgeCAD 视觉逆向</strong>（中等偏上）</p>
+<ul>
+<li>依赖：Node.js/npm + Chrome（含 <code>npx --yes forgecad@0.9.14</code>）。不涉 PyTorch/CUDA/仿真、不吃显存。</li>
+<li>能产出：三个 <code>.forge.js</code> 复刻脚本，<code>forgecad run</code> 排错、<code>render 3d</code> 生成 PNG/GIF 帧、<code>export step/stl/3mf</code> 导出、<code>check print</code> 做制造边界检查。</li>
+<li>难度：中偏上（需要 JS/TS 语法与装配拆解思维）。建议先用官方灵巧手示例跑通，再动手改参数。</li>
+</ul>
+</li>
+<li>
+<p><strong>Shape Your Body</strong>（暂不能动手训练）</p>
+<ul>
+<li>依赖：官方代码<strong>尚未开源</strong>（<code>Code (soon)</code>）。目前只能做方法阅读 + 项目页交互 demo；可在代码公开后用 MJX/MuJoCo/Isaac Lab 搭缩小版验证闭环。</li>
+<li>难度：高（强化学习 + 优化 + 多具身泛化），适合作为理解性/论文导读章节，不建议初学阶段当作代码复现任务。</li>
+</ul>
+</li>
+</ol>
+<p><strong>推荐顺序规划</strong>：先 Build123d 打底理解“几何参数化”，再用 Text-to-CAD 理解“agent 如何参与源文件修改与几何检查”，接着用 ForgeCAD 体验 code-first CAD 的复杂装配/渲染/导出/打印检查，最后用 Shape Your Body 理解“身体参数如何进入仿真控制与价值梯度设计”的更高层链路。</p>
+<blockquote>
+<p>重要心智（反复出现）：<strong>自然语言不直接生成 CAD</strong>。无论 Build123d、Text-to-CAD 还是 ForgeCAD，真正可复现、可版本管理的资产都是<strong>源文件 + 生成命令</strong>（<code>robot_coin_build123d.py</code>、<code>every_embodied_6dof_arm.py</code>、<code>.forge.js</code>），而非聊天记录或单张图片。</p>
+</blockquote>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>工具 / 项目 / 论文名称与用途</strong>：</p>
+<ul>
+<li><strong>Build123d</strong>：Python 参数化 CAD 建模库，底层调用 Open CASCADE 几何内核；官方文档 <code>build123d.readthedocs.io</code>，GitHub <code>github.com/gumyr/build123d</code>。</li>
+<li><strong>Open CASCADE Technology（OCCT）</strong>：几何内核，负责把 Build123d 的 Python 描述生成 BREP 实体并导出 STEP/STL；<code>dev.opencascade.org</code>。</li>
+<li><strong>earthtojake/text-to-cad</strong>：开源 “CAD Skills And Harnesses” 项目，提供 CAD/CAD Explorer/URDF/SDF/SRDF(MoveIt2)/SendCutSend 等 skill；<code>github.com/earthtojake/text-to-cad</code>，安装说明 <code>INSTALLATION.md</code>。</li>
+<li><strong>CAD Explorer</strong>：Text-to-CAD 的本地 Web 查看器（非几何内核），用于查看 STEP/STL/3MF/DXF/URDF/SDF/SRDF。</li>
+<li><strong>Codex / Claude Code</strong>：代码智能体，按任务书创建/修改 CAD 源文件并调用 CAD skill。</li>
+<li><strong>ForgeCAD</strong>：JS/TS code-first CAD 工具（<code>npx forgecad</code>）；public kit <code>KoStard/forgecad-public-kit</code>，assets <code>KoStard/ForgeCAD-assets</code>，文档 <code>forgecad.io/docs</code>，npm <code>www.npmjs.com/package/forgecad</code>。</li>
+<li><strong>ForgeCAD benchmark <code>3dprinter-gpt52codex</code></strong>：官方 LLM Benchmarks 条目（v2，时间戳 <code>2026-02-13 14-36-06</code>），GIF 托管在 ForgeCAD-assets；对应 prompt 为 “Make a detailed home 3D printer…”。</li>
+<li><strong>官方 5 指灵巧手示例</strong>：<code>examples/mechanical/5-finger-robot-hand.forge.js</code>（来自 public kit），参数驱动姿态。</li>
+<li><strong>URDF / SDF / SRDF / MJCF / MJX</strong>：机器人描述与仿真文件格式；本章多次强调它们与 CAD 几何之间的同步关系。</li>
+<li><strong>MPC / MuJoCo / Isaac Lab / MJX</strong>：仿真与训练环境（Shape Your Body 复现思路中建议使用的任务框架）。</li>
+</ul>
+<p><strong>待完善 / 🚧 / 代码未开源部分</strong>：</p>
+<ul>
+<li><strong>Shape Your Body 官方代码入口标注 <code>Code (soon)</code></strong>，截至本教程核查（2026-07-18）<strong>未公开</strong>代码仓库；故只做方法导读与复现准备，无法直接下载复现训练。复现流程里最关键也最容易踩坑的模块是 <strong>differentiable design map</strong>。</li>
+<li><strong>ForgeCAD 3D 打印机 benchmark 未公开对应 <code>.forge.js</code></strong>：public kit 只有 README 表格行 + prompt + 官方 GIF，assets 仓库只有 GIF，<strong>未找到公开源码</strong>。本章提供的是对齐官方视觉特征的教学版复刻 <code>forgecad_3d_printer_demo.forge.js</code>，<strong>不是官方源码逐行还原</strong>；灵巧手示例则直接来自 public kit 官方源码。官方未公开原始 <code>.forge.js</code> / viewport scene / 相机 JSON / 材质，故无法做到像素级一致。</li>
+<li><strong>ForgeCAD 复刻模型为教学装配，不可直接制造</strong>：<code>check print</code> 返回 FAIL（碰撞、壁厚低于 1.2mm、超 45° 悬垂），明确指向需拆单件并补壁厚/倒角/螺孔/公差/支撑。</li>
+<li><strong>Text-to-CAD 的 <code>skills/cad/scripts/render</code> 在 Windows 上默认使用 Unix domain socket daemon</strong>，可能报 <code>render daemon requires Unix domain socket support</code>；加 <code>--no-daemon</code> 又需额外 three 依赖，教程不把它作为必做步骤。<code>npm --prefix ... install</code> 在 Windows 可能不按预期解析，建议先进入 <code>skills/cad-explorer/scripts/explorer</code> 目录再 <code>npm install</code>。官方部分 GIF/benchmark 资产用 Git LFS 管理，轻量克隆时可能只是指针文件。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/%E5%B7%A5%E5%85%B7%E4%B8%8EWeb%E7%AB%99%E7%82%B9-tools-web-scripts/">← 上一篇：工具与 Web 站点（tools / web / scripts）</a>
+    <a class="pager right" href="/embodied/20-%E5%85%AC%E4%BC%97%E5%8F%B7%E7%9F%AD%E6%96%87%E5%AE%A3%E5%8F%91/">下一篇：20-公众号短文宣发 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

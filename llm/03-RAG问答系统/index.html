@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · 项目实践：RAG 问答系统 · Jack 的学习笔记</title><meta name="description" content=" 目标：把「应用篇-02」落地——基于本地文档（广告政策/商品资料/FAQ）搭建可评估的 RAG 问答。 技术栈：BGE embedding &#43; FAISS &#43; Qwen2.5（vLLM 部署）&#43; LLM-as-judge 评估。
+1. 项目目标 输入：用户自然语言问题（如&quot;保健品广告能不能提&rsquo;增 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="03 · 项目实践：RAG 问答系统">
+<meta property="og:description" content=" 目标：把「应用篇-02」落地——基于本地文档（广告政策/商品资料/FAQ）搭建可评估的 RAG 问答。 技术栈：BGE embedding &#43; FAISS &#43; Qwen2.5（vLLM 部署）&#43; LLM-as-judge 评估。
+1. 项目目标 输入：用户自然语言问题（如&quot;保健品广告能不能提&rsquo;增强免疫力&rsquo;？&quot;） 输出：带引用来源的回答；资料中没有时诚实 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/03-RAG%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>03 · 项目实践：RAG 问答系统</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 3 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/06-%e9%a1%b9%e7%9b%ae%e5%ae%9e%e8%b7%b5/03-RAG%e9%97%ae%e7%ad%94%e7%b3%bb%e7%bb%9f.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-项目目标">1. 项目目标</a></li>
+    <li><a href="#2-系统架构">2. 系统架构</a></li>
+    <li><a href="#3-代码实现">3. 代码实现</a>
+      <ul>
+        <li><a href="#31-索引阶段">3.1 索引阶段</a></li>
+        <li><a href="#32-检索阶段向量--bm25--rrf">3.2 检索阶段（向量 + BM25 + RRF）</a></li>
+        <li><a href="#33-生成阶段">3.3 生成阶段</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-评估必做">4. 评估（必做）</a>
+      <ul>
+        <li><a href="#41-评测集30-50-条">4.1 评测集（30-50 条）</a></li>
+        <li><a href="#42-指标">4.2 指标</a></li>
+        <li><a href="#43-迭代路径">4.3 迭代路径</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-扩展方向">5. 扩展方向</a></li>
+    <li><a href="#6-检查点">6. 检查点</a></li>
+    <li><a href="#7-参考资料">7. 参考资料</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>目标：把「应用篇-02」落地——基于本地文档（广告政策/商品资料/FAQ）搭建可评估的 RAG 问答。
+技术栈：BGE embedding + FAISS + Qwen2.5（vLLM 部署）+ LLM-as-judge 评估。</p>
+</blockquote>
+<hr>
+<h2 id="1-项目目标">1. 项目目标</h2>
+<ul>
+<li>输入：用户自然语言问题（如&quot;保健品广告能不能提&rsquo;增强免疫力&rsquo;？&quot;）</li>
+<li>输出：带<strong>引用来源</strong>的回答；资料中没有时<strong>诚实拒答</strong></li>
+</ul>
+<hr>
+<h2 id="2-系统架构">2. 系统架构</h2>
+<pre tabindex="0"><code>docs/（政策文档、FAQ）
+   ↓ 切分 + embedding
+vector_db/（FAISS 索引）
+   ↓
+query → [BM25 + 向量检索] → RRF 融合 → Top-50 → rerank → Top-5
+   ↓
+prompt 组装（资料+引用指令）→ Qwen2.5 → 回答
+</code></pre><hr>
+<h2 id="3-代码实现">3. 代码实现</h2>
+<h3 id="31-索引阶段">3.1 索引阶段</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># build_index.py</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> FlagEmbedding <span style="color:#f92672">import</span> BGEM3FlagModel
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> faiss
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> json<span style="color:#f92672">,</span> re
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>embedder <span style="color:#f92672">=</span> BGEM3FlagModel(<span style="color:#e6db74">&#34;BAAI/bge-m3&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">chunk_doc</span>(text, size<span style="color:#f92672">=</span><span style="color:#ae81ff">500</span>, overlap<span style="color:#f92672">=</span><span style="color:#ae81ff">100</span>):
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;&#34;&#34;按段落优先、固定长度兜底&#34;&#34;&#34;</span>
+</span></span><span style="display:flex;"><span>    paras <span style="color:#f92672">=</span> [p <span style="color:#66d9ef">for</span> p <span style="color:#f92672">in</span> text<span style="color:#f92672">.</span>split(<span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">&#34;</span>) <span style="color:#66d9ef">if</span> p<span style="color:#f92672">.</span>strip()]
+</span></span><span style="display:flex;"><span>    chunks, cur <span style="color:#f92672">=</span> [], <span style="color:#e6db74">&#34;&#34;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">for</span> p <span style="color:#f92672">in</span> paras:
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">if</span> len(cur) <span style="color:#f92672">+</span> len(p) <span style="color:#f92672">&lt;</span> size:
+</span></span><span style="display:flex;"><span>            cur <span style="color:#f92672">+=</span> p <span style="color:#f92672">+</span> <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">else</span>:
+</span></span><span style="display:flex;"><span>            <span style="color:#66d9ef">if</span> cur: chunks<span style="color:#f92672">.</span>append(cur)
+</span></span><span style="display:flex;"><span>            cur <span style="color:#f92672">=</span> p <span style="color:#f92672">+</span> <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">&#34;</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> cur: chunks<span style="color:#f92672">.</span>append(cur)
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> chunks
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 假设 documents = [{&#34;id&#34;: i, &#34;title&#34;: ..., &#34;content&#34;: ...}]</span>
+</span></span><span style="display:flex;"><span>all_chunks <span style="color:#f92672">=</span> []
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> doc <span style="color:#f92672">in</span> documents:
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">for</span> c <span style="color:#f92672">in</span> chunk_doc(doc[<span style="color:#e6db74">&#34;content&#34;</span>]):
+</span></span><span style="display:flex;"><span>        all_chunks<span style="color:#f92672">.</span>append({<span style="color:#e6db74">&#34;title&#34;</span>: doc[<span style="color:#e6db74">&#34;title&#34;</span>], <span style="color:#e6db74">&#34;content&#34;</span>: c, <span style="color:#e6db74">&#34;doc_id&#34;</span>: doc[<span style="color:#e6db74">&#34;id&#34;</span>]})
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>vecs <span style="color:#f92672">=</span> embedder<span style="color:#f92672">.</span>encode([c[<span style="color:#e6db74">&#34;content&#34;</span>] <span style="color:#66d9ef">for</span> c <span style="color:#f92672">in</span> all_chunks], return_dense<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)[<span style="color:#e6db74">&#34;dense_vec&#34;</span>]
+</span></span><span style="display:flex;"><span>vecs <span style="color:#f92672">=</span> vecs <span style="color:#f92672">/</span> np<span style="color:#f92672">.</span>linalg<span style="color:#f92672">.</span>norm(vecs, axis<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>, keepdims<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)   <span style="color:#75715e"># 归一化</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>index <span style="color:#f92672">=</span> faiss<span style="color:#f92672">.</span>IndexFlatIP(vecs<span style="color:#f92672">.</span>shape[<span style="color:#ae81ff">1</span>])                     <span style="color:#75715e"># 内积=余弦（归一化后）</span>
+</span></span><span style="display:flex;"><span>index<span style="color:#f92672">.</span>add(vecs<span style="color:#f92672">.</span>astype(<span style="color:#e6db74">&#34;float32&#34;</span>))
+</span></span><span style="display:flex;"><span>faiss<span style="color:#f92672">.</span>write_index(index, <span style="color:#e6db74">&#34;vector_db/faiss.index&#34;</span>)
+</span></span><span style="display:flex;"><span>json<span style="color:#f92672">.</span>dump(all_chunks, open(<span style="color:#e6db74">&#34;vector_db/chunks.json&#34;</span>, <span style="color:#e6db74">&#34;w&#34;</span>), ensure_ascii<span style="color:#f92672">=</span><span style="color:#66d9ef">False</span>)
+</span></span></code></pre></div><h3 id="32-检索阶段向量--bm25--rrf">3.2 检索阶段（向量 + BM25 + RRF）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># retrieve.py</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> faiss<span style="color:#f92672">,</span> json<span style="color:#f92672">,</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> rank_bm25 <span style="color:#f92672">import</span> BM25Okapi   <span style="color:#75715e"># pip install rank-bm25</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> FlagEmbedding <span style="color:#f92672">import</span> FlagReranker, BGEM3FlagModel
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>index <span style="color:#f92672">=</span> faiss<span style="color:#f92672">.</span>read_index(<span style="color:#e6db74">&#34;vector_db/faiss.index&#34;</span>)
+</span></span><span style="display:flex;"><span>chunks <span style="color:#f92672">=</span> json<span style="color:#f92672">.</span>load(open(<span style="color:#e6db74">&#34;vector_db/chunks.json&#34;</span>))
+</span></span><span style="display:flex;"><span>embedder <span style="color:#f92672">=</span> BGEM3FlagModel(<span style="color:#e6db74">&#34;BAAI/bge-m3&#34;</span>)
+</span></span><span style="display:flex;"><span>reranker <span style="color:#f92672">=</span> FlagReranker(<span style="color:#e6db74">&#34;BAAI/bge-reranker-v2-m3&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>tokenized <span style="color:#f92672">=</span> [list(c[<span style="color:#e6db74">&#34;content&#34;</span>]) <span style="color:#66d9ef">for</span> c <span style="color:#f92672">in</span> chunks]   <span style="color:#75715e"># BM25 用字符级（中文）</span>
+</span></span><span style="display:flex;"><span>bm25 <span style="color:#f92672">=</span> BM25Okapi(tokenized)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">retrieve</span>(query, top_k<span style="color:#f92672">=</span><span style="color:#ae81ff">50</span>, final_k<span style="color:#f92672">=</span><span style="color:#ae81ff">5</span>):
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># 向量检索</span>
+</span></span><span style="display:flex;"><span>    qv <span style="color:#f92672">=</span> embedder<span style="color:#f92672">.</span>encode([query], return_dense<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)[<span style="color:#e6db74">&#34;dense_vec&#34;</span>]
+</span></span><span style="display:flex;"><span>    qv <span style="color:#f92672">=</span> qv <span style="color:#f92672">/</span> np<span style="color:#f92672">.</span>linalg<span style="color:#f92672">.</span>norm(qv, axis<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>, keepdims<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)
+</span></span><span style="display:flex;"><span>    scores_v, ids_v <span style="color:#f92672">=</span> index<span style="color:#f92672">.</span>search(qv<span style="color:#f92672">.</span>astype(<span style="color:#e6db74">&#34;float32&#34;</span>), top_k)
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># BM25 检索</span>
+</span></span><span style="display:flex;"><span>    scores_b <span style="color:#f92672">=</span> bm25<span style="color:#f92672">.</span>get_scores(list(query))
+</span></span><span style="display:flex;"><span>    ids_b <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>argsort(scores_b)[::<span style="color:#f92672">-</span><span style="color:#ae81ff">1</span>][:top_k]
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># RRF 融合</span>
+</span></span><span style="display:flex;"><span>    rrf <span style="color:#f92672">=</span> {}
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">for</span> rank, i <span style="color:#f92672">in</span> enumerate(ids_v[<span style="color:#ae81ff">0</span>]):  rrf[i] <span style="color:#f92672">=</span> rrf<span style="color:#f92672">.</span>get(i, <span style="color:#ae81ff">0</span>) <span style="color:#f92672">+</span> <span style="color:#ae81ff">1</span> <span style="color:#f92672">/</span> (<span style="color:#ae81ff">60</span> <span style="color:#f92672">+</span> rank <span style="color:#f92672">+</span> <span style="color:#ae81ff">1</span>)
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">for</span> rank, i <span style="color:#f92672">in</span> enumerate(ids_b):     rrf[i] <span style="color:#f92672">=</span> rrf<span style="color:#f92672">.</span>get(i, <span style="color:#ae81ff">0</span>) <span style="color:#f92672">+</span> <span style="color:#ae81ff">1</span> <span style="color:#f92672">/</span> (<span style="color:#ae81ff">60</span> <span style="color:#f92672">+</span> rank <span style="color:#f92672">+</span> <span style="color:#ae81ff">1</span>)
+</span></span><span style="display:flex;"><span>    cand <span style="color:#f92672">=</span> sorted(rrf, key<span style="color:#f92672">=</span>rrf<span style="color:#f92672">.</span>get, reverse<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)[:top_k]
+</span></span><span style="display:flex;"><span>    <span style="color:#75715e"># rerank（cross-encoder 精排）</span>
+</span></span><span style="display:flex;"><span>    pairs <span style="color:#f92672">=</span> [[query, chunks[i][<span style="color:#e6db74">&#34;content&#34;</span>]] <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> cand]
+</span></span><span style="display:flex;"><span>    rs <span style="color:#f92672">=</span> reranker<span style="color:#f92672">.</span>compute_score(pairs)
+</span></span><span style="display:flex;"><span>    top <span style="color:#f92672">=</span> [cand[i] <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> np<span style="color:#f92672">.</span>argsort(rs)[::<span style="color:#f92672">-</span><span style="color:#ae81ff">1</span>][:final_k]]
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> [chunks[i] <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> top]
+</span></span></code></pre></div><h3 id="33-生成阶段">3.3 生成阶段</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># rag_answer.py</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> openai <span style="color:#f92672">import</span> OpenAI
+</span></span><span style="display:flex;"><span>client <span style="color:#f92672">=</span> OpenAI(base_url<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;http://localhost:8000/v1&#34;</span>, api_key<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;EMPTY&#34;</span>)  <span style="color:#75715e"># vLLM 部署 Qwen</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">build_prompt</span>(query, docs):
+</span></span><span style="display:flex;"><span>    ctx <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;</span><span style="color:#ae81ff">\n\n</span><span style="color:#e6db74">&#34;</span><span style="color:#f92672">.</span>join(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;[文档</span><span style="color:#e6db74">{</span>i<span style="color:#f92672">+</span><span style="color:#ae81ff">1</span><span style="color:#e6db74">}</span><span style="color:#e6db74">] </span><span style="color:#e6db74">{</span>d[<span style="color:#e6db74">&#39;title&#39;</span>]<span style="color:#e6db74">}</span><span style="color:#e6db74">：</span><span style="color:#e6db74">{</span>d[<span style="color:#e6db74">&#39;content&#39;</span>]<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span> <span style="color:#66d9ef">for</span> i, d <span style="color:#f92672">in</span> enumerate(docs))
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> <span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;&#34;&#34;你是广告投放政策专家。请基于以下资料回答问题。
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">要求：
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">1. 只依据资料作答，资料没有的信息直接说&#34;资料中未找到相关信息&#34;
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">2. 回答必须标注引用，如[文档1]
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">3. 若问题涉及明确禁止的行为，直接说明风险
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">资料：
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">{</span>ctx<span style="color:#e6db74">}</span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">问题：</span><span style="color:#e6db74">{</span>query<span style="color:#e6db74">}</span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">
+</span></span></span><span style="display:flex;"><span><span style="color:#e6db74">回答：&#34;&#34;&#34;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">answer</span>(query):
+</span></span><span style="display:flex;"><span>    docs <span style="color:#f92672">=</span> retrieve(query)
+</span></span><span style="display:flex;"><span>    resp <span style="color:#f92672">=</span> client<span style="color:#f92672">.</span>chat<span style="color:#f92672">.</span>completions<span style="color:#f92672">.</span>create(
+</span></span><span style="display:flex;"><span>        model<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;Qwen/Qwen2.5-7B-Instruct&#34;</span>,
+</span></span><span style="display:flex;"><span>        messages<span style="color:#f92672">=</span>[{<span style="color:#e6db74">&#34;role&#34;</span>: <span style="color:#e6db74">&#34;user&#34;</span>, <span style="color:#e6db74">&#34;content&#34;</span>: build_prompt(query, docs)}],
+</span></span><span style="display:flex;"><span>        temperature<span style="color:#f92672">=</span><span style="color:#ae81ff">0.1</span>, max_tokens<span style="color:#f92672">=</span><span style="color:#ae81ff">512</span>,
+</span></span><span style="display:flex;"><span>    )
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> resp<span style="color:#f92672">.</span>choices[<span style="color:#ae81ff">0</span>]<span style="color:#f92672">.</span>message<span style="color:#f92672">.</span>content, docs
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>q <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;保健品广告能说&#39;增强免疫力&#39;吗？&#34;</span>
+</span></span><span style="display:flex;"><span>ans, docs <span style="color:#f92672">=</span> answer(q)
+</span></span><span style="display:flex;"><span>print(ans)
+</span></span></code></pre></div><hr>
+<h2 id="4-评估必做">4. 评估（必做）</h2>
+<h3 id="41-评测集30-50-条">4.1 评测集（30-50 条）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-json" data-lang="json"><span style="display:flex;"><span>[
+</span></span><span style="display:flex;"><span>  {<span style="color:#f92672">&#34;query&#34;</span>: <span style="color:#e6db74">&#34;保健品广告能说&#39;增强免疫力&#39;吗？&#34;</span>, <span style="color:#f92672">&#34;relevant_docs&#34;</span>: [<span style="color:#ae81ff">3</span>, <span style="color:#ae81ff">7</span>], <span style="color:#f92672">&#34;gold_answer&#34;</span>: <span style="color:#e6db74">&#34;……&#34;</span>},
+</span></span><span style="display:flex;"><span>  {<span style="color:#f92672">&#34;query&#34;</span>: <span style="color:#e6db74">&#34;完全不存在的问题xyz&#34;</span>, <span style="color:#f92672">&#34;relevant_docs&#34;</span>: [], <span style="color:#f92672">&#34;gold_answer&#34;</span>: <span style="color:#e6db74">&#34;拒答&#34;</span>},
+</span></span><span style="display:flex;"><span>]
+</span></span></code></pre></div><h3 id="42-指标">4.2 指标</h3>
+<table>
+	<thead>
+			<tr>
+					<th>指标</th>
+					<th>计算</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>检索 Recall@5</td>
+					<td>相关文档是否进 Top-5</td>
+			</tr>
+			<tr>
+					<td>回答正确率</td>
+					<td>LLM-as-judge / 人工判断是否与 gold 一致</td>
+			</tr>
+			<tr>
+					<td>拒答正确率</td>
+					<td>无资料问题是否正确拒答</td>
+			</tr>
+			<tr>
+					<td>引用准确率</td>
+					<td>标注来源是否真的支撑回答</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="43-迭代路径">4.3 迭代路径</h3>
+<pre tabindex="0"><code>回答错 → 先看检索是否命中（Recall 低 → 改切分/embedding/混合检索）
+      → 命中但答错（生成问题 → 改 prompt/加约束）
+      → 都不错但引用乱（格式约束 + 后处理）
+</code></pre><hr>
+<h2 id="5-扩展方向">5. 扩展方向</h2>
+<ol>
+<li><strong>查询改写</strong>：复杂问题先让 LLM 拆解/改写再检索</li>
+<li><strong>多轮对话</strong>：带历史上下文检索（需结合对话改写）</li>
+<li><strong>结构化数据</strong>：FAQ 表格数据用「SQL 工具 + agent」路线（应用篇-03）</li>
+<li><strong>GraphRAG</strong>：文档实体关系建图，多跳问答</li>
+</ol>
+<hr>
+<h2 id="6-检查点">6. 检查点</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 索引、检索、生成三段代码全部跑通</li>
+<li><input disabled="" type="checkbox"> 构造的评测集上 Recall@5 ≥ 0.7（可接受基线）</li>
+<li><input disabled="" type="checkbox"> 无资料问题能正确拒答</li>
+<li><input disabled="" type="checkbox"> 能说出「检索问题 vs 生成问题」的定位方法</li>
+</ul>
+<h2 id="7-参考资料">7. 参考资料</h2>
+<ul>
+<li>应用篇-02 RAG 笔记（原理与评估）</li>
+<li><a href="https://github.com/dorianbrown/rank_bm25">rank-bm25</a></li>
+<li><a href="https://github.com/FlagOpen/FlagEmbedding">FlagEmbedding</a>（bge-m3 / reranker）</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/04-%E5%B9%BF%E5%91%8A%E6%96%87%E6%A1%88%E7%94%9F%E6%88%90%E5%99%A8/">← 上一篇：04 · 项目实践：广告文案生成器（综合实战）</a>
+    <a class="pager right" href="/llm/02-LoRA%E5%BE%AE%E8%B0%83%E5%AE%9E%E6%88%98/">下一篇：02 · 项目实践：LoRA 微调实战（Qwen2.5） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

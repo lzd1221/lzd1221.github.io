@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>环境搭建与基础速览 · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：把仓库跑起来，并补齐阅读后续文档所需的 Python/NumPy/Pandas、监督学习、概率统计基础； 预计阅读：40 分钟（不含动手时间）； 前置阅读：无（这是整个路径的起点，只需要会用一点命令行）； 配套代码：examples/01_基础_AB实验与增量直觉.py（环境搭好后的&quot;第一次运行 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="环境搭建与基础速览">
+<meta property="og:description" content=" 本阶段目标：把仓库跑起来，并补齐阅读后续文档所需的 Python/NumPy/Pandas、监督学习、概率统计基础； 预计阅读：40 分钟（不含动手时间）； 前置阅读：无（这是整个路径的起点，只需要会用一点命令行）； 配套代码：examples/01_基础_AB实验与增量直觉.py（环境搭好后的&quot;第一次运行&quot;）； 配套练习：文末「学习自检清单」与「自测题」。
+0. 这篇文档在 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/00_%E7%8E%AF%E5%A2%83%E6%90%AD%E5%BB%BA%E4%B8%8E%E5%9F%BA%E7%A1%80%E9%80%9F%E8%A7%88/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>环境搭建与基础速览</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 6 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/00_%e7%8e%af%e5%a2%83%e6%90%ad%e5%bb%ba%e4%b8%8e%e5%9f%ba%e7%a1%80%e9%80%9f%e8%a7%88.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#0-这篇文档在路径里的角色">0. 这篇文档在路径里的角色</a></li>
+    <li><a href="#1-搭建运行环境">1. 搭建运行环境</a>
+      <ul>
+        <li><a href="#11-你需要准备什么">1.1 你需要准备什么</a></li>
+        <li><a href="#12-windowspowershell安装步骤">1.2 Windows（PowerShell）安装步骤</a></li>
+        <li><a href="#13-macos--linux-安装步骤">1.3 macOS / Linux 安装步骤</a></li>
+        <li><a href="#14-验证安装是否成功">1.4 验证安装是否成功</a></li>
+        <li><a href="#15-易错点为什么必须在仓库根目录运行">1.5 易错点：为什么&quot;必须在仓库根目录运行&quot;？</a></li>
+      </ul>
+    </li>
+    <li><a href="#2-python--numpy--pandas-速览">2. Python / NumPy / Pandas 速览</a>
+      <ul>
+        <li><a href="#21-python-本身够用就行">2.1 Python 本身：够用就行</a></li>
+        <li><a href="#22-numpy-数组切片与广播">2.2 NumPy 数组：切片与广播</a></li>
+        <li><a href="#23-pandas-dataframe列操作与布尔筛选">2.3 Pandas DataFrame：列操作与布尔筛选</a></li>
+        <li><a href="#24-本节小结表">2.4 本节小结表</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-监督学习核心概念">3. 监督学习核心概念</a>
+      <ul>
+        <li><a href="#31-训练--测试--交叉验证模拟考试">3.1 训练 / 测试 / 交叉验证：模拟&quot;考试&quot;</a></li>
+        <li><a href="#32-过拟合与偏差-方差权衡背答案-vs-瞎猜">3.2 过拟合与偏差-方差权衡：背答案 vs 瞎猜</a></li>
+        <li><a href="#33-模型评估mse准确率以及概率-vs-标签的区别">3.3 模型评估：MSE、准确率，以及&quot;概率 vs 标签&quot;的区别</a></li>
+        <li><a href="#34-5-行小例子randomforest-完整流程">3.4 5 行小例子：RandomForest 完整流程</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-概率统计速览">4. 概率统计速览</a>
+      <ul>
+        <li><a href="#41-随机变量与条件期望">4.1 随机变量与条件期望</a></li>
+        <li><a href="#42-独立性rct-的数学内核">4.2 独立性：RCT 的数学内核</a></li>
+        <li><a href="#43-均值差与假设检验的直觉">4.3 均值差与假设检验的直觉</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-小结表">5. 小结表</a></li>
+    <li><a href="#6-学习自检清单">6. 学习自检清单</a></li>
+    <li><a href="#7-自测题">7. 自测题</a></li>
+    <li><a href="#8-参考答案">8. 参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：把仓库跑起来，并补齐阅读后续文档所需的 Python/NumPy/Pandas、监督学习、概率统计基础；
+预计阅读：40 分钟（不含动手时间）；
+前置阅读：无（这是整个路径的起点，只需要会用一点命令行）；
+配套代码：<code>examples/01_基础_AB实验与增量直觉.py</code>（环境搭好后的&quot;第一次运行&quot;）；
+配套练习：文末「学习自检清单」与「自测题」。</p>
+</blockquote>
+<hr>
+<h2 id="0-这篇文档在路径里的角色">0. 这篇文档在路径里的角色</h2>
+<p>本仓库是一套循序渐进学习 <strong>Uplift Modeling（增量建模）</strong> 的课程。增量建模的目标是回答一个
+问题：<strong>&ldquo;给哪些用户发优惠券/做干预，收益最大？&rdquo;</strong>——注意这里问的不是&quot;谁会买&quot;（预测问题），
+而是&quot;干预让谁更可能买&quot;（因果/增量问题）。这个区别是整套课程的核心，<code>docs/01</code> 会专门展开。</p>
+<p>在接触任何增量建模的概念之前，本文先帮你完成三件事：</p>
+<ol>
+<li><strong>把环境搭起来</strong>：装好依赖、跑通第一个脚本，确认 <code>import uplift</code> 可用；</li>
+<li><strong>补一份&quot;够用就好&quot;的 Python/NumPy/Pandas 速览</strong>：不求系统掌握，只求能读懂仓库代码；</li>
+<li><strong>复习监督学习与概率统计的核心概念</strong>：训练/测试、过拟合、条件期望、假设检验直觉——
+这些词在后续每篇文档都会反复出现。</li>
+</ol>
+<blockquote>
+<p>建议：本文不需要一次读完。搭好环境、跑完第一个脚本后，可以先把 2~4 节<strong>跳读</strong>一遍，
+等读后面文档遇到不懂的代码或概念再回来查。</p>
+</blockquote>
+<hr>
+<h2 id="1-搭建运行环境">1. 搭建运行环境</h2>
+<h3 id="11-你需要准备什么">1.1 你需要准备什么</h3>
+<table>
+	<thead>
+			<tr>
+					<th>项目</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Python</td>
+					<td>推荐 3.10 及以上（本仓库在 3.11 下验证）；安装时勾选 &ldquo;Add to PATH&rdquo;</td>
+			</tr>
+			<tr>
+					<td>命令行</td>
+					<td>Windows 用 <strong>PowerShell</strong>；macOS/Linux 用 <strong>终端</strong></td>
+			</tr>
+			<tr>
+					<td>网络</td>
+					<td>首次 <code>pip install</code> 需要联网下载依赖</td>
+			</tr>
+	</tbody>
+</table>
+<p>仓库刻意保持轻量依赖：只有 <code>numpy</code>、<code>pandas</code>、<code>scikit-learn</code>、<code>matplotlib</code>（见根目录
+<code>requirements.txt</code>）；算法都是仓库用基础库自行重写的（<code>uplift/</code> 目录），便于逐行读懂原理。</p>
+<h3 id="12-windowspowershell安装步骤">1.2 Windows（PowerShell）安装步骤</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-powershell" data-lang="powershell"><span style="display:flex;"><span><span style="color:#75715e"># 1. 进入仓库根目录（把下面的路径换成你 clone 的位置）</span>
+</span></span><span style="display:flex;"><span>cd D:\你的路径\uplift-learning-path
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 2. 创建虚拟环境（把依赖装进项目自己的 .venv 里，不污染全局）</span>
+</span></span><span style="display:flex;"><span>python -m venv .venv
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 3. 激活虚拟环境（每开一个新终端都要激活一次）</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\Activate.ps1
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 4. 安装依赖</span>
+</span></span><span style="display:flex;"><span>python -m pip install -r requirements.txt
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 5. 从仓库根目录运行第一个示例（验证一切正常）</span>
+</span></span><span style="display:flex;"><span>python examples\01_基础_AB实验与增量直觉.py
+</span></span></code></pre></div><blockquote>
+<p>若第 3 步报&quot;禁止运行脚本&quot;之类的权限错误，可在 PowerShell 里先执行一次
+<code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>，然后重试激活。</p>
+</blockquote>
+<h3 id="13-macos--linux-安装步骤">1.3 macOS / Linux 安装步骤</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span><span style="color:#75715e"># 1. 进入仓库根目录</span>
+</span></span><span style="display:flex;"><span>cd /你的路径/uplift-learning-path
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 2. 创建并激活虚拟环境</span>
+</span></span><span style="display:flex;"><span>python3 -m venv .venv
+</span></span><span style="display:flex;"><span>source .venv/bin/activate
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 3. 安装依赖并运行示例</span>
+</span></span><span style="display:flex;"><span>pip install -r requirements.txt
+</span></span><span style="display:flex;"><span>python examples/01_基础_AB实验与增量直觉.py
+</span></span></code></pre></div><h3 id="14-验证安装是否成功">1.4 验证安装是否成功</h3>
+<p>激活虚拟环境后，在仓库根目录执行下面这行，能打印出数据形状就说明一切正常：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-powershell" data-lang="powershell"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行</span>
+</span></span><span style="display:flex;"><span>python -c <span style="color:#e6db74">&#34;import uplift; from uplift.data import generate_experiment_data; df = generate_experiment_data(seed=42); print(&#39;数据形状:&#39;, df.shape); print(df[[&#39;w&#39;,&#39;y&#39;,&#39;tau&#39;]].describe())&#34;</span>
+</span></span></code></pre></div><p>预期看到 <code>数据形状: (6000, 7)</code>——6000 个样本、7 列（特征 <code>x1</code>~<code>x4</code>、干预 <code>w</code>、结果 <code>y</code>、
+Oracle 增量 <code>tau</code>）。这张表的含义现在不懂没关系，<code>docs/01</code>、<code>docs/02</code> 会逐一解释。</p>
+<h3 id="15-易错点为什么必须在仓库根目录运行">1.5 易错点：为什么&quot;必须在仓库根目录运行&quot;？</h3>
+<p>这是本仓库最重要的一个操作习惯，原因很朴素：</p>
+<ul>
+<li>Python 执行脚本时，会把<strong>脚本所在的目录</strong>加入模块搜索路径 <code>sys.path</code>；</li>
+<li><code>uplift</code> 包（一个文件夹）位于<strong>仓库根目录</strong>；</li>
+<li>所以只有当你从根目录运行、或脚本本身放在根目录时，<code>import uplift</code> 才能被找到。</li>
+</ul>
+<p>对比一下两种错误姿势：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 错误：在 examples/ 子目录里新建 test.py 并运行 → import uplift 报 ModuleNotFoundError</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 因为 Python 只搜索 examples/ 这个目录，找不到根目录下的 uplift 包</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 正确：从仓库根目录运行 → 当前目录就是根目录，uplift 可被导入</span>
+</span></span><span style="display:flex;"><span>python examples\<span style="color:#ae81ff">01</span>_基础_AB实验与增量直觉<span style="color:#f92672">.</span>py   <span style="color:#75715e"># Windows</span>
+</span></span><span style="display:flex;"><span>python examples<span style="color:#f92672">/</span><span style="color:#ae81ff">01</span>_基础_AB实验与增量直觉<span style="color:#f92672">.</span>py    <span style="color:#75715e"># macOS / Linux</span>
+</span></span></code></pre></div><blockquote>
+<p>后续所有文档里的示例脚本，都默认<strong>在仓库根目录</strong>执行。如果看到
+<code>ModuleNotFoundError: No module named 'uplift'</code>，先检查当前目录是不是根目录。</p>
+</blockquote>
+<hr>
+<h2 id="2-python--numpy--pandas-速览">2. Python / NumPy / Pandas 速览</h2>
+<p>目标不是系统学会三门语言，而是&quot;能读懂仓库代码&quot;。下面只讲高频出现的三种操作：
+<strong>数组切片、广播、DataFrame 的列操作与分组统计</strong>。</p>
+<h3 id="21-python-本身够用就行">2.1 Python 本身：够用就行</h3>
+<p>仓库代码用到的 Python 语法非常有限：变量赋值、<code>def</code> 函数、<code>for</code> 循环、列表推导式、
+<code>if/else</code>。读不懂时把它当成&quot;带缩进的伪代码&quot;即可。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行（或任意位置，这段不依赖 uplift）</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">粗略说明</span>(n):            <span style="color:#75715e"># 函数：缩进表示代码块</span>
+</span></span><span style="display:flex;"><span>    s <span style="color:#f92672">=</span> <span style="color:#ae81ff">0</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> range(n):      <span style="color:#75715e"># 循环</span>
+</span></span><span style="display:flex;"><span>        s <span style="color:#f92672">+=</span> i
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> s
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>squares <span style="color:#f92672">=</span> [x <span style="color:#f92672">*</span> x <span style="color:#66d9ef">for</span> x <span style="color:#f92672">in</span> range(<span style="color:#ae81ff">5</span>)]   <span style="color:#75715e"># 列表推导式：生成 [0, 1, 4, 9, 16]</span>
+</span></span><span style="display:flex;"><span>print(粗略说明(<span style="color:#ae81ff">5</span>), squares)
+</span></span></code></pre></div><h3 id="22-numpy-数组切片与广播">2.2 NumPy 数组：切片与广播</h3>
+<p>仓库里模型接口接受的是 <code>(n, p)</code> 的二维数组（n 个样本、p 个特征）。切片用 <code>[行, 列]</code>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span>a <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>arange(<span style="color:#ae81ff">12</span>)<span style="color:#f92672">.</span>reshape(<span style="color:#ae81ff">3</span>, <span style="color:#ae81ff">4</span>)   <span style="color:#75715e"># 3 行 4 列</span>
+</span></span><span style="display:flex;"><span>print(a[<span style="color:#ae81ff">0</span>, :])      <span style="color:#75715e"># 第 0 行（全部列）</span>
+</span></span><span style="display:flex;"><span>print(a[:, <span style="color:#ae81ff">1</span>])      <span style="color:#75715e"># 第 1 列（全部行）</span>
+</span></span><span style="display:flex;"><span>print(a[<span style="color:#ae81ff">1</span>:<span style="color:#ae81ff">3</span>, <span style="color:#ae81ff">0</span>:<span style="color:#ae81ff">2</span>])  <span style="color:#75715e"># 行 1~2、列 0~1 的子块</span>
+</span></span><span style="display:flex;"><span>print(a<span style="color:#f92672">.</span>shape)      <span style="color:#75715e"># (3, 4)</span>
+</span></span></code></pre></div><p><strong>广播（broadcasting）</strong> 是 NumPy 最巧妙也最需要直觉的机制：当两个数组形状不完全一致时，
+NumPy 会自动把维度为 1 的那一&quot;边&quot;拉伸到对方长度，让运算合法。直觉类比：<strong>把一张纸片贴到
+一张大纸上，纸片会被&quot;复制&quot;成和大纸一样大再做逐元素运算</strong>。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>col <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>array([[<span style="color:#ae81ff">1</span>], [<span style="color:#ae81ff">2</span>], [<span style="color:#ae81ff">3</span>]])     <span style="color:#75715e"># 形状 (3, 1)，竖着的列</span>
+</span></span><span style="display:flex;"><span>row <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>array([<span style="color:#ae81ff">10</span>, <span style="color:#ae81ff">20</span>, <span style="color:#ae81ff">30</span>, <span style="color:#ae81ff">40</span>])    <span style="color:#75715e"># 形状 (4,)，横着的行</span>
+</span></span><span style="display:flex;"><span>print(col <span style="color:#f92672">+</span> row)                    <span style="color:#75715e"># 结果形状 (3, 4)：每行都是 col 的值加上 row</span>
+</span></span></code></pre></div><p>广播在仓库里最常见的用法，是&quot;标量同时作用于整个数组&quot;——例如 <code>x - x.mean()</code> 给整列减去均值；
+后面写模型、画曲线时会大量出现。</p>
+<h3 id="23-pandas-dataframe列操作与布尔筛选">2.3 Pandas DataFrame：列操作与布尔筛选</h3>
+<p>仓库的数据用 pandas DataFrame 保存，一张表 = 行（样本）+ 列（字段）。四类最高频操作：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行（依赖 uplift 生成数据，便于和后面文档衔接）</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> pandas <span style="color:#66d9ef">as</span> pd
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)   <span style="color:#75715e"># 生成 RCT 合成数据</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df[<span style="color:#e6db74">&#34;x1&#34;</span>]                    <span style="color:#75715e"># 取一列 → Series</span>
+</span></span><span style="display:flex;"><span>df[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>]]            <span style="color:#75715e"># 取多列 → DataFrame</span>
+</span></span><span style="display:flex;"><span>df[df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0.5</span>]          <span style="color:#75715e"># 布尔筛选：只保留 x1&gt;0.5 的行（&#34;说服型&#34;人群，后面会讲）</span>
+</span></span><span style="display:flex;"><span>df[<span style="color:#e6db74">&#34;新列&#34;</span>] <span style="color:#f92672">=</span> df[<span style="color:#e6db74">&#34;y&#34;</span>] <span style="color:#f92672">*</span> <span style="color:#ae81ff">2</span>     <span style="color:#75715e"># 新增一列</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 分组求平均：分别算 w=0（对照）与 w=1（干预）两组的 y 均值</span>
+</span></span><span style="display:flex;"><span>print(df<span style="color:#f92672">.</span>groupby(<span style="color:#e6db74">&#34;w&#34;</span>)[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>mean())
+</span></span></code></pre></div><p><code>df.groupby(&quot;w&quot;)[&quot;y&quot;].mean()</code> 的输出是两个数字：对照组平均结果、干预组平均结果。
+<strong>两者相减，就是最简单的增量估计</strong>（<code>docs/01</code> 会说明为什么这个减法有意义）。</p>
+<blockquote>
+<p>快速自查：<code>df[df[&quot;x1&quot;] &gt; 0.5]</code> 里出现了两次 <code>df</code>，它们各是什么？
+外层 <code>df[...]</code> 是&quot;取子集&quot;这个动作，内层 <code>df[&quot;x1&quot;] &gt; 0.5</code> 是一个由 <code>True/False</code> 组成的
+<strong>布尔序列</strong>，作用像筛子的孔——<code>True</code> 的行被留下。这是 pandas 里最常用的&quot;筛人&quot;写法。</p>
+</blockquote>
+<h3 id="24-本节小结表">2.4 本节小结表</h3>
+<table>
+	<thead>
+			<tr>
+					<th>工具</th>
+					<th>记住这三件事就够</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Python</td>
+					<td>缩进即代码块；列表推导式 <code>[x for x in ...]</code>；函数用 <code>def</code></td>
+			</tr>
+			<tr>
+					<td>NumPy</td>
+					<td><code>arr[行, 列]</code> 切片；<code>shape</code> 看形状；广播 = 自动&quot;复制&quot;到对齐形状</td>
+			</tr>
+			<tr>
+					<td>Pandas</td>
+					<td><code>df[&quot;列&quot;]</code> 取列；<code>df[df[&quot;列&quot;]&gt;k]</code> 布尔筛选；<code>df.groupby(&quot;键&quot;)[&quot;值&quot;].mean()</code> 分组平均</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="3-监督学习核心概念">3. 监督学习核心概念</h2>
+<h3 id="31-训练--测试--交叉验证模拟考试">3.1 训练 / 测试 / 交叉验证：模拟&quot;考试&quot;</h3>
+<p>监督学习是&quot;从数据里学规律，再用规律预测新数据&quot;。最大陷阱是<strong>用考过的题自测</strong>——
+模型背下训练集，测试时自然满分，但面对新题立刻露馅。</p>
+<ul>
+<li><strong>训练集</strong>：给模型&quot;做题 + 对答案&quot;，用来学参数；</li>
+<li><strong>测试集</strong>：模型从没见过的数据，用来模拟&quot;真实世界的表现&quot;；</li>
+<li><strong>交叉验证（CV）</strong>：数据量少时，把数据切成 K 份，轮流拿 1 份当测试、其余当训练，
+重复 K 次取平均。类比：<strong>让一组同学轮流当&quot;出题人&quot;</strong>，谁都别想只背熟自己的题。</li>
+</ul>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.model_selection <span style="color:#f92672">import</span> cross_val_score
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.ensemble <span style="color:#f92672">import</span> RandomForestRegressor
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>random<span style="color:#f92672">.</span>default_rng(<span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>normal(size<span style="color:#f92672">=</span>(<span style="color:#ae81ff">300</span>, <span style="color:#ae81ff">3</span>))     <span style="color:#75715e"># 300 个样本 3 个特征</span>
+</span></span><span style="display:flex;"><span>y <span style="color:#f92672">=</span> X[:, <span style="color:#ae81ff">0</span>] <span style="color:#f92672">*</span> <span style="color:#ae81ff">2</span> <span style="color:#f92672">+</span> np<span style="color:#f92672">.</span>random<span style="color:#f92672">.</span>default_rng(<span style="color:#ae81ff">1</span>)<span style="color:#f92672">.</span>normal(size<span style="color:#f92672">=</span><span style="color:#ae81ff">300</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>scores <span style="color:#f92672">=</span> cross_val_score(RandomForestRegressor(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">50</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>),
+</span></span><span style="display:flex;"><span>                         X, y, cv<span style="color:#f92672">=</span><span style="color:#ae81ff">5</span>, scoring<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;neg_mean_squared_error&#34;</span>)
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;5 折 CV 的 MSE（取负，越大越差）:&#34;</span>, <span style="color:#f92672">-</span>scores<span style="color:#f92672">.</span>mean())
+</span></span></code></pre></div><h3 id="32-过拟合与偏差-方差权衡背答案-vs-瞎猜">3.2 过拟合与偏差-方差权衡：背答案 vs 瞎猜</h3>
+<ul>
+<li><strong>过拟合</strong>：模型把训练集的噪声也背下来了——训练集表现极好、测试集崩盘。类比：
+<strong>背课本原题一字不差的学生</strong>，题面换个说法就不会了。</li>
+<li><strong>欠拟合</strong>：模型太简单，连训练集规律都没学全。类比：只记住了&quot;逢考必过&quot;四个字。</li>
+<li><strong>偏差-方差权衡</strong>：偏差 = 模型系统性学错的量（太简单）；方差 = 换一批数据结论就大变
+（太复杂）。两者此消彼长，好模型在中间取平衡。类比：射箭——偏差是&quot;整体偏离靶心&quot;，
+方差是&quot;箭散得开不开&quot;。</li>
+</ul>
+<p>判断是否过拟合的方法就一条：<strong>训练误差远小于测试误差</strong>。仓库里对应的&quot;处方&quot;是调小树模型的
+<code>max_depth</code>、调大 <code>min_samples_leaf</code>（见 <code>uplift.trees.UpliftTree</code> 的参数），后面文档会细讲。</p>
+<h3 id="33-模型评估mse准确率以及概率-vs-标签的区别">3.3 模型评估：MSE、准确率，以及&quot;概率 vs 标签&quot;的区别</h3>
+<ul>
+<li><strong>回归问题</strong>（y 是连续数）用 <strong>MSE</strong>：预测值与真实值差的平方的平均，
+$$MSE = \frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2$$
+越小越好，但量纲是 y 的平方，解读时要开根号（RMSE）回到原量纲。</li>
+<li><strong>分类问题</strong>（y 是 0/1）用<strong>准确率</strong>：猜对的占比。但准确率有个陷阱——类别不平衡时
+（99% 是 0）&ldquo;永远猜 0&quot;也有 99% 准确率。</li>
+</ul>
+<p>真正重要的是理解<strong>分类模型的两类输出</strong>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.ensemble <span style="color:#f92672">import</span> RandomForestClassifier
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>random<span style="color:#f92672">.</span>default_rng(<span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>normal(size<span style="color:#f92672">=</span>(<span style="color:#ae81ff">200</span>, <span style="color:#ae81ff">2</span>))
+</span></span><span style="display:flex;"><span>y <span style="color:#f92672">=</span> (X[:, <span style="color:#ae81ff">0</span>] <span style="color:#f92672">+</span> X[:, <span style="color:#ae81ff">1</span>] <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>astype(int)
+</span></span><span style="display:flex;"><span>m <span style="color:#f92672">=</span> RandomForestClassifier(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">50</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>fit(X, y)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>print(m<span style="color:#f92672">.</span>predict(X)[:<span style="color:#ae81ff">5</span>])            <span style="color:#75715e"># 标签：直接给出 0/1 的&#34;判决&#34;</span>
+</span></span><span style="display:flex;"><span>print(m<span style="color:#f92672">.</span>predict_proba(X)[:<span style="color:#ae81ff">5</span>, <span style="color:#ae81ff">1</span>])   <span style="color:#75715e"># 概率：给出&#34;是 1 的可能性&#34;，如 0.61</span>
+</span></span></code></pre></div><p><code>predict</code> 是<strong>硬判决</strong>（0 或 1），<code>predict_proba</code> 是<strong>软分数</strong>（0 到 1 之间的概率）。
+差别巨大：前者只能用来&quot;拍板&rdquo;，后者可以用来<strong>排序</strong>（谁更可能转化）。在增量建模里我们几乎
+永远需要的是后者——因为我们关心的是&quot;谁的增量大&quot;，要靠分数把人群从高到低排队
+（<code>docs/02</code> 会展开&quot;排序能力&quot;这个概念）。仓库里 <code>uplift.meta_learners</code> 对二值结果
+自动输出<strong>概率差</strong>而非标签差，正是这个原因。</p>
+<h3 id="34-5-行小例子randomforest-完整流程">3.4 5 行小例子：RandomForest 完整流程</h3>
+<p>把上面的概念串成一个最小闭环——切分 → 训练 → 测试评估：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.ensemble <span style="color:#f92672">import</span> RandomForestRegressor
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.model_selection <span style="color:#f92672">import</span> train_test_split
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.metrics <span style="color:#f92672">import</span> mean_squared_error
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>X, y <span style="color:#f92672">=</span> df[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]], df[<span style="color:#e6db74">&#34;y&#34;</span>]
+</span></span><span style="display:flex;"><span>Xtr, Xte, ytr, yte <span style="color:#f92672">=</span> train_test_split(X, y, test_size<span style="color:#f92672">=</span><span style="color:#ae81ff">0.3</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)  <span style="color:#75715e"># 切分</span>
+</span></span><span style="display:flex;"><span>m <span style="color:#f92672">=</span> RandomForestRegressor(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">100</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>fit(Xtr, ytr)    <span style="color:#75715e"># 训练</span>
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;测试集 MSE =&#34;</span>, mean_squared_error(yte, m<span style="color:#f92672">.</span>predict(Xte)))               <span style="color:#75715e"># 评估</span>
+</span></span></code></pre></div><blockquote>
+<p>这里顺便埋一个伏笔：上面模型预测的是 <code>y</code>（买不买/结果多大）。而本仓库真正要学的是预测
+<code>tau</code>（干预带来的<strong>增量</strong>）——<code>y</code> 和 <code>tau</code> 是两个不同的目标，<code>docs/01</code> 会讲透这个区别。</p>
+</blockquote>
+<hr>
+<h2 id="4-概率统计速览">4. 概率统计速览</h2>
+<h3 id="41-随机变量与条件期望">4.1 随机变量与条件期望</h3>
+<p><strong>随机变量</strong>就是一个&quot;每次取值可能不同&quot;的量，例如掷骰子的点数。<strong>期望（均值）</strong> 是它
+&ldquo;平均下来会是多少&rdquo;。<strong>条件期望</strong>是&quot;在已知某些信息的前提下&quot;的平均：</p>
+<p>$$E[y \mid X=x]$$</p>
+<p>读作&quot;给定特征 X 等于 x 时，y 的平均值&quot;。类比：不问&quot;全国人均收入&quot;，而是问
+&ldquo;<strong>博士学历、35 岁、一线城市</strong>的人群人均收入&rdquo;——加了条件，均值更有针对性。
+整条学习路径的目标函数 $\tau(x) = E[Y(1)-Y(0)\mid X=x]$（增量）本质上就是一类
+&ldquo;条件化的均值&rdquo;，所以先建立&quot;先分组/分层、再看平均&quot;的习惯很重要。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> pandas <span style="color:#66d9ef">as</span> pd
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 手动算&#34;条件期望&#34;：x1&gt;0.5 条件下 y 的平均</span>
+</span></span><span style="display:flex;"><span>print(df[df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0.5</span>][<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>mean())
+</span></span><span style="display:flex;"><span>print(df[df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&lt;=</span> <span style="color:#ae81ff">0.5</span>][<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>mean())
+</span></span></code></pre></div><h3 id="42-独立性rct-的数学内核">4.2 独立性：RCT 的数学内核</h3>
+<p>两个随机变量<strong>独立</strong>，直觉是&quot;一个的取值对另一个没有任何提示&quot;，数学上写作 $A \perp B$。
+比如抛两次硬币，第一次的结果不影响第二次。判断方法：<strong>知道 A 的值，会不会改变你对 B 的
+预期？</strong> 不会 → 独立。</p>
+<p>随机对照实验（RCT / A/B 测试）的设计精髓，就是让干预分配 $w$ <strong>独立于</strong>所有用户特征 $X$
+（抛硬币决定谁进干预组）。独立性带来一个巨大的便利：$w=1$ 组和 $w=0$ 组的用户在特征上
+&ldquo;长得一样&rdquo;（只是随机差异），于是两组结果的差别只能归因于干预——这就是因果推断的基础，
+<code>docs/01</code> 会反复使用这个性质。</p>
+<h3 id="43-均值差与假设检验的直觉">4.3 均值差与假设检验的直觉</h3>
+<p>业务上最常问的是：&ldquo;干预组均值比对照组高 0.5，这是<strong>真效果</strong>还是<strong>抽样运气</strong>？&rdquo;
+t 检验就是回答这个问题的标准工具。<strong>不推导公式</strong>，只记它的直觉：</p>
+<blockquote>
+<p>t 值 ≈ 两组均值差 ÷ &ldquo;这个差值的随机波动幅度&rdquo;
+波动幅度 ∝ 组内数据离散程度 ÷ √样本量</p>
+</blockquote>
+<p>也就是说：<strong>差越大、数据越不散、样本越多 → t 越大 → 越不像运气</strong>。粗鲁的经验法则是
+样本量不小（每组几百以上）时 $|t| &gt; 2$ 基本可以认为&quot;不是运气&quot;。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行（仓库刻意不依赖 scipy，这里用 numpy 手工感受）</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>y1 <span style="color:#f92672">=</span> df<span style="color:#f92672">.</span>loc[df[<span style="color:#e6db74">&#34;w&#34;</span>] <span style="color:#f92672">==</span> <span style="color:#ae81ff">1</span>, <span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>y0 <span style="color:#f92672">=</span> df<span style="color:#f92672">.</span>loc[df[<span style="color:#e6db74">&#34;w&#34;</span>] <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>, <span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>diff <span style="color:#f92672">=</span> y1<span style="color:#f92672">.</span>mean() <span style="color:#f92672">-</span> y0<span style="color:#f92672">.</span>mean()
+</span></span><span style="display:flex;"><span>se <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>sqrt(y1<span style="color:#f92672">.</span>var(ddof<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>) <span style="color:#f92672">/</span> len(y1) <span style="color:#f92672">+</span> y0<span style="color:#f92672">.</span>var(ddof<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>) <span style="color:#f92672">/</span> len(y0))  <span style="color:#75715e"># 差值的波动幅度</span>
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;干预-对照 均值差 = </span><span style="color:#e6db74">{</span>diff<span style="color:#e6db74">:</span><span style="color:#e6db74">.3f</span><span style="color:#e6db74">}</span><span style="color:#e6db74">，SE = </span><span style="color:#e6db74">{</span>se<span style="color:#e6db74">:</span><span style="color:#e6db74">.3f</span><span style="color:#e6db74">}</span><span style="color:#e6db74">，t 直觉值 = </span><span style="color:#e6db74">{</span>diff <span style="color:#f92672">/</span> se<span style="color:#e6db74">:</span><span style="color:#e6db74">.2f</span><span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span></code></pre></div><p>运行后会看到 t 值相当大——因为这个合成数据里干预确实有平均效果。以后看到&quot;两组差 0.3&quot;，
+先别急着下结论，用这个直觉问一句：<strong>样本够不够？差比波动大多少？</strong></p>
+<hr>
+<h2 id="5-小结表">5. 小结表</h2>
+<table>
+	<thead>
+			<tr>
+					<th>主题</th>
+					<th>一句话记住</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>运行环境</td>
+					<td>永远在仓库<strong>根目录</strong>运行，<code>import uplift</code> 才找得到包</td>
+			</tr>
+			<tr>
+					<td>数组</td>
+					<td>切片 <code>a[行, 列]</code>；广播 = 自动复制对齐</td>
+			</tr>
+			<tr>
+					<td>DataFrame</td>
+					<td><code>df[条件]</code> 筛行；<code>groupby</code> 分组；列之间可做运算</td>
+			</tr>
+			<tr>
+					<td>监督学习</td>
+					<td>训练/测试分离；过拟合 = 背答案；用测试集评估</td>
+			</tr>
+			<tr>
+					<td>分类输出</td>
+					<td>排序看 <code>predict_proba</code>（概率），拍板才用 <code>predict</code>（标签）</td>
+			</tr>
+			<tr>
+					<td>统计直觉</td>
+					<td>条件期望 = 分组求平均；独立 = 互不提示；t 检验 = 差 vs 波动</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="6-学习自检清单">6. 学习自检清单</h2>
+<p>能独立回答下面每个问题（不用翻笔记），本文就算过关：</p>
+<ul>
+<li><input disabled="" type="checkbox"> 我知道在 Windows/macOS 上分别用什么命令创建并激活虚拟环境、安装依赖；</li>
+<li><input disabled="" type="checkbox"> 我能解释为什么脚本必须从仓库根目录运行，报 <code>ModuleNotFoundError</code> 时知道先查什么；</li>
+<li><input disabled="" type="checkbox"> 我能说出 <code>df[df[&quot;x1&quot;] &gt; 0.5]</code> 每一步做了什么；</li>
+<li><input disabled="" type="checkbox"> 我能说出 <code>df.groupby(&quot;w&quot;)[&quot;y&quot;].mean()</code> 的两个输出分别是什么；</li>
+<li><input disabled="" type="checkbox"> 我能解释为什么用测试集（而不是训练集）评估模型，一句话说出什么是过拟合；</li>
+<li><input disabled="" type="checkbox"> 我能说出 <code>predict</code> 与 <code>predict_proba</code> 的区别，并说明增量建模里为什么常用概率；</li>
+<li><input disabled="" type="checkbox"> 我能用一句话解释条件期望、独立、t 检验直觉各自是什么意思；</li>
+<li><input disabled="" type="checkbox"> 我成功在根目录运行了 <code>examples/01_基础_AB实验与增量直觉.py</code> 并看到了输出。</li>
+</ul>
+<blockquote>
+<p>下一篇：<a href="/causal/01_%E4%BB%8EAB%E6%B5%8B%E8%AF%95%E5%88%B0%E5%A2%9E%E9%87%8F%E6%80%9D%E7%BB%B4/">从 A/B 测试到增量思维</a>——从&quot;整体有没有效&quot;走向
+&ldquo;对谁最有效&rdquo;，引入四类人群与潜在结果框架。</p>
+</blockquote>
+<hr>
+<h2 id="7-自测题">7. 自测题</h2>
+<p><strong>1.（选择题）</strong> 在 <code>examples/</code> 子目录里直接运行一个 <code>import uplift</code> 的脚本，最可能发生什么？
+A. 正常运行；B. 报 <code>ModuleNotFoundError</code>；C. 报语法错误；D. 运行变慢。
+为什么？（提示：Python 的模块搜索路径）</p>
+<p><strong>2.（选择题）</strong> 一个二分类模型 <code>predict</code> 与 <code>predict_proba</code> 的区别是：
+A. 两者只是数值精度不同；B. <code>predict</code> 输出排序分数，<code>predict_proba</code> 输出 0/1；
+C. <code>predict</code> 输出 0/1 硬判决，<code>predict_proba</code> 输出&quot;是 1&quot;的概率，可用于排序；
+D. 没有区别。</p>
+<p><strong>3.（简答题）</strong> 数组 <code>a</code> 形状为 <code>(6000, 1)</code>，<code>b</code> 形状为 <code>(4,)</code>。<code>a + b</code> 的结果形状是？
+（如果忘了，回到 2.2 节先动手验证再回答。）</p>
+<p><strong>4.（简答题）</strong> <code>df[df[&quot;x2&quot;] &lt; -0.8]</code> 返回的是什么？<code>df.groupby(&quot;w&quot;)[&quot;y&quot;].mean()</code>
+得到两个数字，请说出它们各代表什么。</p>
+<p><strong>5.（简答题）</strong> 用一句话解释什么是过拟合，并说明发现过拟合的标准做法。</p>
+<p><strong>6.（简答题）</strong> 在理想 RCT 中 <code>w</code> 与特征 <code>X</code> 独立。这个性质为什么重要？
+（提示：联系&quot;两组用户长得一样 → 结果差异归因于谁&quot;）</p>
+<p><strong>7.（动手题）</strong> 在仓库根目录运行示例脚本
+（Windows：<code>python examples\01_基础_AB实验与增量直觉.py</code>；
+macOS/Linux：<code>python examples/01_基础_AB实验与增量直觉.py</code>）。
+运行成功后，回答：脚本打印的整体 ATE（平均增量）大约是多少？
+（提示：也可以用 <code>from uplift.metrics import ate; print(ate(df[&quot;y&quot;], df[&quot;w&quot;]))</code> 复核。）</p>
+<hr>
+<h2 id="8-参考答案">8. 参考答案</h2>
+<details>
+<summary>点击展开</summary>
+<p><strong>1.（选择题）</strong> B。Python 会把<strong>脚本所在目录</strong>加入 <code>sys.path</code>，而 <code>uplift</code> 包在仓库根目录，
+<code>examples/</code> 里找不到它。解决办法：回到仓库根目录运行（见 1.5 节）。</p>
+<p><strong>2.（选择题）</strong> C。<code>predict</code> 给出 0/1 硬判决；<code>predict_proba</code> 给出概率，
+可以把用户按概率排序。增量建模需要&quot;谁更值得干预&quot;的排序，因此常用概率输出。</p>
+<p><strong>3.（简答题）</strong> <code>(6000, 4)</code>。列向量 <code>(6000,1)</code> 的&quot;1&quot;这一维被拉伸成 4，
+行向量 <code>(4,)</code> 被复制到 6000 行，结果是逐元素相加的 <code>(6000,4)</code> 网格。</p>
+<p><strong>4.（简答题）</strong> 第一个返回&quot;<code>x2 &lt; -0.8</code> 的所有行&quot;（即沉睡狗人群，<code>docs/01</code> 会讲）；
+第二个返回对照组（<code>w=0</code>）的 y 均值与干预组（<code>w=1</code>）的 y 均值。</p>
+<p><strong>5.（简答题）</strong> 过拟合是模型把训练集里的噪声也背下来了，表现为训练误差远小于测试误差。
+发现它的标准做法是：用模型没见过的<strong>测试集</strong>（或交叉验证）评估，对比训练/测试误差。</p>
+<p><strong>6.（简答题）</strong> 独立性保证两组用户在特征上&quot;长得一样&quot;，于是两组结果的差异只能由干预造成，
+分组均值差因此可以解读为干预的平均因果效果（ATE）。这正是后续所有因果推断的地基。</p>
+<p><strong>7.（动手题）</strong> 示例脚本会打印整体 ATE 等结果。以 <code>seed=42</code>、<code>n=6000</code> 的默认数据而言，
+整体 ATE 的单次估计大约在 <strong>0.78 附近</strong>（数据的真实平均增量 E[τ] ≈ 0.82，推导见 <code>docs/02</code>；
+抽样波动会让每次运行的数值略有出入）。
+只要脚本能跑通并打印出合理数字即算过关。</p>
+</details>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/01_%E4%BB%8EAB%E6%B5%8B%E8%AF%95%E5%88%B0%E5%A2%9E%E9%87%8F%E6%80%9D%E7%BB%B4/">← 上一篇：从 A/B 测试到增量思维</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

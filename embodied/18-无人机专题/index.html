@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>18-无人机专题（四旋翼飞行器的建模、控制与轨迹规划） · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章用「控制」&#43;「轨迹规划」两篇教程，把运动学/动力学建模、微分平坦性、PID→模型控制→SE(3)→MPC 控制链，以及 minimum-snap 轨迹优化串成一条「零基础也能用纯 Python 跑通」的无人机具身智能主干线——是理解「如何让一个欠驱动飞行器精准飞行」的完整案例。
+章节简介 本章以四旋翼 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="18-无人机专题（四旋翼飞行器的建模、控制与轨迹规划）">
+<meta property="og:description" content=" 一句话定位：本章用「控制」&#43;「轨迹规划」两篇教程，把运动学/动力学建模、微分平坦性、PID→模型控制→SE(3)→MPC 控制链，以及 minimum-snap 轨迹优化串成一条「零基础也能用纯 Python 跑通」的无人机具身智能主干线——是理解「如何让一个欠驱动飞行器精准飞行」的完整案例。
+章节简介 本章以四旋翼无人机为具身对象，展开两个层层递进的子专题：控制教程（从数学基础到完整控制体系） …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/18-%E6%97%A0%E4%BA%BA%E6%9C%BA%E4%B8%93%E9%A2%98/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>18-无人机专题（四旋翼飞行器的建模、控制与轨迹规划）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 4 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/18-%e6%97%a0%e4%ba%ba%e6%9c%ba%e4%b8%93%e9%a2%98.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#一控制侧核心概念">一、控制侧核心概念</a></li>
+        <li><a href="#二规划侧核心概念">二、规划侧核心概念</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章用「控制」+「轨迹规划」两篇教程，把运动学/动力学建模、微分平坦性、PID→模型控制→SE(3)→MPC 控制链，以及 minimum-snap 轨迹优化串成一条「零基础也能用纯 Python 跑通」的无人机具身智能主干线——是理解「如何让一个欠驱动飞行器精准飞行」的完整案例。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章以四旋翼无人机为具身对象，展开两个层层递进的子专题：<strong>控制教程</strong>（从数学基础到完整控制体系）与<strong>规划教程</strong>（从离散路径点到光滑可执行轨迹）。两者共同回答具身智能中最核心的一问——<strong>「既定任务目标，如何让机器人的身体（控制器）去实现、并由大脑（规划器）生成一条动力学可行的路径」</strong>。</p>
+<ul>
+<li><strong>为什么重要</strong>：四旋翼是典型的「欠驱动 + 强非线性 + 实时约束」系统，能同时覆盖刚体运动学、动力学建模、微分平坦性、线性化/非线性控制、二次规划优化等具身智能底层核心方法，且全部可用 NumPy 逐行复现。</li>
+<li><strong>面向谁</strong>：只有 Python 基础、想系统进入具身智能的学习者。本篇不依赖 ROS、不依赖仿真器，只依赖 <code>numpy</code> + <code>matplotlib</code>（第四章闭式解用到 <code>scipy.linalg.block_diag</code>），每节一个可独立运行的脚本。</li>
+<li><strong>两篇的衔接</strong>：规划教程的<strong>前置知识</strong>是控制教程的「三、微分平坦性」——它解释了为什么最小化 snap（四阶导数）有物理意义（snap 对应控制力矩）。规划教程的<strong>输出</strong>（位置/速度/加速度参考轨迹）反过来又是控制教程中各控制器（PID、SE(3)、MPC）的<strong>输入</strong>。</li>
+</ul>
+<h2 id="子主题结构">子主题结构</h2>
+<ul>
+<li>
+<p><strong>无人机控制教程（8 节 + 附录符号表）</strong></p>
+<ul>
+<li>一、坐标系与旋转基础：3D 旋转矩阵与坐标变换，描述姿态的数学地基。</li>
+<li>二、动力学建模：电机模型 + 牛顿方程（平动）+ 欧拉方程（转动），给出被控对象模型。</li>
+<li>三、微分平坦性：用 4 维平坦输出 σ=[x,y,z,ψ] 推出全部 12 状态与 4 输入，是「规划→控制」的桥梁。</li>
+<li>四、PID 控制基础：Kp/Kd/Ki 对阶跃响应的影响，控制理论入门。</li>
+<li>五、基于模型的控制：2D 前馈 + PD，引入级联（cascade）结构与悬停点线性化。</li>
+<li>六、三维轨迹跟踪：把 2D 推广到完整 3D 飞行，处理偏航角耦合。</li>
+<li>七、SE(3) 控制：大角度机动时避免欧拉角万向节锁，直接在 SO(3) 上定义误差。</li>
+<li>八、MPC 控制：在有约束（速度/输入/碰撞）下同时做局部规划与控制。</li>
+</ul>
+</li>
+<li>
+<p><strong>无人机规划教程（4 节 + 附录符号表）</strong></p>
+<ul>
+<li>一、光滑轨迹生成基础：多项式轨迹定义「光滑」，建立端点/连续性约束体系。</li>
+<li>二、Minimum Snap 轨迹优化：把「最光滑轨迹」化为等式约束 QP，用 KKT 求解。</li>
+<li>三、Corridor 约束与时间分配：用不等式约束保证不撞障碍物，并合理分配各段时间。</li>
+<li>四、Minimum Snap 闭式求解：不用迭代求解器，直接给出解析解（实时友好）。</li>
+</ul>
+</li>
+</ul>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="一控制侧核心概念">一、控制侧核心概念</h3>
+<p><strong>1. 坐标系与旋转（第 1 章）</strong></p>
+<ul>
+<li>两种旋转模式互为转置：坐标轴旋转（点不动）与点旋转（坐标系不动）。无人机场景属于<strong>坐标轴旋转</strong>（机体系相对世界系旋转）。</li>
+<li>三维基本旋转矩阵：绕 Z 轴（Yaw, ψ）、绕 Y 轴（Pitch, θ）、绕 X 轴（Roll, φ）。</li>
+<li>关键约定：旋转矩阵 R 表示从机体坐标系(Body)到世界坐标系(World)的变换，即 <code>p_W = R·p_B</code>；因 R 是正交阵，逆变换 <code>R⁻¹ = Rᵀ</code>。</li>
+</ul>
+<p><strong>2. 动力学建模（第 2 章）</strong></p>
+<ul>
+<li>电机转速一阶惯性环节 <code>ω̇_i = k_m(ω_i^des − ω_i)</code>（厂家已闭环，直接用；k_m 实测标定）。</li>
+<li>单电机推力 <code>F_i = k_F·ω_i²</code>、反扭矩 <code>M_i = k_M·ω_i²</code>（与转速平方成正比，k_F/k_M 台架标定）。</li>
+<li>Z-X-Y 欧拉角：<code>R_ab = Rz(ψ)·Rx(φ)·Ry(θ)</code>；角速度与欧拉角导数转换矩阵在 φ=±90° 处奇异（Gimbal Lock）。</li>
+<li>牛顿方程（平动）：<code>m·p̈ = [0,0,−mg]ᵀ + R·[0,0,F₁+F₂+F₃+F₄]ᵀ</code>（忽略空气阻力）。u₁=F₁+…+F₄ 为总推力。</li>
+<li>欧拉方程（转动）：在机体系下建立，I 为常数对角阵；含陀螺效应项 ω×Iω（悬停附近可忽略）。</li>
+<li>控制输入分解：u₁=总推力、u₂=L(F₂−F₄)（滚转）、u₃=L(F₃−F₁)（俯仰）、u₄=M₁−M₂+M₃−M₄（偏航）。</li>
+<li>欠驱动本质：只有 4 个输入却要控制 6 个自由度；y 方向加速度依赖 sinφ（先倾斜才能水平移动）。</li>
+</ul>
+<p><strong>3. 微分平坦性（第 3 章，★★规划前置）</strong></p>
+<ul>
+<li>定义：若系统全部状态和输入都可由一组<strong>平坦输出</strong> σ=[x,y,z,ψ] 及其有限阶导数表示，则系统微分平坦。</li>
+<li>推导链：σ→位置(0 阶)；σ̇→速度(1 阶)；σ̈→总推力 u₁ 与姿态角 φ,θ(2 阶)；σ‴→角速度 p,q(3 阶)；σ⁽⁴⁾→角加速度与力矩 u₂,u₃(4 阶，snap)。</li>
+<li><strong>为什么最小化 snap</strong>：snap（四阶导数）直接关联控制力矩大小——snap 过大会使电机饱和。</li>
+<li>总推力 <code>u₁ = m·√(ẍ²+ẏ²+(z̈+g)²)</code>；机体 z 轴单位向量由推力方向确定，再结合偏航角 ψ 用叉乘构造完整旋转矩阵（<code>ẑ_B → ŷ_B = ẑ_B×x̂_C → x̂_B = ŷ_B×ẑ_B → R_ab</code>）。</li>
+<li>p,q 需 jerk（三阶导）算出，r 只与 ψ̇ 相关——这是偏航轴解耦的体现。</li>
+</ul>
+<p><strong>4. PID 基础（第 4 章）</strong></p>
+<ul>
+<li>Kp↑：上升时间↓、超调↑、调节时间↓、稳态误差↓；Kd↑：超调↓、调节时间↓；Ki↑：消除稳态误差但可能振荡（上升/调节时间↑）。</li>
+<li>调参顺序：先 Kp 保响应速度 → 再 Kd 抑制超调 → 最后适量 Ki 消稳态误差。</li>
+</ul>
+<p><strong>5. 基于模型的控制（第 5 章，2D Y-Z 平面）</strong></p>
+<ul>
+<li>纯 PD 无法完全补偿系统动态（必有残差），于是引入<strong>前馈 + 反馈</strong>结构：
+<code>u(t) = m̂·(ẍ_des + k_d·ė + k_p·e) + b̂·ẋ + k̂·x</code>（å 表示模型估计值，估计越准反馈负担越轻）。</li>
+<li>悬停点线性化：线性化后 y 与 φ 耦合（<code>ÿ=−gφ</code>），z 由 u₁ 独立控制，φ 由 u₂ 独立控制——6 维非线性系统拆成两个独立线性子系统。</li>
+<li><strong>级联（cascade）结构</strong>：外环位置 PD 输出期望滚转角 φ_c，内环姿态 PD 跟踪之；内环频率需高于外环（通常 5~10 倍），保证时间尺度分离。</li>
+<li>高度控制 <code>u₁ = m(g + ẍ_des + kd_z(ż_des−ż) + kp_z(z_des−z))</code>；y 轴由 ÿ=−gφ 反解 φ_c。</li>
+</ul>
+<p><strong>6. 三维轨迹跟踪（第 6 章）</strong></p>
+<ul>
+<li>误差 e_p = x_des−x、e_v = ẋ_des−ẋ；控制律 <code>ẍ = ẍ_des + k_d·e_v + k_p·e_p</code>。</li>
+<li>位置控制器输出期望 φ_c,θ_c 与推力 u₁；<strong>偏航 ψ 由单独的偏航控制器跟踪，不参与位置外环</strong>。</li>
+<li>考虑 ψ 的耦合：x、y 加速度同时依赖 φ 和 θ；ψ=0 时退化为第 5 章 2D 情形 <code>ẍ=gθ, ÿ=−gφ</code>。</li>
+<li>力矩控制律含 ω×Iω 前馈补偿项（抵消陀螺效应，悬停附近可忽略、快速机动必须加）。</li>
+</ul>
+<p><strong>7. SE(3) 控制（第 7 章，★★大角度机动）</strong></p>
+<ul>
+<li>当欧拉角线性化的近似误差不可接受（大角度机动）时，直接在特殊欧几里得群 SE(3) 上定义误差，避免万向节锁。</li>
+<li>状态 <code>G(t)=[[R,p],[0,1]] ∈ SE(3)</code>；位置误差 e_p、速度误差 e_v。</li>
+<li>期望力 <code>f_des = −(−k_p·e_p − k_d·e_v + mg·ẑ_W + m·ẍ_des)</code>，投影到机体 z 轴得 u₁（位置环输出期望力、姿态环跟踪期望姿态，仍解耦）。</li>
+<li>姿态误差 <code>e_R = ½(R_desᵀ·R − Rᵀ·R_des)^vee</code>（反对称矩阵经 Vee 映射回 R³）；角速度误差 <code>e_ω = ω_BW − Rᵀ·R_des·ω_BW,T</code>。</li>
+<li>控制力矩 <code>[u₂,u₃,u₄]ᵀ = −k_R·e_R − k_ω·e_ω</code>。</li>
+<li>优势：避免万向节锁、误差定义在 SO(3) 上具有全局收敛性；代价是实现复杂、需直接操作旋转矩阵。</li>
+<li>关注点：激进机动中期望力方向可能接近水平，ẑ_B,des 接近与 x̂_C 平行，叉乘会退化，需做奇异性保护。构建期望姿态矩阵的方法与第 3 章微分平坦推导完全一致。</li>
+</ul>
+<p><strong>8. MPC 控制（第 8 章）</strong></p>
+<ul>
+<li>核心认知：<strong>Planning 是外环的 Control，Control 是内环的 Planning</strong>；MPC 在滑动时间窗口内同时做规划与控制（Fused）。</li>
+<li>CMPC 状态向量含位置/速度/加速度与姿态；输入为 jerk 与角加速度；代价含轨迹跟踪项 + 控制项。</li>
+<li>约束：状态约束（速度上下限）、输入约束（jerk 范围）、安全区域约束 C^k（每步位置在 δ^k 内，即碰撞规避）。</li>
+<li>滚动优化（Receding Horizon）：每时刻解有限时域优化，只执行第一步，滚动重复；能显式处理约束，但需在线求解、计算量大。</li>
+<li>若只需跟踪已有 P.V.A. 参考轨迹，可直接交给 SE(3)，无需 MPC；MPC 价值在于非线性约束与在线重规划。</li>
+</ul>
+<h3 id="二规划侧核心概念">二、规划侧核心概念</h3>
+<p><strong>1. 光滑轨迹生成基础（第 1 章）</strong></p>
+<ul>
+<li>轨迹规划是在路径规划（A*、RRT、RRT* 等给出离散 waypoints）<strong>之后</strong>的步骤：路径规划解决「去哪」，轨迹规划解决「怎么去」（把离散点连成满足动力学约束的光滑时间参数化曲线）。</li>
+<li>光滑性度量=最小化某阶导数平方积分：位置二阶导（加速度）对应推力方向、三阶导（jerk）对应角速度、四阶导（snap）对应控制力矩。</li>
+<li>多项式阶数法则：若最小化 K_r 阶导数，每段多项式至少 2K_r−1 阶（2K_r 个系数），相邻段保证 K_r−1 阶连续。minimum snap（K_r=4）：每段至少 7 阶，保证 0~3 阶导数连续。</li>
+<li>端点约束 + 高阶连续性约束（<code>f_j^(k)(T_i)=f_{j+1}^(k)(T_i)</code>，k=0…K_r−1）。</li>
+<li><strong>时间参数化陷阱</strong>：绝对时间在大 t 时 <code>t⁷</code> 数值爆炸（如 t=100s 时 10¹⁴）；工程用<strong>相对时间</strong>（每段从 t=0 开始），数值稳定。</li>
+</ul>
+<p><strong>2. Minimum Snap 轨迹优化（第 2 章，★★QP）</strong></p>
+<ul>
+<li>多项式 k 阶导数可统一写作 <code>p⁽ᵏ⁾(t)=c_k(t)ᵀ·p</code>，其中系数为组合数下降因子 × 幂次。</li>
+<li>优化目标对比：<strong>Minimum Snap</strong><code>min∫(p⁽⁴⁾)²dt</code>（最小化力矩变化）/ 最低 7 阶；<strong>Minimum Jerk</strong>（最小化角速度变化）/ 5 阶；<strong>Minimum Acce</strong>（最小化加速度）/ 3 阶。一般不计 position/ velocity 的（会让轨迹「过懒」、失去意义）。</li>
+<li>目标函数化为半正定二次型 <code>J = Σ p_kᵀ·Q_k·p_k = Pᵀ·Q·P</code>（Q_k 的 (i,j) 元素由系数与段时间推导，本文给出解析式）。</li>
+<li>约束：起始 PVA、终端 PVA、中间点位置、中间点高阶连续性，总量 = <code>6 + (K_r+1)(M−1)</code>。当约束数 &lt; 未知数时，剩余自由度用于最小化目标。</li>
+<li>问题化为<strong>线性等式约束的凸二次规划(QP)</strong>：<code>min PᵀQP s.t. A_eq·P=d_eq</code>；Q 半正定故有全局最优，可用 OSQP、qpOASES 高效求解。</li>
+<li>代码用 <strong>KKT 系统（拉格朗日乘子法）</strong> 求解：<code>[2Q, Aᵀ; A, 0]·[P; λ]=[0; b]</code>。</li>
+</ul>
+<p><strong>3. Corridor 约束与时间分配（第 3 章，★★工程细节）</strong></p>
+<ul>
+<li>Corridor 约束：把「必须精确经过 waypoint」的等式约束<strong>松弛为不等式</strong>，约束轨迹始终留在安全通道（矩形/轴对齐方盒，半宽 r）内；给优化器更多自由度、轨迹更光滑。</li>
+<li>引入不等式后问题从等式约束 QP 变为一般 QP（仍凸、但无闭式解、需迭代求解器）。</li>
+<li><strong>可行性与迭代</strong>：先不加 Corridor 求解 → 检查轨迹是否超出走廊（波峰/波谷最易超限）→ 在超出位置添加不等式约束重解 → 重复。采样点越密越安全、但约束越多。</li>
+<li><strong>时间分配策略</strong>：① 匀速分配（按段长比例：<code>t_i'=T_total·‖P_{i+1}−P_i‖/Σ‖·‖</code>）；② 梯形速度分配（加速→匀速→减速）。时间过短→加速度/jerk/snap 超出执行器；过长→效率低。常用迭代：初始分配→求解→检查最大速度/加速度→对超限段加时→重解，直到满足。</li>
+<li><strong>时间归一化</strong>：<code>ξ=(t−t_{i-1})/T_i ∈ [0,1]</code>，归一化系数 <code>p̂_i=p_i·T^i</code>，求解后反归一化 <code>p_i=p̂_i/T^i</code>，配合 double 精度控制数值范围。</li>
+</ul>
+<p><strong>4. Minimum Snap 闭式求解（第 4 章 ★★实时）</strong></p>
+<ul>
+<li>将约束分为 <strong>Fixed（已知：起终点 PVA、中间点位置）</strong> 与 <strong>Free（待优化：中间点的速度/加速度等）</strong>。</li>
+<li>用重排矩阵建立映射：<code>P = A⁻¹·M·C·[d_F; d_P] = K·[d_F; d_P]</code>（M 合并相邻段共享端点、C 按 Fixed/Free 重排）。</li>
+<li>代入目标 <code>J=[d_F;d_P]ᵀ KᵀQK [d_F;d_P]</code>，对 d_P 求导令零，得闭式解：
+<strong><code>d_P = −R_PP⁻¹·R_FPᵀ·d_F</code></strong>，再回代 <code>P = K·[d_F; d_P]</code>。</li>
+<li>闭式解 vs QP 求解器：闭式解<strong>快</strong>（矩阵求逆+乘法）、但<strong>不支持不等式约束</strong>（Corridor 需近似为等式约束）；QP 求解器慢（迭代）但直接支持 Corridor / 动态约束。闭式解适合实时性要求高、无 Corridor 的场景。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>本章共 <strong>12 个可独立运行的 Python 示例</strong>（控制 8 + 规划 4），均为单文件脚本、逐段可读，输出图片保存在 <code>assets/</code>。</p>
+<p><strong>建议上手顺序（由易到难，与章节推进一致）：</strong></p>
+<ol>
+<li><strong>控制教程</strong>：control1（3D 旋转可视化）→ control2（电机模型推力求力矩）→ control3（微分平坦性：圆形轨迹推出姿态与推力）→ control4（PID 参数对阶跃响应影响）→ control5（2D 前馈+PD 级联控制仿真）→ control6（3D「8」字轨迹跟踪）→ control7（欧拉角 vs SE(3) 大角度翻转对比）→ control8（1D MPC 高度控制 + 推力约束）。</li>
+<li><strong>规划教程</strong>：planning1（五次多项式插值，P/V/A 曲线）→ planning2（多 waypoint minimum-snap + KKT 求解）→ planning3（Corridor 约束 + 时间分配策略可视化）→ planning4（闭式解 vs KKT/QP 结果对比验证）。</li>
+</ol>
+<p><strong>依赖</strong>：<code>numpy</code> + <code>matplotlib</code>（Windows 下需黑体 SimHei，代码已设置 <code>font.sans-serif=['SimHei']</code> 与 <code>axes.unicode_minus=False</code> 解决中文与负号显示）；第 4 章闭式解额外用到 <code>scipy.linalg.block_diag</code>。<strong>唯一额外依赖即 scipy（仅一处）</strong>。</p>
+<p><strong>难易程度</strong>：</p>
+<ul>
+<li>控制篇：第 1<del>3 章为数学基础（矩阵/导数），中等偏易；第 5</del>6 章为级联/三维 PID，中等；第 7 章 SE(3) 需旋转矩阵与 Vee/Rodrigues，偏难；第 8 章 MPC 需构造预测矩阵，偏难。</li>
+<li>规划篇：第 1 章为插值基础，易；第 2 章 QP/KKT，中等；第 3 章 Corridor/时间分配，中等偏难（工程细节最多）；第 4 章闭式解推导（Fix/Free 分离、映射矩阵），偏难。</li>
+</ul>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>涉及的工具 / 算法 / 概念</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th>名称</th>
+					<th>用途 / 说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Z-X-Y / Z-Y-X 欧拉角</td>
+					<td>姿态表示；大角度时存在万向节锁</td>
+			</tr>
+			<tr>
+					<td>旋转矩阵 R（机体→世界）</td>
+					<td>坐标变换；R⁻¹=Rᵀ，正交阵</td>
+			</tr>
+			<tr>
+					<td>微分平坦性</td>
+					<td>σ=[x,y,z,ψ] 推出全部状态/输入，规划-控制桥梁</td>
+			</tr>
+			<tr>
+					<td>PID / PD</td>
+					<td>基础反馈控制；Kp/Kd/Ki 各自影响</td>
+			</tr>
+			<tr>
+					<td>前馈 + PD</td>
+					<td>基于模型控制，抵消已知动态</td>
+			</tr>
+			<tr>
+					<td>级联控制</td>
+					<td>外环位置→内环姿态，时间尺度分离</td>
+			</tr>
+			<tr>
+					<td>SE(3) 控制</td>
+					<td>大角度机动、避免万向节锁、全局收敛</td>
+			</tr>
+			<tr>
+					<td>Vee 映射（∨）</td>
+					<td>反对称矩阵→向量，用于 e_R</td>
+			</tr>
+			<tr>
+					<td>Rodrigues 公式</td>
+					<td>旋转矩阵增量更新</td>
+			</tr>
+			<tr>
+					<td>MPC / CMPC</td>
+					<td>约束下融合规划与控制，滚动优化</td>
+			</tr>
+			<tr>
+					<td>多项式轨迹 / 5 次多项式</td>
+					<td>光滑轨迹参数化</td>
+			</tr>
+			<tr>
+					<td>Minimum jerk / snap</td>
+					<td>最小化角速度 / 力矩变化的最优化指标</td>
+			</tr>
+			<tr>
+					<td>QP（等式/不等式约束）</td>
+					<td>凸二次规划；KKT 求解、OSQP/qpOASES</td>
+			</tr>
+			<tr>
+					<td>Corridor 约束</td>
+					<td>不等式约束保证轨迹不撞障碍物</td>
+			</tr>
+			<tr>
+					<td>时间分配 / 时间归一化</td>
+					<td>控制各段时长与数值稳定性</td>
+			</tr>
+			<tr>
+					<td>闭式解 d_P=−R_PP⁻¹R_FPᵀd_F</td>
+					<td>实时友好的无迭代解析解</td>
+			</tr>
+			<tr>
+					<td>前端路径规划</td>
+					<td>A*、RRT、RRT* 提供离散 waypoints（正文提及，未展开实现）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>待完善 / 🚧 部分</strong>：本章源码中<strong>未见显式的「待完善 / 🚧 / TODO / 待补充」标注</strong>（对两篇教程 md 及 code 目录全文检索无匹配）。两篇教程均给出完整正文与可运行代码。</p>
+<p><strong>需注意/待核实</strong>：正文以数学符号与 NumPy 代码为主，部分工程实现细节（如电机 k_m 的具体标定流程、绝对时间数值爆炸的阈值、Corridor 半宽 r 与障碍物间隙的定量关系）在源码中<strong>未明确</strong>；文中多处「个人理解」为作者注释，属个人阐释，非严格定义。两篇文档末尾各附一张<strong>符号表</strong>，可作为阅读时的速查索引。</p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/19-Datawhale%E6%AF%8F%E6%9C%88%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/">← 上一篇：Datawhale 每月组队学习：具身智能零基础入门路线演进（v1–v6）</a>
+    <a class="pager right" href="/embodied/17-%E5%85%B7%E8%BA%AB%E4%B8%96%E7%95%8C%E6%A8%A1%E5%9E%8B/">下一篇：17 具身世界模型 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

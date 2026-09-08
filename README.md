@@ -1,35 +1,40 @@
-# 📚 Jack 的学习笔记归档 · lzd1221.github.io
+# 📚 Jack 的学习笔记 · lzd1221.github.io
 
-个人学习笔记仓库的网页版归档（GitHub Pages 静态站）。
+个人学习笔记博客（Hugo 静态站，托管于 GitHub Pages）：把学习仓库里的 Markdown 笔记整理成**可在网页直接阅读的文章**。
 
-收录的学习笔记仓库（按主题分类）：
+## 博客分区
 
-| 主题 | 仓库 | 说明 |
+| 分区 | 来源仓库 | 文章数 |
 |---|---|---|
-| 🧠 大模型 / LLM | [llm-learning-notes](https://github.com/lzd1221/llm-learning-notes) | 面向广告算法工程师的 LLM 学习路线与实践笔记 |
-| 📈 A 股量化 | [quant-learning](https://github.com/lzd1221/quant-learning) | A 股量化学习环境（数据/回测/策略） |
-| 📈 A 股学习日志 | [a-share-learning-journal](https://github.com/lzd1221/a-share-learning-journal) | 模拟盘清单/路线图/每日交易日志 |
-| 🎯 因果推断 | [uplift-learning-path](https://github.com/lzd1221/uplift-learning-path) | Uplift 增量建模 8 周路线 + 讲义 + 自实现 |
-| 🤖 具身智能 | [every-embodied-summary](https://github.com/lzd1221/every-embodied-summary) | Datawhale every-embodied 中文总结 |
-| 🖼️ 深度学习课程 | [my_cs231n](https://github.com/lzd1221/my_cs231n) | 斯坦福 CS231n 作业笔记（Jupyter） |
+| 🧠 [LLM 大模型学习笔记](https://lzd1221.github.io/llm/) | [llm-learning-notes](https://github.com/lzd1221/llm-learning-notes) | 19 |
+| 📈 [A 股量化与交易学习](https://lzd1221.github.io/quant/) | [a-share-learning-journal](https://github.com/lzd1221/a-share-learning-journal) · [quant-learning](https://github.com/lzd1221/quant-learning) | 4 |
+| 🎯 [Uplift 增量建模](https://lzd1221.github.io/causal/) | [uplift-learning-path](https://github.com/lzd1221/uplift-learning-path) | 10 |
+| 🤖 [具身智能学习总结](https://lzd1221.github.io/embodied/) | [every-embodied-summary](https://github.com/lzd1221/every-embodied-summary) | 24 |
+| 🖼️ [深度学习课程 CS231n](https://lzd1221.github.io/cv/) | [my_cs231n](https://github.com/lzd1221/my_cs231n)（Notebook 仓库导览） | — |
 
-> 多数笔记仓库为**私有**，未登录 GitHub 时访问链接会跳转登录页。
+> 源仓库多数为**私有**；正文已在博客公开可读，仓库链接需登录 GitHub 查看原始提交。
 
-## 站点结构
+## 目录说明
 
-- `index.html` — 首页：分类筛选 + 搜索 + 仓库卡片
-- `notes/<仓库名>.html` — 每个仓库的详情页：概览 + 章节导航（直达 GitHub 文件）
-- `style.css` / `app.js` — 样式与首页筛选/搜索
-- `sitemap.txt` — 站点地图
+本仓库直接存放 **Hugo 构建产物**（即 `_blog-hugo/public/` 内容）。博客源码、内容与构建脚本位于本地 `D:\dSH_project\_blog-hugo\`（不在本仓库中）。
 
-## 本地重新生成
+- `index.html` — 首页（最近文章 / 主题分区 / 配套仓库卡片）
+- `llm/ quant/ causal/ embodied/ cv/` — 分区列表页
+- `llm/…/、causal/…/` 等子目录 — 每篇文章（URL = `/分区/篇目/`）
+- `tags/` — 标签聚合页；`archive/` — 全部文章
+- `index.xml` — RSS；`sitemap.xml` / `robots.txt` — 站点地图与 SEO
+
+## 更新流程（本地）
 
 ```bash
-# 内容数据：../_bloggen/data.mjs（手工整理）
-# 生成器：../_bloggen/generate.mjs
-cd ../_bloggen
-node generate.mjs   # 重新生成 index.html 与 notes/*.html
-node validate.mjs   # 校验内部链接与标签配对
-```
+cd D:\dSH_project\_blog-hugo
 
-无第三方依赖，直接静态托管于 GitHub Pages（用户站点仓库：`<username>.github.io`）。
+# 1) 从学习仓库克隆重新导入笔记（读取各文件最近提交日期；无本地克隆的仓库跳过）
+node import.mjs
+
+# 2) 构建（Hugo 位于 D:\dSH_project\.tools\hugo\hugo.exe）
+& 'D:\dSH_project\.tools\hugo\hugo.exe' -s . --gc --cleanDestinationDir
+
+# 3) 校验产物，再同步 public/ 到本仓库根目录并提交推送
+node validate-hugo.mjs
+```

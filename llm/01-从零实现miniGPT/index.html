@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 项目实践：从零实现 miniGPT · Jack 的学习笔记</title><meta name="description" content=" 目标：用最小代码跑通「数据 → 训练 → 生成」全流程，把 Transformer 笔记里的每个概念落实到代码。 参考：karpathy/nanoGPT（本项目的教学简化版）。
+1. 项目定位 学习价值：这是理解大模型的「最小闭环」——训练一个真正能生成文本的 GPT 规模：~10M 参数，单张消费级显卡/Colab …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="01 · 项目实践：从零实现 miniGPT">
+<meta property="og:description" content=" 目标：用最小代码跑通「数据 → 训练 → 生成」全流程，把 Transformer 笔记里的每个概念落实到代码。 参考：karpathy/nanoGPT（本项目的教学简化版）。
+1. 项目定位 学习价值：这是理解大模型的「最小闭环」——训练一个真正能生成文本的 GPT 规模：~10M 参数，单张消费级显卡/Colab T4 几分钟到十几分钟可训 产出：一个能续写文本的小模型 &#43; 完整的训练代码 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/01-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0miniGPT/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>01 · 项目实践：从零实现 miniGPT</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 3 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/06-%e9%a1%b9%e7%9b%ae%e5%ae%9e%e8%b7%b5/01-%e4%bb%8e%e9%9b%b6%e5%ae%9e%e7%8e%b0miniGPT.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-项目定位">1. 项目定位</a></li>
+    <li><a href="#2-技术选型">2. 技术选型</a></li>
+    <li><a href="#3-代码结构">3. 代码结构</a></li>
+    <li><a href="#4-关键代码">4. 关键代码</a>
+      <ul>
+        <li><a href="#41-数据与-tokenizer字符级最简单的分词">4.1 数据与 tokenizer（字符级，最简单的分词）</a></li>
+        <li><a href="#42-模型在基础篇-block-之上加输入输出层">4.2 模型（在基础篇 Block 之上加输入输出层）</a></li>
+        <li><a href="#43-训练循环adamw--warmup--cosine--梯度裁剪">4.3 训练循环（AdamW + warmup + cosine + 梯度裁剪）</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-实验与观察">5. 实验与观察</a></li>
+    <li><a href="#6-扩展方向进阶">6. 扩展方向（进阶）</a></li>
+    <li><a href="#7-检查点">7. 检查点</a></li>
+    <li><a href="#8-参考资料">8. 参考资料</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>目标：用最小代码跑通「数据 → 训练 → 生成」全流程，把 Transformer 笔记里的每个概念落实到代码。
+参考：karpathy/nanoGPT（本项目的教学简化版）。</p>
+</blockquote>
+<hr>
+<h2 id="1-项目定位">1. 项目定位</h2>
+<ul>
+<li><strong>学习价值</strong>：这是理解大模型的「最小闭环」——训练一个真正能生成文本的 GPT</li>
+<li><strong>规模</strong>：~10M 参数，单张消费级显卡/Colab T4 几分钟到十几分钟可训</li>
+<li><strong>产出</strong>：一个能续写文本的小模型 + 完整的训练代码</li>
+</ul>
+<hr>
+<h2 id="2-技术选型">2. 技术选型</h2>
+<table>
+	<thead>
+			<tr>
+					<th>项</th>
+					<th>选择</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>框架</td>
+					<td>PyTorch</td>
+					<td>生态标准</td>
+			</tr>
+			<tr>
+					<td>数据</td>
+					<td>TinyShakespeare / 任意中文小说</td>
+					<td>字符级即可</td>
+			</tr>
+			<tr>
+					<td>模型</td>
+					<td>GPT（decoder-only）</td>
+					<td>复用基础篇第 4.5 节代码</td>
+			</tr>
+			<tr>
+					<td>训练</td>
+					<td>AdamW + cosine + warmup</td>
+					<td>完整复刻生产配置</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="3-代码结构">3. 代码结构</h2>
+<pre tabindex="0"><code>minigpt/
+├── data.py      # 数据加载 + 字符级 tokenizer
+├── model.py     # GPT 模型
+├── train.py     # 训练循环
+└── generate.py  # 采样生成
+</code></pre><hr>
+<h2 id="4-关键代码">4. 关键代码</h2>
+<h3 id="41-数据与-tokenizer字符级最简单的分词">4.1 数据与 tokenizer（字符级，最简单的分词）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># data.py</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> torch
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">load_data</span>(path, block_size<span style="color:#f92672">=</span><span style="color:#ae81ff">128</span>, batch_size<span style="color:#f92672">=</span><span style="color:#ae81ff">64</span>):
+</span></span><span style="display:flex;"><span>    text <span style="color:#f92672">=</span> open(path, encoding<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;utf-8&#34;</span>)<span style="color:#f92672">.</span>read()
+</span></span><span style="display:flex;"><span>    chars <span style="color:#f92672">=</span> sorted(list(set(text)))
+</span></span><span style="display:flex;"><span>    stoi <span style="color:#f92672">=</span> {c: i <span style="color:#66d9ef">for</span> i, c <span style="color:#f92672">in</span> enumerate(chars)}
+</span></span><span style="display:flex;"><span>    itos <span style="color:#f92672">=</span> {i: c <span style="color:#66d9ef">for</span> c, i <span style="color:#f92672">in</span> stoi<span style="color:#f92672">.</span>items()}
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">encode</span>(s): <span style="color:#66d9ef">return</span> [stoi[c] <span style="color:#66d9ef">for</span> c <span style="color:#f92672">in</span> s]
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">decode</span>(ids): <span style="color:#66d9ef">return</span> <span style="color:#e6db74">&#34;&#34;</span><span style="color:#f92672">.</span>join(itos[i] <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> ids)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    data <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>tensor(encode(text), dtype<span style="color:#f92672">=</span>torch<span style="color:#f92672">.</span>long)
+</span></span><span style="display:flex;"><span>    n <span style="color:#f92672">=</span> int(<span style="color:#ae81ff">0.9</span> <span style="color:#f92672">*</span> len(data))
+</span></span><span style="display:flex;"><span>    train_data, val_data <span style="color:#f92672">=</span> data[:n], data[n:]
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">get_batch</span>(split):
+</span></span><span style="display:flex;"><span>        d <span style="color:#f92672">=</span> train_data <span style="color:#66d9ef">if</span> split <span style="color:#f92672">==</span> <span style="color:#e6db74">&#34;train&#34;</span> <span style="color:#66d9ef">else</span> val_data
+</span></span><span style="display:flex;"><span>        ix <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>randint(len(d) <span style="color:#f92672">-</span> block_size, (batch_size,))
+</span></span><span style="display:flex;"><span>        x <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>stack([d[i:i<span style="color:#f92672">+</span>block_size] <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> ix])
+</span></span><span style="display:flex;"><span>        y <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>stack([d[i<span style="color:#f92672">+</span><span style="color:#ae81ff">1</span>:i<span style="color:#f92672">+</span>block_size<span style="color:#f92672">+</span><span style="color:#ae81ff">1</span>] <span style="color:#66d9ef">for</span> i <span style="color:#f92672">in</span> ix])  <span style="color:#75715e"># 下一个token</span>
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">return</span> x, y
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> get_batch, decode, len(chars)
+</span></span></code></pre></div><h3 id="42-模型在基础篇-block-之上加输入输出层">4.2 模型（在基础篇 Block 之上加输入输出层）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># model.py</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> torch
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> torch.nn <span style="color:#66d9ef">as</span> nn
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> block <span style="color:#f92672">import</span> Block   <span style="color:#75715e"># 复用基础篇 4.5 节的 CausalSelfAttention + MLP + Block</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">class</span> <span style="color:#a6e22e">GPT</span>(nn<span style="color:#f92672">.</span>Module):
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">__init__</span>(self, vocab_size, d_model<span style="color:#f92672">=</span><span style="color:#ae81ff">384</span>, n_head<span style="color:#f92672">=</span><span style="color:#ae81ff">6</span>, n_layer<span style="color:#f92672">=</span><span style="color:#ae81ff">6</span>, block_size<span style="color:#f92672">=</span><span style="color:#ae81ff">128</span>):
+</span></span><span style="display:flex;"><span>        super()<span style="color:#f92672">.</span><span style="color:#a6e22e">__init__</span>()
+</span></span><span style="display:flex;"><span>        self<span style="color:#f92672">.</span>token_emb <span style="color:#f92672">=</span> nn<span style="color:#f92672">.</span>Embedding(vocab_size, d_model)
+</span></span><span style="display:flex;"><span>        self<span style="color:#f92672">.</span>pos_emb <span style="color:#f92672">=</span> nn<span style="color:#f92672">.</span>Embedding(block_size, d_model)      <span style="color:#75715e"># 可学习位置编码（教学用）</span>
+</span></span><span style="display:flex;"><span>        self<span style="color:#f92672">.</span>blocks <span style="color:#f92672">=</span> nn<span style="color:#f92672">.</span>Sequential(<span style="color:#f92672">*</span>[Block(d_model, n_head) <span style="color:#66d9ef">for</span> _ <span style="color:#f92672">in</span> range(n_layer)])
+</span></span><span style="display:flex;"><span>        self<span style="color:#f92672">.</span>ln_f <span style="color:#f92672">=</span> nn<span style="color:#f92672">.</span>LayerNorm(d_model)
+</span></span><span style="display:flex;"><span>        self<span style="color:#f92672">.</span>head <span style="color:#f92672">=</span> nn<span style="color:#f92672">.</span>Linear(d_model, vocab_size)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">forward</span>(self, idx):
+</span></span><span style="display:flex;"><span>        B, T <span style="color:#f92672">=</span> idx<span style="color:#f92672">.</span>shape
+</span></span><span style="display:flex;"><span>        tok <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>token_emb(idx)                        <span style="color:#75715e"># [B,T,d]</span>
+</span></span><span style="display:flex;"><span>        pos <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>pos_emb(torch<span style="color:#f92672">.</span>arange(T, device<span style="color:#f92672">=</span>idx<span style="color:#f92672">.</span>device))
+</span></span><span style="display:flex;"><span>        x <span style="color:#f92672">=</span> tok <span style="color:#f92672">+</span> pos
+</span></span><span style="display:flex;"><span>        x <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>blocks(x)
+</span></span><span style="display:flex;"><span>        x <span style="color:#f92672">=</span> self<span style="color:#f92672">.</span>ln_f(x)
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">return</span> self<span style="color:#f92672">.</span>head(x)                              <span style="color:#75715e"># [B,T,vocab]</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">def</span> <span style="color:#a6e22e">generate</span>(self, idx, max_new_tokens, temperature<span style="color:#f92672">=</span><span style="color:#ae81ff">1.0</span>):
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">for</span> _ <span style="color:#f92672">in</span> range(max_new_tokens):
+</span></span><span style="display:flex;"><span>            idx_cond <span style="color:#f92672">=</span> idx[:, <span style="color:#f92672">-</span>self<span style="color:#f92672">.</span>pos_emb<span style="color:#f92672">.</span>num_embeddings:]
+</span></span><span style="display:flex;"><span>            logits <span style="color:#f92672">=</span> self(idx_cond)[:, <span style="color:#f92672">-</span><span style="color:#ae81ff">1</span>, :] <span style="color:#f92672">/</span> temperature
+</span></span><span style="display:flex;"><span>            probs <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>softmax(logits, dim<span style="color:#f92672">=-</span><span style="color:#ae81ff">1</span>)
+</span></span><span style="display:flex;"><span>            next_id <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>multinomial(probs, num_samples<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>)
+</span></span><span style="display:flex;"><span>            idx <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>cat([idx, next_id], dim<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>)
+</span></span><span style="display:flex;"><span>        <span style="color:#66d9ef">return</span> idx
+</span></span></code></pre></div><blockquote>
+<p>生产模型用 RoPE + RMSNorm + SwiGLU，这里用最简版本保证「每个概念都能对上笔记」。</p>
+</blockquote>
+<h3 id="43-训练循环adamw--warmup--cosine--梯度裁剪">4.3 训练循环（AdamW + warmup + cosine + 梯度裁剪）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># train.py</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> torch
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> model <span style="color:#f92672">import</span> GPT
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> data <span style="color:#f92672">import</span> load_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>get_batch, decode, vocab_size <span style="color:#f92672">=</span> load_data(<span style="color:#e6db74">&#34;shakespeare.txt&#34;</span>)
+</span></span><span style="display:flex;"><span>model <span style="color:#f92672">=</span> GPT(vocab_size)
+</span></span><span style="display:flex;"><span>opt <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>optim<span style="color:#f92672">.</span>AdamW(model<span style="color:#f92672">.</span>parameters(), lr<span style="color:#f92672">=</span><span style="color:#ae81ff">3e-4</span>, weight_decay<span style="color:#f92672">=</span><span style="color:#ae81ff">0.1</span>, betas<span style="color:#f92672">=</span>(<span style="color:#ae81ff">0.9</span>, <span style="color:#ae81ff">0.95</span>))
+</span></span><span style="display:flex;"><span>scheduler <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>optim<span style="color:#f92672">.</span>lr_scheduler<span style="color:#f92672">.</span>CosineAnnealingLR(opt, T_max<span style="color:#f92672">=</span><span style="color:#ae81ff">5000</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> step <span style="color:#f92672">in</span> range(<span style="color:#ae81ff">5000</span>):
+</span></span><span style="display:flex;"><span>    x, y <span style="color:#f92672">=</span> get_batch(<span style="color:#e6db74">&#34;train&#34;</span>)
+</span></span><span style="display:flex;"><span>    logits <span style="color:#f92672">=</span> model(x)
+</span></span><span style="display:flex;"><span>    loss <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>nn<span style="color:#f92672">.</span>functional<span style="color:#f92672">.</span>cross_entropy(logits<span style="color:#f92672">.</span>view(<span style="color:#f92672">-</span><span style="color:#ae81ff">1</span>, vocab_size), y<span style="color:#f92672">.</span>view(<span style="color:#f92672">-</span><span style="color:#ae81ff">1</span>))
+</span></span><span style="display:flex;"><span>    opt<span style="color:#f92672">.</span>zero_grad()
+</span></span><span style="display:flex;"><span>    loss<span style="color:#f92672">.</span>backward()
+</span></span><span style="display:flex;"><span>    torch<span style="color:#f92672">.</span>nn<span style="color:#f92672">.</span>utils<span style="color:#f92672">.</span>clip_grad_norm_(model<span style="color:#f92672">.</span>parameters(), <span style="color:#ae81ff">1.0</span>)
+</span></span><span style="display:flex;"><span>    opt<span style="color:#f92672">.</span>step()
+</span></span><span style="display:flex;"><span>    scheduler<span style="color:#f92672">.</span>step()
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">if</span> step <span style="color:#f92672">%</span> <span style="color:#ae81ff">500</span> <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>:
+</span></span><span style="display:flex;"><span>        print(<span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;step </span><span style="color:#e6db74">{</span>step<span style="color:#e6db74">}</span><span style="color:#e6db74">: loss=</span><span style="color:#e6db74">{</span>loss<span style="color:#f92672">.</span>item()<span style="color:#e6db74">:</span><span style="color:#e6db74">.4f</span><span style="color:#e6db74">}</span><span style="color:#e6db74"> lr=</span><span style="color:#e6db74">{</span>scheduler<span style="color:#f92672">.</span>get_last_lr()[<span style="color:#ae81ff">0</span>]<span style="color:#e6db74">:</span><span style="color:#e6db74">.2e</span><span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 采样</span>
+</span></span><span style="display:flex;"><span>idx <span style="color:#f92672">=</span> torch<span style="color:#f92672">.</span>tensor([[<span style="color:#ae81ff">0</span>]], dtype<span style="color:#f92672">=</span>torch<span style="color:#f92672">.</span>long)   <span style="color:#75715e"># 从起始 token 开始</span>
+</span></span><span style="display:flex;"><span>print(decode(model<span style="color:#f92672">.</span>generate(idx, <span style="color:#ae81ff">500</span>, temperature<span style="color:#f92672">=</span><span style="color:#ae81ff">0.8</span>)<span style="color:#f92672">.</span>tolist()[<span style="color:#ae81ff">0</span>]))
+</span></span></code></pre></div><hr>
+<h2 id="5-实验与观察">5. 实验与观察</h2>
+<table>
+	<thead>
+			<tr>
+					<th>观察点</th>
+					<th>预期现象</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>loss 下降</td>
+					<td>从 ~5 降到 ~1.5</td>
+					<td>交叉熵下降 = 学会语言统计规律</td>
+			</tr>
+			<tr>
+					<td>采样质量</td>
+					<td>先是乱码 → 出现单词 → 出现短句</td>
+					<td>训练过程可视化「语言习得」</td>
+			</tr>
+			<tr>
+					<td>temperature</td>
+					<td>低=保守重复，高=发散乱</td>
+					<td>复习应用篇-01 超参</td>
+			</tr>
+			<tr>
+					<td>数据量</td>
+					<td>数据越多越流畅</td>
+					<td>直观感受 scaling</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="6-扩展方向进阶">6. 扩展方向（进阶）</h2>
+<ol>
+<li>换成 <strong>BPE tokenizer</strong>（用 <code>tiktoken</code> 或训练 SentencePiece）——复习基础篇-02</li>
+<li>加入 <strong>KV Cache</strong> 推理——复习基础篇-06</li>
+<li>实现 <strong>RoPE</strong> 替换可学习位置编码</li>
+<li>加大模型/数据，画 scaling curve（loss vs 参数/数据）</li>
+<li>用中文语料训练，比较中英文生成质量</li>
+</ol>
+<hr>
+<h2 id="7-检查点">7. 检查点</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 训练 loss 收敛，能生成通顺的文本片段</li>
+<li><input disabled="" type="checkbox"> 能解释 <code>y = x[:, 1:]</code>（下一个 token 对齐）这一行的含义</li>
+<li><input disabled="" type="checkbox"> 能解释为什么生成用 <code>multinomial</code> 采样而不是 argmax</li>
+<li><input disabled="" type="checkbox"> 能说出把模型放大到 1B 时显存/算力的变化（用 6ND 估算）</li>
+</ul>
+<h2 id="8-参考资料">8. 参考资料</h2>
+<ul>
+<li><a href="https://github.com/karpathy/nanoGPT">karpathy/nanoGPT</a>（本项目母版，强烈建议对照阅读）</li>
+<li><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY">Let&rsquo;s build GPT</a>（Karpathy 视频，2 小时从零写 GPT）</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/02-LoRA%E5%BE%AE%E8%B0%83%E5%AE%9E%E6%88%98/">← 上一篇：02 · 项目实践：LoRA 微调实战（Qwen2.5）</a>
+    <a class="pager right" href="/llm/01-%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B/">下一篇：01 · 广告算法与大模型：应用地图与落地路径 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

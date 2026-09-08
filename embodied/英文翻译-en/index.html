@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>every-embodied「en」英文教程区 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：这是 datawhalechina/every-embodied 中文教程的官方英文镜像，通过离线本地大模型把 01–21 章的中文教程自动翻译成英文，面向英语读者（国际学习者/英文环境开发者/想对照原文技术术语的人）阅读同一套「从零基础到具身智能」的进阶路线。
+区域简介 它是什么：仓库根目录下的 en/ …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="every-embodied「en」英文教程区">
+<meta property="og:description" content=" 一句话定位：这是 datawhalechina/every-embodied 中文教程的官方英文镜像，通过离线本地大模型把 01–21 章的中文教程自动翻译成英文，面向英语读者（国际学习者/英文环境开发者/想对照原文技术术语的人）阅读同一套「从零基础到具身智能」的进阶路线。
+区域简介 它是什么：仓库根目录下的 en/ 目录，是中文教程 01-具身智能概述 到 21-机械臂和机器人设计 的英文翻译 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/%E8%8B%B1%E6%96%87%E7%BF%BB%E8%AF%91-en/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>every-embodied「en」英文教程区</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/extras/%e8%8b%b1%e6%96%87%e7%bf%bb%e8%af%91-en.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#区域简介">区域简介</a></li>
+    <li><a href="#内容结构">内容结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a></li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：这是 datawhalechina/every-embodied 中文教程的<strong>官方英文镜像</strong>，通过离线本地大模型把 01–21 章的中文教程自动翻译成英文，面向英语读者（国际学习者/英文环境开发者/想对照原文技术术语的人）阅读同一套「从零基础到具身智能」的进阶路线。</p>
+</blockquote>
+<h2 id="区域简介">区域简介</h2>
+<ul>
+<li><strong>它是什么</strong>：仓库根目录下的 <code>en/</code> 目录，是中文教程 <code>01-具身智能概述</code> 到 <code>21-机械臂和机器人设计</code> 的英文翻译版。它不是一套独立编写的英文课程，而是<strong>与中文区一一映射的平行镜像</strong>，章节、子目录、文件名、章节内结构都与中文源码对应。</li>
+<li><strong>为什么重要</strong>：让不熟悉中文的国际读者、或是希望用英文术语检索/引用具身智能概念的学习者，也能跟随同一套“入门友好 + 工程可复现 + 前沿拓展”的学习路径；同时它是验证仓库“低门槛、可复现、前沿同步”定位的对外展示面。</li>
+<li><strong>面向谁</strong>：面向<strong>只有 Python 基础、想系统性入门具身智能的英语读者</strong>，以及习惯用英文阅读/检索技术关键词的开发者；对中文读者而言，也可作为“英文学术语 + 对照中文理解”的双语辅助。</li>
+<li><strong>源码未明确/待核实</strong>：<code>en/</code> 目录<strong>没有顶层 <code>README.md</code></strong>（已在目录树中确认，<code>en/</code> 下直接是 01–21 章的子目录）。英文区的“索引/入口”实际由仓库根 <code>README.md</code> 的“英文部分”链接承担。</li>
+</ul>
+<h2 id="内容结构">内容结构</h2>
+<p>英文区与中文 ChapterMap 一一对应，<code>en/</code> 下的目录名是中文章节号的英文转写（如下表）。它覆盖中文区全部 01–21 章，共 296 个 <code>.md</code> 文件。</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">中文源章节</th>
+					<th style="text-align: left">英文目录（<code>en/…</code>）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">01-具身智能概述</td>
+					<td style="text-align: left"><code>01-embodied-ai-overview</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">02-机器人基础和控制、手眼协调</td>
+					<td style="text-align: left"><code>02-robot-basics-control-and-hand-eye-coordination</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">03-机器人硬件、lerobot及地瓜RDK-X5开发板控制教程</td>
+					<td style="text-align: left"><code>03-robot-hardware-lerobot-and-rdk-x5</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">04-具身场景的计算机视觉、3D重建</td>
+					<td style="text-align: left"><code>04-computer-vision-and-3d-reconstruction</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">05-具身场景的深度和强化学习</td>
+					<td style="text-align: left"><code>05-deep-and-reinforcement-learning</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">06-策略抓取或抓取VLA</td>
+					<td style="text-align: left"><code>06-manipulation-and-vla</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">07-机器人操作、运动控制</td>
+					<td style="text-align: left"><code>07-robot-operation-and-motion-control</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">08-具身导航及VLN</td>
+					<td style="text-align: left"><code>08-navigation-and-vln</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">09-具身智能数据及评估基准benchmark</td>
+					<td style="text-align: left"><code>09-data-and-benchmarks</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">10-具身智能其他仿真工具及仿真前沿</td>
+					<td style="text-align: left"><code>10-simulation-tools-and-frontiers</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">11-其他辅助工具</td>
+					<td style="text-align: left"><code>11-auxiliary-tools</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">12-具身智能面试问题汇总</td>
+					<td style="text-align: left"><code>12-interview-questions</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">13-其他前沿项目复现</td>
+					<td style="text-align: left"><code>13-frontier-project-reproduction</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">14-相关参考</td>
+					<td style="text-align: left"><code>14-references</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">15-Challenge竞赛</td>
+					<td style="text-align: left"><code>15-challenges</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">16-专题组队学习</td>
+					<td style="text-align: left"><code>16-study-programs</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">17-具身世界模型</td>
+					<td style="text-align: left"><code>17-world-models</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">18-无人机专题</td>
+					<td style="text-align: left"><code>18-drones</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">19-Datawhale每月组队学习</td>
+					<td style="text-align: left"><code>19-monthly-team-learning</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">20-公众号短文宣发</td>
+					<td style="text-align: left"><code>20-wechat-articles</code></td>
+			</tr>
+			<tr>
+					<td style="text-align: left">21-机械臂和机器人设计</td>
+					<td style="text-align: left"><code>21-robot-design</code></td>
+			</tr>
+	</tbody>
+</table>
+<ul>
+<li><strong>粒度</strong>：英文文件与中文源码<strong>逐文件对应</strong>（文件名也做了英文转写，如 <code>01具身智能概述.md → 01-overview-of-embodied-ai.md</code>）。文件内的图片、代码、公式、超链接、HTML 标签均被“保护”为原样保留，只翻译正文文字。</li>
+<li><strong>补充区</strong>：英文区同样保留了各章的补充/附录（如 <code>supplement-01-hand-eye-coordination.md</code>、<code>supplement-02pid-control.md</code>、<code>supplement-cartpole-control-tutorial/</code>、Joycon、SIM1、Maniskill 详细文档等）。个别文件所属关系在目录树中略有错位（如 <code>10-simulation-tools-and-frontiers/challenge-competition/</code> 下的比赛文件出现在第 10 章而非第 15 章），属源码布局的一部分。</li>
+</ul>
+<h2 id="关键内容概览">关键内容概览</h2>
+<ul>
+<li><strong>翻译了哪些内容</strong>：翻译的是<strong>全部章节的 Markdown 正文</strong>（定义、原理讲解、复现步骤、代码说明、结论与图表说明）。代码块内的代码、内联代码、数学公式、URL、HTML 标签作为“protected tokens”原样保留，不做翻译。</li>
+<li><strong>语言/章节组织方式</strong>：遵循英文专业写作习惯；章节标题、小标题、列表、图片题注都被翻译为英文；章节仍严格沿用中文源码的编号顺序与层级，确保与中文版可相互对照。</li>
+<li><strong>自动化翻译脚本（离线、本地化运行）</strong>：
+<ul>
+<li><strong><code>.translation/README.md</code></strong>：整个离线英文翻译机制的说明文档（见下）。</li>
+<li><strong>工作流</strong>：<code>.github/workflows/offline-translate-en.yml</code>（<strong>增量</strong>：push 触发、每日 cron <code>17 18 * * *</code>、手动 <code>workflow_dispatch</code> 可选 backfill/changed，<code>max_files</code> 默认 3）与 <code>.github/workflows/offline-translate-full.yml</code>（<strong>全量 backfill</strong>，20 个隔离翻译分片）。</li>
+<li><strong>核心脚本</strong>：<code>scripts/translate-markdown.mjs</code>（把 Markdown 切块、保护代码/公式/链接/HTML、调用本地翻译服务、校验 protected token 是否被改动）及其测试 <code>scripts/translate-markdown.test.mjs</code>；辅助脚本 <code>build-translation-path-map.mjs</code>、<code>merge-translation-shards.mjs</code>。</li>
+</ul>
+</li>
+<li><strong>模型与推理</strong>：模型为 <code>tencent/Hy-MT2-1.8B-GGUF</code>，量化 <code>Q4_K_M</code>（约 1.13 GB），基于 GGUF 的 <code>llama.cpp</code>（<code>llama-server</code>，本地起在 <code>127.0.0.1:8080</code>）；模型与二进制都按固定 SHA-256 校验下载，<strong>不调用付费 API、不需要仓库 secrets</strong>，跑在 GitHub 官方 runner 上。</li>
+<li><strong>配置项（<code>.translation/config.json</code>）</strong>：<code>targetRoot: &quot;en&quot;</code>、<code>maxFilesPerRun: 3</code>、<code>maxBlockChars: 2000</code>、<code>translationConcurrency: 2</code>，以及上面表格那份 <code>chapterMap</code>（中文→英文目录名映射）。</li>
+<li><strong>术语/路径映射</strong>：<code>.translation/glossary.txt</code>（30 条领域术语对照，如 <code>具身智能 = embodied AI</code>、<code>世界模型 = world model</code>、<code>复现 = reproduction</code>）；<code>.translation/path-map.json</code>（经审计的中→英一对一文件路径映射）；<code>.translation/path-overrides.json</code>（修正不应依赖机器直译的领域专有名词）；<code>.translation/state.json</code>（记录源文件内容哈希与生成的英文目标路径，用于跳过未变更文件）。</li>
+<li><strong>定位</strong>：面向<strong>国际读者</strong>。根 <code>README.md</code> 明确写有“英文部分”，并列出英文教程翻译贡献者：<strong>Lune、刘远洋、苏家煜、梁坚斌</strong>；仓库提供中英文双入口（<code>README.md</code> / <code>README.en.md</code> 与在线英文站点）。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<ul>
+<li><strong>何时适合用英文版</strong>：当你习惯用英文检索术语、写英文笔记/论文，或希望对照中文源码理解同一概念（“中文懂原理、英文查术语”）时，<code>en/</code> 是最贴合的中英对照材料；若只想快速跑通，直接用中文区章节即可。</li>
+<li><strong>怎么用</strong>：先看仓库根 <code>README.md</code> 的“学习地图 / 快速入门”，找到目标章节；再到 <code>en/&lt;章节-英文名&gt;/</code> 下对应文件。由于文件与中文源码一一对应，可把英文文件与中文源文件并排阅读，优先阅读 <code>01-embodied-ai-overview</code>（概念）、<code>02-...</code>（机器人学基础）、<code>04-...</code>（视觉/3D）、<code>06-...</code>（VLA）等主线章。</li>
+<li><strong>维护/翻译机制</strong>：英文区主要由 <code>offline-translate-en.yml</code> <strong>自动增量维护</strong>——中文 Markdown 一旦变更，工作流自动收集“变更或过期”的文件，调用本地 <code>Hy-MT2</code> 模型翻译、校验保护 token 无泄漏后<strong>直接提交到 <code>main</code> 分支</strong>（该仓库不允许 Actions 开 PR），随后调用 <code>gh workflow run pages.yml</code> 部署文档站点；无变更时自动跳过（<code>skip=true</code>）。需要全量重译时用手动触发的 <code>offline-translate-full.yml</code>（20 个分片并行），仅当所有分片、覆盖率检查、单测、站点构建都通过时才<strong>整体替换 <code>en/</code></strong>（成功的全量 backfill 会移除历史遗留的 <code>en/chXX</code> 目录）。</li>
+</ul>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<ul>
+<li><strong>脚本/工作流与作用</strong>：
+<ul>
+<li><code>offline-translate-en.yml</code>：增量英文翻译主工作流（push/定时/手动）。</li>
+<li><code>offline-translate-full.yml</code>：全量回填，20 分片并行。</li>
+<li><code>translate-markdown.mjs</code> / <code>translate-markdown.test.mjs</code>：Markdown 翻译与单测（含“只翻译正文、保护代码/链接/公式”的保护规则校验）。</li>
+<li><code>build-translation-path-map.mjs</code>/<code>merge-translation-shards.mjs</code>：路径映射构建与分片合并。</li>
+<li><code>path-map.json</code> / <code>path-overrides.json</code> / <code>state.json</code> / <code>glossary.txt</code> / <code>config.json</code>：路径映射、领域覆盖、增量状态、术语表、运行配置。</li>
+</ul>
+</li>
+<li><strong>安全/校验</strong>：翻译后会用 grep 检查 <code>en/</code> 是否泄漏保护 token（<code>EE_KEEP_</code>）或提示词文本；pr 事件只跑单测和“单条受保护句子翻译”的 smoke test。</li>
+<li><strong>🚧 待完善部分</strong>：英文区<strong>只有一处</strong>明确标注“待完善/待补充”（保留英文文件名 <code>supplement-to-be-improved-019dtact.md</code>，源文件为中文 <code>03-机器人硬件、lerobot及地瓜RDK-X5开发板控制教程/补充待完善019DTact.md</code>），属沿用中文源码的“待完善片段”。此外**<code>en/</code> 无顶层 README 索引**、个别文件所属章节在目录树中略有错位，这两点可视为需留意的小瑕疵。</li>
+<li><strong>风险提示</strong>：翻译由 1.8B 级小模型<strong>机器直译</strong>，官方在生成头注释中明确提示“Review machine-translated technical claims before relying on them.”——<strong>涉及技术判断、参数、复现步骤时，务必回到中文原文或官方仓库核实</strong>。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/embodied/%E7%A4%BA%E4%BE%8B%E4%BB%A3%E7%A0%81-examples/">下一篇：examples：快速体验 Every-Embodied 的可运行示例 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

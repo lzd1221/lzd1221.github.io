@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 Uplift 树与因果森林：让「增量」自己长出形状 · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：理解为什么要把「人群的增量」直接当作树的分裂目标，读懂本仓库 uplift.trees 中 UpliftTree / CausalForest 的完整实现口径（叶子统计、分裂 gain 公式、诚实划分），会用 show_tree() 输出做可解释的投放判断，并能说清「元学习器 / Uplift 树 / 因 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="06 Uplift 树与因果森林：让「增量」自己长出形状">
+<meta property="og:description" content=" 本阶段目标：理解为什么要把「人群的增量」直接当作树的分裂目标，读懂本仓库 uplift.trees 中 UpliftTree / CausalForest 的完整实现口径（叶子统计、分裂 gain 公式、诚实划分），会用 show_tree() 输出做可解释的投放判断，并能说清「元学习器 / Uplift 树 / 因果森林」各自该在什么场景用；预计阅读：40 分钟；前置阅读 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/06_Uplift%E6%A0%91%E4%B8%8E%E5%9B%A0%E6%9E%9C%E6%A3%AE%E6%9E%97/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>06 Uplift 树与因果森林：让「增量」自己长出形状</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 9 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/06_Uplift%e6%a0%91%e4%b8%8e%e5%9b%a0%e6%9e%9c%e6%a3%ae%e6%9e%97.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#61-为什么要专门的树从黑盒打分到直接长出人群">6.1 为什么要专门的树：从「黑盒打分」到「直接长出人群」</a></li>
+    <li><a href="#62-30-秒复习普通决策树在做什么">6.2 30 秒复习：普通决策树在做什么</a></li>
+    <li><a href="#63-uplift-tree-的核心叶子估计增量分裂放大增量差异">6.3 Uplift Tree 的核心：叶子估计增量，分裂放大增量差异</a>
+      <ul>
+        <li><a href="#631-叶子统计--组内-treated-均值--control-均值">6.3.1 叶子统计 = 组内 treated 均值 − control 均值</a></li>
+        <li><a href="#632-分裂准则让叶子增量的组间差异最大">6.3.2 分裂准则：让叶子增量的「组间差异」最大</a></li>
+        <li><a href="#633-为什么分裂要求两侧同时有-treatment-与-control">6.3.3 为什么分裂要求两侧同时有 treatment 与 control</a></li>
+        <li><a href="#634-停止条件depthmin_samples_leafmin_gain">6.3.4 停止条件：depth、min_samples_leaf、min_gain</a></li>
+        <li><a href="#635-训练全流程真实实现里发生了什么">6.3.5 训练全流程：真实实现里发生了什么</a></li>
+      </ul>
+    </li>
+    <li><a href="#64-上手最小代码show_tree-怎么读">6.4 上手：最小代码、<code>show_tree()</code> 怎么读</a>
+      <ul>
+        <li><a href="#641-两分钟上手仓库根目录运行">6.4.1 两分钟上手（仓库根目录运行）</a></li>
+        <li><a href="#642-show_tree-输出怎么读">6.4.2 <code>show_tree()</code> 输出怎么读</a></li>
+        <li><a href="#643-运行-examples04_uplift树与因果森林py-的预期">6.4.3 运行 <code>examples/04_Uplift树与因果森林.py</code> 的预期</a></li>
+        <li><a href="#644-常见疑问内部节点上的-tau-是什么意思">6.4.4 常见疑问：内部节点上的 <code>tau</code> 是什么意思</a></li>
+      </ul>
+    </li>
+    <li><a href="#65-单棵树的毛病一个噪声分裂的完整解剖">6.5 单棵树的毛病：一个噪声分裂的完整解剖</a></li>
+    <li><a href="#66-causal-forest三副药治一棵树的病">6.6 Causal Forest：三副药治一棵树的病</a>
+      <ul>
+        <li><a href="#661-药方一多棵树平均方差降下来">6.6.1 药方一：多棵树平均，方差降下来</a></li>
+        <li><a href="#662-药方二bootstrap--随机特征子集">6.6.2 药方二：Bootstrap + 随机特征子集</a></li>
+        <li><a href="#663-药方三诚实划分honest-split挑结构与报效果要分家">6.6.3 药方三：诚实划分（honest split）——挑结构与报效果要「分家」</a></li>
+        <li><a href="#664-与工业版grf--econml--causalml的差距清单">6.6.4 与工业版（grf / EconML / causalml）的差距清单</a></li>
+      </ul>
+    </li>
+    <li><a href="#67-怎么选元学习器uplift-树还是因果森林">6.7 怎么选：元学习器、Uplift 树还是因果森林</a></li>
+    <li><a href="#68-易错点与常见误区">6.8 易错点与常见误区</a></li>
+    <li><a href="#69-动手调参练习引导配合-examples04-食用">6.9 动手调参练习引导（配合 examples/04 食用）</a></li>
+    <li><a href="#610-小结">6.10 小结</a></li>
+    <li><a href="#611-自测题">6.11 自测题</a></li>
+    <li><a href="#参考答案">参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：理解为什么要把「人群的增量」直接当作树的分裂目标，读懂本仓库 <code>uplift.trees</code> 中 UpliftTree / CausalForest 的完整实现口径（叶子统计、分裂 gain 公式、诚实划分），会用 <code>show_tree()</code> 输出做可解释的投放判断，并能说清「元学习器 / Uplift 树 / 因果森林」各自该在什么场景用；预计阅读：40 分钟；前置阅读：docs/01–docs/05（元学习器与 Uplift Curve / Qini 评估）、docs/api.md 第 4 节；配套代码：<code>examples/04_Uplift树与因果森林.py</code>（仓库根目录运行）；配套练习：文末自测题 + 第 6.9 节调参清单。</p>
+</blockquote>
+<hr>
+<h2 id="61-为什么要专门的树从黑盒打分到直接长出人群">6.1 为什么要专门的树：从「黑盒打分」到「直接长出人群」</h2>
+<p>先回忆元学习器（S/T/X，见 docs/04、docs/05）是怎么工作的：用一个或几个<strong>普通预测模型</strong>先估计结果，再做差得到增量分数</p>
+<p>$$\hat{\tau}(x) = \hat{\mu}_1(x) - \hat{\mu}_0(x) \quad\text{（T-Learner 口径）}$$</p>
+<p>这条路线的特点是：<strong>模型本身并不知道自己在估计增量</strong>，它只是在拟合结果 <code>y</code> 或者某种伪增量，增量是靠「事后做差」算出来的。好处是灵活——任何 sklearn 模型都能套进来；坏处有三个：</p>
+<ol>
+<li><strong>不可解释</strong>：拿到一个分数 <code>0.85</code>，你很难跟业务说清楚「这 0.85 说的是哪些人、为什么是这些人」；</li>
+<li><strong>基线会盖过增量</strong>：如果有些特征对结果 <code>y</code> 影响很大、但对增量 <code>tau</code> 没有影响（本仓库数据里的 <code>x2</code>、<code>x3</code> 就是），预测模型会把力气花在「谁本来就会买」上，而不是「谁会被优惠券打动」。这在 6.2 会用一个真实对照实验看到；</li>
+<li><strong>交互要靠模型自己悟</strong>：增量结构常常是「<code>x1 &gt; 0.5</code> <strong>且</strong> <code>x2 &gt; -0.8</code> 这类人增量大」这样的规则，而树天生就在用「按特征逐层切分」的方式表达这种规则。</li>
+</ol>
+<p>树方法的思路完全不同：<strong>每次分裂都在找「让左右两群人的增量最不一样」的切法</strong>，切完之后每个叶子直接给出一句可以讲给业务听的话：</p>
+<blockquote>
+<p>「<code>x1 &gt; 0.5</code> 且 <code>x2 &gt; -0.8</code> 这类人，发券的增量约为 +2.8，建议优先发；<code>x2 &lt; -0.8</code> 且 <code>x1 &lt;= 0.5</code> 这类人，增量约为 -0.9，建议别发。」</p>
+</blockquote>
+<p>一个直观类比：假如你是医院的分诊医生，想判断「哪些病人打某种新疫苗收益最大」。预测式做法（元学习器）是：先分别学习「打了疫苗的人病情如何」和「没打疫苗的人病情如何」，再逐个病人做差——最后你手里是一张密密麻麻的分数表，但说不出规律。而 Uplift 树的做法是：直接问「按什么特征把病人分成两拨，能让『打与不打的效果差』在两拨人之间区别最大？」——最后你手里是一棵可以念给护士听的规则树：「老年且基础病轻的，效果显著；年轻且基础病重的，反而有害」。<strong>元学习器给你一个分数，Uplift 树给你一个分诊规则。</strong></p>
+<p>树还有一个常被低估的天然优势：<strong>它对非线性与特征交互的表达是「与生俱来」的</strong>。真实增量规则往往是「<code>x1 &gt; 0.5</code> <strong>且</strong> <code>x2 &gt; -0.8</code> 才生效」这种联动条件——线性模型要手动造交互项，神经网络要靠隐藏层去「悟」，而树每深一层就在自动组合一次条件：第一层切 <code>x1</code>，第二层在 <code>x1 &gt; 0.5</code> 的子人群里切 <code>x2</code>，规则的嵌套就是交互。这也是为什么「规则型」的树特别适合做<strong>人群分层运营</strong>：你想要的不是「复杂到没人看得懂的联合分布」，而是「十几条能写进投放配置的 if-then」。</p>
+<p><code>uplift.trees</code> 模块一共只导出两个类（<code>__all__ = [&quot;UpliftTree&quot;, &quot;CausalForest&quot;]</code>）：单棵教学版 Uplift 树，与一棵简化因果森林。前者负责「长出规则、让你读懂人群」，后者负责「稳定打分、让你敢上线」。下面先把前者解剖清楚，再讲后者如何补前者的短板。</p>
+<p>当然，树不是万能的：它贪心、对噪声敏感、在高维弱信号问题上往往打不过「元学习器 + 强基模型」（随机森林/LightGBM），而且树给的是「一片人的平均增量」，同一片叶子内部仍然可能有异质。所以这一章的最后（6.7）会专门讲「什么时候该用哪种」。先别急着下结论，我们一步步把树看懂。</p>
+<hr>
+<h2 id="62-30-秒复习普通决策树在做什么">6.2 30 秒复习：普通决策树在做什么</h2>
+<p>决策树（分类树/回归树）的核心就三步，大家应该都见过：</p>
+<ol>
+<li><strong>递归划分</strong>：从根节点开始，每次选一个特征和一个阈值，把当前样本切成左右两半；</li>
+<li><strong>切分目标</strong>：让切完之后「组内尽量同质、组间尽量异质」。对回归树来说，就是让左右两边的 <code>y</code> 均值差异尽可能大（等价于让 <code>y</code> 的方差下降最多）；</li>
+<li><strong>叶子预测</strong>：每个叶子用落进来的样本的 <code>y</code> 均值作为预测值。</li>
+</ol>
+<p>用 sklearn 写一个普通回归树只要 3 行（在仓库根目录运行）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.tree <span style="color:#f92672">import</span> DecisionTreeRegressor, export_text
+</span></span><span style="display:flex;"><span>model <span style="color:#f92672">=</span> DecisionTreeRegressor(max_depth<span style="color:#f92672">=</span><span style="color:#ae81ff">3</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>fit(X, y)   <span style="color:#75715e"># X 是 x1..x4</span>
+</span></span><span style="display:flex;"><span>print(export_text(model, feature_names<span style="color:#f92672">=</span>[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]))
+</span></span></code></pre></div><p>在我们 <code>generate_experiment_data(seed=42)</code> 的数据上，把 <code>y</code>（观测结果，混着 treatment 与 control）当成普通回归目标，深度 3 的树长这样（实测输出，略去叶子细节）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>|--- x2 &lt;= -0.81
+</span></span><span style="display:flex;"><span>|   |--- x1 &lt;= 0.50
+</span></span><span style="display:flex;"><span>|   |   |--- x2 &lt;= -1.47        value: [-1.04]
+</span></span><span style="display:flex;"><span>|   |   |--- x2 &gt;  -1.47        value: [-0.33]
+</span></span><span style="display:flex;"><span>|   |--- x1 &gt;  0.50 ...
+</span></span><span style="display:flex;"><span>|--- x2 &gt;  -0.81
+</span></span><span style="display:flex;"><span>|   |--- x1 &lt;= 0.50
+</span></span><span style="display:flex;"><span>|   |   |--- x2 &lt;= 0.44         value: [1.03]
+</span></span><span style="display:flex;"><span>|   |   |--- x2 &gt;  0.44         value: [2.05]
+</span></span><span style="display:flex;"><span>|   |--- x1 &gt;  0.50 ...
+</span></span></code></pre></div><p>注意它切 <code>x2</code> 用了两个阈值（<code>-0.81</code> 和 <code>0.44</code>）。为什么？因为数据生成公式是 <code>y0 = 1.0 + 0.8*x2 - 0.4*x3 + eps</code>，<strong><code>x2</code> 越大基线 <code>y</code> 越高</strong>。普通回归树要找「<code>y</code> 高的人」，自然会把 <code>x2</code> 大的人一路单独分出来（<code>x2 &gt; 0.44</code> 那支的预测值高达 2.05~3.23）。</p>
+<p>换句话说：<strong>预测树在找「收入高的人」，Uplift 树要找的是「多发一块钱能多赚的人」</strong>——这两群人只有一部分重合，这正是 docs/01–docs/03 反复强调的「基线高 ≠ 增量高」。普通模型学得越好，拿它去排序投放就越危险，因为它把预算优先花在了「本来就高消费」的必然型人群身上。</p>
+<p>关于过拟合，只需记住一件事：<strong>树越深、叶子越小，越能记住训练集细节，但也越容易把噪声当规律</strong>。控制过拟合的两个主旋钮就是 <code>max_depth</code>（最大深度）和 <code>min_samples_leaf</code>（每个叶子最少样本数），Uplift 树里还会多一个 <code>min_gain</code>（最小分裂增益），三个都是老朋友的「树版本」。</p>
+<p>顺带澄清一个新手常问的点：<strong>树不关心特征的绝对刻度</strong>。因为所有分裂都是形如 <code>x &lt;= threshold</code> 的「与阈值比大小」，把某个特征整体乘以 100 或平移 10，树只会把阈值跟着缩放/平移，学到的<strong>划分结构完全不变</strong>（split 的增益也不变）。所以树不需要特征标准化，这也是它跟基于距离/梯度的模型很不一样的地方——你不需要为了喂树而做 <code>StandardScaler</code>。本仓库的候选阈值默认取「相邻取值的中点」（取值过多时自动退化为分位数抽样，细节见 6.3.5），也正因阈值是「比大小」而具备这种刻度无关性。</p>
+<hr>
+<h2 id="63-uplift-tree-的核心叶子估计增量分裂放大增量差异">6.3 Uplift Tree 的核心：叶子估计增量，分裂放大增量差异</h2>
+<h3 id="631-叶子统计--组内-treated-均值--control-均值">6.3.1 叶子统计 = 组内 treated 均值 − control 均值</h3>
+<p>Uplift 树里，每个节点（包括叶子）都记录一份「节点统计」。记一个节点里有 <code>n_t</code> 个 treatment 样本（<code>w=1</code>）、<code>n_c</code> 个 control 样本（<code>w=0</code>），则该节点的增量估计为</p>
+<p>$$\hat{\tau} = \frac{1}{n_t}\sum_{i:, w_i=1} y_i ;-; \frac{1}{n_c}\sum_{i:, w_i=0} y_i = \bar{y}_t - \bar{y}_c$$</p>
+<p>这是随机实验里最简单也最可靠的增量估计：<strong>同一群（叶子）人里，发与不发的结果均值之差</strong>。注意这里有个重要的因果前提：因为数据来自随机对照实验（<code>w</code> 与特征完全独立），落在同一片叶子里的人无论被分到 treatment 还是 control，他们的人群构成在期望意义上是相同的，所以 $\bar{y}_t - \bar{y}_c$ 可以解读为<strong>因果意义上的增量</strong>，而不是两组人本身不一样造成的伪差异。这也解释了为什么本仓库从一开始就强调「RCT 数据是学习因果的好土壤」（观测数据的情况见 docs/08 第 8.1 节）。</p>
+<p>叶子不需要任何「事后做差」——<strong>叶子本身就是「这片人群的增量」</strong>。预测时样本落到哪个叶子，就把那个叶子的 <code>tau</code> 给它。</p>
+<p>在真实实现里，这份节点统计由 <code>_node_stats(y, w, mask)</code> 一次性算好并返回：<code>n</code>（样本数）、<code>n_t</code>、<code>n_c</code>、<code>mean_t</code>（treated 均值 $\bar{y}_t$）、<code>mean_c</code>（control 均值 $\bar{y}_c$），以及 <code>tau = mean_t - mean_c</code>。它还处理了一个边界情况：如果某节点只有单臂样本（<code>n_t == 0</code> 或 <code>n_c == 0</code>），无法估计增量，就把 <code>mean_t = mean_c = 0</code>、<code>tau = 0</code> 处理，并且这个节点不会再分裂（见 6.3.4）。</p>
+<h3 id="632-分裂准则让叶子增量的组间差异最大">6.3.2 分裂准则：让叶子增量的「组间差异」最大</h3>
+<p>普通回归树每次切分，目标是让左右两组里 <code>y</code> 更「各自抱团」。Uplift 树把同样的框架搬到了<strong>增量</strong>上：设父节点的增量估计为 $\hat{\tau}_P$，某个候选切分把父节点切成左右两组，样本占比分别为 $n_L/n$、$n_R/n$，两组增量估计为 $\hat{\tau}_L$、$\hat{\tau}_R$，则本仓库使用的分裂增益为</p>
+<p>$$G = \frac{n_L}{n},(\hat{\tau}_L - \hat{\tau}_P)^2 ;+; \frac{n_R}{n},(\hat{\tau}_R - \hat{\tau}_P)^2$$</p>
+<p>这个公式读出来就是一句话：<strong>「左右两群人的增量，相对父节点增量的样本加权方差缩减」</strong>。如果切完之后左边的人增量都接近 $\hat{\tau}_L$、右边的人都接近 $\hat{\tau}_R$，而且 $\hat{\tau}_L$ 与 $\hat{\tau}_R$ 差得越远，$G$ 就越大。换句话说，树在寻找「<strong>组内同质、组间异质</strong>」的增量切分：</p>
+<ul>
+<li>普通回归树的切分：让左右两组的 $y$ 均值差最大 → 找出 <strong><code>y</code> 不同</strong>的叶子；</li>
+<li>Uplift 树的切分：让左右两组的 $\tau$ 估计差最大 → 找出 <strong>增量不同</strong>的叶子。</li>
+</ul>
+<p>两个方向的分裂准则长得几乎一样（都是样本加权的「离差平方和」），差别只在把「结果 $y$」换成了「增量 $\tau$」。对照普通回归树的 MSE 缩减形式（$\bar{y}$ 为父节点均值），结构上的对称性一目了然：</p>
+<p>$$G_{\text{MSE}} = \frac{n_L}{n},(\bar{y}_L - \bar{y})^2 ;+; \frac{n_R}{n},(\bar{y}_R - \bar{y})^2$$</p>
+<p>所以请记住这一章最核心的一句话：<strong>Uplift 树并不是一个新的树算法，而是把树的目标从「预测结果」换成了「估计增量」</strong>。这也是为什么它能直接复用决策树几十年的工程积累（分位数找阈值、剪枝思想、随机森林集成）。</p>
+<p>有一点值得展开：增益公式里的权重 $n_L/n$、$n_R/n$ 很重要。它保证树不会为了追求两个极端小群人的增量差异而把样本切成「1 人对 99 人」——那样虽然 $\hat{\tau}_L$ 与 $\hat{\tau}_R$ 可能差得很大，但被大权重项 $(n_R/n)(\hat{\tau}_R - \hat{\tau}_P)^2$ 拉回来。大权重的一项要求多数派的增量也和父节点拉开差距，这天然抑制了「在少数派里捡噪声」的分裂。</p>
+<h3 id="633-为什么分裂要求两侧同时有-treatment-与-control">6.3.3 为什么分裂要求两侧同时有 treatment 与 control</h3>
+<p>叶子要输出 $\bar{y}_t - \bar{y}_c$，前提是叶子里<strong>两种人都要有</strong>。如果一个分支里全是 treatment 样本（比如某次切分恰好把所有 control 都切到左边），那右边的叶子 $n_c = 0$，$\bar{y}_c$ 根本不存在，增量无法估计、也无法回答「这批人到底该不该发」的问题。</p>
+<p>真实实现的处理很干脆：</p>
+<ul>
+<li><code>_best_split</code> 在评估每个候选切分时，会先算左右两侧的统计，<strong>凡是一侧 <code>n_t == 0</code> 或 <code>n_c == 0</code> 的切分直接跳过</strong>，根本不给它竞争的机会；</li>
+<li>如果一个节点本身就已经只剩单臂样本，<code>_node_stats</code> 把它的 <code>tau</code> 记为 0（见 6.3.1），并且 <code>_grow_tree</code> 的停止条件里包含 <code>n_t == 0 or n_c == 0</code>，<strong>单臂节点不再分裂</strong>。</li>
+</ul>
+<p>另外还有一层联动约束：<strong>每次分裂都会把 treatment 组和 control 组同时「稀释」到左右两侧</strong>。样本总量不变、两侧又都必须双臂，这其实在暗中要求每个叶子都足够大——否则分着分着某一侧就会耗尽 control。这也解释了为什么 <code>min_samples_leaf</code> 对 Uplift 树比对普通树更关键：它不仅是方差旋钮，还是「双臂可行性」的保证。</p>
+<h3 id="634-停止条件depthmin_samples_leafmin_gain">6.3.4 停止条件：depth、min_samples_leaf、min_gain</h3>
+<p>单棵树有三个「刹车」旋钮，对应类签名 <code>UpliftTree(max_depth=4, min_samples_leaf=60, min_gain=1e-6, random_state=0)</code>：</p>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>含义</th>
+					<th>作用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>max_depth</code></td>
+					<td>最大深度</td>
+					<td>限制规则复杂度，防过拟合最直接的旋钮</td>
+			</tr>
+			<tr>
+					<td><code>min_samples_leaf</code></td>
+					<td>叶子最少样本数</td>
+					<td>叶子样本太少 → 均值估计噪声大；同时隐式保证两侧都有两种人</td>
+			</tr>
+			<tr>
+					<td><code>min_gain</code></td>
+					<td>最小分裂增益</td>
+					<td>增益低于它就停止，滤掉「纯靠噪声捡来的」分裂（默认 1e-6 非常宽松）</td>
+			</tr>
+			<tr>
+					<td><code>random_state</code></td>
+					<td>随机种子</td>
+					<td>让结果可复现，便于对比实验</td>
+			</tr>
+	</tbody>
+</table>
+<p>训练时若某节点不满足分裂条件（深度到顶、样本数不足、单臂、找不到增益超过 <code>min_gain</code> 的切分），该节点就原地变成叶子，不再递归。</p>
+<h3 id="635-训练全流程真实实现里发生了什么">6.3.5 训练全流程：真实实现里发生了什么</h3>
+<p>把上面几节串成训练时的真实调用链（对应 <code>uplift/trees.py</code>）：</p>
+<ol>
+<li><code>fit(X, w, y)</code> 把输入统一成 numpy 数组，然后调用 <code>_grow_tree(X, y, w, mask, depth=0, ...)</code>，<code>mask</code> 一开始全是 <code>True</code>（全体样本）；</li>
+<li><code>_grow_tree</code> 先算当前节点的统计；若满足停止条件（6.3.4）就直接返回叶子节点；</li>
+<li>否则调 <code>_best_split</code>：对每个特征、每个候选阈值算一次 6.3.2 的增益，取增益最大的 <code>(特征, 阈值)</code>；</li>
+<li><strong>候选阈值怎么来</strong>（一个常被忽略的实现细节）：对某特征在当前节点里的取值做去重，若不同取值不超过 80 个，就取<strong>相邻两个不同取值的平均值</strong>作为候选切点；若取值太多（超过 80 个），则用 5%~95% 分位数等距抽 60 个值、直接把这 60 个分位值当候选阈值，控制计算量；</li>
+<li>按 <code>x[feature] &lt;= threshold</code> 去左、否则去右，递归长左右子树；</li>
+<li>整个过程<strong>贪心、自顶向下、无回溯</strong>——每步都取局部最优切分，不做全局搜索（这是所有决策树算法的共同设定，也是它们快的原因）。</li>
+</ol>
+<p>还有三个实现层面的小细节值得知道：</p>
+<ul>
+<li><strong>每次评估候选切分都要重算左右两侧统计</strong>：<code>_best_split</code> 对每个候选阈值都调用一次 <code>_node_stats</code>，所以训练代价大致与「节点数 × 特征数 × 候选阈值数」成正比；候选阈值超过 80 个就去抽样（见第 4 步），正是为了把这一项按住；</li>
+<li><strong>分裂条件里样本数的门槛是 <code>2 * min_samples_leaf</code></strong>：<code>_grow_tree</code> 里写的是 <code>stats[&quot;n&quot;] &lt; 2 * min_samples_leaf</code> 就停止——因为一旦切开，两侧至少要各剩 <code>min_samples_leaf</code> 个，节点总样本不够两倍就不用白费力气找切分了；</li>
+<li><strong>阈值比较是左闭右开的</strong>：<code>x &lt;= threshold</code> 去左、<code>x &gt; threshold</code> 去右，读树和写路由代码时别把方向搞反。</li>
+</ul>
+<p>复杂度的直觉：深度为 <code>d</code> 的树，节点数最多约 $2^d$，每层每个节点都要把所有特征、所有候选阈值扫一遍，所以训练代价随样本量、特征数、深度近似线性增长；对 6000 样本、4 特征的玩具数据来说就是「秒级」。</p>
+<hr>
+<h2 id="64-上手最小代码show_tree-怎么读">6.4 上手：最小代码、<code>show_tree()</code> 怎么读</h2>
+<h3 id="641-两分钟上手仓库根目录运行">6.4.1 两分钟上手（仓库根目录运行）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.metrics <span style="color:#f92672">import</span> qini_coefficient
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.trees <span style="color:#f92672">import</span> UpliftTree, CausalForest
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)          <span style="color:#75715e"># RCT 合成数据</span>
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> df[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>w, y <span style="color:#f92672">=</span> df[<span style="color:#e6db74">&#34;w&#34;</span>]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>tree <span style="color:#f92672">=</span> UpliftTree(max_depth<span style="color:#f92672">=</span><span style="color:#ae81ff">4</span>, min_samples_leaf<span style="color:#f92672">=</span><span style="color:#ae81ff">60</span>)<span style="color:#f92672">.</span>fit(X, w, y)
+</span></span><span style="display:flex;"><span>print(tree<span style="color:#f92672">.</span>show_tree(feature_names<span style="color:#f92672">=</span>[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]))  <span style="color:#75715e"># 打印整棵树</span>
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;单棵树 Qini =&#34;</span>, qini_coefficient(y, w, tree<span style="color:#f92672">.</span>predict_tau(X)))
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>forest <span style="color:#f92672">=</span> CausalForest(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">100</span>, honest_frac<span style="color:#f92672">=</span><span style="color:#ae81ff">0.5</span>)<span style="color:#f92672">.</span>fit(X, w, y)
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;因果森林 Qini =&#34;</span>, qini_coefficient(y, w, forest<span style="color:#f92672">.</span>predict_tau(X)))
+</span></span></code></pre></div><h3 id="642-show_tree-输出怎么读">6.4.2 <code>show_tree()</code> 输出怎么读</h3>
+<p>调用 <code>tree.show_tree(feature_names=[&quot;x1&quot;, &quot;x2&quot;, &quot;x3&quot;, &quot;x4&quot;])</code>（不传 <code>feature_names</code> 时按 <code>x1..x4</code> 推断）返回一段文本。规则统一为 <strong><code>x &lt;= 阈值</code> 走左边分支，否则走右边</strong>。每个<strong>内部节点</strong>打印一行分裂规则，后面跟着该节点的统计 <code>n</code>（样本数）、<code>t均值</code>（treated 组均值 $\bar{y}_t$）、<code>c均值</code>（control 组均值 $\bar{y}_c$）、<code>tau</code>（该节点人群的增量估计）；每个<strong>叶子</strong>以 <code>└─ 叶子</code> 开头，给同样的四项统计。文本太长时可用 <code>show_tree(..., max_lines=40)</code> 截断。</p>
+<p>下面是在 <code>generate_experiment_data(seed=42)</code>（n=6000）上，<code>UpliftTree(max_depth=3, min_samples_leaf=120)</code> 的<strong>完整实测输出</strong>——这棵小树只有 7 个叶子，非常适合逐行读：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>├─ x1 &lt;= 0.521  n=6000  t均值=1.81  c均值=1.03  tau=+0.781
+</span></span><span style="display:flex;"><span>│   ├─ x2 &lt;= -0.815  n=4235  t均值=1.08  c均值=1.04  tau=+0.041
+</span></span><span style="display:flex;"><span>│   │   ├─ x4 &lt;= -0.057  n=858  t均值=-0.99  c均值=-0.12  tau=-0.868
+</span></span><span style="display:flex;"><span>│   │   │   └─ 叶子 n=396  t均值=-1.04  c均值=-0.01  tau=-1.029
+</span></span><span style="display:flex;"><span>│   │   └─ x4 &gt;  -0.057
+</span></span><span style="display:flex;"><span>│   │       └─ 叶子 n=462  t均值=-0.95  c均值=-0.22  tau=-0.735
+</span></span><span style="display:flex;"><span>│   └─ x2 &gt;  -0.815
+</span></span><span style="display:flex;"><span>│       ├─ x1 &lt;= 0.413  n=3377  t均值=1.60  c均值=1.33  tau=+0.264
+</span></span><span style="display:flex;"><span>│       │   └─ 叶子 n=3208  t均值=1.57  c均值=1.34  tau=+0.225
+</span></span><span style="display:flex;"><span>│       └─ x1 &gt;  0.413
+</span></span><span style="display:flex;"><span>│           └─ 叶子 n=169  t均值=2.22  c均值=1.19  tau=+1.029
+</span></span><span style="display:flex;"><span>└─ x1 &gt;  0.521
+</span></span><span style="display:flex;"><span>    ├─ x2 &lt;= -0.811  n=1765  t均值=3.64  c均值=1.01  tau=+2.630
+</span></span><span style="display:flex;"><span>    │   └─ 叶子 n=331  t均值=1.54  c均值=-0.19  tau=+1.721
+</span></span><span style="display:flex;"><span>    └─ x2 &gt;  -0.811
+</span></span><span style="display:flex;"><span>        ├─ x1 &lt;= 0.597  n=1434  t均值=4.12  c均值=1.30  tau=+2.818
+</span></span><span style="display:flex;"><span>        │   └─ 叶子 n=160  t均值=3.88  c均值=1.41  tau=+2.471
+</span></span><span style="display:flex;"><span>        └─ x1 &gt;  0.597
+</span></span><span style="display:flex;"><span>            └─ 叶子 n=1274  t均值=4.15  c均值=1.28  tau=+2.862
+</span></span></code></pre></div><p>对照数据生成公式 <code>tau = 2.5*I(x1&gt;0.5) - 1.2*I(x2&lt;-0.8) + 0.3</code>，这棵树几乎把真实增量结构「长」了出来，非常漂亮：</p>
+<ul>
+<li><strong>根节点就切在 <code>x1 &lt;= 0.521</code></strong>：真实规则是「<code>x1 &gt; 0.5</code> 的人 +2.5」，树学到的阈值 <code>0.521</code> 是对 <code>0.5</code> 的含噪声近似；</li>
+<li><strong>第二层切 <code>x2 &lt;= -0.815</code></strong>：真实规则是「<code>x2 &lt; -0.8</code> 的人 −1.2」，树找到的 <code>-0.815 / -0.811</code> 同样贴着 <code>-0.8</code>；</li>
+<li>叶子 <code>tau</code> 与真实值逐片吻合：<code>x1 &gt; 0.5 且 x2 &gt; -0.8</code> 的最大叶子（n=1274）<code>tau=+2.862</code>，真实应为 <code>2.5 + 0.3 = 2.8</code>；<code>x1 &lt;= 0.5 且 x2 &lt; -0.8</code> 区域两个叶子 <code>tau≈-1.0 / -0.7</code>，真实应为 <code>-1.2 + 0.3 = -0.9</code>；<code>x1 &lt;= 0.5 且 x2 &gt; -0.8</code> 的大部队（n=3208）<code>tau=+0.225</code>，真实应为 <code>+0.3</code>；右上混合区 <code>x1 &gt; 0.5 且 x2 &lt; -0.8</code>（n=331）<code>tau=+1.721</code>，真实应为 <code>2.5 - 1.2 + 0.3 = +1.6</code>。</li>
+</ul>
+<p>把树翻译成运营规则，有一个固定的「话术模板」：</p>
+<blockquote>
+<p><strong>「满足 [路径上的条件串联] 的这批人（约 n 人），发券的期望增量约为 tau；不发 / 少发 / 优先发。」</strong></p>
+</blockquote>
+<p>比如上面这棵树可以直接给出三条建议：</p>
+<ul>
+<li><code>x1 &gt; 0.5 且 x2 &gt; -0.8</code>（n≈1274+160）：增量 +2.5 ~ +2.9，<strong>说服型，优先发</strong>；</li>
+<li><code>x2 &lt; -0.8 且 x1 &lt;= 0.5</code>（n≈396+462）：增量 −0.7 ~ −1.0，<strong>沉睡狗，别发</strong>（发了反而更差）；</li>
+<li><code>x1 &lt;= 0.5 且 x2 &gt; -0.8</code>（n≈3208）：增量 +0.2 上下，<strong>无动于衷/微弱正向，看预算与券成本再定</strong>（成本口径见 docs/07）。</li>
+</ul>
+<p>这就是「可解释」的全部含义：业务方不需要信任一个神秘分数，只需要看一条条「什么条件 → 什么增量」的规则。</p>
+<p><strong>延伸阅读输出里的两个绝对值</strong>：除了 <code>tau</code>，每个节点/叶子还给了 <code>t均值</code>（$\bar{y}_t$）与 <code>c均值</code>（$\bar{y}_c$）。它们的用处是：</p>
+<ul>
+<li><strong><code>c均值</code> ≈ 该人群的基线水平</strong>（不发 treatment 时的期望结果）。对照数据公式 <code>y0 = 1.0 + 0.8*x2 - 0.4*x3 + eps</code>，根节点 <code>c均值=1.03</code> 正好落在全体基线 <code>E[y0]=1.0</code> 附近；</li>
+<li><strong><code>t均值</code> 是「发了的期望结果」</strong>：比如最大叶子 <code>t均值=4.15</code>，意思是这批 <code>x1 &gt; 0.5 且 x2 &gt; -0.8</code> 的人发了之后人均消费约 4.15，不发约 1.28，净增量 2.86。</li>
+</ul>
+<p>这对 docs/07 的成本测算很关键：如果一张券的成本是 <code>c</code>，那「发」的净收益就是 $\hat\tau - c$，而 <code>tau</code> 只告诉你增量、不告诉你成本——叶子里的 <code>t均值/c均值</code> 则能帮你回答「发完这些人，总流水会变成多少」。</p>
+<h3 id="643-运行-examples04_uplift树与因果森林py-的预期">6.4.3 运行 <code>examples/04_Uplift树与因果森林.py</code> 的预期</h3>
+<p>一句话概括你运行配套脚本后应该看到的模式：<strong>Uplift 树会优先在 <code>x1≈0.5</code>、<code>x2≈-0.8</code> 附近切（这两个阈值正是真实增量的拐点），而不会像普通回归树那样再去切 <code>x2=0.44</code> 之类的「基线高人群」分界线；树的结构与叶子 <code>tau</code> 会和我们已知的真实 <code>tau</code> 结构吻合（可用 Oracle 列对照）</strong>。同一个脚本里，把默认参数（<code>max_depth=4, min_samples_leaf=60</code>）的树与上面的浅树对比，你还会看到：树越长，就越会在 <code>x2 &lt; -0.8</code> 那种「已经没剩多少信号」的分支里继续用噪声特征 <code>x4</code> 切出小增益——这是下一节解剖的主题。</p>
+<h3 id="644-常见疑问内部节点上的-tau-是什么意思">6.4.4 常见疑问：内部节点上的 <code>tau</code> 是什么意思</h3>
+<p>读树时常有人问：为什么内部节点（比如 <code>x1 &lt;= 0.521</code> 那一行）也有 <code>n/t均值/c均值/tau</code>？因为这棵树的每个节点都记录了**「如果现在就把这个节点当叶子，它会给出什么增量」**——也就是「当前这批人的增量」。它的两个作用：</p>
+<ol>
+<li><strong>方便你看到分裂带来的变化</strong>：<code>x1 &lt;= 0.521</code> 节点整批人 <code>tau=+0.781</code>，切完 <code>x2</code> 后左支（含沉睡狗）变成 <code>+0.041</code>、右支还是 <code>+0.264</code>……一路看下去，你能直观感受到「每切一刀，子人群的增量被重新洗牌」；</li>
+<li><strong>它是计算分裂增益的参照系</strong>：6.3.2 公式里的 $\hat\tau_P$ 正是父节点的 <code>tau</code>——增益度量的是「孩子节点的增量相对父节点被拉开多远」。</li>
+</ol>
+<p>所以读树的正确姿势是：<strong>顺着路径看每个内部节点的 <code>tau</code> 如何从父节点分化到子节点</strong>，而不是只盯着最后一片叶子。</p>
+<hr>
+<h2 id="65-单棵树的毛病一个噪声分裂的完整解剖">6.5 单棵树的毛病：一个噪声分裂的完整解剖</h2>
+<p>看 6.4.2 的树，有一个细节值得警惕：叶子分支 <code>x2 &lt;= -0.815</code> 下面进一步用 <code>x4</code>（<strong>真实结构与增量完全无关的纯噪声特征</strong>）切了一刀，把 858 人分成 <code>tau=-1.029</code>（n=396）与 <code>tau=-0.735</code>（n=462）两片。这两片人的<strong>真实增量其实相同</strong>——<code>x1 &lt;= 0.5, x2 &lt; -0.8</code> 的沉睡狗，真实 <code>tau = -0.9</code>。它们呈现出的差异纯粹来自有限样本的抽样噪声：每片叶子里的 treated / control 均值都在围绕真实值随机波动。</p>
+<p>用 6.3.2 的公式手算这次分裂的增益（父节点 $n=858$、$\hat\tau_P \approx -0.868$，左 $n_L=396,\ \hat\tau_L=-1.029$，右 $n_R=462,\ \hat\tau_R=-0.735$）：</p>
+<p>$$G = \frac{396}{858},(-1.029+0.868)^2 + \frac{462}{858},(-0.735+0.868)^2 \approx 0.0120 + 0.0095 \approx 0.0215 &gt; 10^{-6}$$</p>
+<p>因为默认 <code>min_gain = 1e-6</code> 几乎不设防，这刀纯噪声分裂就被保留了。<strong>这不是 bug</strong>：任何在有限数据上生长的贪心树都会遇到「增益为正、但纯粹来自抽样噪声」的切分，只是这里恰好切在 <code>x4</code> 上，看得格外清楚。你甚至可以做一个思想实验：把数据换成 n=6000 但把 <code>x1..x4</code> 全部换成与 <code>tau</code> 无关的噪声，Uplift 树照样能长出一棵「看起来结构优美」的树——因为只要叶子足够多，总有几个叶子的均值差显著偏离 0。这就是为什么：</p>
+<ol>
+<li><strong>不能只看树形就下结论</strong>，必须看验证集上的 Qini / AUUC（docs/03 的评估口径）；</li>
+<li><strong><code>min_gain</code>、<code>min_samples_leaf</code> 是必须调的旋钮</strong>；</li>
+<li><strong>单棵树本身不够用</strong>，需要森林来兜底（6.6）。</li>
+</ol>
+<p>由这一刀，我们可以归纳单棵 Uplift 树的三个天生毛病：</p>
+<ol>
+<li><strong>结构不稳定</strong>：训练数据换一批（换个 seed），树形可能大变，叶子规则「今天说发、明天说不发」；</li>
+<li><strong>叶子估计噪声大</strong>：叶子越小，$\bar{y}_t - \bar{y}_c$ 的抽样方差越大（叶子 60 人 ≈ 30/30 人两臂时，均值差的标准误常达 0.2 量级）；</li>
+<li><strong>预测不平滑</strong>：<code>x1 = 0.40</code> 与 <code>x1 = 0.42</code> 的人可能被切进增量 +0.2 与 +1.0 的两个相邻叶子，输出台阶式突变——对「按分数排序投放」的用法不友好。</li>
+</ol>
+<p>需要强调的是：<strong>噪声分裂不可能被「消灭」，只能被「管理」</strong>。就算把 <code>min_gain</code> 调大，只要叶子还在继续变小、只要数据有限，总会出现「这一刀增益为正但其实没意义」的时刻；调参能做的是把它的出现频率压到可接受范围。真正结构性的管理手段是下一节的三副药：<strong>森林用平均稀释它、用随机化让它在不同树里「各错各的」、用诚实划分防止它去污染叶子报告的数字</strong>。这也是为什么工业实践里几乎不会部署单棵 Uplift 树，而是部署它的森林版本。</p>
+<hr>
+<h2 id="66-causal-forest三副药治一棵树的病">6.6 Causal Forest：三副药治一棵树的病</h2>
+<h3 id="661-药方一多棵树平均方差降下来">6.6.1 药方一：多棵树平均，方差降下来</h3>
+<p>单棵树方差大，最朴素的对策是「种很多棵、取平均」。设 $\hat\tau_t(x)$ 是第 $t$ 棵树对样本 $x$ 的叶子增量，森林预测为</p>
+<p>$$\hat{\tau}(x) = \frac{1}{T}\sum_{t=1}^{T} \hat{\tau}_t(x)$$</p>
+<p>如果各棵树彼此独立，均值的方差会以 $1/T$ 的速度下降。但现实里直接用同一份数据长出来的树高度相关，所以需要下面两把「随机钥匙」把树与树之间的相关性打散——这正是随机森林思想的因果版本。</p>
+<h3 id="662-药方二bootstrap--随机特征子集">6.6.2 药方二：Bootstrap + 随机特征子集</h3>
+<table>
+	<thead>
+			<tr>
+					<th>机制</th>
+					<th>本包实现</th>
+					<th>作用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Bootstrap（有放回抽样）</td>
+					<td>每棵树从全体样本有放回地抽 n 个（<code>rng.choice(n, size=n, replace=True)</code>）</td>
+					<td>每棵树看到的样本不同 → 树与树去相关</td>
+			</tr>
+			<tr>
+					<td>随机特征子集</td>
+					<td>每个节点分裂时只从随机选出的 <code>max_features</code> 个特征里找最优切分（<code>&quot;sqrt&quot;</code> → <code>ceil(sqrt(p))</code> 个；<code>&quot;all&quot;</code> → 全部）</td>
+					<td>防止所有树都在同一两个强特征上反复切、长得一模一样</td>
+			</tr>
+	</tbody>
+</table>
+<p>实现细节（对应真实代码）：第 $t$ 棵树用独立的随机数生成器 <code>default_rng(random_state + 1000 * (t + 1))</code>，保证可复现；每棵树的每个分裂节点都重新随机抽特征子集。预测时把样本送进每棵树落到叶子，取<strong>所有树叶子增量的平均</strong>作为输出。</p>
+<p>在 7:3 验证集上的实测对比（<code>examples/04</code> 会打印类似结果）能直观看到「单树 vs 森林」：T-Learner 验证 Qini <code>+0.3625</code>、CausalForest <code>+0.3580</code>、单棵 UpliftTree <code>+0.3483</code>、真实 tau 的 Oracle 上限 <code>+0.3610</code>。单树略逊但差距不大——因为这份合成数据信噪比高、结构简单；当把 <code>noise</code> 调大、<code>n</code> 调小（6.9 练习 6）时，森林相对单树的优势会明显放大。</p>
+<h3 id="663-药方三诚实划分honest-split挑结构与报效果要分家">6.6.3 药方三：诚实划分（honest split）——挑结构与报效果要「分家」</h3>
+<p>这是因果森林区别于普通随机森林的<strong>基石思想</strong>，值得单独讲透。</p>
+<p>先做一个思想实验。你手里有 1000 个用户的数据，想回答两个问题：<strong>(a) 哪些人值得发券（挑人群/选结构）；(b) 发了之后增量是多少（报效果/给数字）</strong>。如果只拿同一份 1000 人既「挑」又「报」，会发生什么？</p>
+<ul>
+<li>树在挑切分时，会偏爱那些<strong>碰巧</strong>让左右 <code>tau</code> 差得大的切法——里面混着大量抽样噪声带来的「幸运分裂」（还记得 6.5 那刀 <code>x4</code> 吗）；</li>
+<li>等你用这棵树去报告叶子增量时，这些噪声分裂会让叶子增量显得比真实更大、更「干净」——因为树是<strong>冲着</strong>「左右增量差大」去长的，报告的数字天然偏向于夸大差异。</li>
+</ul>
+<p>这就是<strong>选择性偏差 / 乐观偏差（optimism bias）</strong>：你用同一份数据既当了「出题人」又当了「考生」，等于自己出题自己答。模型层面的表现你已经见过：T-Learner 在训练集上自评 Qini 高达 <code>+0.3968</code>，换到验证集立刻掉到 <code>+0.3625</code>——那还是普通模型；树把「挑结构」这件事做到了极致，乐观偏差只会更严重。</p>
+<p>**诚实划分（honest split / honest estimation）**的解法是「分家」：把一个叶子该干的两件事交给两批互不相交的样本。</p>
+<ul>
+<li><strong>结构子样本</strong>：只用来决定「在哪里切」（挑结构）；</li>
+<li><strong>估计子样本</strong>：不参与任何切分决策；等树形完全定下来后，只用它算每个叶子的 $\bar{y}_t - \bar{y}_c$（报效果）。</li>
+</ul>
+<p>因为估计子样本从未参与「选切分」，它对树形的「好看」没有贡献，所以它报出来的叶子增量才是无偏的——结构再幸运，也骗不到没参与选择的那批样本。本仓库 <code>CausalForest(n_estimators=100, max_depth=5, min_samples_leaf=30, max_features=&quot;sqrt&quot;, honest_frac=0.5, random_state=0)</code> 的诚实划分实现细节如下（对应真实代码）：</p>
+<ol>
+<li>每棵树先从全体样本做一次 <strong>Bootstrap</strong>（有放回）得到 <code>boot</code>；</li>
+<li>再从全体样本里<strong>无放回</strong>随机抽出比例 <code>honest_frac</code>（默认 0.5）的样本作为估计子样本 <code>est</code>；</li>
+<li>结构子样本取 <code>boot &amp; ~est</code>；若太小（少于 <code>max(20, 2 * min_samples_leaf)</code> 个），回退直接用 <code>boot</code> 当结构子样本（保证树还能长起来）；</li>
+<li>树的结构<strong>只</strong>由结构子样本生长（切分时依旧要求两侧双臂、增益超 <code>min_gain</code>）；</li>
+<li>长到叶子时，把<strong>估计子样本</strong>中落入该叶子的样本拿来算 <code>tau</code>；若该叶子的估计子样本太少（少于 2 个）或缺少 treatment / control 任意一侧，则<strong>回退</strong>用结构子样本在该叶子的统计（<code>stats[&quot;tau&quot;]</code>）来估计。</li>
+</ol>
+<p>注意这套流程的关键效果：即使树因为结构子样本的「运气」切出了噪声分裂，叶子报告的增量数字也来自另一批没参与选择的人，从而<strong>不再被「选中即夸大」所污染</strong>。<code>honest_frac</code> 越大，叶子估计越干净，但留给结构生长的样本越少（树会变浅、候选切分变糙），所以 0.5 是一个常用的折中点——这也是 6.9 练习 5 想让你亲手验证的权衡。</p>
+<h3 id="664-与工业版grf--econml--causalml的差距清单">6.6.4 与工业版（grf / EconML / causalml）的差距清单</h3>
+<p>本仓库的 CausalForest 是<strong>教学简化版</strong>：保留主干思想、拿掉统计细节，让代码短到可以逐行读懂。认清差距，才知道工业版多做了哪些事：</p>
+<table>
+	<thead>
+			<tr>
+					<th>本包简化实现</th>
+					<th>grf / EconML 等工业版</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>分裂准则 = 叶子增量的均值化方差缩减（6.3.2 的 <code>G</code> 公式）</td>
+					<td>divergence / CTS 等理论准则，且对每个候选分裂做<strong>显著性检验</strong>，噪声分裂更难蒙混过关</td>
+			</tr>
+			<tr>
+					<td>叶子报告 <code>mean_t - mean_c</code>（或诚实子样本上的差值）</td>
+					<td>在叶子内部再做<strong>局部线性 / 岭回归平滑</strong>，靠近特征空间边界处更准</td>
+			</tr>
+			<tr>
+					<td>只输出点估计 <code>predict_tau</code></td>
+					<td>额外给出每个预测的<strong>方差估计与置信区间</strong>（借助 OOB 样本），能回答「这个增量靠不靠谱」</td>
+			</tr>
+			<tr>
+					<td>教学口径，无渐近理论</td>
+					<td>论文级性质：估计一致性、渐近正态，支撑严谨的因果推断</td>
+			</tr>
+			<tr>
+					<td>只为 CATE 这一目标手工实现</td>
+					<td>同一套「广义随机森林」框架还能估计分位数效应、工具变量效应等</td>
+			</tr>
+	</tbody>
+</table>
+<p>一句话：<strong>本包给你因果森林的骨架与直觉；要上生产、要置信区间，请换 grf / EconML / causalml（地图见 docs/08）。</strong></p>
+<hr>
+<h2 id="67-怎么选元学习器uplift-树还是因果森林">6.7 怎么选：元学习器、Uplift 树还是因果森林</h2>
+<p>学到这里，你已经有三类工具了。它们不是互相替代，而是各有主场：</p>
+<table>
+	<thead>
+			<tr>
+					<th>决策维度</th>
+					<th>S/T/X 元学习器</th>
+					<th>UpliftTree</th>
+					<th>CausalForest</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>你要什么产出</td>
+					<td>每人一个分数（排序投放）</td>
+					<td>能念给业务听的规则 + 分数</td>
+					<td>稳定的分数，最好还有不确定性</td>
+			</tr>
+			<tr>
+					<td>可解释性</td>
+					<td>低（黑盒做差）</td>
+					<td>高（天然规则）</td>
+					<td>中（树多，靠特征重要性/偏依赖图）</td>
+			</tr>
+			<tr>
+					<td>对基线的免疫力</td>
+					<td>靠模型设计（X-Learner 等）</td>
+					<td>分裂目标与基线无关，天然免疫</td>
+					<td>同 Uplift 树</td>
+			</tr>
+			<tr>
+					<td>方差/过拟合风险</td>
+					<td>取决于基模型</td>
+					<td>高（单树），需浅树+大叶子</td>
+					<td>低（平均 + 随机化 + 诚实）</td>
+			</tr>
+			<tr>
+					<td>特征多、信噪比低</td>
+					<td>强（基模型可换 LightGBM 等）</td>
+					<td>弱（贪心树捡噪声）</td>
+					<td>中（比单树好，仍不及强基模型）</td>
+			</tr>
+			<tr>
+					<td>样本量需求</td>
+					<td>中</td>
+					<td>中高（叶子要双臂且够大）</td>
+					<td>中高（还要分结构/估计两拨）</td>
+			</tr>
+			<tr>
+					<td>本包实现</td>
+					<td>完整（docs/04、05）</td>
+					<td>完整 + <code>show_tree()</code></td>
+					<td>完整（简化诚实森林）</td>
+			</tr>
+	</tbody>
+</table>
+<p>给几条务实的经验法则：</p>
+<ol>
+<li><strong>业务要「规则」而非「分数」</strong>（比如运营要按人群包投放、要写进文案话术）→ 优先 UpliftTree，把 <code>show_tree()</code> 打出来给业务看；</li>
+<li><strong>要做千人千面、批量打分排序</strong>（比如 App 弹窗人群包）→ 优先 CausalForest 或 T-Learner，比较两者验证 Qini 决定；</li>
+<li><strong>特征很多、信号很弱、样本很大</strong>（比如几十个特征、几十万用户）→ 优先元学习器 + 强基模型（RandomForest/LightGBM），树和森林的教学版很快到天花板；</li>
+<li><strong>treatment 占比很小或组间样本量极不平衡</strong> → 优先 X-Learner（docs/05 的倾向得分加权思路）；Uplift 树此时容易在浅层就耗尽某一臂；</li>
+<li>无论选谁，<strong>模型选择一律看验证集 Qini / AUUC</strong>，绝不看训练集自评（docs/07 会把整套流程串起来）。</li>
+</ol>
+<hr>
+<h2 id="68-易错点与常见误区">6.8 易错点与常见误区</h2>
+<ol>
+<li><strong>把 Uplift 树当普通树，拿 <code>y</code> 当分裂目标</strong>：Uplift 树的分裂目标与叶子统计都是增量。有人图省事直接拿 sklearn 回归树拟合 <code>y</code>，得到的树找的是「结果高的人」不是「增量高的人」——这是「用预测代替增量」在树上的翻版（6.2 的对照实验就是证据）。</li>
+<li><strong>看到树里出现 <code>x4</code>（噪声特征）就怀疑实现坏了</strong>：有限样本下任何贪心树都会捡到噪声分裂（6.5 解剖过）。正确的判断标准不是「树里有没有噪声特征」，而是<strong>验证集 Qini 稳不稳、<code>min_gain</code>/<code>min_samples_leaf</code> 调没调</strong>。</li>
+<li><strong>叶子太小还相信它的 <code>tau</code></strong>：叶子只有几十人时，<code>tau</code> 的抽样误差可能高达 0.2+。叶子之间 <code>tau</code> 差不到 ~0.2 的，别当真，重点看整体梯度；要稳定数字就用森林。</li>
+<li><strong>忘记叶子必须双侧双样本</strong>：treatment 占比极端时（比如 5%），深树很容易在某支耗尽 control 而在浅处停住。先把 <code>min_samples_leaf</code> 调大，或换 T/X-Learner。</li>
+<li><strong>单棵树与森林共用同一套保守/激进超参</strong>：单树（如 <code>max_depth=4, min_samples_leaf=60</code>）为了控方差通常要比森林（<code>max_depth=5, min_samples_leaf=30</code>）更「保守」；森林靠平均兜底，单树只能靠正则兜底。</li>
+<li><strong>把叶子 <code>tau</code> 当成叶内每个人的精确增量</strong>：叶子给的是<strong>平均</strong>增量，同叶内仍有异质（树只是把它近似成了同质）。做预算时按叶子均值估算没问题，但别把它当个体真值。</li>
+<li><strong>忘了固定 <code>random_state</code></strong>：Uplift 树的切分、森林的 bootstrap/特征抽样都带随机性。不固定种子，两次跑出来的 Qini 差异会被误判成「模型 A 比模型 B 好」。</li>
+</ol>
+<hr>
+<h2 id="69-动手调参练习引导配合-examples04-食用">6.9 动手调参练习引导（配合 examples/04 食用）</h2>
+<p>仓库根目录运行 <code>python examples/04_Uplift树与因果森林.py</code> 后，依次做以下实验并记录 Qini（建议固定用 7:3 验证集比较，避免训练集乐观偏差）：</p>
+<ol>
+<li><strong>加深树</strong>：<code>max_depth</code> 从 2 → 4 → 6，看训练 Qini 是否一直涨、验证 Qini 是否先涨后跌（找到过拟合拐点）；</li>
+<li><strong>放大叶子</strong>：<code>min_samples_leaf</code> 从 30 → 120 → 600，看叶子数骤减、<code>show_tree()</code> 更易读、验证 Qini 是否更稳；</li>
+<li><strong>收紧 min_gain</strong>：<code>min_gain</code> 从 1e-6 提到 1e-2，观察树是否不再切 <code>x4</code> 之类的噪声分裂（对照 6.5）；</li>
+<li><strong>单树 vs 森林</strong>：同参数下比较 UpliftTree 与 CausalForest 的验证 Qini（参考实测：T-Learner 0.3625、CausalForest 0.3580、UpliftTree 0.3483、Oracle 0.3610）；</li>
+<li><strong>森林去诚实化</strong>：把 <code>honest_frac</code> 从 0.5 改成 0（等价于不做诚实划分），对比验证 Qini 与叶子数字，体会 6.6.3 的乐观偏差；</li>
+<li><strong>换更难的数据</strong>：<code>generate_experiment_data(n=2000, noise=1.5, tau_scale=0.5)</code>，让真实增量更小、噪声更大，重做 1–5，观察森林相对单树、相对 T-Learner 的优势如何变化。</li>
+</ol>
+<p>每做完一个实验，用一句话写下「你改了什么 → 验证 Qini 怎么变 → 为什么」。能写满六句，这一章就算真正吃透了。</p>
+<hr>
+<h2 id="610-小结">6.10 小结</h2>
+<table>
+	<thead>
+			<tr>
+					<th>对比维度</th>
+					<th>普通回归树</th>
+					<th>UpliftTree</th>
+					<th>CausalForest</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>分裂目标</td>
+					<td><code>y</code> 的方差缩减</td>
+					<td>增量的方差缩减 <code>G</code>（6.3.2）</td>
+					<td>同 UpliftTree，但结构只由结构子样本决定</td>
+			</tr>
+			<tr>
+					<td>叶子输出</td>
+					<td>$\bar{y}$</td>
+					<td>$\bar{y}_t - \bar{y}_c$</td>
+					<td>诚实估计子样本上的 $\bar{y}_t - \bar{y}_c$</td>
+			</tr>
+			<tr>
+					<td>可解释性</td>
+					<td>高（找高 <code>y</code> 人群）</td>
+					<td>高（找高增量人群）</td>
+					<td>中（树多，靠特征重要性/偏依赖）</td>
+			</tr>
+			<tr>
+					<td>方差控制</td>
+					<td>靠 depth/叶子数</td>
+					<td>靠 depth/叶子数/min_gain</td>
+					<td>靠平均 + 随机化 + 诚实划分</td>
+			</tr>
+			<tr>
+					<td>典型场景</td>
+					<td>预测</td>
+					<td>要规则、要讲给业务听</td>
+					<td>要稳定、要批量打分上线</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>一句话记忆</strong>：元学习器把增量当作「事后做差」的结果，Uplift 树把增量当作「分裂与报告的目标」，因果森林再用「多树平均 + bootstrap/随机特征两把钥匙 + 诚实划分」把单棵 Uplift 树的方差和乐观偏差双双降下来——三者层层递进，正好对应本仓库 trees 模块从 <code>UpliftTree</code> 到 <code>CausalForest</code> 的代码演进。</p>
+<hr>
+<h2 id="611-自测题">6.11 自测题</h2>
+<p>1.（选择）Uplift 树与普通回归树的根本区别是：A. 前者用 <code>max_depth</code> 正则而后者不用；B. 前者以「叶子内 treated 与 control 的均值差」为分裂与报告目标，后者以「结果 <code>y</code> 的均值」为目标；C. 前者只能处理二分类 treatment；D. 前者不能输出单个样本的分数。
+2.（读树，简答）用 6.4.2 那棵小树回答：某新用户特征 <code>x1=0.7, x2=-0.6, x3=0.1, x4=0.9</code> 会落到哪个叶子？树给出的 <code>tau</code> 约为多少？另一个用户 <code>x1=0.2, x2=-0.9, x4=-0.1</code> 呢？两人各属于 docs/02 里的哪类人群（说服型/沉睡狗/无动于衷/必然型）？
+3.（计算）复算 6.5 中 <code>x2&lt;=-0.815</code> 节点上按 <code>x4&lt;=-0.057</code> 切分的增益（提示：<code>tau_L=-1.029, tau_R=-0.735, n_L=396, n_R=462</code>，父节点 <code>tau≈-0.868</code>，<code>n=858</code>），并说明为什么真实增量相同的两群人仍可能被切出正增益。
+4.（简答）为什么 Uplift 树要求每次切分后左右两侧都同时存在 treatment 与 control？若某次切分把某侧切成了纯 control，代码会怎么处理？若整个节点已经只剩单臂样本呢？
+5.（简答）「诚实划分」解决的是什么问题？<code>CausalForest(honest_frac=0.5)</code> 中的 <code>0.5</code> 指什么？若某叶子的估计子样本太少或缺失某侧，实现会回退到什么？
+6.（判断，逐个说明对错）a) Uplift 树在训练集上的 Qini 一定小于其在验证集上的 Qini；b) 树里出现纯噪声特征 <code>x4</code> 的分裂说明实现有 bug；c) <code>min_samples_leaf</code> 调大通常会降低叶子估计的方差、但可能丢失细粒度人群；d) 森林的 <code>max_features=&quot;sqrt&quot;</code> 让每个分裂节点只从约 $\sqrt{p}$ 个随机特征里找最优切分。
+7.（动手）在 <code>examples/04_Uplift树与因果森林.py</code> 里把 <code>min_samples_leaf</code> 改成 600 重跑，对比 <code>show_tree()</code> 的行数与验证 Qini，用一句话解释你看到的现象。</p>
+<h2 id="参考答案">参考答案</h2>
+<details>
+<summary>点击展开（参考答案）</summary>
+<p><strong>题 1</strong>：B。A 不对（普通树同样有 <code>max_depth</code>）；C 不对（<code>w</code> 必须两臂 0/1，但「二分类」说的是处理臂的个数而非 <code>y</code> 的类型，Uplift 树同样能处理连续结果）；D 不对（<code>predict_tau</code> 会给每个样本返回其所在叶子的 <code>tau</code>）。</p>
+<p><strong>题 2</strong>：用户一 <code>x1=0.7</code>：根节点 <code>x1 &gt; 0.521</code> 走右；<code>x2=-0.6 &gt; -0.811</code> 走右；<code>x1=0.7 &gt; 0.597</code> → 落到叶子 <code>x1&gt;0.597</code>（n=1274），<code>tau≈+2.862</code>——典型「说服型」，该发。用户二 <code>x1=0.2</code>：<code>x1&lt;=0.521</code> 走左；<code>x2=-0.9 &lt;= -0.815</code> 走左；<code>x4=-0.1 &lt;= -0.057</code> 走左，落到叶子（n=396），<code>tau≈-1.029</code>——典型「沉睡狗」，别发。（若 <code>x4</code> 换成大于 -0.057 的值，则落另一叶子，<code>tau≈-0.735</code>，结论不变。）</p>
+<p><strong>题 3</strong>：代入公式得 $G = (396/858)(-1.029+0.868)^2 + (462/858)(-0.735+0.868)^2 \approx 0.0120 + 0.0095 \approx 0.0215 &gt; 10^{-6}$，分裂被保留。两群真实增量相同，但每个叶子的 <code>tau</code> 是有限样本上的估计，会围绕真实值随机波动；只要左右两侧的估计恰好「一高一低」，增益就是正的。这正是噪声分裂的来源，也是 <code>min_gain</code> 与「森林 + 诚实划分」存在的意义。</p>
+<p><strong>题 4</strong>：叶子要输出 $\bar{y}_t - \bar{y}_c$，前提是两种人都有，否则无法估计增量、也没有「发给谁」的规则。代码层面 <code>_best_split</code> 会跳过任何左右一侧 <code>n_t==0</code> 或 <code>n_c==0</code> 的候选切分；若节点本身已经单臂，<code>_node_stats</code> 把 <code>tau</code> 记为 0，且 <code>_grow_tree</code> 的停止条件会让该节点不再分裂。</p>
+<p><strong>题 5</strong>：解决「用同一份数据既挑树结构又报叶子效果」的选择性/乐观偏差：结构子样本决定怎么切，独立的估计子样本只负责算叶子增量，使报告无偏。<code>0.5</code> 是估计子样本占全体样本的比例。回退：若叶子内估计子样本不足（少于 2 个）或缺少 treatment/control 任意一侧，用结构子样本在该叶子的统计（<code>stats[&quot;tau&quot;]</code>）代替。</p>
+<p><strong>题 6</strong>：a) 错——训练集自评通常<strong>高于</strong>验证集（乐观偏差，实测 0.3968 vs 0.3625）；b) 错——噪声分裂是贪心树在有限样本下的正常现象，重点看验证集指标与正则参数；c) 对；d) 对——<code>&quot;sqrt&quot;</code> 表示每个分裂候选只在约 <code>ceil(sqrt(p))</code> 个随机特征里找。</p>
+<p><strong>题 7</strong>：开放题。参考现象：<code>min_samples_leaf=600</code> 会让树变短、叶子数骤减、<code>show_tree()</code> 明显缩短且每个叶子 <code>n &gt;= 600</code>；验证 Qini 可能略降（规则太粗）或更稳（方差更小）——请以自己实测为准，并尝试用「偏差-方差权衡」解释。</p>
+</details>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/07_%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98_%E5%86%B3%E7%AD%96%E4%B8%8E%E6%A1%88%E4%BE%8B/">← 上一篇：07 综合实战：从增量模型到营销决策</a>
+    <a class="pager right" href="/causal/05_%E8%BF%9B%E9%98%B6%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_X%E4%B8%8ER%E4%B8%8EDR/">下一篇：05 进阶元学习器：X-Learner（可动手）与 R- / DR-Learner（概念） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 进阶话题与学习资源：从这里走向真实世界 · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：看懂「RCT 之外的真实世界」——为什么观测数据需要倾向得分、双重稳健等因果工具；建立工业界因果推断工具地图（grf / EconML / causalml 等）与论文阅读路线；把本仓库学到的东西接到更广的研究与工程话题上；预计阅读：35 分钟；前置阅读：docs/01–docs/07 全部（本章假设你已 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="08 进阶话题与学习资源：从这里走向真实世界">
+<meta property="og:description" content=" 本阶段目标：看懂「RCT 之外的真实世界」——为什么观测数据需要倾向得分、双重稳健等因果工具；建立工业界因果推断工具地图（grf / EconML / causalml 等）与论文阅读路线；把本仓库学到的东西接到更广的研究与工程话题上；预计阅读：35 分钟；前置阅读：docs/01–docs/07 全部（本章假设你已能独立跑通完整流程）；配套代码：本章无固定脚本，动手部分指向官方教程与真实数据集 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/08_%E8%BF%9B%E9%98%B6%E8%AF%9D%E9%A2%98%E4%B8%8E%E5%AD%A6%E4%B9%A0%E8%B5%84%E6%BA%90/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>08 进阶话题与学习资源：从这里走向真实世界</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 7 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/08_%e8%bf%9b%e9%98%b6%e8%af%9d%e9%a2%98%e4%b8%8e%e5%ad%a6%e4%b9%a0%e8%b5%84%e6%ba%90.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#81-从-rct-走向观测数据增量建模的真正战场">8.1 从 RCT 走向观测数据：增量建模的真正战场</a>
+      <ul>
+        <li><a href="#811-rct-为什么省心">8.1.1 RCT 为什么「省心」</a></li>
+        <li><a href="#812-观测数据的问题混淆与自选择">8.1.2 观测数据的问题：混淆与自选择</a></li>
+        <li><a href="#813-两件标准武器倾向得分与结果模型">8.1.3 两件标准武器：倾向得分与结果模型</a></li>
+        <li><a href="#814-更进一步的元学习器改造">8.1.4 更进一步的元学习器改造</a></li>
+        <li><a href="#815-假设被违反时怎么办敏感性分析">8.1.5 假设被违反时怎么办：敏感性分析</a></li>
+        <li><a href="#816-别忘了rct-的结论也不总是可迁移的">8.1.6 别忘了：RCT 的结论也不总是可迁移的</a></li>
+      </ul>
+    </li>
+    <li><a href="#82-进阶模型地图工业界在用什么">8.2 进阶模型地图：工业界在用什么</a></li>
+    <li><a href="#83-其他进阶方向地图之外的风景">8.3 其他进阶方向（地图之外的风景）</a></li>
+    <li><a href="#84-学完本仓库之后一条可执行的前进路线">8.4 学完本仓库之后：一条可执行的前进路线</a></li>
+    <li><a href="#85-术语中英对照表">8.5 术语中英对照表</a></li>
+    <li><a href="#86-常见疑问速答faq">8.6 常见疑问速答（FAQ）</a></li>
+    <li><a href="#87-一张图把整条路串起来">8.7 一张图：把整条路串起来</a></li>
+    <li><a href="#88-开放思考题">8.8 开放思考题</a></li>
+    <li><a href="#参考答案">参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：看懂「RCT 之外的真实世界」——为什么观测数据需要倾向得分、双重稳健等因果工具；建立工业界因果推断工具地图（grf / EconML / causalml 等）与论文阅读路线；把本仓库学到的东西接到更广的研究与工程话题上；预计阅读：35 分钟；前置阅读：docs/01–docs/07 全部（本章假设你已能独立跑通完整流程）；配套代码：本章无固定脚本，动手部分指向官方教程与真实数据集（见 8.4）；配套练习：文末开放思考题。</p>
+</blockquote>
+<hr>
+<h2 id="81-从-rct-走向观测数据增量建模的真正战场">8.1 从 RCT 走向观测数据：增量建模的真正战场</h2>
+<h3 id="811-rct-为什么省心">8.1.1 RCT 为什么「省心」</h3>
+<p>本仓库全程用的是随机对照实验数据（<code>w</code> 与特征完全独立），因此可以放心写</p>
+<p>$$\hat{\tau}<em>{\text{ATE}} = \bar{y}</em>{w=1} - \bar{y}_{w=0}$$</p>
+<p>随机化保证了 treatment 组与 control 组在<strong>期望意义上是同一群人</strong>：除了「有没有被 treatment」，两组在其他一切方面都可比，所以均值差就是因果效应。模型层面的异质性估计（元学习器、Uplift 树）之所以成立，靠的也是同一件事——每个叶子/每个小区间里，treated 与 control 依然可比。</p>
+<p><strong>拿到一份自称「随机实验」的数据时，先验两道指纹再动手</strong>：① <code>w</code> 的比例应接近声明的分配概率（<code>generate_experiment_data(treat_prob=0.5)</code> 里约各半）；② 每个特征在两臂的均值应几乎重合（差异远小于各自标准差）。用几行 numpy 就能查：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>X1, X0 <span style="color:#f92672">=</span> X[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">1</span>], X[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>]
+</span></span><span style="display:flex;"><span>print(X1<span style="color:#f92672">.</span>mean(axis<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>) <span style="color:#f92672">-</span> X0<span style="color:#f92672">.</span>mean(axis<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>))   <span style="color:#75715e"># 随机化下应接近 0</span>
+</span></span><span style="display:flex;"><span>print(X1<span style="color:#f92672">.</span>std(axis<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>), X0<span style="color:#f92672">.</span>std(axis<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>))      <span style="color:#75715e"># 差异远大于 0.1 个标准差就要警惕</span>
+</span></span></code></pre></div><p>如果某特征在两臂差异显著（比如「历史消费额」在发券组明显更高），这份「实验数据」很可能混入了运营选择——先按 8.1.2 之后的观测数据思路处理，而不是直接套 RCT 公式。这也是 docs/07 在真实数据（Hillstrom）上动手前最值得先做的一步检查。</p>
+<h3 id="812-观测数据的问题混淆与自选择">8.1.2 观测数据的问题：混淆与自选择</h3>
+<p>但现实里大部分历史数据不是实验数据：<strong>谁被 treatment，往往是「自己选的」或「运营挑的」</strong>。老用户收到大额券、高价值客户被优先挽留、愿意点广告的人本来就爱买……于是</p>
+<p>$$w \not!\perp (y_0, y_1) \mid X$$</p>
+<p>直接做 $\bar{y}<em>{w=1} - \bar{y}</em>{w=0}$ 会把「选择效应」和「处理效应」混在一起。把均值差拆开看：</p>
+<p>$$E\big[\bar{y}<em>{w=1} - \bar{y}</em>{w=0}\big] ;=; \underbrace{\tau}<em>{\text{真实增量}} ;+; \underbrace{\big(E[y_0 \mid w{=}1] - E[y_0 \mid w{=}0]\big)}</em>{\text{选择偏差}}$$</p>
+<p>第二项是「两组人本来就不一样」造成的伪差异：即使发券毫无效果（$\tau=0$），只要被发券的人本身基线更高，均值差依然显著为正。这类<strong>同时影响 treatment 分配、又影响结果</strong>的变量叫<strong>混淆变量（confounder）</strong>。</p>
+<p>看一个具体的数字例子。假设老客不发券时平均消费 5 元、新客 2 元，发券其实毫无效果（真增量 0）；发券组里 60% 是老客、不发组里只有 20% 是老客。直接做均值差：</p>
+<p>$$(0.6 \times 5 + 0.4 \times 2) - (0.2 \times 5 + 0.8 \times 2) = 3.8 - 2.6 = 1.2 ;\neq; 0$$</p>
+<p>你会「测出」增量 +1.2——纯粹是<strong>选择偏差</strong>。RCT 之所以能免掉这一课，是因为随机化保证了两组的老客比例在期望上相等；观测数据没有这层保护，只能靠建模去「事后补随机化」。</p>
+<h3 id="813-两件标准武器倾向得分与结果模型">8.1.3 两件标准武器：倾向得分与结果模型</h3>
+<p>观测数据下要重建「可比性」，业界有两件标准武器，都建立在两个假设之上：</p>
+<ul>
+<li><strong>可忽略性 / 无混淆假设（unconfoundedness）</strong>：给定特征 $X$ 后，treatment 分配与潜在结果独立，即 $(y_0, y_1) \perp w \mid X$——意思是「所有影响分配与结果的变量都被我们观测到了」；</li>
+<li><strong>正性 / 重叠假设（positivity / overlap）</strong>：对任意 $x$，倾向得分 $e(x) = P(w=1 \mid X=x)$ 严格落在 $(0,1)$ 之间——意思是每种特征组合下，两臂都有人。</li>
+</ul>
+<p><strong>武器一：倾向得分加权（IPW）。</strong> 估计 $e(x)$（如逻辑回归），然后给每个样本按「被分配到实际组的概率的倒数」加权，把两臂重新配平成「看起来像随机实验」：</p>
+<p>$$\hat{\tau}_{\text{IPW}} = \frac{1}{n}\sum_i \frac{w_i, y_i}{e(x_i)} ;-; \frac{1}{n}\sum_i \frac{(1-w_i), y_i}{1-e(x_i)}$$</p>
+<p>直觉：control 组里一个「很像会被 treatment」的人（$e(x)$ 大）被选进对照很罕见，所以他的结果要放大权重才代表「没被 treatment 的人」；反之亦然。权重失衡时 IPW 方差很大，所以实践里常对 $e(x)$ 做截断（本仓库 X-Learner 就对倾向得分做了 <code>clip(0.02, 0.98)</code>，同一道理）。</p>
+<p>用 sklearn 十分钟就能写出 IPW 的骨架（通用写法，不属于本仓库 API）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.linear_model <span style="color:#f92672">import</span> LogisticRegression
+</span></span><span style="display:flex;"><span>e <span style="color:#f92672">=</span> LogisticRegression(max_iter<span style="color:#f92672">=</span><span style="color:#ae81ff">2000</span>)<span style="color:#f92672">.</span>fit(X, w)<span style="color:#f92672">.</span>predict_proba(X)[:, <span style="color:#ae81ff">1</span>]
+</span></span><span style="display:flex;"><span>e <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>clip(e, <span style="color:#ae81ff">0.02</span>, <span style="color:#ae81ff">0.98</span>)                       <span style="color:#75715e"># 截断极端倾向得分</span>
+</span></span><span style="display:flex;"><span>ate_ipw <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>mean(w <span style="color:#f92672">*</span> y <span style="color:#f92672">/</span> e) <span style="color:#f92672">-</span> np<span style="color:#f92672">.</span>mean((<span style="color:#ae81ff">1</span> <span style="color:#f92672">-</span> w) <span style="color:#f92672">*</span> y <span style="color:#f92672">/</span> (<span style="color:#ae81ff">1</span> <span style="color:#f92672">-</span> e))
+</span></span></code></pre></div><p>跑通这段代码后请做两个练习：① 把 <code>X</code> 换成随机噪声，看 <code>ate_ipw</code> 与直接均值差的差别（此时倾向得分 ≈ 常数，IPW 应退化为普通均值差）；② 把 <code>w</code> 换成「有选择偏差的伪随机」（比如 <code>w = (x2 &gt; 0)</code>），比较两者——你会亲眼看到 8.1.2 那 1.2 的伪增量是怎么被 IPW 压下去的。</p>
+<p><strong>武器二：结果模型 + 双重稳健（DR）。</strong> 再学两个结果模型 $\hat{m}_1(x)=E[y \mid w{=}1,x]$、$\hat{m}_0(x)=E[y \mid w{=}0,x]$，把 IPW 的残差修正项叠加上去：</p>
+<p>$$\hat{\tau}_{\text{DR}} = \frac{1}{n}\sum_i\Big[\hat{m}_1(x_i)-\hat{m}_0(x_i) + \frac{w_i,(y_i-\hat{m}_1(x_i))}{e(x_i)} - \frac{(1-w_i),(y_i-\hat{m}_0(x_i))}{1-e(x_i)}\Big]$$</p>
+<p><strong>双重稳健</strong>的意思是：只要<strong>倾向得分模型与结果模型二者之一</strong>正确，$\hat{\tau}_{\text{DR}}$ 就是无偏的——两个模型都有机会犯错，但不需要两个都完美。这是观测数据因果推断的「黄金组合」，EconML 的 DML、DR-Learner 都是它的现代机器学习版本。</p>
+<h3 id="814-更进一步的元学习器改造">8.1.4 更进一步的元学习器改造</h3>
+<p>观测数据下，本仓库的 S/T/X 元学习器做三处改造即可续命：</p>
+<ol>
+<li><strong>T-Learner 的 control 模型不能直接当反事实</strong>，要把 $e(x)$ 纳入估计或做加权；</li>
+<li><strong>X-Learner 天然吃倾向得分</strong>（仓库里 <code>XLearner</code> 的第四步 <code>e(x)·g0 + (1-e(x))·g1</code> 就是为样本不平衡设计的，观测数据下同样适用）；</li>
+<li>更强的替代品是 <strong>R-Learner / DML（双重机器学习）</strong>：先用机器学习剥掉 $X$ 对 $y$ 与 $w$ 的解释（Neyman 正交化），再在残差上估计增量，能容忍更复杂的 $e(x)$ 与 $\hat m$。</li>
+</ol>
+<p>本仓库 <code>metrics.transformed_outcome(y, w, p)</code> 是通往这些方向的「第一块垫脚石」——它把「估计增量」改写成「回归一个带权结果变量」的普通监督问题，R-Learner 的核心直觉就藏在里面。如果你想把仓库代码往观测数据方向自己扩展，最小的一步是：给 T-Learner 的两组样本各乘上 IPW 权重再训练（sklearn 多数模型支持 <code>sample_weight</code>），并在 README 里注明「我们假设无混淆成立」——先能诚实地说出假设，再谈方法。</p>
+<h3 id="815-假设被违反时怎么办敏感性分析">8.1.5 假设被违反时怎么办：敏感性分析</h3>
+<p>观测数据的因果结论全部押在「无混淆 + 正性」上。如果存在<strong>未观测到的混淆变量</strong>（比如运营私下还打过电话、推荐算法在背后排序），$e(x)$ 永远学不到它，IPW/DR 都会悄悄失效。这时能做的不是假装没事，而是<strong>敏感性分析</strong>：问「需要一个多强的未观测混淆，才能把我现在的结论翻转？」。</p>
+<ul>
+<li>朴素做法：在 $e(x)$ 里人为加入一个「隐藏变量」并扫它的强度，看 $\hat\tau$ 何时从正变负；</li>
+<li>进阶做法：计算 <strong>E-value</strong> 等指标，报告「结论对未观测混淆的稳健程度」；</li>
+<li>工程态度：观测模型只用来「圈定值得做实验的人群」，把「给钱」的最终判断交给小流量随机验证（docs/07 的心法在观测数据下只更必要、不更可选）。</li>
+</ul>
+<h3 id="816-别忘了rct-的结论也不总是可迁移的">8.1.6 别忘了：RCT 的结论也不总是可迁移的</h3>
+<p>最后泼一盆冷水：<strong>「内部有效」不等于「外部有效」</strong>。A/B 实验在它的样本与环境下结论可信（内部有效性高），但把这个结论搬到<strong>不同人群、不同渠道、不同季节</strong>时可能失效——实验人群是「过去 12 个月买过的老客」，你拿去指导「拉新」，样本就完全不同；合成数据里 <code>x1 &gt; 0.5</code> 的规则也不会自动出现在新市场。所以：</p>
+<ul>
+<li>观测数据建模 = 靠假设补因果，<strong>敏感性分析</strong>（如果存在未观测混淆，结论会翻盘吗）是标配动作；</li>
+<li>实验数据建模 = 假设少，但<strong>结论只对实验覆盖的人群/环境负责</strong>；</li>
+<li>工程上最稳的姿势永远是：<strong>能跑实验就跑实验</strong>，模型负责把实验结论从「小样本」外推到「全量人群」，再用下一期实验验证外推是否成立。</li>
+</ul>
+<p>迁移之前，至少先回答三个问题（这是「外部有效性」的可执行版本）：</p>
+<ol>
+<li><strong>人群一样吗？</strong> 实验样本是「12 个月内买过的老客」，你的投放对象是「新注册用户」——连生成公式里的 <code>x1 &gt; 0.5</code> 规则都未必存在，谈何迁移；</li>
+<li><strong>环境一样吗？</strong> 季节、竞品促销、券面额、触达渠道变了，同样的 treatment 在不同环境下增量可以差数倍；</li>
+<li><strong>机制一样吗？</strong> 实验里发的是「无门槛券」，你要上线的是「满减券」——treatment 本身变了，这不叫迁移，叫新实验。</li>
+</ol>
+<p>一个经典的失败姿势：Hillstrom 实验证明「男装邮件对老客有增量」，团队直接把同一套模型拿去给「从未买过男装的女性新客」发男装邮件，ROI 为负——人群、机制全变了。正确姿势是把结论当作「假设」，用分层抽样在目标人群上跑一轮小实验校准后再放量。</p>
+<hr>
+<h2 id="82-进阶模型地图工业界在用什么">8.2 进阶模型地图：工业界在用什么</h2>
+<p>本仓库刻意不用专业库、把算法重写一遍，是为了让你读懂原理。读完本仓库后，请把这些库捡起来——它们才是生产与论文的主战场。</p>
+<p>读下面的表格前，先记住一个坐标系：<strong>这些工具的差异主要体现在三个轴上——① 语言/生态（R、Python、云平台）；② 面向的数据设定（实验数据 / 观测数据 / 都要）；③ 输出（只有分数 / 分数 + 置信区间 / 分数 + 策略）</strong>。表格按这三个轴横向比较，方便你按自己的处境定位。</p>
+<table>
+	<thead>
+			<tr>
+					<th>工具</th>
+					<th>是什么</th>
+					<th>代表性方法</th>
+					<th>什么时候选它</th>
+					<th>入口</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>grf</strong>（R 包）</td>
+					<td>广义随机森林框架</td>
+					<td><code>causal_forest</code>：诚实森林 + 局部线性 + OOB 方差与置信区间</td>
+					<td>要论文级推断、要置信区间</td>
+					<td><a href="https://grf-labs.github.io/grf/">grf-labs.github.io/grf</a></td>
+			</tr>
+			<tr>
+					<td><strong>EconML</strong>（Python，py-why）</td>
+					<td>观测数据异质效应库</td>
+					<td>DML（双重机器学习）、CausalForest、DR-Learner</td>
+					<td>观测数据 + 机器学习 + 想要正交化稳健估计</td>
+					<td><a href="https://www.pywhy.org/EconML/">pywhy.org/EconML</a>（源码 <a href="https://github.com/py-why/EconML">github.com/py-why/EconML</a>）</td>
+			</tr>
+			<tr>
+					<td><strong>causalml</strong>（Python，Uber 系）</td>
+					<td>营销场景全家桶</td>
+					<td>S/T/X/R-Learner + Uplift 树（KL/CTS 准则）+ 多种评估</td>
+					<td>营销/风控要快速试验多种方法对比</td>
+					<td><a href="https://github.com/uber/causalml">github.com/uber/causalml</a>（文档 <a href="https://causalml.readthedocs.io/">causalml.readthedocs.io</a>）</td>
+			</tr>
+			<tr>
+					<td><strong>微软平台内置 uplift</strong></td>
+					<td>Fabric / Azure ML 里的 uplift 建模能力</td>
+					<td>两步法 + 转化结果等，拖拽/Notebook 可用</td>
+					<td>已在微软数据平台、想低代码上线</td>
+					<td><a href="https://learn.microsoft.com/en-us/fabric/data-science/uplift-modeling">learn.microsoft.com: uplift modeling 教程</a></td>
+			</tr>
+			<tr>
+					<td><strong>本仓库 uplift</strong>（教学）</td>
+					<td>numpy/pandas/sklearn 手写</td>
+					<td>S/T/X、UpliftTree、简化 CausalForest、Qini</td>
+					<td>学原理、跑通概念</td>
+					<td>本仓库根目录</td>
+			</tr>
+	</tbody>
+</table>
+<p>选择建议（结合 8.1）：</p>
+<ul>
+<li>你要<strong>严谨推断</strong>（论文、监管、置信区间）→ grf 或 EconML 的 CausalForest（它们正是本仓库第 6 章那颗「诚实因果森林」的工业完全体）；</li>
+<li>你在<strong>观测数据</strong>上做营销/推荐、特征多 → EconML 的 DML 系列最对症；</li>
+<li>你要<strong>大量方法横向对比 + uplift 树</strong> → causalml；</li>
+<li>你只是想<strong>快速验证概念、看懂每一步</strong> → 留在本仓库，把 docs/06 的代码逐行读懂后再出去。</li>
+</ul>
+<p>几个工具的一句话画像（帮助你在文档海洋里定位）：</p>
+<ul>
+<li><strong>grf</strong>：R 生态的老牌正统，<code>causal_forest</code> 输出点估计 + 方差 + 置信区间，社区与论文引用极多；缺点是 R 接口、与 Python 数据管线集成要绕一层。它的「广义随机森林」论文思想值得单独读（同一框架还能做分位数回归、工具变量）。</li>
+<li><strong>EconML</strong>：Python 生态的「正统因果推断」，由微软（现 py-why 社区）维护，最出名的是 DML——在观测数据、高维特征下用任意 ML 基模型做正交化估计，配套 <code>CausalForest</code>、<code>DRLearner</code> 与丰富的正交检验工具。</li>
+<li><strong>causalml</strong>：从营销/增长场景长出来的全家桶，S/T/X/R-Learner、多种 uplift 树（分裂准则带显著性检验）、以及一整套评估与绘图工具几乎「开箱即用」，适合快速横向比较。</li>
+<li><strong>微软平台内置 uplift</strong>：如果公司已经住在 Fabric/Azure 里、不想自己拼管线，官方教程里有完整的两步法建模与评估 demo，适合作为「低代码上线」的备选。</li>
+<li><strong>本仓库 uplift</strong>：上面所有库的共同前提是「你已经懂原理」。看不懂 causalml 的 UpliftTree 为什么比你的复杂，就先别用它——先在本仓库把第 6 章逐行读懂，再出去用库，效率最高。</li>
+</ul>
+<p>给「本仓库毕业生」的库上手指南（每条都基于你已经会的概念）：</p>
+<ul>
+<li>在 EconML 里，<code>CausalForest</code> / <code>DML</code> 的输入还是 <code>(X, y, T)</code>，<code>T</code> 就是我们的 <code>w</code>——先找「把本仓库代码里的 <code>w</code> 换到哪个参数」这个映射，比读十页文档都快；</li>
+<li>在 causalml 里，<code>XLearner(...).fit(X, treatment, y)</code> 后同样要 <code>.predict(X)</code>——先复现一个你已经知道答案的合成数据（seed=42），确认输出和本仓库 <code>predict_tau</code> 的量级一致，再上真实数据；</li>
+<li>库给的 Qini/AUUC 数字若与自研略有出入，先别慌：8.6 FAQ 第 1 条解释了口径差异；</li>
+<li>库的文档假设你懂「元学习器、诚实估计、倾向得分」——这三样你刚好都懂，这就是先学本仓库再去用库的最大红利。</li>
+</ul>
+<hr>
+<h2 id="83-其他进阶方向地图之外的风景">8.3 其他进阶方向（地图之外的风景）</h2>
+<ol>
+<li><strong>多 treatment / 连续 treatment</strong>：现实里不是「发券/不发」二选一，而是 A/B/C 三档券、或「折扣力度 0%~30%」连续剂量。二臂的整套框架（元学习器、曲线评估）要推广到多臂与剂量：产出从「一个增量分数」变成「每臂一个 CATE」甚至「对每个人选最优臂」。grf 的 <code>multi_arm_causal_forest</code>、EconML 的 DR/DML 多臂版是常用起点。<strong>你会遇到的坑</strong>：评估曲线从一条变成「臂对臂」矩阵、样本被分到更多臂导致每臂样本变少——样本量预算要重新算。</li>
+<li><strong>时序与长期效应</strong>：营销干预往往要看长期价值（复购、LTV），但实验通常只观测了两周（Hillstrom 就是）。方法上要用「短期替代指标 + 长期数据校准」搭桥，或把增量建模放进生存分析/面板框架；核心难点是<strong>短期可观测、长期不可观测</strong>——你永远无法立刻知道「这次发券一年后还值不值」。相关的关键词：surrogate outcome、long-term causal effect、panel data。</li>
+<li><strong>Uplift 与强化学习（个性化策略）</strong>：增量建模的终点不是「估计每个人对某个动作的反应」，而是「为每个人选择最优动作」——这正是一个<strong>策略学习（policy learning）<strong>问题。Athey &amp; Wager 的路线是</strong>直接优化决策价值</strong>（把「发错了的代价」写进目标函数）而不是先估 τ 再拍脑袋设阈值；线上还能接 contextual bandit 做动态分配、边学边投。对你最有用的衔接点：docs/07 的「按增量排序投放」其实就是「阈值策略」——策略学习只是把「排序 + 截断」这一步也交给数据去优化。</li>
+<li><strong>增量估计的不确定性</strong>：点估计 <code>predict_tau</code> 给不了「这个增量靠不靠谱」。grf/EconML 给出的<strong>置信区间</strong>能回答「叶子增量 1.1，区间 [0.3, 1.9]，而成本线是 1.2——该不该发？」。判断阈值时请把区间宽度与成本线放在一起看，而不是只盯点估计。本仓库第 6 章诚实划分的意义在这里才真正显形：没有诚实估计，任何区间都是自欺欺人。</li>
+<li><strong>反事实策略评估（off-policy evaluation, OPE）</strong>：有了历史随机数据，能不能<strong>不真跑</strong>就估算「如果把投放策略从 A 换成 B，收益会是多少」？OPE 用倾向得分/重要性采样在旧数据上「重放」新策略，是增量模型上线前做方案对比的利器，也与强化学习的离线评估同源。<strong>注意</strong>：OPE 的方差随「新旧策略差异」爆炸式增长，新策略太激进时评估结果不可信——这也是为什么工业界最终仍要小流量真跑。</li>
+<li><strong>可解释性与公平性</strong>：增量模型可能系统性地把高增量判断集中到某些人群（或反之把某些人群误判为沉睡狗），形成「算法歧视」。相关方向有 counterfactual fairness（反事实公平：换掉敏感属性后决策是否该不变）、以及把树/森林的规则输出与 SHAP 类解释工具结合。做营销可以暂时不管，做风控/医疗请务必考虑。</li>
+</ol>
+<p>这些方向每个都能单独开一门课。本章的目标只是让你知道「门在哪里」：当你遇到「不止两臂」「要看长期」「要自动决策」「要敢上线」时，知道该往哪个关键词去搜。</p>
+<hr>
+<h2 id="84-学完本仓库之后一条可执行的前进路线">8.4 学完本仓库之后：一条可执行的前进路线</h2>
+<p><strong>路线：官方教程 → 经典论文 → 真实数据复现。</strong></p>
+<ol>
+<li>
+<p><strong>第一阶段：官方教程（1–2 周）</strong>。去 EconML 官网跑完 DML 与 CausalForest 的 notebook，去 causalml 跑一遍 quickstart——你会发现 90% 的概念你已经在仓库里见过了，剩下的 10% 是 API 与理论细节。顺路把 grf 的 <code>causal_forest</code> 手册读一遍（R 包，读概念不读代码）。</p>
+<p><strong>本阶段验收标准</strong>：你能用自己的话讲清「EconML 的 DML 相比本仓库 T-Learner 多做了什么」（答案：倾向得分/结果模型都正交化去偏，容忍观测数据与高维特征），并把 docs/07 的验证集 Qini 流程在某个官方 notebook 数据上重跑一遍。</p>
+</li>
+<li>
+<p><strong>第二阶段：精读 2–4 篇论文（2–4 周，按需选读）</strong>。下表四篇是主干，按你兴趣挑两篇精读（方法 → 证明主线 → 实验），其余泛读摘要与结论。</p>
+</li>
+</ol>
+<table>
+	<thead>
+			<tr>
+					<th>论文</th>
+					<th>一句话内容</th>
+					<th>为什么值得读</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Künzel et al. (2019), <em>Metalearners for estimating heterogeneous treatment effects using machine learning</em>, PNAS</td>
+					<td>系统比较 S/T/X 元学习器，解释 X-Learner 何时胜出</td>
+					<td>本仓库 docs/04、05 的源头；读懂它就懂元学习器家族</td>
+			</tr>
+			<tr>
+					<td>Athey &amp; Imbens (2016), <em>Recursive partitioning for heterogeneous causal effects</em>, PNAS</td>
+					<td>把增量当分裂目标的理论化：诚实估计、正则化准则</td>
+					<td>本仓库第 6 章 Uplift 树的理论出处</td>
+			</tr>
+			<tr>
+					<td>Wager &amp; Athey (2018), <em>Estimation and inference of heterogeneous treatment effects using random forests</em>, JASA</td>
+					<td>证明诚实因果森林的一致性并给出置信区间</td>
+					<td>从「会跑森林」到「懂森林为什么可信」的必经之路</td>
+			</tr>
+			<tr>
+					<td>Athey &amp; Wager (2021), <em>Policy learning with observational data</em>, Econometrica</td>
+					<td>直接从数据学「该对谁做什么」的最优策略</td>
+					<td>增量建模的「终点站」，衔接 8.3 的策略学习</td>
+			</tr>
+	</tbody>
+</table>
+<p>读论文的三个实用姿势：① 先读摘要 + 结论 + 实验图，确认「它解决的是不是我的问题」再决定是否精读；② 精读时只追「设定（假设）→ 估计量长什么样 → 为什么无偏/高效」这条主线，证明细节可跳过；③ 每篇读完后用一段话回答「它比上一阶段我学的方法多了什么假设/少了什么假设」。</p>
+<p>延伸阅读（可选）：Nie &amp; Wager 的 R-Learner、Chernozhukov 等的 double/debiased machine learning、Athey &amp; Imbens (2017) 的《The State of Applied Econometrics》综述（适合当 HTE 的宏观地图）。
+3. <strong>第三阶段：真实数据完整复现（3–6 周）</strong>。拿两个公开 RCT 数据集，把 docs/07 的流水线完整跑一遍，并做「自研 vs 工业库」对照。<strong>建议的复现 checklist</strong>：</p>
+<ul>
+<li><input disabled="" type="checkbox"> 用 <code>tools/download_hillstrom.py</code> 拉数据并说清三件事：X 是什么、w 是哪两臂、y 用 spend 还是 conversion；</li>
+<li><input disabled="" type="checkbox"> 用本仓库 S/T/X、UpliftTree、CausalForest 各训一版，验证集 Qini/AUUC 排序；</li>
+<li><input disabled="" type="checkbox"> 用 causalml/EconML 的对应模型训一版，比较 Qini 与运行时间；</li>
+<li><input disabled="" type="checkbox"> 用 lift_table + 成本线定门槛，给出「top X%」投放方案与人均净收益；</li>
+<li><input disabled="" type="checkbox"> 若有 CausalForest 置信区间（工业库），检查 top 人群的区间下限是否仍高于成本线；</li>
+<li><input disabled="" type="checkbox"> 写一段「若上线你会怎么做小流量验证」的方案。</li>
+</ul>
+<p><strong>数据集推荐</strong>：</p>
+<ul>
+<li><strong>Hillstrom</strong>（64,000 客户、随机三组邮件、visit/conversion/spend）——规模小、口径清晰，适合第一次完整复现（本仓库 <code>tools/download_hillstrom.py</code>）；</li>
+<li><strong>Criteo-Uplift 大规模基准</strong>（约 1,390 万行、12 个特征、随机 treatment）——练习大数据量与工业流水线，官方仓库 <a href="https://github.com/criteo-research/large-scale-ITE-UM-benchmark">criteo-research/large-scale-ITE-UM-benchmark</a> 还提供论文与评估口径。</li>
+</ul>
+<ol start="4">
+<li><strong>第四阶段（可选）：观测数据挑战</strong>。找一份公开观测数据，练习 8.1 的倾向得分/DML 流程，并<strong>写清假设</strong>、做敏感性讨论——这个「写清假设」的动作，才是观测数据建模真正值钱的地方。一个可做的练习：从 Hillstrom 里<strong>人为删掉一部分随机性</strong>（比如只保留「history 高」的人进 treatment 组），再造出一个「观测数据」，然后比较朴素均值差、IPW、DML 三者的估计与真实值的距离——你会把 8.1 的课彻底学进骨头里。</li>
+</ol>
+<p>自检标准：学完上述路线后，你应该能不看资料讲清楚三个问题——① RCT 与观测数据对增量建模分别意味着什么；② honest split 为什么能去掉乐观偏差；③ Qini 高 ≠ 赚钱，中间的桥是什么（成本、门槛、验证、执行）。</p>
+<p>如果中途卡住，回到本仓库的对应章节比搜博客更快：看到「两模型做差」回 docs/04、05；看到「树/森林/诚实」回 docs/06；看到「门槛/成本/上线」回 docs/07；看到「倾向得分/混淆」回本章 8.1。</p>
+<hr>
+<h2 id="85-术语中英对照表">8.5 术语中英对照表</h2>
+<table>
+	<thead>
+			<tr>
+					<th>中文</th>
+					<th>English</th>
+					<th>一句话释义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>增量（提升）建模</td>
+					<td>uplift modeling</td>
+					<td>估计「干预对不同人的差异化效果」并据此决策</td>
+			</tr>
+			<tr>
+					<td>处理效应</td>
+					<td>treatment effect</td>
+					<td>干预（如发券）对结果的影响</td>
+			</tr>
+			<tr>
+					<td>平均处理效应</td>
+					<td>ATE (average treatment effect)</td>
+					<td>全人群平均的 <code>E[y1-y0]</code></td>
+			</tr>
+			<tr>
+					<td>条件平均处理效应</td>
+					<td>CATE (conditional ATE)</td>
+					<td>给定特征 x 的子人群增量 `E[y1-y0</td>
+			</tr>
+			<tr>
+					<td>个体处理效应</td>
+					<td>ITE (individual treatment effect)</td>
+					<td>单个个体的 <code>y1-y0</code>，现实中不可观测</td>
+			</tr>
+			<tr>
+					<td>潜在结果</td>
+					<td>potential outcomes</td>
+					<td>每个个体在「被干预/不被干预」两个世界的结果 y1/y0</td>
+			</tr>
+			<tr>
+					<td>反事实</td>
+					<td>counterfactual</td>
+					<td>「如果当初没被干预」的结果，永远观测不到的那一半</td>
+			</tr>
+			<tr>
+					<td>处理组 / 对照组</td>
+					<td>treatment / control group</td>
+					<td>收到 / 未收到干预的两组</td>
+			</tr>
+			<tr>
+					<td>混淆变量</td>
+					<td>confounder</td>
+					<td>同时影响 treatment 分配与结果、造成伪相关的变量</td>
+			</tr>
+			<tr>
+					<td>可忽略性（无混淆）</td>
+					<td>unconfoundedness / ignorability</td>
+					<td>给定 X 后 treatment 与潜在结果独立的假设</td>
+			</tr>
+			<tr>
+					<td>正性 / 重叠假设</td>
+					<td>positivity / overlap</td>
+					<td>任意 X 下两臂概率都非 0 非 1</td>
+			</tr>
+			<tr>
+					<td>倾向得分</td>
+					<td>propensity score</td>
+					<td>`e(x)=P(w=1</td>
+			</tr>
+			<tr>
+					<td>倾向得分加权</td>
+					<td>IPW (inverse probability weighting)</td>
+					<td>用 1/e(x) 加权重建两臂可比性</td>
+			</tr>
+			<tr>
+					<td>双重稳健估计</td>
+					<td>doubly robust (DR)</td>
+					<td>倾向得分与结果模型「对一半就无偏」的估计量</td>
+			</tr>
+			<tr>
+					<td>双重机器学习</td>
+					<td>DML (double machine learning)</td>
+					<td>用 ML 做正交化去偏后的因果估计框架</td>
+			</tr>
+			<tr>
+					<td>内部 / 外部有效性</td>
+					<td>internal / external validity</td>
+					<td>结论在实验内可信 / 能否推广到别的人群环境</td>
+			</tr>
+			<tr>
+					<td>元学习器</td>
+					<td>meta-learner</td>
+					<td>把因果问题拆成多个监督学习问题的通用框架</td>
+			</tr>
+			<tr>
+					<td>S/T/X/R-Learner</td>
+					<td>S/T/X/R-learner</td>
+					<td>单模型 / 双模型 / 交叉伪结果 / 残差化 四类元学习器</td>
+			</tr>
+			<tr>
+					<td>基模型</td>
+					<td>base model</td>
+					<td>元学习器内部复用的任意监督模型</td>
+			</tr>
+			<tr>
+					<td>转换结果变量</td>
+					<td>transformed outcome</td>
+					<td><code>y(w-p)/(p(1-p))</code>，RCT 下期望恰为 CATE</td>
+			</tr>
+			<tr>
+					<td>Uplift Curve / Qini / AUUC</td>
+					<td>uplift curve / Qini coefficient / AUUC</td>
+					<td>按分数排序投放的累计效果曲线及其面积指标</td>
+			</tr>
+			<tr>
+					<td>提升表</td>
+					<td>lift table</td>
+					<td>按分数分桶后逐桶报告增量的表格</td>
+			</tr>
+			<tr>
+					<td>分裂增益</td>
+					<td>split gain</td>
+					<td>衡量一次切分「把增量差异拉开多少」的准则值</td>
+			</tr>
+			<tr>
+					<td>叶子</td>
+					<td>leaf</td>
+					<td>树末端的人群分区，输出该区增量估计</td>
+			</tr>
+			<tr>
+					<td>诚实划分</td>
+					<td>honest splitting / honest estimation</td>
+					<td>结构与估计用互不相交样本，消除乐观偏差</td>
+			</tr>
+			<tr>
+					<td>袋外样本</td>
+					<td>out-of-bag (OOB)</td>
+					<td>没被某棵树 bootstrap 抽到的样本，用于内部估计</td>
+			</tr>
+			<tr>
+					<td>随机森林 / 因果森林</td>
+					<td>random forest / causal forest</td>
+					<td>多树平均；因果版另加诚实划分与增量目标</td>
+			</tr>
+			<tr>
+					<td>策略学习</td>
+					<td>policy learning</td>
+					<td>直接学习「对谁做什么」的决策规则</td>
+			</tr>
+			<tr>
+					<td>离策略评估</td>
+					<td>off-policy evaluation</td>
+					<td>用历史数据评估新策略而不实际执行</td>
+			</tr>
+			<tr>
+					<td>敏感性分析</td>
+					<td>sensitivity analysis</td>
+					<td>检验「若假设被违反，结论是否翻盘」</td>
+			</tr>
+			<tr>
+					<td>选择偏差</td>
+					<td>selection bias</td>
+					<td>两组人「本来就不一样」造成的伪差异</td>
+			</tr>
+			<tr>
+					<td>剂量-反应</td>
+					<td>dose-response</td>
+					<td>连续 treatment 强度与结果的关系</td>
+			</tr>
+			<tr>
+					<td>因果图</td>
+					<td>causal graph</td>
+					<td>用有向图表达变量间因果结构，辅助找混淆与中介</td>
+			</tr>
+			<tr>
+					<td>干预</td>
+					<td>do-operator / intervention</td>
+					<td>因果图上「强制把某变量设为定值」的操作</td>
+			</tr>
+			<tr>
+					<td>正交化</td>
+					<td>orthogonalization / Neyman orthogonality</td>
+					<td>DML 去偏的核心：让估计量对 nuisance 误差一阶不敏感</td>
+			</tr>
+			<tr>
+					<td>中介变量</td>
+					<td>mediator</td>
+					<td>位于 treatment 与结果之间的传导变量（建模时一般不进 X）</td>
+			</tr>
+			<tr>
+					<td>碰撞变量</td>
+					<td>collider</td>
+					<td>同时被 treatment 与结果影响的变量（条件化会引入偏差）</td>
+			</tr>
+			<tr>
+					<td>随机对照实验</td>
+					<td>RCT (randomized controlled trial)</td>
+					<td>treatment 随机分配、组间可比性最强的实验设计</td>
+			</tr>
+			<tr>
+					<td>协变量</td>
+					<td>covariate</td>
+					<td>特征 X 的别名，因果文献里常用</td>
+			</tr>
+			<tr>
+					<td>分配机制</td>
+					<td>assignment mechanism</td>
+					<td>决定谁被 treatment 的规则（随机 / 依协变量 / 依未观测变量）</td>
+			</tr>
+			<tr>
+					<td>匹配</td>
+					<td>matching</td>
+					<td>按相似度配对 treated/control 再做比较的经典去偏手段</td>
+			</tr>
+			<tr>
+					<td>分层</td>
+					<td>stratification</td>
+					<td>按协变量分格、格内做均值差的经典方法</td>
+			</tr>
+			<tr>
+					<td>校准</td>
+					<td>calibration</td>
+					<td>模型输出的增量是否与真实增量「量级对得上」</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="86-常见疑问速答faq">8.6 常见疑问速答（FAQ）</h2>
+<ol>
+<li><strong>本仓库的 Qini 和 causalml/econml 算的 Qini 能直接比吗？</strong> 本仓库的口径是「曲线与随机直线 x·ATE 围成的面积」（不归一化），与主流库在同一批次数据内排序结论一致；但不同库对曲线端点、归一化、随机线的处理略有出入。<strong>结论：同一批数据内用同一库比较模型；跨库数字只对比趋势，别对小数点。</strong></li>
+<li><strong>样本量多大才够训 Uplift 模型？</strong> 没有魔法数字，但有两个可算的约束：① 曲线/lift_table 的每个桶最好双臂各有几十人以上（本仓库例子每桶 180 人仍会抖）；② Uplift 树每个叶子 <code>n &gt;= min_samples_leaf</code> 且双臂都要有样本。经验上，目标人群总量少于几千时，先别谈个性化，老老实实算整体 ATE 更稳。</li>
+<li><strong>观测数据能直接套本仓库代码吗？</strong> 不能裸用。本仓库所有模型与指标默认「RCT：叶子/桶内两臂可比」；观测数据要先做 8.1 的去偏（IPW 加权、DML、或至少把 <code>e(x)</code> 纳入 X-Learner），否则学到的「增量」里混着选择偏差。metrics 里的曲线/表格只负责「排序评估」，不负责「纠偏」。</li>
+<li><strong><code>y</code> 是 0/1 转化和连续金额，评估时有什么不同？</strong> 二值结果下所有均值都变成概率，lift_table 的桶内增量是「转化率差」（如 +3.4 个百分点），Qini/曲线依然适用；连续金额下是「金额差」。两者量纲不同，做成本测算时先把口径统一（用金额算 ROI，用转化率算触达）。本仓库会自动按 <code>y</code> 是否只含 {0,1} 切换分类/回归。</li>
+<li><strong>S-Learner 什么时候反而比 T-Learner 好？</strong> 样本总量很小、或 treatment 组特别小时，T-Learner 的每组模型都缺数据、容易过拟合；S-Learner 让两组共享大部分容量、只在 <code>w</code> 这一维上区分，通常更稳。样本充足、异质性复杂时 T/X 更强。所以 docs/07 才强调「候选全家桶 + 验证集说话」。</li>
+<li><strong>为什么不能拿 uplift 分数直接决定「券的面额」？</strong> 因为「发多少」是连续剂量问题（8.3 方向 1）：不同面额有各自的增量曲线，面额越大增量通常越高但边际递减。你手里的二臂模型只回答了「发 vs 不发」，回答「发几折」需要多臂/剂量模型。</li>
+<li><strong>部署时最容易被忽略的一步是什么？</strong> 把「分数」接成「动作」的工程链路（人群包导出、排除已发人群、幂等去重、对照组保留）——docs/07 反复强调的「留 5%~10% 随机对照」一旦在工程上被省掉，模型就再也拿不到验证数据，迭代会迅速退化。</li>
+<li><strong>为什么有的文章说 uplift 模型要用「转换结果变量」当 y 训练？</strong> 那只是一种训练目标（<code>transformed_outcome</code>），本质是把增量估计变成单模型回归问题；它并不比 T/X-Learner 更「对」，只是给「必须单模型」的场景（如复用已有打分管线）提供了便利。评估时照样回到曲线/Qini。</li>
+<li><strong>CATE 模型该用回归误差还是 Qini 评估？</strong> 用排序类指标（Qini/AUUC）评估排序能力；若还要「数值准确」，得靠校准类检查（预测增量 vs 桶内实测增量），两者是不同的问题——排序好不等于数值准，数值准也不等于排序好。</li>
+<li><strong>这一章提到的置信区间，自己能不能实现？</strong> 工业版用「OOB 预测的逐树方差 + 渐近正态」；本仓库教学版没有实现（文档里明确列出为差距）。想动手，最简单的近似是「多次不同 seed 训练取标准差」当不确定性上界——粗糙但能让你先习惯「带着不确定性看增量」。</li>
+</ol>
+<h2 id="87-一张图把整条路串起来">8.7 一张图：把整条路串起来</h2>
+<p>走到这里，把 docs/01–docs/08 与「下一步」放进同一张地图，方便你随时回看自己的位置：</p>
+<table>
+	<thead>
+			<tr>
+					<th>阶段</th>
+					<th>学完能做什么</th>
+					<th>在哪个文档</th>
+					<th>向外延伸</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>概念与评估</td>
+					<td>说清增量是什么、会算 Qini/AUUC</td>
+					<td>docs/01–03</td>
+					<td>读懂 A/B 实验报告</td>
+			</tr>
+			<tr>
+					<td>元学习器</td>
+					<td>S/T/X 任意建模、验证集对比</td>
+					<td>docs/04–05</td>
+					<td>Künzel 2019；EconML/causalml 的元学习器</td>
+			</tr>
+			<tr>
+					<td>树与森林</td>
+					<td>读懂 UpliftTree 规则、用 CausalForest 打分</td>
+					<td>docs/06</td>
+					<td>Athey &amp; Imbens 2016；Wager &amp; Athey 2018；grf</td>
+			</tr>
+			<tr>
+					<td>端到端决策</td>
+					<td>从数据到门槛到 ROI，敢给业务建议</td>
+					<td>docs/07</td>
+					<td>Hillstrom/Criteo 复现；策略学习（Athey &amp; Wager 2021）</td>
+			</tr>
+			<tr>
+					<td>观测数据</td>
+					<td>会用倾向得分/DML 的思路审视数据</td>
+					<td>docs/08 8.1</td>
+					<td>EconML DML；敏感性分析</td>
+			</tr>
+			<tr>
+					<td>工业工具</td>
+					<td>能用 grf/EconML/causalml 上生产</td>
+					<td>docs/08 8.2</td>
+					<td>官方 notebook 全量跑通</td>
+			</tr>
+			<tr>
+					<td>进阶方向</td>
+					<td>知道多臂/长期/策略/OPE/公平往哪搜</td>
+					<td>docs/08 8.3</td>
+					<td>各自方向的最新论文与代码库</td>
+			</tr>
+	</tbody>
+</table>
+<p>这条路的终点不是「会用某个库」，而是形成三个可迁移的习惯：<strong>① 任何增量结论都要问「数据是怎么来的」（实验还是观测、假设是否成立）；② 任何模型都要用「模型没见过」的数据评估，并带上成本线做决策；③ 任何上线都留对照组、任何结论都准备被下一期实验推翻。</strong> 带着这三个习惯，无论未来工具怎么换、数据怎么变，你都能快速回到正确的轨道上。</p>
+<h2 id="88-开放思考题">8.8 开放思考题</h2>
+<p>1.（设计）某电商想用<strong>观测历史数据</strong>估计「给沉默用户发新人券」的增量（没有随机实验）。请写出你的方案：需要哪些假设、倾向得分与结果模型各怎么建、如何评估排序质量、最危险的假设是哪个、若可能的话如何用最小成本补一个实验来验证。
+2.（辨析）朋友说：「A/B 实验证明了发券增量 +3%，所以我们对所有渠道、所有用户照做就行。」请指出这句话在因果推断上的两个漏洞（内部有效性、外部有效性各一个），并给出你在落地前会做的验证步骤。
+3.（选型）你所在公司要上线个性化优惠券系统：手头有 2 期随机试验数据（各约 5 万用户）和长期运营埋点数据。请设计首版方案与迭代方案：用什么模型、如何定门槛与成本、如何防漂移、如何用最小成本持续获得「可验证的增量」。
+4.（排查）某团队报告「模型验证集 Qini 很高，但上线一个月 ROI 为负」。请列一棵排查树（至少 4 个分支），说明每个分支对应本章/前几章的哪个概念，以及你会用什么数据去确认它。</p>
+<h2 id="参考答案">参考答案</h2>
+<details>
+<summary>点击展开（讨论方向，非唯一答案）</summary>
+<p><strong>题 1</strong>（要点）：假设层——无混淆 + 正性，并承认「沉默用户的激活决策」可能有未观测混淆（如运营私下联系过的人更容易被选去发券且更容易回来）；方法层——估计 e(x)（逻辑回归/GBDT）做 IPW 或 DR，或直接用 DML；评估层——没有真实 tau，只能用转换结果变量/DR 构造伪标签看排序，或与随机实验对照；最危险假设：无混淆（存在未观测的运营选择变量）；补实验：抽一小批随机不发、一小批随机发，做 2–4 周对照，校准观测模型。</p>
+<p><strong>题 2</strong>（要点）：内部有效性漏洞——A/B 结论只覆盖实验人群（如活跃老客），对沉默用户/新客可能完全不同；外部有效性漏洞——渠道、季节、竞品、券面额变化都会改变增量；验证：在新人群上先小流量随机（分层抽样）复测，再放量，并监控分数分布与 Qini 漂移（对应 docs/07 第 7.7、7.8 节）。</p>
+<p><strong>题 3</strong>（要点）：首版——用随机试验数据训 S/T/X + CausalForest，验证集 Qini 选型 + lift_table 对成本线定门槛，四象限人群包上线；迭代——每次投放都留随机对照组回流数据、定期重训重定阈值、监控分数分布；对埋点（观测）数据可用 DML 做补充信号但只当参考，决策仍以实验证据为准。</p>
+<p><strong>题 4</strong>（要点）：分支建议——① 模型/评估：验证集估计有偏或 Qini 高但排序在真实投放中失真（人群漂移）→ 重训+新实验对照；② 成本口径：成本算错或门槛没按成本线定 → 重算单位成本与触达比例；③ 执行层：券没发出去/人群包选错/核销率低 → 查投放日志；④ 时间窗：只看了短期（两周）而 ROI 需要长期 → 延长观测；⑤ 反事实污染：对照组被其他活动干扰 → 检查同期其他 campaign。每个分支都能用「对应数据的分位/对比」定位。</p>
+</details>
+<hr>
+<p>写到这里，docs/01 到 docs/08 的知识已经连成一条完整的路：从「为什么要增量、怎么评估」，到「元学习器、树与森林怎么建模」，再到「怎么把模型变成赚钱的决策」，最后是「真实世界与进阶方向」。剩下的路——真实数据、工业库、论文——就靠你自己走了。祝建模愉快。</p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/api/">← 上一篇：自实现核心库 API 参考（uplift 包）</a>
+    <a class="pager right" href="/causal/07_%E7%BB%BC%E5%90%88%E5%AE%9E%E6%88%98_%E5%86%B3%E7%AD%96%E4%B8%8E%E6%A1%88%E4%BE%8B/">下一篇：07 综合实战：从增量模型到营销决策 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

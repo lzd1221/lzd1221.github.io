@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>20-公众号短文宣发 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是一篇面向社区的公众号宣发短文，用来科普上海 AI Lab 推出的具身操作仿真评测基座 EBench，并顺带串起 SIM1 与 InternDataEngine 三条仿真/数据生成路线，属于 every-embodied 教程中&quot;评测基准&quot;方向的对外宣传与上手入口。
+章节简介 本章 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="20-公众号短文宣发">
+<meta property="og:description" content=" 一句话定位：本章是一篇面向社区的公众号宣发短文，用来科普上海 AI Lab 推出的具身操作仿真评测基座 EBench，并顺带串起 SIM1 与 InternDataEngine 三条仿真/数据生成路线，属于 every-embodied 教程中&quot;评测基准&quot;方向的对外宣传与上手入口。
+章节简介 本章以一篇完整的公众号短文形式，介绍上海 AI Lab 物理智能中心 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/20-%E5%85%AC%E4%BC%97%E5%8F%B7%E7%9F%AD%E6%96%87%E5%AE%A3%E5%8F%91/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>20-公众号短文宣发</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/20-%e5%85%ac%e4%bc%97%e5%8f%b7%e7%9f%ad%e6%96%87%e5%ae%a3%e5%8f%91.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a></li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是一篇面向社区的公众号宣发短文，用来科普上海 AI Lab 推出的具身操作仿真评测基座 EBench，并顺带串起 SIM1 与 InternDataEngine 三条仿真/数据生成路线，属于 every-embodied 教程中&quot;评测基准&quot;方向的对外宣传与上手入口。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章以一篇完整的公众号短文形式，介绍上海 AI Lab 物理智能中心（Physical Intelligence Center）推出的具身操作仿真评测基座 <strong>EBench</strong>。它的定位不是&quot;又一个排行榜&quot;，而是一套强调 <strong>能力解析、真实泛化、高效迭代</strong> 的评测基座，力求把具身操作评测从&quot;给出总分&quot;推进到&quot;解释能力&quot;。</p>
+<p>为什么重要：具身领域&quot;不缺模型、不缺刷分的 benchmark&quot;，真正稀缺的是一套能回答&quot;模型到底强在哪、弱在哪、能力能不能迁移&quot;的评测方式。本文把 EBench 的设计动机、任务体系、能力画像、泛化测试与基础设施讲清楚，并给出最小可跑通的复现路径，降低初学者与研发人员的理解与上手成本。</p>
+<p>面向谁：具身智能学习者、研究者、以及想把&quot;看懂论文&quot;变成&quot;跑通代码 + 看懂能力差异&quot;的 VLA / 具身操作方向从业者。文末也借这篇短文向社区推广 every-embodied 开源教程本身。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<p>本文由多个带小标题的宣发段落 + 一篇上手实操指南组成，主题顺序如下：</p>
+<ol>
+<li>开篇引入：从&quot;能跑通&quot;到&quot;能诊断&quot;，EBench 为何被提出</li>
+<li>从&quot;抓与放&quot;到复杂操作：任务设计贴近真实场景</li>
+<li>从总分到能力画像：五维标签体系让模型表现可拆解</li>
+<li>从任务完成到真实泛化：区分&quot;会刷题&quot;与&quot;会迁移&quot;</li>
+<li>从研发闭环到能力诊断：基础设施与代表性模型验证结果</li>
+<li>快速上手指南：先跑通一个最小闭环（smoke test）</li>
+<li>不止 EBench：三条仿真与数据生成路线（EBench / SIM1 / InternDataEngine）</li>
+<li>结语：评测要成为推动迭代的基础设施</li>
+</ol>
+<h2 id="关键内容概览">关键内容概览</h2>
+<blockquote>
+<p>本节为正文提炼，数据与结论均来自源文，未增减未在源中出现的数值。</p>
+</blockquote>
+<p><strong>EBench 定位：从&quot;被动计分&quot;到&quot;主动诊断&quot;</strong></p>
+<ul>
+<li>来源：上海 AI Lab 物理智能中心；项目开源、评测数据、在线评测平台均已开放。</li>
+<li>核心主张：行业缺的不是排行榜，而是能把总分拆开、把能力看清、把泛化测准的评测基座；它要回答&quot;模型到底强在哪、弱在哪、能否迁移&quot;。</li>
+</ul>
+<p><strong>任务规模与标注体系</strong></p>
+<ul>
+<li>共包含 <strong>26 种任务</strong>。</li>
+<li>从 <strong>五个维度</strong> 进行任务标注：<strong>场景（Scene）</strong>、<strong>原子技能（Atomic Skill）</strong>、<strong>时长（Horizon）</strong>、<strong>精度（Precision）</strong>、<strong>操作模式（Operating Mode）</strong>。</li>
+<li>覆盖 <strong>四类泛化维度</strong>：<strong>物体泛化（Object）</strong>、<strong>背景泛化（Background）</strong>、<strong>指令泛化（Instruction）</strong>、<strong>组合扰动（Mixed perturbation）</strong>。</li>
+<li>共构建 <strong>794 条测试任务</strong>。</li>
+</ul>
+<p><strong>任务设计：突破传统&quot;抓取-放置&quot;循环</strong></p>
+<ul>
+<li>覆盖单步抓放、精细装配、移动操作、长程协同等多种任务形态。</li>
+<li>空间从二维桌面扩展到有高度/纵深/层级关系的三维环境；精度从&quot;能放下&quot;走向&quot;能对齐、能调准&quot;；时序从单步扩展到多步骤规划与中途纠错；执行主体从单机械臂延伸到双手协同与移动底盘协同。</li>
+<li>融入抓取（Grasp）、放置（Place）、插装（Insert）、倒入（Pour）、翻面（Flip）、推扫（Sweep）、递交（Handover）等动作原语，使评测既能看&quot;做没做成&quot;，也能看&quot;强在哪、弱在哪&quot;。</li>
+</ul>
+<p><strong>五维能力画像（核心价值）</strong></p>
+<ul>
+<li>目的：把&quot;任务是否成功&quot;还原为&quot;能力为什么成功&quot;，解决单一成功率不可解释的问题。</li>
+<li>五维作用：场景维度看不同视觉环境差异；原子技能维度看基础操作能力分布；时长维度区分短程/长程稳定性；精度维度分析不同精度表现；操作模式维度区分灵巧操作与移动操作。</li>
+<li>产出不再只是&quot;成功率&quot;，而是一张可进一步分析的能力画像，指明提升发生在哪一维、短板集中在哪类任务、下一步该补哪里。</li>
+</ul>
+<p><strong>泛化设计：区分&quot;会刷题&quot;与&quot;会迁移&quot;</strong></p>
+<ul>
+<li>采用标准 <strong>验证集—测试集隔离</strong> 机制，避免模型在迭代中对 benchmark 本身适配。</li>
+<li>验证集含已见任务（Validation-Train）与未见任务（Validation-Unseen），用于日常调参与快速迭代；隔离测试集（Test）在分布外情境考察对新任务、新对象、新组合的真实适应能力。</li>
+<li>四类泛化测试尽量被<strong>分开观察</strong>，从而当性能下降时能定位问题来自新物体、新背景、指令变化，还是多种因素叠加（组合扰动）。</li>
+</ul>
+<p><strong>Specialist / Generalist 双轨评测</strong></p>
+<ul>
+<li><strong>Specialist</strong>：面向 Dexterous / Mobile Manip 等专项能力评估。</li>
+<li><strong>Generalist</strong>：面向同时具备多类操作能力的模型，做更统一的综合测试。</li>
+<li>目的：兼顾当前模型发展的不同阶段，也为后续更通用的具身操作模型提供比较基线。</li>
+</ul>
+<p><strong>基础设施：让评测进入研发闭环</strong></p>
+<ul>
+<li>开源分布式评测工具：在 8 卡 4090 配置下约 <strong>30 分钟</strong> 即可完成验证集评测，便于本地快速回归。</li>
+<li>提供 <strong>7×24 小时在线评测服务</strong>，用户在统一协议下发起标准化测试。</li>
+</ul>
+<p><strong>代表性模型验证结果（π0、π0.5、XVLA、InternVLA-A1）</strong></p>
+<ul>
+<li>整体成功率相近，<strong>不代表能力结构相同</strong>。</li>
+<li>从验证集进入隔离测试集后，分数波动不一致：InternVLA-A1 与 π0 波动相对较小，<strong>π0.5 下降更明显</strong>——说明缺少隔离机制时，验证集上的领先可能包含对训练分布的适配，而不一定等于真实泛化。</li>
+<li>操作形态：InternVLA-A1 在 <strong>移动操作</strong> 表现突出，但在 <strong>灵巧操作</strong> 下降明显；π0 在两类操作形态间更均衡。</li>
+<li>精度维度：低精度任务各模型差距有限；进入高精度后 <strong>π0 仍相对领先</strong>，XVLA 与 π0.5 下降明显——低精度稳定 ≠ 具备高精度能力。</li>
+<li>原子技能互补：π0 在 <strong>拉（Pull）</strong> 上更好；XVLA 在 <strong>推（Push）</strong> 上更具优势，但在 <strong>交接/递送（Handover）</strong> 上相对较弱。</li>
+<li>泛化测试：背景与指令变化相对容易适应；引入新物体后明显下降；多因素同时变化（组合扰动 Mixed perturbation）进一步降低。<strong>物体泛化（Object）与组合扰动（Mixed perturbation）是当前模型最易失守的两环</strong>。π0.5 在背景、物体、组合 3 个泛化维度上均优于其他模型，其中背景与前景物体泛化优势最明显——这解释了社区对 π0.5 预训练&quot;好用&quot;的体验。</li>
+<li>结论：<strong>高分并不自动等于高泛化</strong>；EBench 的价值是看清分数来自哪类能力、能否迁移到分布外任务，以及真实短板在哪里。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>文中提供了一条&quot;先跑通最小闭环&quot;的实操路径，作者强调<strong>不建议一上来就下载完整数据集、部署大模型 policy 或跑完整验证集</strong>，而是先做 smoke test 确认环境链路可用。</p>
+<ul>
+<li><strong>smoke test 任务</strong>：复现 GenManip 中的 <code>Minimal_Banana</code>——让 Franka 把香蕉放到平底锅上。它<strong>不代表完整 EBench 跑分</strong>，只作为环境是否可用的最小检查。</li>
+<li><strong>推荐硬件</strong>：最小 smoke test 一张 24GB 显存的 RTX 4090 或 L40 即可；更大规模验证集评测、并行数据生成或 policy 部署才需多卡与更大磁盘。</li>
+<li><strong>关键版本</strong>：Ubuntu 22.04、Python 3.10、Isaac Sim 4.1.0.0、PyTorch 2.4.0+cu121、NumPy 1.26.4、cuRobo v0.7.8。注意 <strong>Isaac Sim 4.x 的 PyPI 包通常要求 Python 3.10</strong>，用 3.11 会报 <code>Requires-Python ==3.10.*</code>。</li>
+<li><strong>环境准备要点</strong>：虚拟环境放数据盘而非共享盘；启动前接受 Omniverse EULA（<code>export OMNI_KIT_ACCEPT_EULA=YES</code>）；cuRobo 固定到 <code>v0.7.8</code>，否则最新主分支可能报 <code>No module named 'curobo.geom'</code>（用 <code>git checkout v0.7.8</code> + <code>pip install -e . --no-build-isolation</code> 固定）。</li>
+<li><strong>生成轨迹</strong>：<code>python demogen.py --config configs/tasks/minimal.yml --record minimal_planning</code>；若只加 <code>--without_planning</code> 则后续 <code>render.py</code> 无法生成完整动作视频，故应先跑带规划的版本。轨迹输出在 <code>saved/demonstrations/Minimal_Banana/trajectory/</code>。</li>
+<li><strong>渲染与导出</strong>：默认相机配置开启 depth、semantic、2D/3D bbox、motion vector；双 4090 环境可能触发 CUDA/Hydra 报错（如 <code>CUDA error 700</code>、<code>HydraEngine::render failed</code>）。快速 smoke test 可先关多 GPU 并改 RGB-only（<code>multi_gpu: False</code>、<code>active_gpu/physics_gpu: 0</code>、<code>max_gpu_count: 1</code>，相机项设为 false）。本次 smoke test 成功渲染 316 帧，并从 LMDB 解码为三路相机视频。</li>
+<li><strong>排错顺序</strong>：先设 EULA；确认 Python 3.10；确认 cuRobo v0.7.8；先跑 <code>demogen.py</code> 而非仅 <code>--without_planning</code>；默认渲染报错则先 RGB-only + single GPU；smoke test 跑通后再恢复 depth/semantic/bbox 等完整标注输出。</li>
+<li><strong>与教程的结合</strong>：本文把 EBench、SIM1、InternVerse/InternDataEngine 的复现记录同步到 every-embodied 项目，按&quot;先跑通一条最小链路&quot;组织（环境要求 → 关键配置 → smoke test 视频 → 排错顺序），适合作为入门与对外科普的参考材料。</li>
+</ul>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>本章出现的主题/项目名称与用途</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>名称</th>
+					<th>主要作用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>EBench</td>
+					<td>具身操作仿真评测基座；拆解成功率背后的能力结构（&ldquo;考场&rdquo;）</td>
+			</tr>
+			<tr>
+					<td>SIM1</td>
+					<td>全称 <em>Physics-Aligned Simulator as Zero-Shot Data Scaler in Deformable Worlds</em>；面向双臂布料等柔体操作的数据生成器（&ldquo;训练数据工厂&rdquo;）</td>
+			</tr>
+			<tr>
+					<td>InternVerse / InternDataEngine</td>
+					<td>通用合成数据引擎，覆盖技能、物体、相机、随机化与数据输出链路</td>
+			</tr>
+			<tr>
+					<td>π0 / π0.5 / XVLA / InternVLA-A1</td>
+					<td>首批用于 EBench 验证的代表性具身操作模型</td>
+			</tr>
+			<tr>
+					<td>GenManip</td>
+					<td>最小复现（Minimal_Banana）所用任务/生成器</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>EBench 相关链接</strong></p>
+<ul>
+<li>项目开源：<code>https://github.com/InternRobotics/EBench</code></li>
+<li>评测集下载（Hugging Face）：<code>https://huggingface.co/datasets/InternRobotics/EBench-Dataset</code></li>
+<li>评测集下载（ModelScope）：<code>https://modelscope.cn/datasets/InternRobotics/EBench-Dataset</code></li>
+<li>在线仿真评测平台：<code>https://internrobotics.shlab.org.cn/eval</code></li>
+</ul>
+<p><strong>三条仿真/数据生成路线对照（本文给出的研发闭环视角）</strong></p>
+<table>
+	<thead>
+			<tr>
+					<th>工具</th>
+					<th>主要作用</th>
+					<th>适合先跑什么</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>EBench</td>
+					<td>评测策略能力，拆解成功率背后的能力结构</td>
+					<td><code>Minimal_Banana</code> smoke test</td>
+			</tr>
+			<tr>
+					<td>SIM1</td>
+					<td>生成并过滤柔体操作数据</td>
+					<td>8 帧 replay 与高保真渲染 smoke</td>
+			</tr>
+			<tr>
+					<td>InternDataEngine</td>
+					<td>通用合成数据引擎，覆盖技能、物体、相机和随机化</td>
+					<td>小空间三视角 demo</td>
+			</tr>
+	</tbody>
+</table>
+<ul>
+<li>定位关系：EBench 更像&quot;考场&quot;，SIM1 与 InternDataEngine 更像&quot;训练数据工厂&quot;与&quot;合成数据引擎&quot;；当评测指出模型在物体泛化、高精度或长程任务上存在短板时，后两者可补充对应数据与可视化样本。</li>
+<li>SIM1 关键点：柔体轨迹生成后并非直接可用，需经 <strong>物理 replay 与质量过滤</strong>；通过率低不一定代表环境安装失败，而是柔体接触、夹爪闭合、布料姿态与求解器稳定性共同作用的结果。</li>
+<li>InternVerse/InternDataEngine 小空间路线：完整资产约 200GB，但体验功能不必一开始下载 full assets；用仓库自带资产 + 必要 cuRobo / Drake 依赖即可覆盖 workflow、机器人、控制器、技能、物体、相机、随机化与数据输出链路，并用 Split ALOHA 演示三路相机输出。</li>
+</ul>
+<p><strong>&ldquo;待完善 / 🚧&ldquo;及不确定之处</strong></p>
+<ul>
+<li>本章对应目录中仅存在一个 .md 文件（<code>01-EBench.md</code>），即这篇 EBench 宣发短文；目录中的 gif/png/mp4 均为文章配图与 smoke test 视频（<code>assets/</code>），非文本正文。</li>
+<li>文中部分模型验证结论（如各模型在各泛化维度、精度、原子技能上的具体对比）以图片形式呈现，正文未给出完整数值表，故本总结仅描述文字明确提及的趋势，未图内数值均视为&quot;源未逐项列明&rdquo;。</li>
+<li>本文可视为 every-embodied 教程针对 EBench / SIM1 / InternVerse 的&quot;对外宣发 + 复现记录&quot;合辑；未标注独立章节的&quot;待完善&quot;标记。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/21-%E6%9C%BA%E6%A2%B0%E8%87%82%E5%92%8C%E6%9C%BA%E5%99%A8%E4%BA%BA%E8%AE%BE%E8%AE%A1/">← 上一篇：21-机械臂和机器人设计</a>
+    <a class="pager right" href="/embodied/19-Datawhale%E6%AF%8F%E6%9C%88%E7%BB%84%E9%98%9F%E5%AD%A6%E4%B9%A0/">下一篇：Datawhale 每月组队学习：具身智能零基础入门路线演进（v1–v6） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 元学习器（上）：S-Learner 与 T-Learner · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：理解&quot;元学习器&quot;把因果估计拆成监督学习问题的总体思路；掌握 S-Learner 与 T-Learner 的原理、代码、缺陷与适用场景；理解为什么二值结果必须输出&quot;概率差&quot;；能结合本仓库合成数据读懂 examples/03_元学习器_对比实验.py 的对比结论。 预计 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="04 元学习器（上）：S-Learner 与 T-Learner">
+<meta property="og:description" content=" 本阶段目标：理解&quot;元学习器&quot;把因果估计拆成监督学习问题的总体思路；掌握 S-Learner 与 T-Learner 的原理、代码、缺陷与适用场景；理解为什么二值结果必须输出&quot;概率差&quot;；能结合本仓库合成数据读懂 examples/03_元学习器_对比实验.py 的对比结论。 预计阅读：30 分钟。 前置阅读：docs/01 ~ docs/03（尤其第三篇的 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/04_%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_S%E4%B8%8ET/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>04 元学习器（上）：S-Learner 与 T-Learner</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 8 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/04_%e5%85%83%e5%ad%a6%e4%b9%a0%e5%99%a8_S%e4%b8%8eT.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-从评估到建模怎么把-τx-学出来">1. 从&quot;评估&quot;到&quot;建模&quot;：怎么把 τ(x) 学出来？</a>
+      <ul>
+        <li><a href="#11-难点反事实不可观测">1.1 难点：反事实不可观测</a></li>
+        <li><a href="#12-突破口rct-下条件期望之差就是增量">1.2 突破口：RCT 下，条件期望之差就是增量</a></li>
+        <li><a href="#13-元学习器的元是什么意思">1.3 &ldquo;元学习器&quot;的&quot;元&quot;是什么意思？</a></li>
+      </ul>
+    </li>
+    <li><a href="#2-s-learner把-w-当普通特征的单模型">2. S-Learner：把 w 当普通特征的单模型</a>
+      <ul>
+        <li><a href="#21-原理与三行代码">2.1 原理与三行代码</a></li>
+        <li><a href="#22-为什么可行">2.2 为什么&quot;可行&quot;？</a></li>
+        <li><a href="#23-缺陷w-这个特征太弱容易被淹没">2.3 缺陷：w 这个&quot;特征&quot;太弱，容易被淹没</a></li>
+        <li><a href="#24-什么时候-s-learner-还能用">2.4 什么时候 S-Learner 还能用？</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-t-learner两组各建一个模型">3. T-Learner：两组各建一个模型</a>
+      <ul>
+        <li><a href="#31-原理与代码">3.1 原理与代码</a></li>
+        <li><a href="#32-优点">3.2 优点</a></li>
+        <li><a href="#33-缺陷">3.3 缺陷</a></li>
+        <li><a href="#34-s-与-t-的误差结构对比直觉版">3.4 S 与 T 的误差结构对比（直觉版）</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-二值结果为什么必须输出概率差">4. 二值结果：为什么必须输出&quot;概率差&quot;？</a>
+      <ul>
+        <li><a href="#41-问题场景">4.1 问题场景</a></li>
+        <li><a href="#42-直接相减预测标签会怎样">4.2 直接相减&quot;预测标签&quot;会怎样？</a></li>
+        <li><a href="#43-本仓库怎么处理">4.3 本仓库怎么处理</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-关键实现细节解读对照-upliftmeta_learnerspy-源码">5. 关键实现细节解读（对照 <code>uplift/meta_learners.py</code> 源码）</a>
+      <ul>
+        <li><a href="#56-诚实评估的代码模板对比实验的标准姿势">5.6 诚实评估的代码模板（对比实验的标准姿势）</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-对比实验解读examples03-里会发生什么">6. 对比实验解读：examples/03 里会发生什么</a>
+      <ul>
+        <li><a href="#61-数据结构回顾为什么预测-y的模型会输">6.1 数据结构回顾（为什么&quot;预测 y&quot;的模型会输）</a></li>
+        <li><a href="#62-预期结论诚实评估口径">6.2 预期结论（诚实评估口径）</a></li>
+        <li><a href="#63-该读出的三个结论">6.3 该读出的三个结论</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-易错点--常见误区">7. 易错点 / 常见误区</a></li>
+    <li><a href="#8-小结表">8. 小结表</a></li>
+    <li><a href="#自测题">自测题</a></li>
+    <li><a href="#参考答案">参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：理解&quot;元学习器&quot;把因果估计拆成监督学习问题的总体思路；掌握 S-Learner 与 T-Learner 的原理、代码、缺陷与适用场景；理解为什么二值结果必须输出&quot;概率差&quot;；能结合本仓库合成数据读懂 <code>examples/03_元学习器_对比实验.py</code> 的对比结论。
+预计阅读：30 分钟。
+前置阅读：docs/01 ~ docs/03（尤其第三篇的 Qini / Uplift Curve 这套评估语言）；<code>docs/api.md</code> 第 1、3 节。
+配套代码：<code>examples/03_元学习器_对比实验.py</code>（仓库根目录运行）。
+配套练习：本文文末自测题（含一道开放设计题）；动手复跑对比实验并更换 <code>base_model</code> 观察 S-Learner 的表现变化。</p>
+</blockquote>
+<hr>
+<h2 id="1-从评估到建模怎么把-τx-学出来">1. 从&quot;评估&quot;到&quot;建模&quot;：怎么把 τ(x) 学出来？</h2>
+<p>前面几篇解决的是&quot;模型给出一堆分数后，怎么判断好坏&quot;。这一篇开始回答更本质的问题：<strong>分数本身从哪来？</strong></p>
+<h3 id="11-难点反事实不可观测">1.1 难点：反事实不可观测</h3>
+<p>个体增量定义为</p>
+<p>$$ \tau(x) = E[Y(1) - Y(0) \mid X = x] $$</p>
+<p>但现实里同一个用户<strong>只能处在一种状态</strong>：要么被 treatment（观测到 $Y(1)$），要么没被 treatment（观测到 $Y(0)$），另一个永远观测不到——这就是反事实（counterfactual）。数据里没有任何一行能直接给出 $Y(1)-Y(0)$，我们手里只有 $(X, w, y)$。</p>
+<h3 id="12-突破口rct-下条件期望之差就是增量">1.2 突破口：RCT 下，条件期望之差就是增量</h3>
+<p>在随机对照实验（RCT）里，treatment 分配 $w$ 与特征 $X$、与潜在结果 $(Y(1),Y(0))$ 都独立。于是&quot;treated 组里的平均结果&quot;恰好是无偏的&quot;如果所有人都被 treatment 的平均结果&quot;：</p>
+<p>$$ E[Y \mid X = x, w = 1] = E[Y(1) \mid X = x], \qquad E[Y \mid X = x, w = 0] = E[Y(0) \mid X = x] $$</p>
+<p>两式相减得到本仓库所有元学习器的理论基石：</p>
+<p>$$ \tau(x) = E[Y \mid X = x, w = 1] - E[Y \mid X = x, w = 0] $$</p>
+<p><strong>把因果问题转化成了两个&quot;条件期望&quot;问题</strong>——而条件期望正是监督学习最擅长的活。在观察性数据（非随机分配）上，上式需要额外加上&quot;无混杂&quot;假设（给定 $X$ 后 $w$ 与潜在结果独立），本篇先默认 RCT。</p>
+<h3 id="13-元学习器的元是什么意思">1.3 &ldquo;元学习器&quot;的&quot;元&quot;是什么意思？</h3>
+<p>观察式子你会发现：我们<strong>不需要发明任何新的机器学习算法</strong>，只需要想办法在现成的监督学习器上&quot;做差&rdquo;。所谓元学习器（meta-learner），就是套在任意基模型（base model，如随机森林、线性回归、XGBoost……）外面的<strong>壳</strong>：</p>
+<ul>
+<li>基模型：任意现成的、能拟合 $X \to y$ 的 sklearn 模型；</li>
+<li>元学习器：规定&quot;怎么把基模型用几次、结果怎么组合&quot;，从而得到 $\hat\tau(x)$；</li>
+<li>全程只用观测数据 $(X, w, y)$，从不触碰反事实。</li>
+</ul>
+<p>仓库里 <code>uplift.meta_learners</code> 的 S / T / X 三个类都遵守统一接口：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>learner <span style="color:#f92672">=</span> SLearner(base_model<span style="color:#f92672">=</span><span style="color:#66d9ef">None</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)   <span style="color:#75715e"># 或 TLearner / XLearner</span>
+</span></span><span style="display:flex;"><span>learner<span style="color:#f92672">.</span>fit(X, w, y)        <span style="color:#75715e"># X:(n,p) 特征；w:0/1；y:结果</span>
+</span></span><span style="display:flex;"><span>tau_hat <span style="color:#f92672">=</span> learner<span style="color:#f92672">.</span>predict_tau(X)   <span style="color:#75715e"># 每个样本的增量估计</span>
+</span></span></code></pre></div><p>你可以在不改变元学习器代码的前提下换任意基模型——这正是&quot;元&quot;的含义：<strong>算法逻辑在壳里，学习能力在基模型里</strong>。</p>
+<hr>
+<h2 id="2-s-learner把-w-当普通特征的单模型">2. S-Learner：把 w 当普通特征的单模型</h2>
+<h3 id="21-原理与三行代码">2.1 原理与三行代码</h3>
+<p>S 代表 Single（单模型）。思路直白得近乎偷懒：<strong>把 treatment 指示 w 拼进特征矩阵，当它是一个普通特征</strong>，训练一个模型</p>
+<p>$$ \hat f(x, w) \approx E[Y \mid X = x, w] $$</p>
+<p>预测增量时，把同一个人的特征分别配上 $w=1$ 与 $w=0$ 各预测一次，做差：</p>
+<p>$$ \hat\tau_S(x) = \hat f(x, 1) - \hat f(x, 0) $$</p>
+<p>手工实现其实只要几行（这也是仓库 <code>SLearner</code> 内部做的事，教学版顺手用 numpy + sklearn 复刻）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 仓库根目录运行（概念版：手工实现 S-Learner）</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.ensemble <span style="color:#f92672">import</span> RandomForestRegressor
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>X <span style="color:#f92672">=</span> df[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>w, y <span style="color:#f92672">=</span> df[<span style="color:#e6db74">&#34;w&#34;</span>]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>f <span style="color:#f92672">=</span> RandomForestRegressor(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">200</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>f<span style="color:#f92672">.</span>fit(np<span style="color:#f92672">.</span>column_stack([X, w]), y)                              <span style="color:#75715e"># 1) w 当特征训练</span>
+</span></span><span style="display:flex;"><span>tau_hat <span style="color:#f92672">=</span> (f<span style="color:#f92672">.</span>predict(np<span style="color:#f92672">.</span>column_stack([X, np<span style="color:#f92672">.</span>ones(len(X))]))    <span style="color:#75715e"># 2) 配 w=1 预测</span>
+</span></span><span style="display:flex;"><span>           <span style="color:#f92672">-</span> f<span style="color:#f92672">.</span>predict(np<span style="color:#f92672">.</span>column_stack([X, np<span style="color:#f92672">.</span>zeros(len(X))])))  <span style="color:#75715e"># 3) 配 w=0 预测，相减</span>
+</span></span><span style="display:flex;"><span>print(tau_hat[:<span style="color:#ae81ff">5</span>])
+</span></span></code></pre></div><p>直接使用仓库封装（接口统一，还自动处理二值结果，见第 4 节）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.meta_learners <span style="color:#f92672">import</span> SLearner
+</span></span><span style="display:flex;"><span>s <span style="color:#f92672">=</span> SLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>fit(X, w, y)   <span style="color:#75715e"># 默认基模型：随机森林 200 棵</span>
+</span></span><span style="display:flex;"><span>print(s<span style="color:#f92672">.</span>predict_tau(X[:<span style="color:#ae81ff">5</span>]))
+</span></span></code></pre></div><h3 id="22-为什么可行">2.2 为什么&quot;可行&quot;？</h3>
+<p>若 $\hat f$ 学得好，$\hat f(x,1) \approx E[Y \mid X=x, w=1] = E[Y(1) \mid X=x]$，$\hat f(x,0) \approx E[Y(0) \mid X=x]$，差自然逼近 $\tau(x)$。RCT 还保证了<strong>每个特征邻域里两组样本都存在</strong>（overlap 充足），模型才能&quot;看出&quot;同一个人换组后结果差多少——如果某片区域只有 treated 没有 control，模型只能外推，增量估计就不可信。</p>
+<p>用一个微缩例子体会&quot;换组做差&quot;：假设有两个特征取值几乎相同的人，小张在 treated 组、观测到 $y=4.2$，小李在 control 组、观测到 $y=1.6$。模型在小张身上配 $w=1$ 输出接近 4.2，在小李身上配 $w=0$ 输出接近 1.6；但预测增量时，<strong>两个人都要问两遍</strong>：小张配 $w=0$（模型答&quot;他若没被治疗约 1.7&quot;），于是 $\hat\tau(\text{小张})\approx 4.2-1.7=2.5$；小李配 $w=1$（模型答&quot;她若被治疗约 4.1&quot;），于是 $\hat\tau(\text{小李})\approx 4.1-1.6=2.5$。两个人的 $\hat\tau$ 来自&quot;反事实的那一问&quot;，这正是元学习器不做实验也能外推增量的秘密。</p>
+<h3 id="23-缺陷w-这个特征太弱容易被淹没">2.3 缺陷：w 这个&quot;特征&quot;太弱，容易被淹没</h3>
+<p>S-Learner 把宝全押在&quot;模型愿意使用 w 并学到 w 与 x 的交互&quot;上，而这恰恰经常落空：</p>
+<ol>
+<li><strong>基线特征把 w 淹没了</strong>。回忆合成数据的结构：$y_0 = 1.0 + 0.8 x_2 - 0.4 x_3 + \varepsilon$，增量 $\tau$ 只由 <code>x1 &gt; 0.5</code>、<code>x2 &lt; -0.8</code> 的<strong>指示</strong>决定。也就是说，$y$ 的波动大部分由 <code>x2</code>/<code>x3</code> 解释，w 只是一个&quot;边际作用有限、真正价值藏在交互里&quot;的弱特征。对带正则或深度受限的模型（浅树、L1 正则线性模型……），分裂/选特征时 w 的收益排不上号，模型干脆不用它——于是 $\hat f(x,1) \approx \hat f(x,0)$，<strong>增量被抹平成 0</strong>。</li>
+<li><strong>交互要自己&quot;发现&quot;</strong>。$\tau(x)$ 依赖 <code>w × I(x1&gt;0.5)</code> 这类交互项。让单模型&quot;看着 $x$ 和 $w$ 自己长出交互&quot;比直接分开建模要费容量——线性模型若无手工交互特征，甚至<strong>只能学出与 x 无关的常数增量</strong>（等于 w 的回归系数），排序能力直接归零。</li>
+<li>极端情况下 $\hat\tau_S(x) \approx 0$ 对所有人，模型&quot;无功无过&quot;，Qini 趋近于 0——不是模型笨，是<strong>任务被放错了结构里</strong>。</li>
+</ol>
+<h3 id="24-什么时候-s-learner-还能用">2.4 什么时候 S-Learner 还能用？</h3>
+<ul>
+<li>当 $\tau(x)$ 结构简单（接近常数或随 x 平滑变化）、且基线特征不强势时，单模型参数少、共享全部数据，反而<strong>方差小</strong>；</li>
+<li>样本量小时，少拟合一个模型往往更稳；</li>
+<li>永远值得当<strong>快速 baseline</strong>：一行代码，先看它 Qini 大致量级，再上更复杂的结构。</li>
+</ul>
+<blockquote>
+<p>换基模型是观察 S 缺陷最直观的实验，但结论要分清楚：把 <code>base_model</code> 换成 <code>LinearRegression()</code> 时 S <strong>几乎必崩</strong>——线性模型表达不了 <code>w × x</code> 交互，$\hat\tau_S(x)$ 退化为一个与 x 无关的常数，Qini 趋近 0；换成浅决策树则要看数据——本仓库默认平衡数据里 $\tau$ 结构简单（<code>x1&gt;0.5</code> 一步就能切出），浅树对 S 的伤害可能只是小幅下滑。S 真正&quot;大出血&quot;的场景是<strong>弱信号 + 低占比 + 受限容量</strong>的组合（把 <code>treat_prob</code> 调小再试）。动手题里会验证这一点。</p>
+</blockquote>
+<hr>
+<h2 id="3-t-learner两组各建一个模型">3. T-Learner：两组各建一个模型</h2>
+<h3 id="31-原理与代码">3.1 原理与代码</h3>
+<p>T 代表 Two（双模型）。既然 $\tau(x) = E[Y(1)\mid x] - E[Y(0)\mid x]$，那就<strong>别让模型猜 w 重不重要了——直接分两组，各训各的</strong>：</p>
+<p>$$ f_1(x) \approx E[Y \mid X=x, w=1], \qquad f_0(x) \approx E[Y \mid X=x, w=0] $$</p>
+<p>$$ \hat\tau_T(x) = f_1(x) - f_0(x) $$</p>
+<p>手工实现同样只有几行：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 仓库根目录运行（概念版：手工实现 T-Learner）</span>
+</span></span><span style="display:flex;"><span>f1 <span style="color:#f92672">=</span> RandomForestRegressor(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">200</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>f0 <span style="color:#f92672">=</span> RandomForestRegressor(n_estimators<span style="color:#f92672">=</span><span style="color:#ae81ff">200</span>, random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>f1<span style="color:#f92672">.</span>fit(X[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">1</span>], y[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">1</span>])      <span style="color:#75715e"># 只用 treated 组</span>
+</span></span><span style="display:flex;"><span>f0<span style="color:#f92672">.</span>fit(X[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>], y[w <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>])      <span style="color:#75715e"># 只用 control 组</span>
+</span></span><span style="display:flex;"><span>tau_hat <span style="color:#f92672">=</span> f1<span style="color:#f92672">.</span>predict(X) <span style="color:#f92672">-</span> f0<span style="color:#f92672">.</span>predict(X)   <span style="color:#75715e"># 每个样本都问两遍：&#34;若被治疗&#34;&#34;若没被治疗&#34;</span>
+</span></span></code></pre></div><p>封装版：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.meta_learners <span style="color:#f92672">import</span> TLearner
+</span></span><span style="display:flex;"><span>t <span style="color:#f92672">=</span> TLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>fit(X, w, y)
+</span></span><span style="display:flex;"><span>print(t<span style="color:#f92672">.</span>predict_tau(X[:<span style="color:#ae81ff">5</span>]))
+</span></span></code></pre></div><h3 id="32-优点">3.2 优点</h3>
+<ul>
+<li><strong>互不干扰</strong>：treated 组的模型只学 treated 组的数据，不会被 control 组结果的分布&quot;带偏&quot;；每个模型都是标准的监督学习问题，好诊断、好调参；</li>
+<li><strong>无需模型自己发现 w</strong>：把&quot;w 是否重要&quot;这个难题从模型手里拿走，结构上保证 $\hat\tau$ 不会是常数；</li>
+<li>直觉上最贴近公式，也常是<strong>默认主力</strong>。</li>
+</ul>
+<h3 id="33-缺陷">3.3 缺陷</h3>
+<ol>
+<li><strong>每组样本减半</strong>：$f_1$ 只用 $n_t$ 个样本、$f_0$ 只用 $n_c$ 个样本。数据利用率低，小样本下每个模型的方差都变大；</li>
+<li><strong>误差叠加</strong>：两个独立模型的误差都会进入差值。粗略地说，若两个模型的方差分别是 $V_1$、$V_0$，则 $\hat\tau_T$ 的方差 $\approx V_1 + V_0$——<strong>两个模型各自的&quot;不靠谱&quot;会加在一起</strong>，而不是相互抵消；</li>
+<li><strong>组间样本不平衡时，小样本组是短板</strong>：若 treatment 只占 5%，$f_1$ 只有 5% 的数据可学。同样的模型复杂度下，小样本组极易过拟合，而 $\tau$ 的误差又主要由这个烂模型主导——&ldquo;木桶效应&rdquo;。这正是下一篇 X-Learner 想解决的痛点。</li>
+</ol>
+<h3 id="34-s-与-t-的误差结构对比直觉版">3.4 S 与 T 的误差结构对比（直觉版）</h3>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>S-Learner</th>
+					<th>T-Learner</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>主要误差来源</td>
+					<td><strong>偏差</strong>：w 没被模型用上 → 增量被抹平/学错</td>
+					<td><strong>方差</strong>：每组样本减半、两组误差叠加</td>
+			</tr>
+			<tr>
+					<td>数据利用</td>
+					<td>全部数据训练一个模型</td>
+					<td>每组只用自己一半</td>
+			</tr>
+			<tr>
+					<td>组间不平衡</td>
+					<td>弱特征 w 更难被用到</td>
+					<td>小样本组过拟合</td>
+			</tr>
+	</tbody>
+</table>
+<p>一句话直觉：S 输在&quot;<strong>没去做差</strong>&quot;，T 输在&quot;<strong>差做得毛糙</strong>&quot;。数据量大、基模型强时两者都接近理论极限；数据紧张或结构复杂时各有各的死法。</p>
+<hr>
+<h2 id="4-二值结果为什么必须输出概率差">4. 二值结果：为什么必须输出&quot;概率差&quot;？</h2>
+<h3 id="41-问题场景">4.1 问题场景</h3>
+<p>营销里 $y$ 常常是 0/1（是否购买/转化）。此时增量 $\tau(x)$ 应该理解为<strong>转化概率的增量</strong>：</p>
+<p>$$ \tau(x) = P(Y(1)=1 \mid X=x) - P(Y(0)=1 \mid X=x) = p_1(x) - p_0(x) $$</p>
+<p>假设某类用户不发券转化率 20%，发券后 30%，那么 $\tau = 0.10$。</p>
+<h3 id="42-直接相减预测标签会怎样">4.2 直接相减&quot;预测标签&quot;会怎样？</h3>
+<p>如果分类模型输出的是<strong>类别</strong>（0 或 1），或回归模型直接拟合 0/1 标签，那么 $f_1(x) - f_0(x)$ 只能落在 ${-1, 0, 1}$ 里：要么预测&quot;会转&quot;，要么&quot;不会转&quot;。两个&quot;会转/不会转&quot;的猜测相减，完全表达不了&quot;概率从 20% 涨到 30%&ldquo;这种<strong>介于 0/1 之间</strong>的增量——排序时一片 0，模型等于瞎排。</p>
+<p>正确做法是让模型输出 $P(y=1)$ 的<strong>概率</strong>（分类器的 <code>predict_proba</code>），再相减：</p>
+<p>$$ \hat\tau_T(x) = \underbrace{P(y=1 \mid X=x, w=1)}<em>{\text{treated 组模型输出概率}} - \underbrace{P(y=1 \mid X=x, w=0)}</em>{\text{control 组模型输出概率}} $$</p>
+<h3 id="43-本仓库怎么处理">4.3 本仓库怎么处理</h3>
+<p><code>SLearner</code> / <code>TLearner</code> / <code>XLearner</code> 在 <code>fit</code> 时会自动检测：若 <code>y</code> 只含 {0,1}，则判定为&quot;二值结果&rdquo;，默认基模型自动换成<strong>分类器</strong>（<code>RandomForestClassifier</code>），<code>predict_tau</code> 内部走 <code>predict_proba(X)[:, 1]</code> 取正类概率再相减——你不需要手工切分类/回归模式。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 仓库根目录运行：二值转化数据</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_binary_experiment_data
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.meta_learners <span style="color:#f92672">import</span> TLearner
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.metrics <span style="color:#f92672">import</span> qini_coefficient
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>dfb <span style="color:#f92672">=</span> generate_binary_experiment_data(seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>Xb, wb, yb <span style="color:#f92672">=</span> dfb[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>values, dfb[<span style="color:#e6db74">&#34;w&#34;</span>]<span style="color:#f92672">.</span>values, dfb[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>t <span style="color:#f92672">=</span> TLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)<span style="color:#f92672">.</span>fit(Xb, wb, yb)
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;Qini =&#34;</span>, round(qini_coefficient(yb, wb, t<span style="color:#f92672">.</span>predict_tau(Xb)), <span style="color:#ae81ff">4</span>))
+</span></span></code></pre></div><p>对照数据生成器：<code>generate_binary_experiment_data</code> 的 <code>tau</code> 列存的就是<strong>真实概率增量</strong> $p_1 - p_0$（Oracle）——评估画 Oracle 曲线时用的就是它。注意区分两个概念：单个个体的 $Y(1)-Y(0)$ 只能是 ${-1,0,1}$ 的一次抽样，而 <code>tau</code> 列是概率尺度上的期望增量，<strong>评估曲线的口径（前缀均值差）本身就在做群体平均</strong>，两者并不矛盾。</p>
+<hr>
+<h2 id="5-关键实现细节解读对照-upliftmeta_learnerspy-源码">5. 关键实现细节解读（对照 <code>uplift/meta_learners.py</code> 源码）</h2>
+<p>教学包的意义在于可逐行读懂，几个值得注意的实现点：</p>
+<ol>
+<li><strong><code>SLearner.fit</code></strong>：<code>Xw = np.column_stack([X, w])</code>，一行完成&quot;把 w 拼成特征&quot;；<code>predict_tau</code> 里构造全 1 / 全 0 两列再分别预测：</li>
+</ol>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>ones  <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>column_stack([X, np<span style="color:#f92672">.</span>ones(len(X))])
+</span></span><span style="display:flex;"><span>zeros <span style="color:#f92672">=</span> np<span style="color:#f92672">.</span>column_stack([X, np<span style="color:#f92672">.</span>zeros(len(X))])
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">return</span> _predict_proba_or_value(self<span style="color:#f92672">.</span>model_, ones, <span style="color:#f92672">...</span>) <span style="color:#f92672">-</span> \
+</span></span><span style="display:flex;"><span>       _predict_proba_or_value(self<span style="color:#f92672">.</span>model_, zeros, <span style="color:#f92672">...</span>)
+</span></span></code></pre></div><p>预测时 w 列<strong>必须</strong>固定取 1 和 0（对应&quot;如果他被治疗/没被治疗&quot;），而不是从训练数据里抽样——新手手写 S 常在这里犯错。
+2. <strong><code>TLearner.fit</code></strong>：<code>m1.fit(X[w == 1], y[w == 1])</code>、<code>m0.fit(X[w == 0], y[w == 0])</code>——两个模型各自独立实例化，默认同参数（200 棵随机森林），保证对比公平；<code>predict_tau</code> 对每个样本都问两遍再相减。
+3. <strong>二值判定</strong>：<code>_is_binary_y</code> 检查 <code>y</code> 的唯一值集合是否恰为 {0,1}；<code>_predict_proba_or_value</code> 决定走 <code>predict_proba(X)[:, 1]</code>（概率）还是 <code>predict(X)</code>（回归值）。分类/回归的切换是自动的，但你<strong>传入自定义 <code>base_model</code> 时要自己保证类型匹配</strong>（分类问题传分类器）。
+4. <strong><code>base_model=None</code> 的默认值</strong>：回归问题默认 <code>RandomForestRegressor(n_estimators=200)</code>，分类问题默认 <code>RandomForestClassifier(n_estimators=200)</code>，<code>n_jobs=-1</code> 并行。想复现结果务必固定 <code>random_state</code>。
+5. <strong>评估提醒（重要）</strong>：<code>fit</code> 后直接 <code>predict_tau(X)</code> 再算 Qini 属于&quot;用训练数据评自己&quot;。前面第 3 篇提过，分数来自拟合过的样本时会&quot;挑中&quot;噪声个体，使曲线虚高（实测可超过 Oracle）。<strong>模型之间的公平对比，应在留出集上打分</strong>（先切分，训练集 <code>fit</code>、留出集 <code>predict_tau</code> 再算指标）。examples/03 若打印两套结果（训练内 / 留出），以留出为准。</p>
+<h3 id="56-诚实评估的代码模板对比实验的标准姿势">5.6 诚实评估的代码模板（对比实验的标准姿势）</h3>
+<p>下面这段是 examples/03 这类&quot;比模型&quot;脚本的骨架，请养成肌肉记忆——<strong>先切分，再拟合，留出集上打分</strong>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> sklearn.model_selection <span style="color:#f92672">import</span> train_test_split
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.meta_learners <span style="color:#f92672">import</span> SLearner, TLearner
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.metrics <span style="color:#f92672">import</span> qini_coefficient
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>X, w, y <span style="color:#f92672">=</span> df[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;w&#34;</span>]<span style="color:#f92672">.</span>values, df[<span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>tau <span style="color:#f92672">=</span> df[<span style="color:#e6db74">&#34;tau&#34;</span>]<span style="color:#f92672">.</span>values
+</span></span><span style="display:flex;"><span>idx_tr, idx_te <span style="color:#f92672">=</span> train_test_split(np<span style="color:#f92672">.</span>arange(len(df)), test_size<span style="color:#f92672">=</span><span style="color:#ae81ff">0.5</span>,
+</span></span><span style="display:flex;"><span>                                  random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)
+</span></span><span style="display:flex;"><span>Xtr, Xte <span style="color:#f92672">=</span> X[idx_tr], X[idx_te]
+</span></span><span style="display:flex;"><span>wtr, wte <span style="color:#f92672">=</span> w[idx_tr], w[idx_te]
+</span></span><span style="display:flex;"><span>ytr, yte <span style="color:#f92672">=</span> y[idx_tr], y[idx_te]
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> name, learner <span style="color:#f92672">in</span> [(<span style="color:#e6db74">&#34;S&#34;</span>, SLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>)),
+</span></span><span style="display:flex;"><span>                      (<span style="color:#e6db74">&#34;T&#34;</span>, TLearner(random_state<span style="color:#f92672">=</span><span style="color:#ae81ff">0</span>))]:
+</span></span><span style="display:flex;"><span>    tau_hat <span style="color:#f92672">=</span> learner<span style="color:#f92672">.</span>fit(Xtr, wtr, ytr)<span style="color:#f92672">.</span>predict_tau(Xte)   <span style="color:#75715e"># 在留出集上打分</span>
+</span></span><span style="display:flex;"><span>    print(name, <span style="color:#e6db74">&#34;Qini(留出) =&#34;</span>, round(qini_coefficient(yte, wte, tau_hat), <span style="color:#ae81ff">4</span>))
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;Oracle Qini(留出) =&#34;</span>,
+</span></span><span style="display:flex;"><span>      round(qini_coefficient(yte, wte, tau[idx_te]), <span style="color:#ae81ff">4</span>))    <span style="color:#75715e"># Oracle 也在留出集上算</span>
+</span></span></code></pre></div><p>几点提醒：① 只用 <code>Xte</code> 上的 <code>(wte, yte)</code> 算指标，训练数据不参与评估；② 若样本量小，可用交叉验证的<strong>折外预测</strong>替代单次留出，道理相同；③ 用留出集时 <code>Oracle</code> 也要在同一个留出集上算（真实 <code>tau</code> 用同一批 <code>idx_te</code> 切片），否则口径不一致。</p>
+<hr>
+<h2 id="6-对比实验解读examples03-里会发生什么">6. 对比实验解读：examples/03 里会发生什么</h2>
+<h3 id="61-数据结构回顾为什么预测-y的模型会输">6.1 数据结构回顾（为什么&quot;预测 y&quot;的模型会输）</h3>
+<p>默认合成数据里埋伏了三类特征（详见 docs/02）：</p>
+<ul>
+<li><code>x2</code>、<code>x3</code>：决定基线 $y_0$，<strong>与增量无关</strong>——预测 $y$ 的模型会在这里&quot;用力过猛&quot;；</li>
+<li><code>x1 &gt; 0.5</code>：说服型人群，$\tau$ 大；<code>x2 &lt; -0.8</code>：沉睡狗，$\tau$ 为负——<strong>真正的增量结构</strong>；</li>
+<li><code>x4</code>：纯噪声，考验模型是否过拟合无关特征。</li>
+</ul>
+<p>所以一个&quot;直接回归 y、把预测值当投放分数&quot;的基线模型，MSE 可以很漂亮，但它排的是&quot;谁的结果本来就好&quot;，不是&quot;谁被 treatment 后提升大&quot;。用第 3 篇的评估语言：它的 Uplift Curve 贴近随机线、Qini 低。</p>
+<p>具体&quot;错&quot;在哪，用一个数值对照就清楚：假设数据里两位用户——A 的 <code>x2=1.6</code>（基线 $y_0$ 高，约 2.3），但 <code>x1≤0.5</code>，真实增量只有 $\tau_A=0.3$；B 的 <code>x2=-0.3</code>（基线普通，$y_0\approx1$），但 <code>x1&gt;0.5</code>，真实增量 $\tau_B=2.8$。&ldquo;预测 y&quot;模型会把 A 排得比 B 靠前（因为 A 的 $y$ 预测值高），可一旦只够投一个人，投 A 只赚 0.3、投 B 能赚 2.8——<strong>排反了</strong>。元学习器之所以赢，是因为它的分数是&quot;反事实之差&rdquo;：对 A 会答 $\hat f(x,1)-\hat f(x,0)\approx0.3$，对 B 会答约 2.8，排序方向正确。</p>
+<h3 id="62-预期结论诚实评估口径">6.2 预期结论（诚实评估口径）</h3>
+<p>在默认平衡数据（<code>treat_prob=0.5</code>、6000 样本、50/50 留出）上，一次典型运行的实测 Qini 大致为：</p>
+<table>
+	<thead>
+			<tr>
+					<th>投放分数来源</th>
+					<th>Qini（留出集）</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>直接预测 $y$（随机森林）</td>
+					<td>≈ 0.24</td>
+					<td>被基线变量带偏，仅略高于随机</td>
+			</tr>
+			<tr>
+					<td>S-Learner</td>
+					<td>≈ 0.33</td>
+					<td>灵活森林下已能恢复增量结构</td>
+			</tr>
+			<tr>
+					<td>T-Learner</td>
+					<td>≈ 0.33</td>
+					<td>与 S 接近、通常更稳</td>
+			</tr>
+			<tr>
+					<td>X-Learner</td>
+					<td>≈ 0.33</td>
+					<td>排序相关最高（下一篇详述）</td>
+			</tr>
+			<tr>
+					<td>Oracle（真实 <code>tau</code>）</td>
+					<td>≈ 0.32</td>
+					<td>理论天花板量级</td>
+			</tr>
+	</tbody>
+</table>
+<p>（不同随机种子下 ±0.01~0.02 波动属正常，重点是<strong>量级关系</strong>：预测 $y$ 的基线远低于元学习器；元学习器贴近 Oracle。）</p>
+<h3 id="63-该读出的三个结论">6.3 该读出的三个结论</h3>
+<ol>
+<li><strong>元学习器确实抓到了增量结构</strong>：它们 Qini 显著高于&quot;预测 y&quot;基线，说明&quot;分组做差/把 w 当特征做差&quot;把 <code>x1 &gt; 0.5</code> 的增量人群排到了前面；</li>
+<li><strong>默认数据太&quot;友好&quot;，S/T/X 差距不大</strong>：6000 样本、平衡分组、随机森林足够灵活时，三者都逼近 Oracle。<strong>真正的差异要到&quot;换弱基模型&quot;或&quot;组间不平衡&quot;时才显形</strong>——这正说明元学习器的选择要结合数据现实，而不是无脑选最复杂的；</li>
+<li><strong>S 对基模型的&quot;表达能力&quot;最敏感</strong>：把 <code>base_model</code> 换成线性模型，S 几乎必崩（Qini≈0，学不出交互、只能输出常数增量）；换成浅决策树在默认平衡数据上可能只是小幅下滑，但在 <code>treat_prob</code> 调小（弱信号 + 低占比）时会明显掉队。想看 S 出丑，先试线性基模型，再试&quot;浅树 + 低占比&quot;。</li>
+</ol>
+<blockquote>
+<p><strong>数值的口径说明</strong>：上表是固定随机种子的一次留出运行（量级关系稳定）；换种子后单个 Qini 会有 ±0.01~0.02 波动，因此<strong>比较要看量级与相对关系，不要纠结小数点后两位</strong>。若想验证&quot;某模型确实更稳&quot;，应固定数据多跑几个随机种子看均值与方差（这正是 docs/05 第 1 节表 1 的做法，那里把 treatment 占比调小后，S/T/X 的差异会显著拉开）。</p>
+</blockquote>
+<hr>
+<h2 id="7-易错点--常见误区">7. 易错点 / 常见误区</h2>
+<ol>
+<li><strong>S 的预测阶段 w 列写错</strong>：预测 $\hat f(x,1)-\hat f(x,0)$ 时，w 列要固定为 1 和 0，不是&quot;再抽样一次&quot;。封装类内部处理好了；手写时最容易在这翻车。</li>
+<li><strong>二值结果相减&quot;标签&quot;而不是&quot;概率&quot;</strong>：见第 4 节，差必须落在概率尺度上才有排序意义。</li>
+<li><strong>以为元学习器需要反事实标签</strong>：不需要。<code>fit(X, w, y)</code> 只用观测数据；反事实只是理论推导的桥梁。</li>
+<li><strong>无视 RCT / 无混杂假设</strong>：本篇所有&quot;条件期望之差 = 增量&quot;的等式都建立在 <code>w</code> 随机分配（或给定 X 无混杂）之上。把 S/T 直接丢到自选数据（用户自己决定是否被 treatment）上，估计会被选择偏差污染——下一篇的倾向得分开始处理这个问题。</li>
+<li><strong>T 的两个模型超参不一致</strong>：比如一个默认、一个调过参，会让差值被&quot;模型差异&quot;污染。对比时两组用同一种基模型、同参数、同 <code>random_state</code>。</li>
+<li><strong>用训练数据上的分数评估自己</strong>：in-sample Qini 偏乐观（实测可超过 Oracle），模型对比务必用留出集打分（见 5.5）。</li>
+<li><strong>把&quot;预测 y 的模型&quot;当 Uplift 模型用</strong>：它排的是结果高低不是增量高低。examples/03 里它 Qini 垫底是<strong>预期行为</strong>，不是 bug。</li>
+<li><strong>以为&quot;模型越复杂越稳&quot;</strong>：S/T/X 没有绝对优劣。数据少、$\tau$ 结构简单时，单模型的 S 可能比 T 更稳（参数少、方差小）；组间不平衡时 T 才吃大亏。<strong>选型要对着数据缺陷选</strong>：先想清楚&quot;这个数据上 S/T 各自会怎么死&quot;，再决定要不要上更复杂的结构（下一篇的 X 就是在&quot;一组稀缺&quot;这个特定死法上做文章）。</li>
+</ol>
+<hr>
+<h2 id="8-小结表">8. 小结表</h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>S-Learner</th>
+					<th>T-Learner</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>全称</td>
+					<td>Single Model</td>
+					<td>Two Model</td>
+			</tr>
+			<tr>
+					<td>做法</td>
+					<td>w 当普通特征训练一个 $\hat f(x,w)$</td>
+					<td>分两组各训 $\hat f_1(x)$、$\hat f_0(x)$</td>
+			</tr>
+			<tr>
+					<td>增量估计</td>
+					<td>$\hat f(x,1) - \hat f(x,0)$</td>
+					<td>$\hat f_1(x) - \hat f_0(x)$</td>
+			</tr>
+			<tr>
+					<td>拟合模型数</td>
+					<td>1</td>
+					<td>2</td>
+			</tr>
+			<tr>
+					<td>数据利用</td>
+					<td>全部样本（一个模型）</td>
+					<td>每组只用自己一半</td>
+			</tr>
+			<tr>
+					<td>主要风险</td>
+					<td>w 被淹没，增量被抹平（偏差）</td>
+					<td>样本减半 + 误差叠加（方差）</td>
+			</tr>
+			<tr>
+					<td>组间不平衡</td>
+					<td>弱特征更难被用上</td>
+					<td>小样本组过拟合是短板</td>
+			</tr>
+			<tr>
+					<td>二值结果</td>
+					<td>自动输出概率差</td>
+					<td>自动输出概率差</td>
+			</tr>
+			<tr>
+					<td>适合</td>
+					<td>快速 baseline、数据少、$\tau$ 结构简单</td>
+					<td>通用主力、两组样本都充足时</td>
+			</tr>
+			<tr>
+					<td>仓库类</td>
+					<td><code>SLearner(base_model=None, random_state=0)</code></td>
+					<td><code>TLearner(base_model=None, random_state=0)</code></td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="自测题">自测题</h2>
+<p><strong>第 1 题（选择）</strong>：关于元学习器的&quot;元&quot;，最准确的理解是：
+A. 元学习器是一种比随机森林更强的神经网络；
+B. 元学习器把因果估计拆成若干个标准监督学习问题，套在任意 sklearn 基模型外，无需修改基模型；
+C. 元学习器需要反事实标签才能训练；
+D. 元学习器只能在 RCT 数据上训练，观察性数据不能用。</p>
+<p><strong>第 2 题（简答）</strong>：在 RCT 下，为什么 $E[Y \mid X=x, w=1] - E[Y \mid X=x, w=0] = \tau(x)$？如果数据不是随机分配的（用户自己决定是否被 treatment），这个等式还成立吗？还缺什么条件？</p>
+<p><strong>第 3 题（动手）</strong>：用 <code>uplift.data.generate_experiment_data(seed=42)</code> 生成数据，分别用 <code>SLearner(base_model=RandomForestRegressor(n_estimators=200, random_state=0))</code> 和 <code>SLearner(base_model=LinearRegression())</code> 拟合，用 <code>uplift.metrics.qini_coefficient</code> 在<strong>留出集</strong>上比较两者 Qini（先手动 <code>train_test_split</code> 再 fit/predict）。解释线性基模型下 S-Learner 的 Qini 为什么接近 0。</p>
+<p><strong>第 4 题（选择）</strong>：二值结果（$y \in {0,1}$）下，T-Learner 为什么不能直接对两组输出&quot;预测类别&quot;再相减？
+A. 类别相减速度太慢；
+B. 类别差只能取 ${-1,0,1}$，表达不了&quot;概率从 0.2 升到 0.3&quot;这类介于 0/1 之间的增量；
+C. 分类器无法处理 0/1 标签；
+D. 类别差会把沉睡狗误判为说服型。</p>
+<p><strong>第 5 题（简答）</strong>：为什么说 T-Learner 的误差是&quot;叠加&quot;的？如果 treated 组只有 5% 样本，误差主要来自哪个模型？</p>
+<p><strong>第 6 题（开放设计）</strong>：设计一个让 <strong>S-Learner 失效、T-Learner 也吃力</strong>的数据场景（可以结合 <code>generate_experiment_data</code> 的参数或自行构造）。要求说明：(1) 场景中什么机制让 S 抹平增量；(2) 什么机制让 T 也表现不佳；(3) 你猜哪种元学习器（或哪种处理）在这种场景下最有用——理由是什么？（下一篇会验证你的猜想。）</p>
+<p><strong>第 7 题（动手）</strong>：运行 <code>examples/03_元学习器_对比实验.py</code>，记录预测 $y$ 基线、S、T 的 Qini。然后做两组&quot;换基模型&quot;实验并解释：① 把 S 的 <code>base_model</code> 换成 <code>LinearRegression()</code>（T 保持默认森林），观察 S 的 Qini 是否跌到接近 0；② 用 <code>uplift.data.generate_experiment_data(n=3000, treat_prob=0.1)</code> 生成数据，把 S 与 T 的 <code>base_model</code> 都换成 <code>DecisionTreeRegressor(max_depth=3)</code>，比较两者的 Qini。结合第 2.3 节机理说明为什么两组结果不同。</p>
+<hr>
+<h2 id="参考答案">参考答案</h2>
+<details>
+<summary>点击展开 · 第 1 题答案</summary>
+<p>选 <strong>B</strong>。A 混淆了元学习器与基模型；C 错误——元学习器只用观测数据 $(X,w,y)$，反事实只出现在理论推导中；D 错误——观察性数据需要额外假设（无混杂）但并非不能用。S/T/X 之所以叫&quot;元&quot;学习器，正是因为它们是套在任意基模型外的&quot;壳&quot;。</p>
+</details>
+<details>
+<summary>点击展开 · 第 2 题答案</summary>
+<p>RCT 下 treatment 分配 $w$ 与潜在结果 $(Y(1),Y(0))$、特征 $X$ 独立，因此 treated 组样本就是&quot;如果所有人都被 treatment&quot;的无偏样本：$E[Y \mid X=x, w=1]=E[Y(1) \mid X=x]$，control 组同理，两式相减即得 $\tau(x)$。若分配不是随机的（自选择），$w$ 与潜在结果相关，直接用观测数据算条件期望之差会被选择偏差污染；此时需要<strong>无混杂假设</strong>（给定 $X$ 后 $w$ 与 $(Y(1),Y(0))$ 独立）并配合倾向得分等工具（见下一篇）才能恢复因果量。</p>
+</details>
+<details>
+<summary>点击展开 · 第 3 题答案</summary>
+<p>切分、拟合、在留出集上 <code>predict_tau</code> 并算 Qini（注意把 <code>LinearRegression</code> 作为 <code>base_model</code> 传入时，二值/连续自动判定依赖 <code>y</code>，本例 <code>y</code> 连续会走回归分支）。线性回归做 S-Learner 时，模型只能学到主效应：$y \approx \beta_x^\top x + \beta_w w$，于是 $\hat\tau_S(x)=\hat f(x,1)-\hat f(x,0) = \beta_w$——对<strong>所有样本是同一个常数</strong>（除非手工构造 w×x 交互特征）。常数分数下所有人并列，排序无信息，Uplift Curve 贴住随机线，Qini 趋近于 0。这正是 2.3 节&quot;模型学不动 w 的交互&quot;的极端版。</p>
+</details>
+<details>
+<summary>点击展开 · 第 4 题答案</summary>
+<p>选 <strong>B</strong>。二值结果下真正的增量是概率增量 $p_1(x)-p_0(x)$，是 0~1 之间的连续量。若模型输出类别 0/1，两组类别相减只能得到 ${-1,0,1}$ 三个值，无法区分&quot;0.05 的小增量&quot;与&quot;0.5 的大增量&quot;，排序必然劣化。正确做法是输出 <code>predict_proba</code> 的正类概率再相减（本仓库在 <code>y</code> 只含 {0,1} 时自动切换）。</p>
+</details>
+<details>
+<summary>点击展开 · 第 5 题答案</summary>
+<p>$\hat\tau_T(x)=\hat f_1(x)-\hat f_0(x)$，两个模型分别在两组数据上独立训练，预测误差互不相关地进入差值，方差近似相加（$V(\hat\tau_T)\approx V(\hat f_1)+V(\hat f_0)$）——一个模型准、另一个不准，整体依然不准。若 treated 只占 5%，$\hat f_1$ 只有很少样本可学，在同样复杂度下极易过拟合、方差大，而 $\hat\tau_T$ 的误差由它主导——这就是 T-Learner 在组间不平衡时的&quot;木桶效应&quot;。</p>
+</details>
+<details>
+<summary>点击展开 · 第 6 题答案（参考思路）</summary>
+<p>(1) <strong>让 S 失效</strong>：增量必须依赖&quot;w 与某特征 x 的交互&quot;（例如只有 <code>x1 &gt; 0.5</code> 的人被 treatment 才有效），同时基线结果被强特征（如 <code>x2</code>）主导、模型容量受限（浅树/正则化）——此时 w 作为弱特征被淹没，$\hat f(x,1)\approx\hat f(x,0)$，增量被抹平。例子：把 <code>generate_experiment_data</code> 换成 <code>base_model=DecisionTreeRegressor(max_depth=3)</code>，或加大 <code>noise</code>、缩小 <code>tau_scale</code> 让 w 信号更弱。(2) <strong>让 T 也吃力</strong>：把 treatment 占比压到很低（如 <code>treat_prob=0.05</code>）或总样本量很小——treated 组的模型只有几十个样本，过拟合严重、方差大，差值被它主导；若再叠加&quot;treated 组内 $\tau$ 结构复杂&quot;，小样本组基本学不动。(3) 猜想：这种&quot;一组充足、一组稀缺&quot;的场景正适合<strong>让充足一侧的信息去帮助稀缺一侧</strong>的方法——即下一篇的 X-Learner（用充足组训练出的 $\hat f_0$ 给稀缺组&quot;补全&quot;伪增量），或在观察性数据下用倾向得分加权的方法。动手验证：<code>treat_prob=0.1</code> 下对比 S/T/X 的留出集 Qini。</p>
+</details>
+<details>
+<summary>点击展开 · 第 7 题答案</summary>
+<p>预期分两组说：① <strong>线性基模型</strong>：S 的 Qini 跌到接近 0（实测约 0.03~0.04 量级，即贴着随机线）——线性模型表达不了 <code>w × x</code> 交互，$\hat\tau_S(x)$ 退化为常数增量，排序失效；这是 S 最干脆的&quot;出丑&quot;方式。② <strong>浅树 + 低占比（<code>treat_prob=0.1</code>）</strong>：S 与 T 都会下滑（浅树抓不住弱交互、低占比又让小样本组更难学），通常 S 下滑更明显、更容易垫底——这正是 2.3 / 3.3 节两种缺陷的叠加。对照实验：同一数据上把 S 的基模型换回深森林，Qini 应明显回升，证明&quot;掉队来自基模型表达能力 + 数据结构&quot;，而不是元学习器本身写错。所有比较都请用留出集评估（in-sample 会把所有模型都&quot;虚高&quot;）。</p>
+</details>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/05_%E8%BF%9B%E9%98%B6%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_X%E4%B8%8ER%E4%B8%8EDR/">← 上一篇：05 进阶元学习器：X-Learner（可动手）与 R- / DR-Learner（概念）</a>
+    <a class="pager right" href="/causal/03_%E8%AF%84%E4%BC%B0%E6%8C%87%E6%A0%87_UpliftCurve%E4%B8%8EQini/">下一篇：03 评估指标：Uplift Curve 与 Qini 系数——怎样才算&#34;排对了人&#34; →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

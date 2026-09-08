@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>miniQMT 实盘接入路线图（合规自动交易） · Jack 的学习笔记</title><meta name="description" content="&quot;&quot;&quot; 从&quot;回测&quot;到&quot;实盘自动交易&quot;的路线图（miniQMT / QMT）。
+当前状态：本仓库已完成「数据 -&gt; 回测 -&gt; 绩效」链路； 本文档说明下一步如何接入券商实盘接口（正规、合规路径）。 &quot;&quot;&quot;
+一 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="miniQMT 实盘接入路线图（合规自动交易）">
+<meta property="og:description" content="&quot;&quot;&quot; 从&quot;回测&quot;到&quot;实盘自动交易&quot;的路线图（miniQMT / QMT）。
+当前状态：本仓库已完成「数据 -&gt; 回测 -&gt; 绩效」链路； 本文档说明下一步如何接入券商实盘接口（正规、合规路径）。 &quot;&quot;&quot;
+一、为什么是 miniQMT …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/quant/miniqmt_roadmap/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="active">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/quant/">📈 A 股量化与交易学习</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>miniQMT 实盘接入路线图（合规自动交易）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 1 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/quant-learning/blob/main/docs/miniqmt_roadmap.md" target="_blank" rel="noopener">quant-learning</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/quant-learning/">quant-learning</a><a class="tag" href="/tags/A%E8%82%A1/">A股</a><a class="tag" href="/tags/%E9%87%8F%E5%8C%96/">量化</a></span>
+    </div>
+  </header>
+
+  <div class="article-body prose">
+    <p>&quot;&quot;&quot;
+从&quot;回测&quot;到&quot;实盘自动交易&quot;的路线图（miniQMT / QMT）。</p>
+<p>当前状态：本仓库已完成「数据 -&gt; 回测 -&gt; 绩效」链路；
+本文档说明下一步如何接入券商实盘接口（正规、合规路径）。
+&quot;&quot;&quot;</p>
+<h1 id="一为什么是-miniqmt">一、为什么是 miniQMT</h1>
+<h1 id="heading">&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&ndash;</h1>
+<h1 id="a-股散户做自动交易的正规通道是券商量化终端">A 股散户做自动交易的正规通道是券商量化终端：</h1>
+<h1 id="--qmt迅投出品可视化--python-策略多数券商提供">- QMT：迅投出品，可视化 + Python 策略，多数券商提供；</h1>
+<h1 id="--miniqmtqmt-的-python-接口形态xtquant-包">- miniQMT：QMT 的 Python 接口形态（xtquant 包），</h1>
+<h1 id="可以在你自己的-python-环境里写策略直接下单最适合程序员">可以在你自己的 Python 环境里写策略、直接下单，最适合程序员；</h1>
+<h1 id="--ptrade恒生出品策略跑在券商服务器上托管模式">- PTrade：恒生出品，策略跑在券商服务器上（托管模式）。</h1>
+<h1></h1>
+<h1 id="相比模拟点击客户端的开源工具如-easytrader">相比&quot;模拟点击客户端&quot;的开源工具（如 easytrader），</h1>
+<h1 id="miniqmt-是券商官方接口合规按新规报备稳定有仿真环境">miniQMT 是券商官方接口：合规（按新规报备）、稳定、有仿真环境。</h1>
+<h1></h1>
+<h1 id="参考2024年10月8日实施的证券市场程序化交易管理规定试行">参考：2024年10月8日实施的《证券市场程序化交易管理规定（试行）》，</h1>
+<h1 id="程序化交易需向券商报备走官方接口由券商协助完成">程序化交易需向券商报备，走官方接口由券商协助完成。</h1>
+<h1 id="二开通流程不同券商差异大15-万小资金重点看这里">二、开通流程（不同券商差异大，1.5 万小资金重点看这里）</h1>
+<h1 id="heading-1">&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;</h1>
+<h1 id="1-已有支持-miniqmt-的券商账户国金国盛华泰中泰东财等">1. 已有支持 miniQMT 的券商账户（国金、国盛、华泰、中泰、东财等，</h1>
+<h1 id="通过同花顺开的户也可以问券商营业部但通常不如券商官方渠道好谈">通过同花顺开的户也可以问券商营业部，但通常不如券商官方渠道好谈）；</h1>
+<h1 id="2-联系客户经理说明想开通-miniqmt-量化权限">2. 联系客户经理说明&quot;想开通 miniQMT 量化权限&quot;：</h1>
+<h1 id="--部分券商对-miniqmt-门槛已很低甚至免费以客户经理答复为准">- 部分券商对 miniQMT 门槛已很低甚至免费（以客户经理答复为准）；</h1>
+<h1 id="--15-万资金可能谈不下来实盘权限但仿真环境几乎都能开">- 1.5 万资金可能谈不下来实盘权限，但&quot;仿真环境&quot;几乎都能开，</h1>
+<h1 id="先用仿真把策略跑熟资金够了再上实盘">先用仿真把策略跑熟，资金够了再上实盘；</h1>
+<h1 id="3-下载券商提供的-qmt-终端win-环境申请权限完成开通">3. 下载券商提供的 QMT 终端（Win 环境），申请权限、完成开通；</h1>
+<h1 id="4-按新规完成程序化交易报备券商会指导">4. 按新规完成程序化交易报备（券商会指导）。</h1>
+<h1></h1>
+<h1 id="-不要用-easytrader-等模拟点击工具违反券商协议有风控封号风险">⚠️ 不要用 easytrader 等&quot;模拟点击&quot;工具：违反券商协议，有风控/封号风险。</h1>
+<h1 id="三接入后的代码形态示意非完整可运行代码">三、接入后的代码形态（示意，非完整可运行代码）</h1>
+<h1 id="-">&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;-</h1>
+<h1 id="xtquant-安装从-qmt-终端安装目录获取xtquant-包随终端发布">xtquant 安装：从 QMT 终端安装目录获取（xtquant 包随终端发布），</h1>
+<h1 id="典型用法骨架如下正式使用前务必读官方文档--仿真环境充分测试">典型用法骨架如下，正式使用前务必读官方文档 + 仿真环境充分测试。</h1>
+<h1></h1>
+<h1 id="from-xtquantxttrader-import-xtquanttrader">from xtquant.xttrader import XtQuantTrader</h1>
+<h1 id="from-xtquantxttype-import-stockaccount">from xtquant.xttype import StockAccount</h1>
+<h1 id="from-xtquant-import-xtconstant">from xtquant import xtconstant</h1>
+<h1></h1>
+<h1 id="-1-连接本地-qmt-客户端session_id-任意整数"># 1. 连接本地 QMT 客户端（session_id 任意整数）</h1>
+<h1 id="trader--xtquanttraderrdqmtuserdata_mini-session_id12345">trader = XtQuantTrader(r&quot;D:\qmt\userdata_mini&quot;, session_id=12345)</h1>
+<h1 id="traderstart">trader.start()</h1>
+<h1 id="traderconnect">trader.connect()</h1>
+<h1 id="account--stockaccount你的资金账号-stock">account = StockAccount(&ldquo;你的资金账号&rdquo;, &ldquo;STOCK&rdquo;)</h1>
+<h1></h1>
+<h1 id="-2-订阅行情回测里我们用的是日线收盘价实盘可升级为实时行情"># 2. 订阅行情（回测里我们用的是日线收盘价，实盘可升级为实时行情）</h1>
+<h1 id="----行情部分用-xtdataxtdatasubscribe_quote600519sh-period1d">#    行情部分用 xtdata：xtdata.subscribe_quote(&lsquo;600519.SH&rsquo;, period=&lsquo;1d&rsquo;)</h1>
+<h1></h1>
+<h1 id="-3-下单股票买卖注意-a-股买入-100-股整数倍"># 3. 下单（股票买卖；注意 A 股买入 100 股整数倍）</h1>
+<h1 id="----买入示例">#    买入示例：</h1>
+<h1 id="----traderorder_stockaccount-600519sh-xtconstantstock_buy">#    trader.order_stock(account, &lsquo;600519.SH&rsquo;, xtconstant.STOCK_BUY,</h1>
+<h1 id="-----------------------volume100-price_typextconstantfix_price">#                       volume=100, price_type=xtconstant.FIX_PRICE,</h1>
+<h1 id="-----------------------price17000-strategy_namequant_learning">#                       price=1700.0, strategy_name=&lsquo;quant_learning&rsquo;)</h1>
+<h1 id="----卖出示例把-stock_buy-换成-stock_sell">#    卖出示例：把 STOCK_BUY 换成 STOCK_SELL</h1>
+<h1></h1>
+<h1 id="-4-查询持仓--委托--成交循环里做风控与撤单"># 4. 查询持仓 / 委托 / 成交，循环里做风控与撤单</h1>
+<h1 id="----positions--traderquery_stock_positionsaccount">#    positions = trader.query_stock_positions(account)</h1>
+<h1></h1>
+<h1 id="把本仓库的回测策略接到实盘的推荐做法">把「本仓库的回测策略」接到实盘的推荐做法：</h1>
+<h1 id="--策略信号函数保持不变generate-的逻辑">- 策略信号函数保持不变（generate 的逻辑），</h1>
+<h1 id="--另写一个-live-层每根-k-线收盘前计算信号---调-order_stock-下单">- 另写一个 live 层：每根 K 线收盘前计算信号 -&gt; 调 order_stock 下单，</h1>
+<h1 id="--增加风控单日最大买入金额最大持仓跌停不接飞刀断线重连等">- 增加风控：单日最大买入金额、最大持仓、跌停不接飞刀、断线重连等。</h1>
+<h1 id="四上线前-checklist">四、上线前 Checklist</h1>
+<h1 id="heading-2">&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&ndash;</h1>
+<h1 id="--策略在仿真环境连续运行--1-个月">[ ] 策略在仿真环境连续运行 &gt;= 1 个月</h1>
+<h1 id="--回测已包含佣金印花税滑点t1涨跌停本仓库回测引擎已含">[ ] 回测已包含佣金/印花税/滑点/T+1/涨跌停（本仓库回测引擎已含）</h1>
+<h1 id="--小资金试运行30005000-元至少-12-个月">[ ] 小资金试运行（3000<del>5000 元）至少 1</del>2 个月</h1>
+<h1 id="--完成程序化交易报备">[ ] 完成程序化交易报备</h1>
+<h1 id="--设置止损与总资金上限单策略亏损即停">[ ] 设置止损与&quot;总资金上限&quot;，单策略亏损即停</h1>
+<h1 id="--想清楚这策略凭什么赚钱写下来写不出来的别上实盘">[ ] 想清楚：这策略凭什么赚钱？写下来（写不出来的，别上实盘）</h1>
+<h1 id="五合规与安全红线">五、合规与安全红线</h1>
+<h1 id="heading-3">&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&ndash;</h1>
+<h1 id="--只使用券商官方接口不把账号密码交给任何第三方软件网站">- 只使用券商官方接口；不把账号密码交给任何第三方软件/网站；</h1>
+<h1 id="--不轻信稳赚策略自动跟单会员群">- 不轻信&quot;稳赚策略/自动跟单/会员群&quot;；</h1>
+<h1 id="--程序化交易新规下异常交易会被监控高频异常报单可能被限制">- 程序化交易新规下异常交易会被监控，高频/异常报单可能被限制。</h1>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/quant/TEMPLATE/">下一篇：每日学习日志模板 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

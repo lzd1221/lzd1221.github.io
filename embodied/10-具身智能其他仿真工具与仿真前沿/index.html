@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-具身智能其他仿真工具与仿真前沿 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是“零基础到具身智能”学习路径中的“仿真工具选型 &#43; 前沿平台入门”枢纽——在你已经会写 Python、了解基础控制与深度/强化学习之后，用它判断“我的任务该用哪个仿真器、怎么装、能做什么”，并一览更前沿的仿真数据生成与物理 AI 方向。
+章节简介 这一章解决具身智能学习中非常现实的问题：不知道到底该 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="10-具身智能其他仿真工具与仿真前沿">
+<meta property="og:description" content=" 一句话定位：本章是“零基础到具身智能”学习路径中的“仿真工具选型 &#43; 前沿平台入门”枢纽——在你已经会写 Python、了解基础控制与深度/强化学习之后，用它判断“我的任务该用哪个仿真器、怎么装、能做什么”，并一览更前沿的仿真数据生成与物理 AI 方向。
+章节简介 这一章解决具身智能学习中非常现实的问题：不知道到底该学哪个仿真平台。它不像前面的章节那样深入某一个算法，而是横向打通了“平台选型 → …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/10-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E5%85%B6%E4%BB%96%E4%BB%BF%E7%9C%9F%E5%B7%A5%E5%85%B7%E4%B8%8E%E4%BB%BF%E7%9C%9F%E5%89%8D%E6%B2%BF/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>10-具身智能其他仿真工具与仿真前沿</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 13 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/10-%e5%85%b7%e8%ba%ab%e6%99%ba%e8%83%bd%e5%85%b6%e4%bb%96%e4%bb%bf%e7%9c%9f%e5%b7%a5%e5%85%b7%e4%b8%8e%e4%bb%bf%e7%9c%9f%e5%89%8d%e6%b2%bf.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#一通用仿真配置与选型">一、通用仿真配置与选型</a></li>
+        <li><a href="#二isaac--gr00t系统集成与机器人基础模型">二、Isaac / GR00T：系统集成与机器人基础模型</a></li>
+        <li><a href="#三maniskill-深入">三、ManiSkill 深入</a></li>
+        <li><a href="#四genesis-高速仿真平台">四、Genesis 高速仿真平台</a></li>
+        <li><a href="#五geniesim--geniesim3agibot-高写真操作平台">五、GenieSim / GenieSim3（AgiBot 高写真操作平台）</a></li>
+        <li><a href="#六柔体操作数据生成sim1">六、柔体操作数据生成（SIM1）</a></li>
+        <li><a href="#七数据合成引擎与平台">七、数据合成引擎与平台</a></li>
+        <li><a href="#八异构强化学习训练基础设施unilab--motrixsim">八、异构强化学习训练基础设施（UniLab + MotrixSim）</a></li>
+        <li><a href="#九物理-ai-求解器扩展">九、物理 AI 求解器（扩展）</a></li>
+        <li><a href="#十其他扩展平台">十、其他扩展平台</a></li>
+        <li><a href="#十一未来研究方向的探讨05">十一、未来研究方向的探讨（05）</a></li>
+        <li><a href="#十二竞赛与挑战">十二、竞赛与挑战</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a>
+      <ul>
+        <li><a href="#可直接配置运行偏向能在本机云上真正跑起来的">可直接配置运行（偏向能在本机/云上真正跑起来的）</a></li>
+        <li><a href="#前沿导读重点在理解思路官方未必开源完整可复现">前沿导读（重点在理解思路，官方未必开源/完整可复现）</a></li>
+        <li><a href="#依赖与难易度速览大致判断">依赖与难易度速览（大致判断）</a></li>
+      </ul>
+    </li>
+    <li><a href="#相关资源与备注">相关资源与备注</a>
+      <ul>
+        <li><a href="#本章出现的工具--论文--平台">本章出现的工具 / 论文 / 平台</a></li>
+        <li><a href="#标注为待完善----代码未开源的部分">标注为“待完善 / 🚧 / 代码未开源”的部分</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是“零基础到具身智能”学习路径中的“仿真工具选型 + 前沿平台入门”枢纽——在你已经会写 Python、了解基础控制与深度/强化学习之后，用它判断“我的任务该用哪个仿真器、怎么装、能做什么”，并一览更前沿的仿真数据生成与物理 AI 方向。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>这一章解决具身智能学习中非常现实的问题：<strong>不知道到底该学哪个仿真平台</strong>。它不像前面的章节那样深入某一个算法，而是横向打通了“平台选型 → 环境配置 → 上手实操 → 前沿方法导读”的完整链路。</p>
+<p>本章内容分三大类：</p>
+<ol>
+<li><strong>通用仿真选型与配置</strong>：<code>01仿真配置文档</code> 是一份平台对比表，直接告诉读者 MuJoCo、Isaac Sim、ManiSkill、Habitat、GenieSim、Genesis、OmniGibson、SIM1 等平台各自的定位、适合任务和在仓库中的位置；后面的 <code>02 ManiSkill</code>、<code>03 Isaac Sim</code>、<code>04 家务机器人(MS-HAB)</code>、<code>06 RoboTwin</code> 都是具体平台的安装与运行笔记。</li>
+<li><strong>以 Isaac 为主线的系统集成与机器人基础模型</strong>：Isaac Sim 5.1 的本地/云端/Docker 配置、Isaac Lab 强化学习框架、以及阿里云上复现 Isaac Lab + GR00T（人形基础模型）的历史版本教程、还有一个独立的 Isaac-GR00T 项目说明。</li>
+<li><strong>面向“数据生成 / 前沿方法”的扩展阅读</strong>：SIM1 柔体数据生成、InternDataEngine 数据合成引擎、HumanoidMimicGen 人形全身数据生成导读、UniLab + MotrixSim 异构 RL 训练、PhysicsNeMo 物理 AI 求解器、以及 1X 世界模型挑战和 AgiBot World 2026 竞赛。</li>
+</ol>
+<p>面向对象：<strong>有 Python 基础、想系统入门具身智能的学习者/初学者，以及需要给课程或研究选型的研究生</strong>。本章的写法很强调“先跑通最小闭环再扩展”，并且多处标注了哪些是官方宣传图、哪些是本地可复现结果，避免学习者把高保真宣传图误当成开源仓库已有的可用功能。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<p>按类别把本章内容归为以下几组：</p>
+<ul>
+<li>
+<p><strong>通用仿真配置与选型</strong></p>
+<ul>
+<li>平台选型与目录导览（<code>01仿真配置文档</code>）</li>
+<li>ManiSkill 环境仿真配置（<code>02Maniskill环境仿真配置</code>）</li>
+<li>Isaac Sim 历史兼容入口（<code>03issac-sim配置</code>）</li>
+<li>家务机器人环境配置 MS-HAB（<code>04家务机器人环境配置</code>）</li>
+<li>RoboTwin 仿真配置（<code>06robotwin仿真配置</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>Isaac / GR00T（系统集成与机器人基础模型）</strong></p>
+<ul>
+<li>Isaac Sim、Isaac Lab 与 GR00T 部署导览（<code>01Isaac部署与GR00T实践/00</code>）</li>
+<li>Isaac Sim 本地与云端配置（<code>01Isaac部署与GR00T实践/01</code>）</li>
+<li>阿里云部署 Isaac Lab + GR00T（<code>01Isaac部署与GR00T实践/02</code>）</li>
+<li>Isaac-GR00T 项目与使用教程（<code>Isaac-GR00T/README</code> + <code>getting_started</code>）</li>
+<li>Isaac Sim 5.0 历史入口（<code>01Isaac-sim5.0安装</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>ManiSkill 深入</strong></p>
+<ul>
+<li>概念与基础（<code>Maniskill详细文档/02相关概念</code>）</li>
+<li>场景数据集（<code>03数据集</code>）</li>
+<li>运动规划与远程操控数据采集（<code>04数据采集</code>）</li>
+<li>强化学习（<code>05强化学习</code>）</li>
+<li>从演示中学习（<code>06从演示中学习</code>）</li>
+<li>Panda 机械臂控制（<code>07</code>）、夹爪对称控制（<code>08</code>）</li>
+<li>PPO 实例与稳定版 PPO 实现（<code>实例文档/01ppo</code>、<code>代码/ppo_my</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>Genesis 高速仿真平台</strong></p>
+<ul>
+<li>环境配置和测试（<code>Genesis仿真环境配置/01</code>）</li>
+<li>可视化和渲染（<code>Genesis仿真环境配置/02</code>）</li>
+<li>Genesis World 1.0 完整体验（<code>Genesis仿真环境配置/03</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>GenieSim / GenieSim3（AgiBot 高写真操作平台）</strong></p>
+<ul>
+<li>GenieSim 配置（<code>07GenieSim配置</code>）</li>
+<li>GenieSim3 配置与 openpi 部署（<code>08GenieSim3配置</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>柔体操作数据生成</strong></p>
+<ul>
+<li>SIM1 柔体仿真与数据生成（<code>09SIM1柔体仿真与数据生成/01</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>数据合成引擎与平台</strong></p>
+<ul>
+<li>InternDataEngine（InternVerse）小空间体验（<code>10Internverse教程</code>）</li>
+<li>HumanoidMimicGen 全身规划数据生成导读（<code>12HumanoidMimicGen</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>异构强化学习训练基础设施</strong></p>
+<ul>
+<li>UniLab + MotrixSim 异构 RL 训练复现（<code>11UniLab-MotrixSim异构RL训练</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>物理 AI 求解器（扩展）</strong></p>
+<ul>
+<li>PhysicsNeMo 物理 AI 求解器导读（<code>13-PhysicsNeMo</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>其他扩展平台</strong></p>
+<ul>
+<li>MetaSim / roboverse（<code>MetaSim-roboverse</code>）</li>
+<li>RoboGen（<code>RoboGen</code>）</li>
+<li>cosmos（<code>cosmos</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>未来研究方向的探讨</strong></p>
+<ul>
+<li><code>05未来研究方向</code></li>
+</ul>
+</li>
+<li>
+<p><strong>竞赛与挑战</strong></p>
+<ul>
+<li>1X 世界模型挑战（<code>challenge竞赛/1X 世界模型挑战</code>）</li>
+<li>AgiBot World 2026（<code>challenge竞赛/AGIBOT-WORLD2026</code>）</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="一通用仿真配置与选型">一、通用仿真配置与选型</h3>
+<p><strong>平台选型对比表（01）</strong></p>
+<ul>
+<li>本章用一张表把主流仿真平台按“定位、适合任务、在本项目中的位置”整理出来，是学习的地图。</li>
+<li>关键选择逻辑：
+<ul>
+<li><strong>快速理解机械臂控制/抓取/基础策略</strong> → 从 MuJoCo、Robosuite、LIBERO、ManiSkill 入手，上手成本低。</li>
+<li><strong>高保真渲染、合成数据、ROS2 集成、复杂系统</strong> → 学 Isaac Sim 和 Isaac Lab，对显卡/驱动/环境一致性要求更高，但更接近真实部署。</li>
+<li><strong>室内导航、语言导航、路径规划</strong> → 学 Habitat-Sim / Habitat-Lab（无人机导航也归这一类）。</li>
+<li><strong>家务机器人、长程任务、多物体交互</strong> → 看 OmniGibson / BEHAVIOR 或家务机器人配置。</li>
+<li><strong>新平台调研或前沿探索</strong> → 了解 Genesis、DISCOVERSE、SIM1、RoboTwin、MetaSim/RoboVerse 等扩展平台。</li>
+</ul>
+</li>
+<li>特别说明：<code>DISCOVERSE</code>（MuJoCo + 3DGS 高保真渲染 + Real2Sim2Real）只在对比表中说明定位，未单独提供完整教程。</li>
+</ul>
+<p><strong>家务机器人环境配置（04，MS-HAB）</strong></p>
+<ul>
+<li>面向“家庭整理任务中低级操作的基准评测”，论文 <code>arxiv.org/abs/2412.13211</code>，有官网、模型、数据集、补充材料。</li>
+<li>环境：Python 3.9 + ManiSkill3（用 <code>mshab</code> 分支）+ ReplicaCAD 场景。</li>
+<li><strong>MS-HAB 提供两类环境</strong>：<code>SequentialTask-v0</code> 用于完整多子任务链评估；<code>[Name]SubtaskTrain-v0</code> 用于训练单个技能策略（如 <code>PickSubtaskTrain-v0</code>）。</li>
+<li>场景数据：ReplicaCAD 提供 84 个公寓场景（63 训练、21 验证）。</li>
+<li>任务计划（task plan）定义任务顺序与目标（如“Pick → Place”），生成数据和场景改写通过 <code>SceneBuilder</code> 与预生成的 <code>spawn_data</code> 完成。</li>
+<li>训练支持 SAC、PPO、行为克隆、扩散策略（<code>scripts/train_[algo].sh</code>）；评估用 <code>scripts/evaluate_sequential_task.sh</code>。</li>
+<li>数据集约 490GB 需从 HuggingFace 下载（<code>mshab_checkpoints</code>、<code>MS-HAB-TidyHouse</code>、<code>MS-HAB-PrepareGroceries</code>、<code>MS-HAB-SetTable</code>）。</li>
+</ul>
+<p><strong>RoboTwin 仿真配置（06）</strong></p>
+<ul>
+<li>笔记相对简短、偏“踩坑记录”：按官方 README 配置环境、看 <code>config</code>，<code>fovy</code> 是<strong>垂直视场角</strong>（L515 相机 45°，D435 相机 37°）。</li>
+<li>作者实测发现该平台在 <code>agile.x</code> 上强化学习效果不佳——机器人“先夹空、在旁边兜圈子”，说明 RL 在该场景仍有问题。</li>
+</ul>
+<h3 id="二isaac--gr00t系统集成与机器人基础模型">二、Isaac / GR00T：系统集成与机器人基础模型</h3>
+<p><strong>Isaac Sim、Isaac Lab 与 GR00T 部署导览（00）</strong></p>
+<ul>
+<li>把 Isaac 相关内容集中到一个入口，避免在本地安装、云服务器、Isaac Lab、GR00T 之间来回跳转。</li>
+<li>核心判断：<strong>本地工作站、学校服务器、云 GPU 实例的差别不在 Isaac 命令，而在 GPU 驱动、显存、远程桌面、Docker 权限和磁盘空间</strong>。</li>
+<li>推荐最小闭环：先确认 <code>nvidia-smi</code> 能看到 GPU → 用 Workstation 或 pip 启动 Isaac Sim → 在 GUI 里建 Simple Room + Franka 机械臂，证明驱动/图形/扩展/资产链路是通的。</li>
+<li><strong>版本关系（重要）</strong>：主线采用 Isaac Sim 5.1 + Isaac Lab 2.3.x；而阿里云 GR00T 教程为保证历史可复现，锁定 Isaac Sim 4.2.0、Isaac Lab v1.4.1、GR00T N1.6、PyTorch 2.5.1、CUDA 12.1。两条路线<strong>不要混装在同一 Python 环境</strong>。</li>
+</ul>
+<p><strong>Isaac Sim 本地与云端配置（01）</strong></p>
+<ul>
+<li>覆盖 Windows 本地工作站、Linux 工作站/云服务器、micromamba/venv、Docker 四类安装。</li>
+<li><strong>系统要求</strong>：x86_64 支持 Ubuntu 22.04/24.04 和 Windows 10/11；官方最低 32GB RAM、存储 ≥50GB SSD、带 RT Core 的 NVIDIA RTX GPU；低于 16GB 显存可能无法跑复杂渲染场景。RTX 3060 Laptop 6GB 适合轻量学习，不适合复杂训练/大模型复现。</li>
+<li>安装前检查：<code>nvidia-smi</code>、Python 版本（pip 装 Isaac 需 <strong>Python 3.11</strong>）、磁盘；Linux 需 GLIBC ≥ 2.35（Ubuntu 20.04 默认 2.31，不建议走 pip 路线）。</li>
+<li>下载入口：Workstation 包、<code>pip install &quot;isaacsim[all,extscache]==5.1.0&quot; --extra-index-url https://pypi.nvidia.com</code>、Docker 镜像 <code>nvcr.io/nvidia/isaac-sim:5.1.0</code>、WebRTC Streaming Client、完整资产包、Isaac Lab 源码。</li>
+<li><strong>Docker 只支持 Linux</strong>；云服务器 GUI 需要配 VNC / NICE DCV / X11 / Livestream，端口不要直接对公网开放，优先 SSH 隧道。</li>
+<li>Isaac Lab 配置：先让 Isaac Sim 能启动，再 <code>git clone IsaacLab</code> → <code>git checkout v2.3.0</code> → <code>./isaaclab.sh --install</code>，用 <code>create_empty.py</code> 验证。</li>
+<li>ROS2：Isaac Sim 5.1 支持 ROS2 Humble（Ubuntu 22.04）和 Jazzy（Ubuntu 24.04）；Windows 用 WSL。</li>
+<li>常见问题按“硬件/驱动 → 系统 → Python”三层排查；首次启动慢（5-10 分钟）通常是拉扩展/编译 shader cache，属正常。</li>
+</ul>
+<p><strong>阿里云部署 Isaac Lab + GR00T（02，历史版本）</strong></p>
+<ul>
+<li>面向有 Linux/GPU 基础者，作者实测环境为<strong>阿里云 A10 GPU 抢占式实例</strong>。版本强锁 Isaac Sim 4.2.0 + Isaac Lab v1.4.1 + GR00T N1.6 + transformers==4.51.3 + PyTorch 2.5.1 + CUDA 12.1（2026年1月版本，仅保证在该组合下可复现）。</li>
+<li>架构设计：<strong>Isaac Lab 放 Docker 内</strong>（Isaac Sim 依赖复杂，官方镜像省心）；<strong>GR00T 放宿主机 Conda</strong>（GR00T 需 PyTorch 2.5+，与 Isaac Sim 的 PyTorch 2.4 冲突）；<strong>VNC 远程桌面</strong>（WebRTC Livestream 在云服务器上有兼容性问题）。</li>
+<li>关键设计决策：GR00T 用 Conda 而非 Docker、跳过 flash-attn（编译慢且非必需）、锁 transformers==4.51.3、用 <code>--no-deps</code> 装 GR00T 避免重复编译 flash-attn、手动克隆子模块。</li>
+<li>硬件要求：A10 24GB 或 RTX 3090/4090、内存 32GB+、<strong>硬盘 150GB+ SSD</strong>（实际占用约 80-100GB）。</li>
+<li>部署顺序：基础配置 → VNC → Isaac Docker → GR00T Conda → MuJoCo 评估，<strong>不能跳步</strong>。</li>
+<li>收录了大量踩坑 FAQ（Q1-Q17）：NVIDIA Container Toolkit 装法、WebRTC 黑屏改 VNC、Isaac Lab 克隆失败用国内镜像、robomimic 装失败装 EGL 库、rsl-rl 名字不匹配改成 <code>rsl-rl-lib==2.3.0</code>、GR00T 模型下载用 <code>HF_ENDPOINT=https://hf-mirror.com</code>、flash-attn 编译时 SSH/VNC 断连的应对（看 CPU 占用率、不要强制重启）、MuJoCo 无窗口改 <code>MUJOCO_GL=glx</code>、GR00T-WholeBodyControl 子模块地址是 <code>NVlabs</code> 而不是 <code>NVIDIA</code> 且必须用 <code>git clone</code>（因为含 Git LFS 大文件）等。</li>
+<li>最后在 MuJoCo 里实时显示 G1 机器人执行“抓苹果放盘子”任务（<code>gr00tlocomanip_g1_sim/LMPnPAppleToPlateDC_G1_gear_wbc</code>）。</li>
+</ul>
+<p><strong>Isaac-GR00T 项目与使用教程（README + getting_started）</strong></p>
+<ul>
+<li>GR00T（Generalist Robot 00 Technology）是 NVIDIA 专为<strong>人形机器人</strong>设计的通用基础模型/开发平台，能理解自然语言、通过观察人类动作模仿动作。</li>
+<li>技术架构：
+<ul>
+<li><strong>双系统认知架构</strong>：系统1（快思考）把计划转成精确连续动作；系统2（慢思考）做深思熟虑的决策与规划。</li>
+<li>多模态输入：自然语言、视觉（图像/视频）、传感器数据。</li>
+<li>仿真与数据生成：Omniverse（合成数据）、Isaac GR00T Blueprint（合成数据生成蓝图）、Newton 物理引擎（与 Google DeepMind、Disney Research 合作的开源物理引擎）。</li>
+<li>硬件：Jetson AGX Thor（专为人形机器人设计，基于 Blackwell 架构，800 TFLOPS 8位浮点 AI 性能）。</li>
+</ul>
+</li>
+<li><strong>GR00T N1</strong>：世界上第一个开放、可完全定制的人形基础模型。特点——跨实体适应、多模态输入、通用操作能力、可用真实/合成数据后期训练。训练数据含真实捕获数据、用 Isaac GR00T Blueprint 生成的合成数据、互联网规模视频数据。泛化任务：抓取、单/双臂移动物体、双臂转移、多步骤长上下文任务。</li>
+<li>应用：工业（物料处理、包装、质检）、服务（家务助手、零售、医疗辅助）、研究与开发。</li>
+<li>安装：Ubuntu 20.04/22.04 或 Windows 10/11、CUDA 12.0+、Python 3.8+、GPU 推荐 RTX 3090 及以上、内存 32GB+、存储 50GB+。模型在 HuggingFace：<code>nvidia/isaac-gr00t-n1-2b</code>。</li>
+<li><code>getting_started</code> 深入内容：
+<ul>
+<li><strong>实施标签（EmbodimentTag）微调</strong>：每个数据集用特定 <code>EmbodimentTag</code>（如 <code>GR1_UNIFIED</code>）标记，决定微调哪个动作头；新实体用 <code>NEW_EMBODIMENT</code>。只有对应头被微调，其他头冻结。</li>
+<li>高级微调参数：<code>tune_visual</code>（视觉差异大才开，贵）、<code>tune_llm</code>（特定领域语言才开）、<code>tune_projector</code>（默认调）、<code>tune_diffusion_model</code>（默认不调）。</li>
+<li>数据转换：视频转换（VideoToTensor/Crop/Resize/ColorJitter/ToNumpy）、状态转换（StateActionToTensor/Transform）、动作转换、连接转换（ConcatTransform）、GR00TTransform（填充到批次最大长度）。</li>
+<li><strong>LeRobot 数据集兼容性</strong>：GR00T LeRobot 是 LeRobot V2.0 的超集，文件夹需含 <code>meta/episodes.jsonl</code>、<code>modality.json</code>、<code>info.json</code>、<code>tasks.jsonl</code>、<code>videos/chunk-*/observation.images.ego_view/*.mp4</code>、<code>data/chunk-*/*.parquet</code>。<code>modality.json</code> 提供状态/动作/视频/注释的细粒度元数据（含各种旋转类型），支持多注释、本体感受状态必须始终存在。这是处理机器人数据很重要的环节。</li>
+<li><strong>策略部署</strong>：启动策略服务器（<code>scripts/inference_service.py</code>，denoising_steps 建议 4），客户端用 <code>ExternalRobotInferenceClient</code> 的 <code>get_action()</code> 接口，示例为 So100 Lerobot 机械臂（<code>examples/eval_gr00t_so100.py</code>）。</li>
+</ul>
+</li>
+</ul>
+<h3 id="三maniskill-深入">三、ManiSkill 深入</h3>
+<p><strong>ManiSkill 环境仿真配置（02）</strong></p>
+<ul>
+<li>安装 Vulkan（<code>libvulkan1</code>、<code>vulkan-utils</code>、<code>vulkaninfo</code>；无则创建 <code>/usr/share/vulkan/icd.d/nvidia_icd.json</code>）。</li>
+<li>验证用 <code>python -m mani_skill.examples.demo_random_action</code>。</li>
+<li>大量命令行示例：GPU 并行基准 <code>gpu_sim --num-envs=1024</code>（4090 上可达 3000+ fps）；渲染 RGBD、保存视频；<code>parallel_in_single_scene=True</code> 并行；交互式控制（点击+拖动 Panda 末端执行器，<code>interactive_panda</code>）；运动规划解决方案（<code>motionplanning.panda.run</code>）；Real2Sim 评估（支持 RT-1 / Octo，配合 SimplerEnv）；可视化点云、分割、相机纹理、重置分布、任意机器人。</li>
+<li>记录了不少“亲历 bug/修复”：<code>interactive_panda</code> 报 <code>ModuleNotFoundError</code>（从 GitHub 而非 PyPI 安装解决）；点云可视化需在 <code>xyz</code>/<code>colors</code> 上 <code>.cpu().numpy()</code>；分割可视化报 <code>KeyError: 'id_of_part'</code> 等。</li>
+</ul>
+<p><strong>ManiSkill 概念与基础（02相关概念）</strong></p>
+<ul>
+<li><strong>关键术语</strong>：位姿（Pose）= 三维位置 + 四元数（wxyz 格式）；Z 轴为“上”。</li>
+<li><strong>仿真对象</strong>分两类：
+<ul>
+<li><strong>Actor</strong>：单一刚体（棒球棒、玻璃杯、墙壁），有 pose/线速度/角速度，含碰撞形状和视觉形状；类型分动态、运动学、静态。</li>
+<li><strong>Articulation</strong>：由 Link + Joint 组成；关节分固定关节、转动关节（铰链）、滑动关节（抽屉）。橱柜/冰箱/汽车是 Articulation。</li>
+</ul>
+</li>
+<li><strong>GPU 仿真</strong>：用 PhysX 在 GPU 上仿真，把所有 Actor/Articulation 放进同一个 PhysX 场景，为每个任务创建“子场景”，子场景间距为 <code>sim_config.spacing</code>（过大/过小会影响任务间干扰）。GPU 仿真生命周期由 <code>env.reset</code>（重配置→<code>gpu_init</code>→初始化→<code>gpu_apply_*</code>→<code>gpu_fetch_*</code>）和 <code>env.step</code>（取动作→转换→<code>gpu_apply_*</code>→<code>step</code>→<code>gpu_fetch_*</code>）组成。</li>
+<li><strong>控制器/动作空间</strong>：控制器是用户/策略与机器人之间的接口。<code>arm_pd_ee_delta_pose</code> 以相对运动输入、用 IK 转成关节目标、用 PD 控制器驱动。控制器有四类：Passive、PD Joint Position、PD EE Pose（含增量/绝对两种模式、4 种平移/旋转框架组合）。</li>
+<li><strong>观测模式</strong>：原始有 <code>state_dict</code>（特权状态）、<code>sensor_data</code>（原始传感器）、<code>state+sensor_data</code>；后处理有 <code>rgb/depth/segmentation</code> 的各种组合（如 <code>rgb+depth+segmentation</code>）和 <code>pointcloud</code>。数据未归一化（RGB 0-255、深度单位毫米、分割是整数 ID），训练前要缩放。</li>
+<li><strong>着色器与纹理</strong>：<code>minimal</code>（最快、背景黑）、<code>default</code>、<code>rt</code>（光线追踪照片级）、<code>rt-med</code>、<code>rt-fast</code>；纹理有 rgb/depth/position/segmentation/normal/albedo。</li>
+<li><strong>可复现性</strong>：用 <code>_batched_episode_rng</code>（BatchedRNG）为每个并行环境生成确定性随机；或保存/设置环境状态（关节角度、姿态、速度等）。</li>
+</ul>
+<p><strong>场景数据集（03）</strong></p>
+<ul>
+<li>命令行下载场景：<code>python -m mani_skill.utils.download_asset</code>，支持 RoboCasa、ReplicaCAD（小场景、快）、AI2THOR（大量场景、慢）、ArchitecTHOR。</li>
+<li>用 <code>demo_random_action</code> 搭配不同环境 ID、种子、机器人（fetch/none）探索场景。</li>
+<li>目前<strong>尚无使用大型场景数据集的完整训练任务</strong>（带有成功/失败条件或奖励）；正在构建 ReplicaCAD Rearrange Challenge 类任务代码，完成后开源。</li>
+<li><strong>演示数据</strong>：<code>download_demo</code> 从 HuggingFace 下载，格式为 HDF5（<code>trajectory.{obs_mode}.{control_mode}.{sim_backend}.h5</code>），配同名的 JSON 元信息（<code>env_info</code>、<code>episodes</code>、<code>source_type</code>、<code>source_desc</code>）。元数据含 <code>env_kwargs</code>、<code>reset_kwargs</code>，仅凭元数据通常就能重现任务。</li>
+<li>轨迹 HDF5 的 key 是 <code>traj_{episode_id}</code>，含 actions / terminated / truncated / env_states / 可选 success、fail、obs。GPU 仿真收集的轨迹随机化依赖并行环境数，需用 <code>--use-first-env-state</code> 设置初始状态。</li>
+<li><strong>轨迹重播/转换</strong>：<code>replay_trajectory</code> 可重播、保存视频、转换控制模式（旧版 <code>--num-procs</code> 已删除；Panda 支持最好；<strong>GPU 并行环境不支持控制模式转换</strong>）。控制模式转换有路径限制：<code>pd_joint_delta_pos → pd_joint_pos → pd_ee_delta_pose</code>（需两步）。对高精度任务（如 PushT 或 PickSingleYCB），<strong>推荐用 <code>--use-env-states</code> 重播</strong>以保证状态与原始相同。可向轨迹添加奖励/观察数据（<code>--record-rewards --reward-mode=normalized_dense -o rgb --use-env-states</code>），可在 CPU/GPU 仿真实例间重播轨迹。</li>
+</ul>
+<p><strong>运动规划与远程操控数据采集（04）</strong></p>
+<ul>
+<li>运动规划用开源的 <code>mplib</code> 库（随 ManiSkill 安装）。内置 Panda 任务解决方案（<code>motionplanning.panda.run</code>）：把任务分解成一系列拾取/放置/移动；局限是需人工调整、不能为动态任务生成方案。</li>
+<li><strong>远程操控</strong>：点击+拖动系统（要求显示器/鼠标/键盘），<code>interactive_panda -e &quot;StackCube-v1&quot;</code>；按 <code>n</code> 生成轨迹、<code>g</code> 切换夹爪、<code>c</code> 保存轨迹、<code>q</code> 退出、<code>h</code> 帮助。局限是仅适合低动力学要求任务（如拾立方体，扔东西不行）。Meta Quest 3 与 Apple Vision Pro 为 WIP。</li>
+</ul>
+<p><strong>强化学习（05）</strong></p>
+<ul>
+<li>ManiSkill 默认是“批处理”环境（非标准 gym）；可用 <code>CPUGymWrapper</code>（CPU/单环境）或 <code>ManiSkillVectorEnv</code>（gymnasium VectorEnv）包装。向量环境默认返回 GPU 上的批处理 torch 张量。</li>
+<li><strong>公平评估要点</strong>：<code>ignore_terminations=True</code>（不重置，记录多种成功/失败指标）、<code>reconfiguration_freq=1</code>（重配置、随机化物体几何）。记录指标：<code>success_once</code>、<code>success_at_end</code>、<code>fail_once/fail_at_end</code>、<code>return</code>。</li>
+<li>常见错误：不要用 <code>env.render()</code> 拿图像作为 RL 的输入（图像由 <code>reset/step</code> 直接返回）；<code>obs_mode</code> 非 state 时会删除特权状态信息。</li>
+<li>在线 RL 基准：PPO、SAC、TD-MPC2。标准基准分 8 任务小集合和 50 任务大集合（大集合仍在开发中），都带归一化密集奖励。小集合环境 ID：PushCube、PickCube、PegInsertionSide、PushT、HumanoidPlaceAppleInBowl、AnymalC-Reach、OpenCabinetDrawer。</li>
+</ul>
+<p><strong>从演示中学习（06）</strong></p>
+<ul>
+<li>演示数据默认压缩存储（无观察数据）。用 <code>download_demo</code> 下载最小演示，再跑官方 <code>replay_for_il_baselines.sh</code> 脚本回放生成标准数据集（部分用 GPU 模拟，<code>-b physx_cuda</code> 可能更耗显存）。</li>
+<li>评估要点（同 RL）：<code>ignore_terminations=True</code>、<code>reconfiguration_freq=1</code>。<strong>对演示学习通常唯一重要的指标是 <code>success_once</code></strong>。</li>
+<li>注意事项：演示数据在哪个后端采集就在哪个后端评估（高精度任务如 PushT 差 1e-3 都可能影响）；行为克隆对神经网络/RL 策略生成的演示好模仿，对人类遥操作/运动规划的多模态演示难模仿，Diffusion Policy 为此而生。</li>
+</ul>
+<p><strong>Panda 机械臂控制与夹爪对称控制（07、08）</strong></p>
+<ul>
+<li>Panda 有两个夹爪关节 <code>panda_finger_joint1/2</code>，用 <code>PDJointPosMimicController</code>（模仿控制器），输入一个值同时控制两个关节，范围 -0.01（微闭合）到 0.04（完全打开）。<code>is_grasping</code> 基于接触力和角度判断抓取。</li>
+<li>与 GEN72-EG2 对比：Panda 2 个夹爪关节、GEN72-EG2 4 个；两者都用 <code>PDJointPosMimicController</code>，控制范围 Panda -0.01<del>0.04、GEN72-EG2 0.0</del>0.04；都只需输入单值控制全部夹爪。</li>
+<li>对称开合优点：简化学习（RL 只学一个参数）、保证对称、符合物理实际。</li>
+</ul>
+<p><strong>PPO 实例（实例文档/01ppo、代码/ppo_my）</strong></p>
+<ul>
+<li>官方 PPO 改编自 CleanRL / LeanRL，单文件，支持基于状态和基于视觉（RGB）RL。PushCube 训练不到 1 分钟；PickCube 2-5 分钟。</li>
+<li>基于状态 PPO：<code>python ppo.py --env_id=&quot;PushCube-v1&quot; --num_envs=2048 ...</code>。基于视觉 PPO：<code>python ppo_rgb.py --env_id=&quot;PushCube-v1&quot; --num_envs=256 ...</code>（约 1-5 分钟，PickCube 15-45 分钟；需按 GPU 内存调 <code>--num_envs</code>，&lt;15GB）。RGB+深度、点云的视觉 RL 正在开发中。</li>
+<li><code>ppo_my.py</code> 是“稳定版 PPO”，增加数值稳定性：NaN 自动检测处理、梯度范数监控限制、动作/值函数边界限制、更低学习率、更小更新轮次（4 而非 8）；自动错误恢复（大量 NaN 时紧急 checkpoint、异常梯度处理）。推荐参数：<code>--learning_rate=1e-4</code>、<code>--max_grad_norm=0.25</code>、<code>--update_epochs=4</code>、<code>--detect_anomaly=True</code>。支持所有 ManiSkill 环境。</li>
+</ul>
+<h3 id="四genesis-高速仿真平台">四、Genesis 高速仿真平台</h3>
+<p><strong>环境配置和测试（01）</strong></p>
+<ul>
+<li>安装：<code>pip install genesis-world</code>。最小例子：<code>gs.init</code> → <code>gs.Scene(show_viewer=True)</code> → 加地面（<code>Morphs.Plane</code>）和 Franka（<code>Morphs.MJCF</code>）→ <code>scene.build()</code> → <code>scene.step()</code>。</li>
+<li>光线渲染：设置 <code>viewer_options</code>、<code>vis_options</code>、<code>renderer=gs.renderers.Rasterizer()</code>；<code>scene.add_camera</code> 后可渲染 rgb/深度/分割/法线并用 <code>start_recording</code>/<code>stop_recording</code> 录制视频。</li>
+</ul>
+<p><strong>可视化和渲染（02）</strong></p>
+<ul>
+<li>可视化系统由 <code>scene.visualizer</code> 管理。两种方式：独立线程的交互式查看器（<code>show_viewer=True</code>）、手动添加相机无头渲染。</li>
+<li>渲染后端：<code>gs.renderers.Rasterizer()</code>（查看器始终用它）和 <code>gs.renderers.RayTracer()</code>；相机支持 rgb/深度/分割/法线，可用 <code>GUI=True</code> 建 opencv 窗口。</li>
+<li><strong>并行仿真</strong>：<code>scene.build(n_envs=30000)</code> 并在 GPU 上 <code>control_dofs_position</code>，可并行 30000 个环境（带 Franka 抓取/抬升的演示代码，输出每环境 FPS 和总 FPS）。</li>
+</ul>
+<p><strong>Genesis World 1.0 完整体验（03）</strong></p>
+<ul>
+<li>Genesis World 1.0 是物理 + 机器人接口 + 渲染 + 编译器的<strong>底座</strong>，不是现成的家庭机器人任务库。四层：Simulation Interface（Python 建场景/加载机器人/读传感器/控制关节/并行）、Physics（刚体、FEM、MPM、PBD/SPH、IPC、SAP、多物理耦合）、Render（viewer、Pyrender/Luisa/Nyx）、Compiler（Quadrants 把 Python kernel 编译到 CUDA/ROCm/Metal/Vulkan/x86/ARM）。</li>
+<li><strong>重要判断</strong>：开源仓库目前主要提供仿真底座和示例环境，<strong>不是大规模家庭场景 benchmark</strong>。做家庭任务需另接 RoboCasa、iGibson、Habitat、BEHAVIOR、Replica/HM3D 或自建资产。</li>
+<li>实测环境：Blackwell GPU（RTX PRO 6000）、PyTorch 2.8.0+cu128、CUDA 12.8、Genesis World 1.0.0、Quadrants 0.8.0、gs-nyx 0.1.1/0.1.2。</li>
+<li>典型流水线：任务配置 → 创建 Scene → 加载实体（URDF/MJCF/Mesh/Primitive）→ <code>build(n_envs)</code> → reset → policy(action) → <code>control_dofs_*</code> → <code>scene.step</code> → 读观测 → reward/done。</li>
+<li><strong>Nyx</strong> 是 GPU path tracer，用 <code>add_sensor(NyxCameraOptions(...))</code> 而非 <code>add_camera</code>；<code>spp</code> 越高噪声越低越慢；<code>cam.read().rgb</code> 返回 GPU tensor 可直接作为视觉 observation。</li>
+<li><strong>高保真资产边界</strong>：把 Khronos glTF 的 Sponza 导入 Genesis 可 build 成功但效果差（alpha mask、透明材质、坐标系、照明支持不理想）。正确做法是把视觉层、碰撞层、任务层、语义层<strong>分层处理</strong>，不要直接对高模室内场景开 <code>collision=True</code>（会触发昂贵凸分解）。</li>
+<li>当前开源仓库<strong>还没有类似 Habitat Challenge、RoboCasa、LIBERO 那样的大规模家庭 benchmark</strong>。Genesis 的价值在高物理吞吐、多物理耦合、GPU 仿真、接入 Nyx/Gaussian Splat 时作为一个新底层选择。</li>
+</ul>
+<h3 id="五geniesim--geniesim3agibot-高写真操作平台">五、GenieSim / GenieSim3（AgiBot 高写真操作平台）</h3>
+<p><strong>GenieSim 配置（07）</strong></p>
+<ul>
+<li>GenieSim 是 AgiBot 推出的仿真框架，提供高效数据生成能力和评估基准，建立“轨迹生成 → 模型训练 → 基准测试 → 部署验证”的闭环。GenieSim Benchmark 是开源评估版。</li>
+<li>安装：先 <code>git lfs install</code> + <code>git clone</code>（需 HuggingFace 含写权限的 token）下载 <code>GenieSimAssets</code>；推荐 Docker 容器（配 NVIDIA Container Toolkit），<code>docker build -f ./scripts/dockerfile ...</code>；国内网络可加代理。</li>
+<li>启动：<code>SIM_ASSETS=... ./scripts/start_gui.sh</code> → <code>./scripts/into.sh</code> → 启动服务器 <code>raise_standalone_sim.py --enable_curobo True</code>（抓取轨迹由 Curobo 生成）→ 跑客户端。</li>
+<li>部署完整流程，含大量踩坑：gRPC 报错参考 issue #11、命令行不能设代理、<code>sudo ufw allow 50051</code>、端口 50051 被占用、卡住时 <code>git lfs pull</code> 拉最新大文件。</li>
+<li><strong>基准测试任务</strong>：<code>autorun.sh {TASK_NAME} infer</code>，任务名如 <code>genie_task_home_pour_water</code>、<code>genie_task_cafe_espresso</code>、<code>genie_task_supermarket_stock_shelf</code> 等 12 个。</li>
+<li><strong>评估框架 ADER</strong>（Action Domain Evaluation Rule）：用 JSON 配置动作队列/条件队列/超时/步数限制，以及 Ontop、Inside、PushPull、Follow、PickUpOnGripper、OnShelf、Onfloor、Cover 等自定义评估动作。输出含 <code>result.code / step / progress / scores</code>，错误码 <code>SUCCESS=0</code>、<code>OUT_OF_MAX_STEP=2</code> 等。</li>
+<li><strong>AgiBot World 挑战赛操作任务</strong>：下载 AgiBot-World（manipulation-challenge 分支）与基线模型（UniVLA/latent_action_model），<code>autorun.sh iros_open_drawer_and_store_items infer</code> 等 10 个 iros 任务。24G 显卡够用。</li>
+<li><strong>集成自己的策略</strong>：用 <code>model/demo_infer.py</code> 模板，不改 <code>infer</code> 函数结构；模型与仿真间用 ROS2 话题通信（<code>/joint_command</code>、<code>/joint_states</code>、<code>/sim/head_img</code>、<code>/sim/left_wrist_img</code>、右腕、深度图等）。</li>
+<li><strong>遥操作</strong>：支持 PICO（手柄，AIDEA Vision App 无线连接）和键盘（w/s/a/d/q/e 控制末端、方向键控制基座、ctrl+方向控制腰部、shift+方向控制头部等）。</li>
+<li><strong>记录与回放</strong>：先把场景信息（关节位置、物体姿态、相机姿态）记录到 <code>state.json</code>（<code>teleop/teleop.py --record</code>），再 <code>replay_state.py</code> 回放并录制视频（图像/视频存 <code>./output/recording_data/{TASK_NAME}/{IDX}/</code>）。</li>
+<li><strong>API 参考</strong>：初始化、控制器（moveto / set_joint_positions / set_gripper_state / SetTrajectoryList）、对象（add_object / SetMaterial / SetLight / SetObjectPose）、传感器（AddCamera / capture_frame / capture_semantic_frame）、观察（get_observation / GetIKStatus / GetEEPose / get_object_pose / get_joint_positions）、Curobo 特色（AttachObj / DetachObj）、录制（start_recording / stop_recording / reset / Exit）。</li>
+<li>最佳实践：碰撞体越简单越好（convexDecompisition / convexHull）；复杂网格会导致碰撞计算错误。</li>
+</ul>
+<p><strong>GenieSim3 配置与 openpi 部署（08）</strong></p>
+<ul>
+<li>部署 openpi <strong>策略服务端</strong>：<code>uv run scripts/serve_policy.py --host=0.0.0.0 --port=8999 policy:checkpoint ...</code>（用 <code>organize_items</code> 配置）。若用 <code>uv run</code> 会重建虚拟环境，改回 <code>python</code> 即可；自动下载的模型存 <code>~/.cache/openpi</code> 下，<strong>不要删除</strong>（重新下载很花时间）。</li>
+<li><strong>GenieSim 客户端</strong>：ssh 端口转发 <code>ssh -CNg -L 8999:127.0.0.1:8999 root@&lt;IP&gt;</code> 连通服务端与客户端；下载资产到 <code>genie_sim/source/geniesim/assets</code>（modelscope 镜像）；设置环境变量（<code>SIM_REPO_ROOT</code>、<code>BASE_URL</code>、<code>API_KEY</code>、<code>MODEL=qwen3-max</code>、<code>VL_MODEL=qwen3-vl-plus</code>、<code>SIM_ASSETS</code>）；用 <code>/isaac-sim/python.sh source/geniesim/app/app.py --config .../organize_items.yaml</code> 启动渲染仿真器。</li>
+<li><strong>录制仿真结果</strong>：替换 <code>auto_record_and_extract.py</code> 与修改 <code>start_auto_record.sh</code>，运行 <code>organize_items_record.yaml</code> 配置，<code>cmap/mcap</code> 文件在仿真结束后自动解析保存为 mp4；也可用 <code>--bag_path</code> 指向已有录制文件夹。</li>
+</ul>
+<h3 id="六柔体操作数据生成sim1">六、柔体操作数据生成（SIM1）</h3>
+<p><strong>SIM1 柔体仿真与数据生成（09SIM1/01）</strong></p>
+<ul>
+<li>全称 <strong>SIM1: Physics-Aligned Simulator as Zero-Shot Data Scaler in Deformable Worlds</strong>，InternRobotics 开源，面向双臂布料操作。提供从遥操作、扩散策略生成轨迹、物理 replay、质量过滤、到可选高保真渲染和 LeRobot 数据转换的完整链路。</li>
+<li><strong>不依赖 Isaac Sim</strong>：实时仿真基于 Newton、NVIDIA Warp、MuJoCo-Warp、PyTorch。</li>
+<li>环境：Windows PowerShell + Python 3.11 + micromamba + RTX 3060 Laptop 6GB + PyTorch 2.6.0+cu124 + Warp 1.13.0。6GB 显存可跑通 teleop/replay/小规模 data gen/97 帧 smoke 渲染；高保真渲染约 2.6s/帧，长轨迹需单独排队。</li>
+<li>安装：<code>git clone --recurse-submodules</code> → <code>micromamba create -n sim1 python=3.11</code> → <code>setup.sh</code>（可用 <code>SIM1_SKIP_RENDER=1</code> 跳过渲染依赖）。路径含中文可能导致 <code>.pth</code>/编码错误，建议映射到纯英文路径。</li>
+<li>资产：从 HuggingFace 下载（需登录），核心文件 <code>assets/acone/acone.urdf</code>、<code>assets/cloth/short-shirt.usdc</code>、<code>assets/model/flow_ckpt_three.pth</code>、<code>assets/sim_teleoperated_npz/npz/*.npz</code>。</li>
+<li><strong>第一步 遥操作</strong>：<code>python apps/teleoperation_app.py --task lift_manip_shirt</code>。窗口里机械臂/桌子是白色/灰色（实时调试 viewer，非最终渲染）。退出后数据存 <code>dataset/lift_manip_shirt/&lt;日期&gt;/&lt;时间&gt;.npz</code>。键盘：左手 W/S/A/D/Q/E/X，右手 I/K/J/L/U/O/M。</li>
+<li><strong>第二步 Replay 保存视频</strong>：<code>replay_app.py &lt;npz&gt; --no-headless --save_video --fps 30</code>（<code>--save_video</code> 需真实 viewer，必须加 <code>--no-headless</code>）。输出 <code>npz/ usd/ video/</code>。</li>
+<li><strong>第三步 扩散策略生成轨迹</strong>：<code>datagen_app.py --data_folder ... --num 2 --use_dp --mode fine</code>。第一次先算 normalization stats 并把参考轨迹转成末端位姿表示（即使 <code>--num 2</code> 也会处理全部参考轨迹）。生成结果写 <code>gen/*.npz</code>。</li>
+<li><strong>第四步 完整 pipeline</strong>：<code>run_pipeline.sh --num 2 --workers 1</code>，串起 <strong>Generate → Smooth(Kalman) → Replay → Filter</strong>。过滤含关节突变、末端可达性、布料质量（不合格移到 <code>*_bad_cloth</code> 目录）。</li>
+<li><strong>关键现象</strong>：柔体操作过滤失败率高是正常现象（布料抓取/提升/折叠对接触、夹爪闭合、自碰撞、求解器稳定性都敏感）。一次 <code>--num 2</code> 的 smoke 输出中前两个 replay 都执行完成但布料质量过滤全部失败（Passed 0/2）。若单条轨迹通过率 &lt;10%，生成 2 条时全败概率约 81%，所以 <code>--num 2</code> 只适合功能 smoke test，要可用样本需增大（如 <code>--num 20</code>）。</li>
+<li><strong>随机化速查表</strong>：固定 replay（不随机化）、布料位姿随机化（<code>--position-randomize</code>，x/y ±2cm、绕 z ±15°）、完整渲染随机化（<code>--step3 random</code>，随机 HDRI/桌子/布料材质）、固定桌面渲染（<code>--step3 no_random</code>，但代码仍随机 HDRI 和布料材质）、三路相机输出（head/hand_left/hand_right，非随机化）、主相机 pitch 扰动（当前 <code>max_pitch_noise_deg=0.0</code> 默认不启用）、渲染资产目录约束（<code>SIM1_BG_ROOT</code>/<code>SIM1_TABLE_ROOT</code>/<code>SIM1_MAT_ROOT</code>）、语言指令（写入 <code>meta_info.pkl</code>）。</li>
+<li><strong>第五步 高保真渲染与 LMDB</strong>：<code>USD → Blender scene → camera/random scene → MeisterRender → LMDB</code>。需完整 <code>assets/random/</code>（约 4.1GB）。中文路径下 Blender/USD 可能把 <code>.usd</code> 路径解析成乱码，把仓库复制/映射到英文路径（如 <code>C:\sim1_ascii</code>）。<code>main.py --root_dir replay/render_smoke_0001 --step3 random --language_instruction &quot;Fold the blue short shirt&quot;</code> 后，Step 4 用 <code>batch_step4.sh</code> 处理 97 帧 × 3 相机约 4 分 50 秒，输出 <code>lmdb/</code>、<code>meta_info.pkl</code>、<code>images.rgb.head/hand_left/hand_right/demo.mp4</code>。</li>
+<li><strong>第六步 LMDB 转 LeRobot v2</strong>：<code>components/lmdb2lerobot/run_local.sh --src .../out_updated --out .../lerobot_dataset</code>（可加 <code>--keep-static-frames</code>）。输出 <code>data/chunk-000/episode_000000.parquet</code>、<code>videos/chunk-000/images.rgb.*/episode_000000.mp4</code>、<code>meta/info.json</code>、<code>meta/episodes.jsonl</code>、<code>meta/tasks.jsonl</code>（与 Isaac-GR00T 提到的 LeRobot v2 格式一致）。</li>
+<li>后续方向：增大 <code>--num</code> 观察过滤通过率；对长轨迹跑渲染（避开中文路径）；去掉 <code>--keep-static-frames</code> 用默认静态帧删除流程。</li>
+</ul>
+<h3 id="七数据合成引擎与平台">七、数据合成引擎与平台</h3>
+<p><strong>InternDataEngine（InternVerse）小空间体验（10Internverse）</strong></p>
+<ul>
+<li>InternDataEngine 是 InternVerse 具身数据平台里的数据合成引擎，官方文档涵盖安装/Quick Start/Workflow/Skills/Objects/Cameras/Robots/Controllers/Domain Randomization/Assets/Training。</li>
+<li>本篇走“小空间”路线：<strong>不下载约 200GB 完整资产包</strong>，只用仓库自带小资产 + CuRobo/Drake 依赖 + 约 1MB 的铰接垃圾桶资产，覆盖核心能力并生成三视角视频。</li>
+<li>典型流水线：<code>scripts/simbox/simbox_plan_and_render.sh &lt;task.yaml&gt; &lt;num_samples&gt; &lt;seed&gt;</code>，用 <code>simbox_plan_and_render</code> Workflow 端到端执行。</li>
+<li>环境：预装 Isaac Sim 5.1、Python 3.11、Torch 2.7、新 Drake API。</li>
+<li><strong>兼容补丁</strong>（都是小范围，解决运行环境与官方代码版本的 API 差异）：
+<ul>
+<li>保留 <code>arena_file</code>：原 workflow reset 时会 <code>pop(&quot;arena_file&quot;)</code> 导致再次 reset 丢配置、场景加载成 None；改为保留 arena_file、只 pop camera_file/logger_file。</li>
+<li>兼容 Drake <code>MultibodyPlantConfig</code>：新版本无 <code>discrete_contact_solver</code> 字段，用 try/except 兼容写法。</li>
+<li>兼容 Drake Parser <code>AddModels</code>：新增 <code>add_model_from_file()</code> 兼容函数（<code>AddModelFromFile</code> 不存在时用 <code>AddModels(path)[0]</code>）。</li>
+</ul>
+</li>
+<li><strong>四个稳定 Demo</strong>：
+<ul>
+<li><code>track_the_targets.yaml</code>（Split ALOHA 双臂目标跟踪，验证 workflow/YAML/机器人/控制器/相机/渲染/LMDB 写出）。</li>
+<li><code>local_control_mix.yaml</code>（组合 <code>joint__ctrl</code>、<code>gripper__action</code>、<code>track</code> 技能，注意技能名是<strong>双下划线</strong>）。</li>
+<li><code>local_object_dr_showcase.yaml</code>（RigidObject/GeometryObject，物体类别/姿态/光照/相机随机化 + retry）。</li>
+<li><code>local_articulation_showcase.yaml</code>（用约 1MB 垃圾桶资产加载 ArticulatedObject，<code>info_name: open_h</code> keypoint、<code>fix_base: True</code>；注意这是数据链路展示，<strong>不等于 open skill 成功开盖</strong>）。</li>
+</ul>
+</li>
+<li>输出结构：<code>output/&lt;task&gt;_plan_and_render_seed_&lt;seed&gt;/BananaBaseTask/split_aloha/&lt;...&gt;/&lt;timestamp&gt;/</code>，含 <code>lmdb/data.mdb</code>、<code>meta_info.pkl</code>、<code>images.rgb.head/hand_left/hand_right/demo.mp4</code>。</li>
+<li><strong>当前未完全跑通的功能</strong>：Pick（<code>Plan did not converge to a solution</code>）、Pick+Place（依赖 Pick，暂未跑）、Open/Close（<code>No keyframes found, return empty manip_list</code>）。说明资产/API 兼容已不是主要阻塞，要调的是物体位置、机器人与基座距离、<code>constraint_list</code>、<code>contact_pose_index</code>、<code>post_actuation_motions</code>、keypoint 方向匹配等。</li>
+</ul>
+<p><strong>HumanoidMimicGen 全身规划数据生成导读（12HumanoidMimicGen）</strong></p>
+<ul>
+<li>对应论文 <strong>HumanoidMimicGen: Data Generation for Loco-Manipulation via Whole-Body Planning</strong>（NVIDIA + UT Austin），主要用 Unitree G1 人形；benchmark 基于 MuJoCo + robosuite；用 cuRobo 做 GPU 加速碰撞检测/批量 IK；策略学习用 GR00T N1.6 VLA（仿真）和 flow matching policy（真实机器人 co-training）。</li>
+<li><strong>一句话定位</strong>：不是新的 VLA 基座，也不是纯视觉世界模型，而是<strong>数据生成系统</strong>——从少量/单条遥操作示教出发，把示教拆成带约束的技能片段，用全身 IK、运动规划、腿部运动控制器和技能重放，把同一任务扩展到大量新物体位置、机器人初始位姿、场景布局。</li>
+<li><strong>为什么人形 loco-manipulation 更难</strong>：传统 MimicGen 只管末端相对物体的 SE(3) 轨迹即可迁移；人形机器人任务同时含 locomotion 和 manipulation（走到物体附近 -&gt; 调整脚步身体 -&gt; 抓取 -&gt; 搬运推动 -&gt; 移动到目标 -&gt; 放置），存在腿手耦合、动态稳定、长时域阶段、接触丰富四类耦合。直接套机械臂 MimicGen 会导致“手臂轨迹看似正确但站姿错误不可达”等问题。</li>
+<li><strong>方法</strong>：
+<ul>
+<li>输入：source demonstration + per-arm skill annotations（任务被切成多个 object-centric skill，如“靠近/抓取/抬起/走到架子/放置”）。</li>
+<li>约束：precedence constraint（先后顺序）与 coordination constraint（同步执行），编译成技能执行顺序图。</li>
+<li>目标推断：根据源示教中“末端相对物体”的关系，算出新场景中末端的新世界目标位姿（保留任务语义相对关系）。</li>
+<li>全身 IK：在整个全身配置空间寻找可达、稳定、少动不必要关节的解（cuRobo GPU 批量 IK）。</li>
+<li>解耦规划：locomotion plan（腿和底盘位置移动）→ manipulation plan（站稳后上半身接近目标）→ adapted skill segment（重放接触技能）。走路阶段用学习 locomotion policy 执行 pelvis velocity commands，操作阶段用 upper-body joint-space control。</li>
+<li>技能适配：不是只到达目标，还要重放源示教中的抓/抬/推/放局部接触片段，并按新物体位姿重算末端轨迹。</li>
+</ul>
+</li>
+<li><strong>运动随机化</strong>：motion noise + initialization randomization，让策略在偏离专家轨迹时的 off-nominal states 上也能学会回到专家轨迹（类似 DAgger 思想）。论文实验：去掉 motion noise 平均成功率 0.89→0.49；固定初始位姿 0.89→0.51。</li>
+<li><strong>G1 Loco-Manipulation Benchmark（9 个任务）</strong>：Box Lift Floor、Push Button、Box Lift、Push Shelf Forward、Drill Lift、Drill PnP、Box Table To Shelf、Pick Drill From Holder、Drill Lift Obstacle。</li>
+<li><strong>实验结果（关键）</strong>：平均成功率 1 Human Demo 0.26、100 Human Demos 0.48、DexMimicGen+ 0.33、<strong>HumanoidMimicGen 0.89</strong>。长时域例子：PushShelfForward 约 1230 steps，HumanoidMimicGen 1.00 PSR；BoxLiftFloor 约 900 steps 0.97 PSR。策略架构对比：VLA 0.89、Flow Matching 0.86、Diffusion Policy 0.51。</li>
+<li><strong>真实机器人 sim-and-real co-training</strong>：4 个任务（ThrowBottle、BoxToCart、PickCanister、PickCanisterWithObstruction），Real Only 平均 0.51 提升到 Co-training 平均 0.71（提升 20 个百分点）。</li>
+<li><strong>与 MimicGen / DexMimicGen+ / RoboDream 区别</strong>：MimicGen（固定机械臂示教扩增起点）、DexMimicGen（双手/灵巧）、DexMimicGen+（把 DexMimicGen 扩到人形，但缺 skill reasoning/motion planning/collision checking）、RoboDream（生成式数据合成，偏世界模型/先验）、HumanoidMimicGen（规划+控制驱动的人形全身数据生成）。</li>
+<li><strong>开源状态</strong>：截至 2026-07-18，官方项目页<strong>未提供 GitHub/Code 链接</strong>。当前定位是<strong>方法导读 + 复现路线预埋</strong>，不建议写成“一键跑通”的工程教程。建议学习 MimicGen/DexMimicGen/robosuite/MuJoCo/cuRobo 接口，等官方放出后再补齐运行步骤。</li>
+<li><strong>局限</strong>：需人工标注 skill segment 与约束；仿真环境/初始分布/成功条件仍手工设计；假设任务由固定技能集合与顺序组成，对开放任务泛化有限；主要依赖刚体坐标变换，不擅长类内几何差异大的物体或含糊接触 affordance。</li>
+</ul>
+<h3 id="八异构强化学习训练基础设施unilab--motrixsim">八、异构强化学习训练基础设施（UniLab + MotrixSim）</h3>
+<p><strong>UniLab + MotrixSim 异构 RL 训练复现（11UniLab）</strong></p>
+<ul>
+<li>UniLab 核心思路：把机器人 RL 训练拆成 <strong>CPU 侧大规模物理仿真和数据采集</strong> + <strong>GPU 侧策略网络学习</strong>。好处是：不一定非要 GPU 物理仿真器才能做大批量 RL；只要 CPU 能并行推进足够多环境，GPU 只承担 learner。</li>
+<li>架构：CPU Workers（MuJoCo/MotrixSim 仿真）、Host IPC（共享内存、rollout、replay buffer）、Device Learner（CUDA/Apple/AMD/Intel 设备侧学习）。</li>
+<li>官方主要支持 Linux CUDA、Linux ROCm、Linux XPU、macOS；<strong>Windows 不在官方主路径内</strong>。作者在 Windows（RTX 3060 Laptop 6GB、Ryzen 7 5800H、64GB 内存）上做轻量 smoke test 和资源占用记录，最终跑通 <code>go2_joystick_flat + motrix + ppo</code>，最大 512 并行环境、100 个 training iteration、累计 1,228,800 环境步。</li>
+<li><strong>结论</strong>：6GB 显卡不是这个轻量任务的瓶颈，CPU 才是更明显的压力来源（GPU 显存峰值仅 263 MiB、利用率 13.54%；系统 CPU 使用率 62.80%；UniLab 相关 Python RSS 约 1.4GB）。完整论文 benchmark（3-10x 效率提升）需 Linux/云服务器和多任务多算法多硬件对比，本章未复现。</li>
+<li>环境准备：官方推荐 <code>uv</code>（<code>make setup-motrix</code>）；Windows 下 <code>mujoco-uni==3.8.0</code> 无 wheel，用 <code>uv sync --extra motrix --no-install-package mujoco-uni</code> 跳过；再把 <code>.venv</code> 的 PyTorch 换成 <code>torch==2.7.0+cu128</code>。</li>
+<li>训练命令：<code>uv run --no-sync train --algo ppo --task go2_joystick_flat --sim motrix training.no_play=true training.device=cuda:0 algo.num_envs=256 algo.max_iterations=50...</code>（<code>no_play=true</code> 关闭训练后交互回放）。</li>
+<li>三个 Checkpoint：256 环境 50 iteration 训练（wall time 51.3s、mean reward 22.48）；512 环境 100 iteration 资源监控；导出 MotrixSim 训练回放（<code>eval --render-mode record</code>）。</li>
+<li><strong>踩坑</strong>：Windows 路径含中文时 <code>eval --render-mode record</code> 导出 TorchScript 报 <code>Parent directory ... does not exist</code>，把 <code>training.log_root=C:/unilab_logs</code> 放到 ASCII 路径；<code>uv run train</code> 找不到 <code>unilab</code> 时设 <code>$env:PYTHONPATH = &quot;src&quot;</code>。</li>
+<li><strong>MotrixSim PBR teaser</strong>：<code>uv run --no-sync demo teaser</code> 加载论文 teaser 场景、打开 MotrixSim renderer（支持 PBR、shadow、SSGI），保持静态场景展示；<strong>不训练策略、不推进 RL rollout</strong>，是 renderer-only 展示，不要和前面的 RL 训练指标混淆。</li>
+</ul>
+<h3 id="九物理-ai-求解器扩展">九、物理 AI 求解器（扩展）</h3>
+<p><strong>PhysicsNeMo 物理 AI 求解器导读（13-PhysicsNeMo）</strong></p>
+<ul>
+<li>是 NVIDIA 面向 Physics AI / AI4Science / 工程仿真的开源深度学习框架，Apache-2.0。目标不是训练 VLA，也不是做机器人仿真交互，而是构建/训练/微调/推理物理 ML 模型（neural operator、GNN、diffusion、PINN、天气/气候、CFD surrogate、结构力学、电磁代理模型）。</li>
+<li><strong>关系较远</strong>：具身机器人当然关心接触/流体/材料/柔体/多物理场，但主流具身学习更常用 MuJoCo/Isaac/ManiSkill/Genesis/Habitat 这类<strong>可交互仿真器</strong>。PhysicsNeMo 更像“用神经网络学一个物理 PDE / 工程仿真的快速代理求解器”，不是给机器人 <code>env.step(action)</code> 的环境。</li>
+<li><strong>名字变化</strong>：Modulus / Modulus Sym → PhysicsNeMo / PhysicsNeMo Sym / PhysicsNeMo CFD / PhysicsNeMo Curator。很多老教程/博客/issue 还会看到 <code>modulus</code>，查资料注意版本和包名。</li>
+<li>核心组件：<code>physicsnemo.models</code>（模型库）、<code>datapipes</code>（工程/科学数据管线）、<code>distributed</code>（分布式训练）、<code>curator</code>（数据整理）、<code>sym</code>（符号 PDE residual/几何/domain sampling/physics-informed loss）、<code>physicsnemo-cfd</code>（CFD 工作流）。</li>
+<li>支持模型：FNO（Fourier Neural Operator）、DeepONet、DoMINO、Graph Neural Networks、MeshGraphNet、XAeroNet（空气动力学）、Diffusion/correction diffusion/DDPM、GraphCast/weather、Transformers/Transsolver/RNN/SwinVRNN、PINNs。</li>
+<li><strong>和机器人仿真器区别</strong>：MuJoCo/Isaac/ManiSkill 可 <code>step(action)</code>、输入是机器人与场景、输出是状态/观测/奖励/碰撞；PhysicsNeMo 通常不能，输入是物理数据/场变量/PDE/边界/几何/网格，输出是预测场/代理仿真结果，典型任务是 CFD/天气/结构/电磁/PDE 解算/数据同化。<strong>它不是“更高级的 Isaac Sim”</strong>。</li>
+<li>安装：<code>pip install nvidia-physicsnemo</code>；需符号 PDE 则 <code>pip install &quot;nvidia-physicsnemo[sym]&quot;</code>；想少踩坑用 NVIDIA container。最小 import 检查 <code>from physicsnemo.models.mlp.fully_connected import FullyConnected</code>。</li>
+<li><strong>第一个案例</strong>：建议看 Darcy Flow + FNO（neural operator 经典 PDE surrogate，输入渗透率/边界条件，输出压力场），比三维 CFD/天气模型轻、易理解。推荐顺序：<code>2D Darcy Flow using Fourier Neural Operators</code> → 加 physics losses → model architectures 文档 → <code>physicsnemo-sym</code>。</li>
+<li>FNO 直观：普通 NN 学向量→向量（x∈R^d → y∈R^k）；神经算子学<strong>函数→函数</strong>（a(x,y)→u(x,y)）。Darcy Flow 里 a 是空间变化的渗透率参数，u 是 PDE 解出的压力场；训练好后给新的渗透率场，FNO 直接预测整张压力场，而不是重新调用传统 PDE solver。</li>
+<li><strong>复现边界</strong>：官方 examples 跨 CFD/天气/PDE/GNN/diffusion 范围太大，很多需专用数据集；建议把复现目标降到 L1（装包跑 import smoke）、L2（跑 Darcy Flow FNO 示例）、L3（修改 PDE/数据/架构训练自己的 surrogate，属专题研究）。对具身课程 L1/L2 已够用。</li>
+</ul>
+<h3 id="十其他扩展平台">十、其他扩展平台</h3>
+<p><strong>MetaSim / roboverse（01环境配置）</strong></p>
+<ul>
+<li>面向多仿真后端统一的机器人学习框架，用 <code>uv</code> 管理环境。支持 MuJoCo、SAPIEN v2、SAPIEN v3、Genesis、PyBullet、IsaacLab v1.4、IsaacLab v2、IsaacGym，各有其推荐 Python 版本（大部推荐 3.10）；安装命令形如 <code>uv pip install -e &quot;.[mujoco]&quot;</code> / <code>&quot;.[sapien2]&quot;</code> / <code>&quot;.[genesis]&quot;</code> 等。IsaacLab 需单独 <code>git clone --depth 1 --branch v2.0.2 ... IsaacLab2</code> 并 <code>./isaaclab.sh -i</code>。</li>
+</ul>
+<p><strong>RoboGen（01环境配置）</strong></p>
+<ul>
+<li>是 Genesis-Embodied-AI 开源的“用生成式 AI 自动生成机器人任务与数据”的项目。克隆仓库 → <code>conda env create -f environment.yaml</code> → <code>conda activate robogen</code> → 在 <code>gpt_4/query.py</code> 顶部设置 OpenAI API 密钥。</li>
+<li>生成任务：<code>python run.py --category Microwave</code> 生成与微波炉相关的任务；或 <code>python gpt_4/prompts/prompt_from_description.py --task_description &quot;...&quot; --object &quot;Microwave&quot;</code> 基于特定描述生成。</li>
+<li>踩坑：pybullet 需 <code>pip install openai pybullet</code>；NumPy 1.x/2.x 不兼容（需降级 numpy&lt;2）；需要从源码安装 OMPL（<code>./install_ompl_1.5.2.sh --python</code>，导出 py-bindings 到 conda 环境）；需下载 <code>dataset.zip</code>（解压到 data/dataset）和 <code>objaverse-sentence-bert-embeddings.zip</code>（objaverse_utils/data/）。</li>
+</ul>
+<p><strong>cosmos（01环境配置）</strong></p>
+<ul>
+<li>NVIDIA Cosmos（<code>nvidia-cosmos/cosmos-predict1</code>）是面向物理 AI 的世界模型/预测框架。安装：<code>git clone</code> → <code>conda env create --file cosmos-predict1.yaml</code> → <code>conda activate</code> → <code>pip install -r requirements.txt</code> → <strong>patch Transformer engine linking</strong>（<code>ln -sf $CONDA_PREFIX/lib/python3.10/site-packages/nvidia/*/include/* ...</code>）→ <code>pip install transformer-engine[pytorch]==1.12.0</code>。</li>
+</ul>
+<h3 id="十一未来研究方向的探讨05">十一、未来研究方向的探讨（05）</h3>
+<p>本章（05）从 Isaac Sim 视角延伸出 8 个未来方向，更多是启发式内容而非教程：</p>
+<ul>
+<li><strong>高级强化学习与模仿学习</strong>：组合式 RL、从少量演示学习、多模态学习（视觉/触觉/力反馈）、终身学习。</li>
+<li><strong>Sim2Real</strong>：领域随机化、物理参数自动标定、对抗性训练、混合现实训练。</li>
+<li><strong>数字孪生</strong>：实时同步机制、预测性维护、闭环优化、多系统集成。</li>
+<li><strong>高精度传感器仿真</strong>：物理正确噪声模型、全天候环境感知、多传感器融合、新型传感器（事件相机、量子传感器）。</li>
+<li><strong>人机协作与社交机器人</strong>：人类行为预测、适应性协作、社交互动模拟、多智能体协作。</li>
+<li><strong>大规模场景与多机器人系统</strong>：分布式仿真架构、群体行为学习、去中心化控制、集体智能。</li>
+<li><strong>生物启发机器人设计</strong>：仿生结构仿真、柔性材料物理、进化算法优化、自修复机制。</li>
+<li><strong>模块化与可重构机器人</strong>：自适应拓扑、即插即用组件、多形态切换、自修复与自组装。</li>
+</ul>
+<h3 id="十二竞赛与挑战">十二、竞赛与挑战</h3>
+<p><strong>1X 世界模型挑战（challenge竞赛/1X）</strong></p>
+<ul>
+<li>面向“在完全学习的世界模型中评估机器人策略”，目标是预测 <strong>EVE Android</strong> 的未来第一人称观察。提供 100+ 小时的矢量量化图像令牌和动作数据、基线世界模型（GENIE 风格）、一个将图像压缩为 16x16 令牌的帧级 MAGVIT2 自编码器。</li>
+<li>形式：每个示例是 16 帧第一人称图像、帧率 2Hz（共 8 秒），给先前图像预测下一张。</li>
+<li><strong>三个挑战</strong>：压缩挑战（$10k，预测下一帧离散分布，标准是时序教师强制损失 &lt;8.0）、采样挑战（$10k，可用 GAN/扩散/MaskGIT 等生成未来图像）、评估挑战（即将来临，给定一组策略能否在世界模型中评估并排名）。</li>
+<li>受 comma VQ 压缩挑战启发。依赖 Python 3.10+，需 <code>./build.sh</code>、<code>conda create -n ... python=3.10.12</code>、安装 transformers==4.41.0、lightning&gt;2.3.1、flash-attn==2.5.8 等；需 <code>export XFORMERS_FORCE_DISABLE_TRITON=1</code>。</li>
+<li><strong>GENIE 基线</strong>：提供 <code>Genie: Generative Interactive Environments</code>（arXiv:2402.15391）的时空变换器 + MaskGIT 采样器实现；注意该实现只在视频序列上训练、未加动作（虽可轻易加入）。还提供两个预训练 GENIE 模型（<code>1x-technologies/GENIE_138M</code>）。</li>
+<li>提交规则：发送源代码 + 构建脚本 + 方法信息到 <code>challenge@1x.tech</code>；在 22.04+CUDA 12.3 沙盒评估；需报 FLOP 数、外部数据、验证集性能。</li>
+<li><strong>度量情景</strong>（按真实上下文递减）：完全自回归、<strong>时序教师强制</strong>（压缩挑战用这个）、完全教师强制。附加细节：MAGVIT2 把 2^18 词汇用因式分解 PMF p(x1,x2)=p(x1)p(x2) 处理（避免超大 logit 内存）；<strong>禁止朴素最近邻检索 + 从训练集找下一帧</strong>（v1.0 已发布压缩标准，从数据集移除暂停/不连续视频、更高图像裁剪）。</li>
+</ul>
+<p><strong>AgiBot World 2026（challenge竞赛/AGIBOT-WORLD2026）</strong></p>
+<ul>
+<li>报名官网 <code>agibot-world.com/challenge2026</code>；相关仓库 AgibotTech/ACoT-VLA（有 arXiv:2601.11404）。</li>
+<li><strong>世界模型赛题</strong>：<code>huggingface.co/spaces/agibot-world/ICRA26WM</code>；40G 数据 <code>huggingface.co/datasets/agibot-world/AgiBotWorldChallenge-2026/tree/main/WorldModel</code>；安装配置说明 <code>github.com/AgibotTech/AgiBotWorldChallengeICRA2026-WorldModelBaseline</code>。</li>
+</ul>
+<hr>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<h3 id="可直接配置运行偏向能在本机云上真正跑起来的">可直接配置运行（偏向能在本机/云上真正跑起来的）</h3>
+<ul>
+<li><strong>ManiSkill</strong>（门槛低，最适合入门）：装 <code>libvulkan1</code>/Vulkan 后直接 <code>demo_random_action</code>；GPU 并行 4096 环境可达数千 fps；支持 PPO/SAC/TD-MPC2/模仿学习。依赖简单，推荐初学者从这里开始。</li>
+<li><strong>Genesis</strong>（高速，门槛低）：<code>pip install genesis-world</code>，最小 Franka + Plane 几行即可；可并行 30000 环境；新版 World 1.0 需配 Nyx 高保真渲染（需额外装 <code>gs-nyx</code>/<code>gs-nyx-plugin</code>，且 Blackwell/CUDA 有版本讲究）。</li>
+<li><strong>Isaac Sim 5.1 + Isaac Lab</strong>（中高门槛）：Windows 本地用 Workstation（最容易入门）；Linux 云服务器用 Docker；做 RL 再装 Isaac Lab；对显卡/驱动/GLIBC 要求高，装前先跑 <code>nvidia-smi</code> 和兼容性检查。<strong>强烈建议先跑通最小闭环再扩展</strong>。</li>
+<li><strong>阿里云 Isaac Lab + GR00T</strong>（高门槛，需 150GB 磁盘 + A10/3090 级显卡）：版本锁死，按教程顺序逐步执行；GR00T 记得跳过 flash-attn、锁 transformers==4.51.3、用 <code>--no-deps</code>、手动克隆子模块。</li>
+<li><strong>ManiSkill + MS-HAB 家务任务</strong>：基于 ManiSkill3 <code>mshab</code> 分支，配置较细，数据量大（约 490GB）。</li>
+<li><strong>GenieSim / GenieSim3</strong>（AgiBot，中高门槛）：依赖 Isaac Sim + Docker，资产需 HuggingFace/ModelScope；GenieSim3 是配置更简单的 openpi 部署链路，含 qwen3 等模型。</li>
+<li><strong>SIM1</strong>（柔体，中门槛）：Windows + Python 3.11 + 6GB 显卡可跑通遥操作/replay/数据生成/高保真渲染/转 LeRobot；需 HuggingFace 资产；注意中文路径问题。</li>
+<li><strong>InternDataEngine</strong>（数据合成，中高门槛）：预装 Isaac Sim 5.1；小空间路线只需约 1MB 铰接资产即可跑出三视角视频，但要打几个 Drake/Isaac API 兼容补丁；Pick/Place/Open 尚未稳定跑通。</li>
+<li><strong>UniLab + MotrixSim</strong>（异构 RL，中门槛）：Windows 可跑通 MotrixSim 后端 + PPO（6GB 显卡即可，但 MuJoCo 后端需 Linux）；官方建议用 Linux/<code>make setup-motrix</code>，Windows 需跳过 <code>mujoco-uni</code>。</li>
+<li><strong>MetaSim / RoboGen / cosmos</strong>：MetaSim 用 <code>uv</code> 装多后端；RoboGen 需 OpenAI API 密钥 + OMPL + 数据集；cosmos 需 Transformer Engine 补丁。三者更偏“能装起来调研”，不是完整复现。</li>
+</ul>
+<h3 id="前沿导读重点在理解思路官方未必开源完整可复现">前沿导读（重点在理解思路，官方未必开源/完整可复现）</h3>
+<ul>
+<li><strong>HumanoidMimicGen</strong>：官方项目页<strong>未提供 GitHub/Code</strong>，当前定位是方法导读 + 复现路线预埋。学习价值在于理解“少量示教 → 技能标注 → 全身规划 → 随机化扩增 → 训练 VLA”这条人形数据生成主线。建议先学 MimicGen/DexMimicGen/robosuite/MuJoCo/cuRobo，等官方放出再补运行步骤。</li>
+<li><strong>PhysicsNeMo</strong>：导读定位是“物理 AI 求解器扩展阅读”，知道它是什么、能解决什么、和机器人仿真器有什么区别即可。复现目标降到 L1（装包）/L2（Darcy Flow FNO）。</li>
+<li><strong>1X 世界模型挑战 / AgiBot World 2026</strong>：是面向科研/竞赛的挑战赛，重在读规则、数据集和基线，不是入门复现主线。</li>
+</ul>
+<h3 id="依赖与难易度速览大致判断">依赖与难易度速览（大致判断）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>平台</th>
+					<th>依赖重点</th>
+					<th>难易度</th>
+					<th>适合方向</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>ManiSkill</td>
+					<td>Vulkan、GPU，Python 简单</td>
+					<td>低</td>
+					<td>操作/RL/数据采集</td>
+			</tr>
+			<tr>
+					<td>Genesis（World 1.0）</td>
+					<td>GPU、可选 Nyx/CUDA 版本</td>
+					<td>低→中</td>
+					<td>高速仿真/多物理/高保真</td>
+			</tr>
+			<tr>
+					<td>Isaac Sim 5.1 + Lab</td>
+					<td>NVIDIA 驱动、GLIBC、Python3.11、磁盘</td>
+					<td>中→高</td>
+					<td>高保真/系统集成/RL</td>
+			</tr>
+			<tr>
+					<td>阿里云 Isaac+GR00T</td>
+					<td>A10/24GB、150GB 磁盘、Docker</td>
+					<td>高</td>
+					<td>人形基础模型复现</td>
+			</tr>
+			<tr>
+					<td>MS-HAB (ManiSkill)</td>
+					<td>ManiSkill 3 srab、大数据</td>
+					<td>中</td>
+					<td>家务/家庭任务</td>
+			</tr>
+			<tr>
+					<td>GenieSim / GenieSim3</td>
+					<td>Isaac Sim、Docker、Curobo</td>
+					<td>中→高</td>
+					<td>高写真操作/评测</td>
+			</tr>
+			<tr>
+					<td>SIM1</td>
+					<td>Newton/Warp/PyTorch、HuggingFace</td>
+					<td>中</td>
+					<td>柔体布料数据生成</td>
+			</tr>
+			<tr>
+					<td>InternDataEngine</td>
+					<td>Isaac Sim 5.1、Drake、CuRobo</td>
+					<td>中→高</td>
+					<td>数据合成</td>
+			</tr>
+			<tr>
+					<td>UniLab+MotrixSim</td>
+					<td>uv、PyTorch CUDA、Windows 限制</td>
+					<td>中</td>
+					<td>异构 RL/仿真基础设施</td>
+			</tr>
+			<tr>
+					<td>HumanoidMimicGen</td>
+					<td>未开源（等官方）</td>
+					<td>高（导读）</td>
+					<td>人形全身数据生成</td>
+			</tr>
+			<tr>
+					<td>PhysicsNeMo</td>
+					<td>PyTorch、可选容器</td>
+					<td>中（导读）</td>
+					<td>物理 AI/代理求解器</td>
+			</tr>
+			<tr>
+					<td>MetaSim/RoboGen/cosmos</td>
+					<td>uv/OpenAI API/Transformer Engine</td>
+					<td>中</td>
+					<td>扩展调研</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<h3 id="本章出现的工具--论文--平台">本章出现的工具 / 论文 / 平台</h3>
+<ul>
+<li><strong>仿真器/平台</strong>：MuJoCo、Robosuite、LIBERO、Isaac Sim、Isaac Lab、Habitat-Sim/Lab、ManiSkill、GenieSim/GenieSim3、OmniGibson/BEHAVIOR、Genesis/Genesis World、Gazebo、AirSim、DISCOVERSE、SIM1、MetaSim/roboverse、RoboGen、InternDataEngine、UniLab/MotrixSim。</li>
+<li><strong>机器人基础模型/策略</strong>：GR00T（N1、N1.6-3B、G1）、GR00T-WholeBodyControl、Isaac GR00T Blueprint、OpenVLA/SmolVLA/pi0（提及）、flow matching policy、Diffusion Policy。</li>
+<li><strong>物理/渲染组件</strong>：PhysX、Newton（NVIDIA+Google DeepMind+Disney）、NVIDIA Warp、MuJoCo-Warp、SAPIEN（v2/v3）、PyBullet、Nyx、Quadrants、cuRobo、Drake、Blender/MeisterRender、Transformer Engine、Spatio-temporal transformer + MaskGIT（GENIE）、MAGVIT2。</li>
+<li><strong>数据集/资产</strong>：RoboCasa、ReplicaCAD、AI2THOR/ArchitecTHOR、Replica/HM3D、iGibson、BEHAVIOR、ycb、objaverse、HuggingFace 上的 ManiSkill_Demonstrations、mshab_checkpoints/MS-HAB、GenieSimAssets、1x-technologies/worldmodel、AgiBotWorldChallenge-2026。</li>
+<li><strong>论文</strong>：MimicGen、DexMimicGen/DexMimicGen+、HumanoidMimicGen、RoboDream、MS-HAB（家庭整理任务低级操作基准）、RoboTwin、PPO（Schulman 2017）、SAC、TD-MPC2、Genie（2402.15391）、1X 世界模型挑战、AgiBot World 2026、PhysicsNeMo（NVIDIA）、UniLab、SIM1。</li>
+<li><strong>竞赛/挑战</strong>：1X 世界模型挑战（压缩/采样/评估）、AgiBot World 2026（ICRA26WM 世界模型赛题）、ReplicaCAD Rearrange Challenge（正在构建，未完成）。</li>
+</ul>
+<h3 id="标注为待完善----代码未开源的部分">标注为“待完善 / 🚧 / 代码未开源”的部分</h3>
+<ul>
+<li><strong>HumanoidMimicGen</strong>：截至 2026-07-18 官方项目页<strong>未提供 GitHub/Code</strong>，无法一键复现；当前为导读 + 复现路线预埋。</li>
+<li><strong>ManiSkill 大型场景数据集训练</strong>：目前<strong>没有</strong>使用 RoboCasa/ReplicaCAD/AI2THOR 等大型场景数据集的完整训练任务（带成功/失败条件或奖励）；正在构建 ReplicaCAD Rearrange Challenge，完成后开源。</li>
+<li><strong>ManiSkill 官方代码</strong>：SAC、TD-MPC2 结果标注 WIP；RGB+深度、点云视觉 RL 正在开发中；部分任务难解，训练脚本未全完成。</li>
+<li><strong>ManiSkill 历史遗留报错</strong>：交互式控制、点云可视化、分割可视化等示例仍有若干 bug。</li>
+<li><strong>Meta Quest 3 / Apple Vision Pro 远程操控</strong>：标注为“正在开发中 (WIP)”。</li>
+<li><strong>GenieSim</strong>：开源部分只配置了上货任务（curobo_restock_supermarket_items），其他 iros 任务需要模型推理或遥操作；部分任务报错（如 <code>iros_open_drawer_and_store_items</code>、<code>genie_task_home_microwave_food</code> 暂不可用）；需要拉最新代码 + <code>git lfs pull</code> 避免卡住。</li>
+<li><strong>InternDataEngine</strong>：Pick、Pick+Place、真正的 Open/Close articulation skill 未形成稳定成功视频（<code>Plan did not converge</code>、<code>No keyframes found</code>）；做了若干 Drake/Isaac API 兼容补丁。</li>
+<li><strong>UniLab</strong>：Windows 不在官方主路径内，MuJoCo 后端 Windows 下未跑通（卡在 <code>mujoco-uni</code> 构建）；完整论文 benchmark（3-10x 效率提升）未复现，官方主要支持 Linux CUDA/ROCm/XPU 和 macOS。</li>
+<li><strong>PhysicsNeMo</strong>：方法方向相对成熟、与机器人教程主线关系较弱；官方 examples 跨 CFD/天气/PDE/GNN/diffusion，很多需专用数据集和容器环境；标记为“扩展阅读”，非主线复现任务。</li>
+<li><strong>Genesis World</strong>：开源仓库<strong>没有</strong>类似 Habitat Challenge、RoboCasa、LIBERO 的大规模家庭 benchmark；Nyx 当前对 depth/segmentation/normal/optical flow 输出通道不完整；官方宣传图不等价于仓库中一键可复现脚本输出，需自行控制预期。</li>
+<li><strong>RoboGen</strong>：需 OpenAI API 密钥 + 外部数据集 + OMPL 源码安装，配置较碎，属扩展调研项。</li>
+<li><strong>“是否开源”相关的活页</strong>：<code>01仿真配置文档</code> 中 DISCOVERSE 只在对比表说明定位，未单独提供完整教程；<code>03issac-sim配置</code>、<code>01Isaac-sim5.0安装</code>、<code>阿里云部署 Isaac Lab + GR00T 完整教程</code>（顶层）均为历史链接兼容入口，内容重定向到 Isaac 专题目录。</li>
+</ul>
+<hr>
+<p><em>本章为忠实于源仓库内容的整理，未新增源中没有的数据或算法；个别涉及外部数据集规模、论文数值处，均以源文本标注为准。若源内容未明确，建议以“待核实”处理。</em></p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/11-%E5%85%B6%E4%BB%96%E8%BE%85%E5%8A%A9%E5%B7%A5%E5%85%B7/">← 上一篇：11 其他辅助工具</a>
+    <a class="pager right" href="/embodied/09-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E6%95%B0%E6%8D%AE%E4%B8%8E%E8%AF%84%E4%BC%B0%E5%9F%BA%E5%87%86benchmark/">下一篇：09 具身智能数据与评估基准（Benchmark） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

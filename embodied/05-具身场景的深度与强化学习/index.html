@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05-具身场景的深度与强化学习 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是「零基础到具身智能」路径中，从「看论文/看框架」过渡到「真机强化学习复现」的工程实操关口——它把强化学习、模仿学习与深度学习方法真正落进具身任务，带你在 Isaac Gym / Isaac Lab 栈上把机器人 RL 的训练、蒸馏、评估与 Sim2Real 链路跑通。
+章节简介 本目录收集强化学习、 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="05-具身场景的深度与强化学习">
+<meta property="og:description" content=" 一句话定位：本章是「零基础到具身智能」路径中，从「看论文/看框架」过渡到「真机强化学习复现」的工程实操关口——它把强化学习、模仿学习与深度学习方法真正落进具身任务，带你在 Isaac Gym / Isaac Lab 栈上把机器人 RL 的训练、蒸馏、评估与 Sim2Real 链路跑通。
+章节简介 本目录收集强化学习、模仿学习和深度学习在具身场景中的复现教程。它没有停留在算法公式层面，而是以「任务 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/05-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E6%B7%B1%E5%BA%A6%E4%B8%8E%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>05-具身场景的深度与强化学习</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 9 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/05-%e5%85%b7%e8%ba%ab%e5%9c%ba%e6%99%af%e7%9a%84%e6%b7%b1%e5%ba%a6%e4%b8%8e%e5%bc%ba%e5%8c%96%e5%ad%a6%e4%b9%a0.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#1-多机器人搬运家具强化学习coohoilearning-cooperative-human-object-interaction-with-manipulated-object-dynamics">1. 多机器人搬运家具强化学习（CooHOI：Learning Cooperative Human-Object Interaction with Manipulated Object Dynamics）</a></li>
+        <li><a href="#2-maniskill-sim2real-补充补充02">2. ManiSkill sim2real 补充（补充02）</a></li>
+        <li><a href="#3-himloco-四足机器人运动控制从论文理解到-isaac-lab-新栈复现重点">3. HIMLoco 四足机器人运动控制：从论文理解到 Isaac Lab 新栈复现（重点）</a></li>
+        <li><a href="#4-agile-人形机器人-loco-manipulation从论文任务到-isaac-lab-51-复现重点">4. AGILE 人形机器人 Loco-Manipulation：从论文任务到 Isaac Lab 5.1 复现（重点）</a></li>
+        <li><a href="#5-奖励对齐robots-that-know-what-to-ask论文导读">5. 奖励对齐：Robots That Know What to Ask（论文导读）</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是「零基础到具身智能」路径中，从「看论文/看框架」过渡到「真机强化学习复现」的工程实操关口——它把强化学习、模仿学习与深度学习方法真正落进具身任务，带你在 Isaac Gym / Isaac Lab 栈上把机器人 RL 的训练、蒸馏、评估与 Sim2Real 链路跑通。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本目录收集强化学习、模仿学习和深度学习在具身场景中的复现教程。它没有停留在算法公式层面，而是以「任务边界 + 仿真平台」为入口，逐步进入具体代码与训练命令。面向的是只有 Python 基础、想系统入门具身智能，尤其是想亲手跑通一套机器人强化学习项目、并理解「复现能做到什么、不能做到什么」的学习者。</p>
+<p>章节内容横跨四种典型形态：</p>
+<ul>
+<li>协作式人形机器人技能学习（CooHOI，AMP 两阶段范式的入门）；</li>
+<li>四足机器人运动控制的论文式迁移（HIMLoco，从旧 Isaac Gym 栈迁移到 Isaac Lab 新栈）；</li>
+<li>人形机器人全身 Loco-Manipulation 的完整工程流水线（AGILE，任务配置 → PPO → teacher-student 蒸馏 → 评估 → Sim2MuJoCo 复核）；</li>
+<li>奖励对齐 / 人机交互（Robots That Know What to Ask，把「示教欠指定」这个容易被忽略的奖励学习问题拆清楚）。</li>
+</ul>
+<p>需要特别提醒的是：本章几乎所有小节都反复强调「复现边界」。作者不把 smoke test 当成功、不把官方视频当自己跑出来的结果、不把框架支持当「已经解决」——这本身就是本章最重要的方法论之一。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<ul>
+<li><strong>README.md（章节入口与学习建议）</strong>：给出四份内容的入口，并明确建议：先看 HIMLoco（理解 proprioception、privileged critic、sim-to-real 基本思路）→ 再看 AGILE（更完整的人形机器人任务配置、teacher-student 蒸馏、评估报告、Sim2MuJoCo 复核）→ 对 VLA、世界模型后训练或人类示教数据感兴趣者再看奖励对齐。</li>
+<li><strong>01多机器人搬运家具强化学习.md（CooHOI）</strong>：协作式人形机器人搬运任务的官方实现，AMP 框架 + 单智能体技能迁移到双智能体协作，物体动力学作为反馈与隐式通信渠道。</li>
+<li><strong>补充01参考资料.md（机器人学习教程骨架）</strong>：强化学习 / 模仿学习 / 多模态学习的课程提纲与学习路径，绝大部分标注「待添加」，目前实际只有「多机器人搬运家具」这一个 demo。</li>
+<li><strong>补充02maniskill_sim2real.md（ManiSkill sim2real）</strong>：一段极简的执行命令式教程，克隆 lerobot-sim2real 与 LeRobot，跑 ManiSkill 的 random action demo。</li>
+<li><strong>02HIMLoco-IsaacLab复现/README.md</strong>：从论文理解 HIM（Hybrid Internal Model）→ 旧 Isaac Gym 栈排障 → Isaac Lab 新栈 smoke test 的完整迁移。</li>
+<li><strong>03AGILE人形机器人Loco-Manipulation复现/README.md</strong>：理解 AGILE 的人形机器人 RL 工作流、官方任务边界、本地 Isaac Sim 5.1 复刻视频与评估导出链路。</li>
+<li><strong>04-Robots-That-Know-What-to-Ask奖励对齐导读/README.md</strong>：拆解 ASQ 如何识别示教中的欠指定奖励特征，并用自然语言解释引导人类补充 corrective demonstrations。</li>
+</ul>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="1-多机器人搬运家具强化学习coohoilearning-cooperative-human-object-interaction-with-manipulated-object-dynamics">1. 多机器人搬运家具强化学习（CooHOI：Learning Cooperative Human-Object Interaction with Manipulated Object Dynamics）</h3>
+<p>这是协作式人形机器人搬运任务的入门 demo，论文官方实现。核心是<strong>两阶段学习范式</strong>：</p>
+<ul>
+<li><strong>第一阶段</strong>：用 AMP（Adversarial Motion Priors，对抗式运动先验）框架训练单智能体搬运技能（<code>HumanoidAMPCarryObject</code> 任务）。</li>
+<li><strong>第二阶段</strong>：把单智能体技能迁移到协作环境（<code>ShareHumanoidCarryObject</code> 任务）；默认从微调单智能体策略开始，通过 <code>--is_finetune --pretrain_checkpoint &lt;ckpt&gt;</code> 加载单智能体权重初始化协作策略。</li>
+<li><strong>关键洞察</strong>：利用<strong>物体的动力学（manipulated object dynamics）作为反馈信息和隐式通信渠道</strong>（即图中边界框所示），让两个智能体通过搬运物体的运动间接协调。</li>
+</ul>
+<p>技术栈与来源（忠实于源码）：</p>
+<ul>
+<li>基于 <strong>AMP</strong>，初始代码基于 <a href="https://github.com/nv-tlabs/ASE">ASE 项目</a>（Adversarial Skill Embeddings）。</li>
+<li>运动数据来自 <strong>AMASS 数据集</strong>，物体数据来自 <strong>SAMP 数据集</strong>。</li>
+<li>仿真依赖 <strong>Isaac Gym Preview 4</strong>（注意：不是 Isaac Lab 新栈），conda Python 3.8。</li>
+<li>提供单智能体 / 双智能体训练与评估指令，以及两份预训练权重（<code>SingleAgent.pth</code>、<code>TwoAgent.pth</code>）。</li>
+</ul>
+<blockquote>
+<p>⚠️ 澄清：本章源码面向的是 AMP/ASE 这套<strong>模仿学习 + 对抗式运动先验</strong>的方法，正文并未展开 PPO/SAC 的公式细节——若任务描述中提及「PPO/SAC」，源文件未明确标注这两者，具体算法用词以源码为准（待核实）。AMP 与后续 HIMLoco/AGILE 的 PPO 属于不同技术路线，请勿混淆。</p>
+</blockquote>
+<p>环境坑点：Isaac Gym Preview 4 常见 <code>ImportError: libpython3.8m.so.1.0</code> 报错，需设置 <code>export LD_LIBRARY_PATH=/path/to/conda/envs/your_env/lib</code>；显存不足时建议 <code>--num_envs</code> 设为 1 或 4。
+训练输出位于 <code>output/Humanoid_&lt;date&gt;_&lt;time&gt;/nn</code> 目录下的 checkpoint。</p>
+<h3 id="2-maniskill-sim2real-补充补充02">2. ManiSkill sim2real 补充（补充02）</h3>
+<p>一段非常简略、以「执行命令为主」的教程，适合想快速实验的同学：</p>
+<ul>
+<li>用 <code>mamba create -n py311 &quot;python==3.11&quot;</code> 建 Python 3.11 环境；</li>
+<li>克隆 <a href="https://github.com/StoneT2000/lerobot-sim2real.git">StoneT2000/lerobot-sim2real</a> 并 <code>pip install -e .</code>（若 torch 未正确装 CUDA，按注释安装 <code>torch==2.7.1</code> 等）；</li>
+<li>克隆 <a href="https://github.com/huggingface/lerobot.git">huggingface/lerobot</a> 并 <code>git reset --hard a989c795587d122299275c65a38ffdd0a804b8dc</code> 锁定旧 commit（作者提到代码基于旧版 LeRobot，新版某些 import 路径已变化）；</li>
+<li>按「其他辅助工具」章节的 vulkan 配置后，运行 <code>python -m mani_skill.examples.demo_random_action</code>；</li>
+<li>后续继续参考 lerobot-sim2real 仓库。</li>
+</ul>
+<p>难度：低，偏「跑通 demo 即可」，不是完整训练教程。</p>
+<h3 id="3-himloco-四足机器人运动控制从论文理解到-isaac-lab-新栈复现重点">3. HIMLoco 四足机器人运动控制：从论文理解到 Isaac Lab 新栈复现（重点）</h3>
+<p>本章是内容最厚、工程细节最完整的小节，对应 ICLR 2024 论文 <em>Hybrid Internal Model: Learning Agile Legged Locomotion with Simulated Robot Response</em>（arXiv:2312.11460），开源仓库 <a href="https://github.com/OpenRobotLab/HIMLoco">OpenRobotLab/HIMLoco</a>。</p>
+<p><strong>核心问题</strong>：四足 RL 存在一个矛盾——仿真器知道许多真机拿不到的信息（base linear velocity、外部扰动力、地形高度、接触状态、刚体质量变化）；但如果训练时让 actor 直接读这些特权信息，部署时信息缺失，Sim2Real 会脆弱；完全不用又会浪费仿真监督。</p>
+<p><strong>HIMLoco 的解法（在两者间搭桥）</strong>：</p>
+<ul>
+<li>critic 可以用 <strong>privileged observation</strong>，帮助 PPO 学到更准确的 value function；</li>
+<li>actor <strong>不读</strong> privileged observation，只读更接近部署可得的<strong>历史 proprioception</strong>；</li>
+<li>额外训练一个 <strong><code>HIMEstimator</code></strong>，从历史观测推断 base velocity 和隐变量 latent；</li>
+<li>actor 最终用「当前观测 + 估计速度 + latent」输出 12 个关节动作。</li>
+</ul>
+<p><strong>观测与张量流（本章最值得学）</strong>：把 actor 能看到的信息和 critic 看到的信息分开。</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">模块</th>
+					<th style="text-align: right">输入维度</th>
+					<th style="text-align: left">说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">actor one-step observation</td>
+					<td style="text-align: right">45</td>
+					<td style="text-align: left">command(3) + base angular velocity(3) + projected gravity(3) + joint position error(12) + joint velocity(12) + last action(12)</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">actor 历史堆叠</td>
+					<td style="text-align: right">270 = 45 × 6</td>
+					<td style="text-align: left">6 帧历史，相当于「短期记忆」，从响应趋势推断速度/延迟/接触/扰动</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">critic privileged observation</td>
+					<td style="text-align: right">238</td>
+					<td style="text-align: left">45(one-step actor obs) + 3(base linear velocity) + 3(external force) + 187(height scan)</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>HIMEstimator 输出</strong></td>
+					<td style="text-align: right">3(estimated base velocity) + 16(latent)</td>
+					<td style="text-align: left">把 270 维历史观测编码成内部状态</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>真正送入 actor MLP</strong></td>
+					<td style="text-align: right"><strong>64 = 45 + 3 + 16</strong></td>
+					<td style="text-align: left">这就是「内部模型」落在代码里的形态</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Estimator 的训练目标</strong>（不只是普通 encoder）：</p>
+<ol>
+<li>预测 base linear velocity（用 next privileged observation 中的真实速度作监督：<code>vel = next_critic_obs[...].detach()</code>）；</li>
+<li>通过 prototype / Sinkhorn 风格的 <strong>swap loss</strong> 学习结构化 latent。</li>
+</ol>
+<p>关键 loss 切片：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>estimation_loss <span style="color:#f92672">=</span> F<span style="color:#f92672">.</span>mse_loss(pred_vel, vel)
+</span></span><span style="display:flex;"><span>swap_loss <span style="color:#f92672">=</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">0.5</span> <span style="color:#f92672">*</span> (q_s <span style="color:#f92672">*</span> log_p_t <span style="color:#f92672">+</span> q_t <span style="color:#f92672">*</span> log_p_s)<span style="color:#f92672">.</span>mean()
+</span></span></code></pre></div><p><strong>为什么旧 Isaac Gym 栈在黑卡上跑不动</strong>：官方推荐环境为 Ubuntu 20.04 / Python 3.7.16 / PyTorch 1.10.0+cu113 / Isaac Gym Preview 4。但实测 Blackwell GPU（<code>NVIDIA RTX PRO 6000 Blackwell Workstation Edition</code>，compute capability <code>sm_120</code>）时，PyTorch 1.10.0+cu113 不覆盖 <code>sm_120</code>，报 <code>CUDA error: no kernel image is available for execution on the device</code>。即使在 Python 3.8 用较新的 PyTorch 2.4.1+cu124，其 <code>torch.cuda.get_arch_list()</code> 也只到 <code>sm_90</code>。→ 所以迁移到 <strong>Isaac Sim / Isaac Lab + Python 3.11 + PyTorch 2.7.0+cu128 + rsl-rl-lib 3.0.1</strong>。</p>
+<p><strong>Isaac Lab 迁移保留的语义</strong>：Unitree A1、12 维 joint position action、action scale 0.25、PD stiffness 40.0 / damping 1.0、dt=0.005、decimation 4、episode 20s、rough terrain curriculum、command range <code>x/y=[-1,1]</code>、yaw/heading <code>[-pi,pi]</code>；policy obs 270、critic obs 238；HIM runner 含 <code>HIMActorCritic</code>、<code>HIMEstimator</code>、<code>HIMPPO</code>。</p>
+<p><strong>三类 checkpoint</strong>：</p>
+<ol>
+<li><strong>普通 PPO baseline</strong>（<code>train_himloco_isaaclab.sh --num_envs 1 --max_iterations 1</code>）：确认任务注册/环境/terrain/reward/observation group/rsl-rl 3.x 标准 runner 正常；actor 直接吃 270 维历史观测（不是 HIM 原算法）。</li>
+<li><strong>HIM smoke test</strong>（<code>train_himloco_isaaclab_him.sh</code>）：actor in 64、critic in 238、estimator in 270 对上；推荐先 1 env×1 iter，再 64 env×2 iter。实测日志（2 iter 内仅作链路验证）：estimation loss 0.72→0.61、swap loss ~0.108、mean reward 负值、2640→4110 steps/s。</li>
+<li><strong>视频录制</strong>（加 <code>--video --video_length 120 --video_interval 100000</code>）：证明 A1 rough-terrain 环境 + camera capture + action step + 训练循环接通；<code>video_interval</code> 不宜过小，否则 Gymnasium <code>RecordVideo</code> 会生成大量 1 帧 clip。</li>
+</ol>
+<p><strong>Smoke test 能证明什么 / 不能证明什么</strong>：能证明环境创建、观测构造、动作执行、reward 计算、rollout storage、反向传播、优化器更新、checkpoint 保存都通过；<strong>不能证明策略已收敛、可直接上真机</strong>。<code>sm_120</code> 与旧 wheel 不匹配时用 <code>torch.cuda.get_arch_list()</code> 排查。</p>
+<p><strong>迁移边界（工程近似处）</strong>：Isaac Lab 外力 event 不直接暴露原 <code>legged_gym</code> 的 disturbance buffer，privileged observation 中 external force 的 3 个槽位保留为 0 以维持 238 维；termination 处理用 next critic observation 近似；地形生成器 / USD 资产 / 接触命名来自 Isaac Lab，非逐像素等价。<code>--no-deps</code> 安装避免触发整套 Isaac 大依赖重装。</p>
+<p>给学习者的重要收获：四足项目真正的工程核心不只是「跑 PPO」，而是区分「哪些量部署时能拿到、哪些只能训练时用」、用历史观测补偿不可观测状态、用 privileged critic 利用仿真真值、用 domain randomization 制造 Sim2Real 鲁棒性。这些思想适用于大量腿足/移动机器人项目。</p>
+<h3 id="4-agile-人形机器人-loco-manipulation从论文任务到-isaac-lab-51-复现重点">4. AGILE 人形机器人 Loco-Manipulation：从论文任务到 Isaac Lab 5.1 复现（重点）</h3>
+<p>对应论文 <em>AGILE: A Comprehensive Workflow for Humanoid Loco-Manipulation Learning</em>（arXiv:2603.20147），官方仓库 <a href="https://github.com/nvidia-isaac/WBC-AGILE">nvidia-isaac/WBC-AGILE</a>。本章最重要的态度是<strong>先看边界</strong>：AGILE 更像一套面向人形机器人的 RL 工作流（任务配置 + PPO 训练 + teacher-student 蒸馏 + 策略导出 + 评估报告 + Sim2MuJoCo 复核），而<strong>不是</strong>已完成室内通用家务机器人的系统。</p>
+<p><strong>论文实际验证的五组任务（注意任务边界）</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">任务类别</th>
+					<th style="text-align: left">机器人</th>
+					<th style="text-align: left">控制目标</th>
+					<th style="text-align: left">复杂度边界</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">Velocity tracking</td>
+					<td style="text-align: left">Booster T1 / Unitree G1</td>
+					<td style="text-align: left">跟踪 <code>vx, vy, yaw_rate</code></td>
+					<td style="text-align: left">下肢运动控制，不涉及视觉导航</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Velocity-height tracking</td>
+					<td style="text-align: left">Unitree G1</td>
+					<td style="text-align: left">同时跟踪速度和机身高度</td>
+					<td style="text-align: left">teacher-student 蒸馏，主要控制下肢</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Stand-up</td>
+					<td style="text-align: left">Booster T1 / Unitree G1</td>
+					<td style="text-align: left">从摔倒恢复站立</td>
+					<td style="text-align: left">全身控制，但非移动操作任务</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Motion imitation</td>
+					<td style="text-align: left">Unitree G1</td>
+					<td style="text-align: left">模仿参考动作（如舞蹈）</td>
+					<td style="text-align: left">依赖参考动作数据，非自主规划</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Pick-and-place / VLA 数据生成</td>
+					<td style="text-align: left">Unitree G1</td>
+					<td style="text-align: left">固定场景中抓取并放置物体</td>
+					<td style="text-align: left">冻结下肢 locomotion，上肢跟踪轨迹或用于 VLA 数据生成</td>
+			</tr>
+	</tbody>
+</table>
+<p>因此「直接实现室内导航并抓起桌子放到另一房间」<strong>原仓库不能直接做到</strong>；仍需语义地图、定位导航、目标检测、6D pose、抓取规划、全身避障、长程状态机。</p>
+<p><strong>工程流水线</strong>：</p>
+<pre tabindex="0"><code>任务配置(scene/command/action/obs/reward/done/event)
+  → Isaac Lab 并行环境 → RSL-RL PPO 训练
+  → Teacher policy 或普通 policy
+  → Student distillation / recurrent student
+  → Isaac Lab 评估与报告 → 导出 JIT/ONNX/IO descriptor
+  → Sim2MuJoCo 复核或部署接口
+</code></pre><p><strong>任务配置落到代码的六块</strong>：</p>
+<ul>
+<li><strong>Scene</strong>：地形、机器人 USD、contact sensor、ray caster、光照（<code>booster_t1.T1_DELAYED_DC_CFG</code> 等）——决定「机器人在哪个世界训练」，非装饰。</li>
+<li><strong>Commands</strong>：velocity 为 <code>lin_vel_x, lin_vel_y, ang_vel_z</code>；velocity-height 多一个 <code>base_height</code>。这些是环境采样出的目标，非网络输出。</li>
+<li><strong>Actions</strong>：常用 joint position action，输出归一化动作，按 joint name / action scale / default offset / clip 转目标关节位置。<strong>joint order 与 action scale 最易出错</strong>，因此导出 IO descriptor 对齐。</li>
+<li><strong>Observations</strong>：大量任务用 asymmetric actor-critic 或 teacher-student——teacher/critic 可用仿真特权信息（如 terrain height scan）；student 只用接近实机的信息（IMU、关节位置速度、上一动作、命令）；recurrent student 用 LSTM 记忆补偿缺失特权观测。</li>
+<li><strong>Rewards &amp; Terminations</strong>：线/角速度跟踪、base height/flat orientation、关节力矩/速度/加速度/动作变化惩罚、脚滑/脚姿态/脚间距/碰撞惩罚、关节限位与 torque limit 惩罚；termination 负责摔倒/非法接触/姿态过大/脚膝距离异常/超时结束。还扩展了 good/bad termination shaping 影响 PPO 学习。</li>
+<li><strong>Events</strong>：domain randomization——刚体摩擦/恢复系数、actuator stiffness/damping、joint friction/armature、body mass/COM、外力外力矩、reset 时的 root/joint pose。</li>
+</ul>
+<p><strong>Teacher-Student：为什么 G1 velocity-height 要蒸馏</strong>——teacher 可看 privileged（脚下 terrain height scan），在仿真里更易学会按地形和高度命令调整下肢；student 输入更接近实机可用观测，提供两种 student：recurrent student（LSTM/GRU 记忆隐含状态）与 history student（多帧堆叠入 MLP）。蒸馏时 student 学 teacher 动作输出，部署时无需仿真特权信息。<strong>套路</strong>：teacher 利用仿真信息把任务学出来，student 把策略压回实机可用观测空间。</p>
+<p><strong>Pick-and-place 为何还不是完整室内移动操作</strong>：G1 pick-place 更接近「场景已有桌子/目标物体/参考轨迹；lower-body locomotion 冻结维持稳定；upper-body policy 或 debug action 负责右臂/手/腰部；验证局部操作、轨迹跟踪、数据生成链路」。扩展成室内导航抓取还需接地图/SLAM、目标检测与 6D pose、waypoint 与 approach 规划、全身避障、抓取/放置规划与失败恢复、高层状态机或 VLA 任务规划。</p>
+<blockquote>
+<p><strong>复现边界</strong>：官方 <code>agile/data/policy/</code> 预训练策略主要是 velocity / velocity-height / lower-body 相关；完整 <code>G1-PickPlace-Tracking-v0</code> 的<strong>上身抓取 RL checkpoint 在仓库与本地日志中未找到</strong>。源码 note，官方 <code>data-recording</code> 也把该任务的 <code>--checkpoint</code> 写成前置条件。因此<strong>没有该 checkpoint 时只能做场景 smoke test、参考轨迹可视化或官方 GIF 对照，不能声称跑通完整抓取评测</strong>。评估命令见下（需自备 <code>/path/to/g1_pick_place_tracking_checkpoint.pt</code>）：</p>
+</blockquote>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>OMNI_KIT_ACCEPT_EULA<span style="color:#f92672">=</span>YES ISAACLAB_PATH<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;</span>$ISAACLAB_PATH<span style="color:#e6db74">&#34;</span> <span style="color:#e6db74">&#34;</span>$AGILE_PY<span style="color:#e6db74">&#34;</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  scripts/eval.py --task G1-PickPlace-Tracking-v0 --num_envs <span style="color:#ae81ff">1</span> --headless <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --video --video_length <span style="color:#ae81ff">300</span> --num_steps <span style="color:#ae81ff">300</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --checkpoint /path/to/g1_pick_place_tracking_checkpoint.pt <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --run_evaluation --save_trajectories
+</span></span></code></pre></div><p><strong>本地复现环境</strong>：Isaac Sim 5.1 + Isaac Lab 2.3.2（明确要求 v2.3.2 与 Sim 5.1，勿混入 Isaac Lab 1.x/2.0 或 Sim 4.x）。需 <code>git lfs pull</code> 拉取预训练策略和媒体（<code>agile/data/policy/velocity_t1/booster_t1_velocity_v0.pt</code>、<code>velocity_height_g1/unitree_g1_velocity_height_teacher.pt</code>、<code>..._recurrent_student_checkpoint.pt</code>、<code>..._recurrent_student.pt</code>、<code>...recurrent_student.onnx</code> 等）。若 <code>.pt/.onnx</code> 只有一百多字节，说明拿到的是 LFS pointer 而非真实权重。建议<strong>复制已有 Isaac 5.1 micromamba 环境再装 AGILE</strong>，避免污染原环境；Isaac 大量 extension cache warning 时补装对应版本 <code>isaacsim-extscache-kit/kit-sdk/physics</code> 包（很大，先下载校验哈希再装）。</p>
+<p><strong>三段本地 smoke test</strong>（均为复现链路验证，非重新训练收敛结果）：</p>
+<ol>
+<li>T1 velocity policy（<code>Velocity-T1-v0</code>，<code>booster_t1_velocity_v0.pt</code>，video_length 180）；</li>
+<li>G1 velocity-height recurrent checkpoint（<code>Velocity-Height-G1-Distillation-Recurrent-v0</code>，完整 checkpoint；注意 <code>_recurrent_student.pt</code> TorchScript 会在 <code>eval.py</code> 走 recurrent fallback 导致直接加载失败，须用 <code>_checkpoint.pt</code>）；</li>
+<li>G1 pick-place tracking 场景（<code>G1-PickPlace-Tracking-v0</code>，用 <code>scripts/play.py</code> 的 sinusoidal action 做场景验证；相比 Debug 配置，非 Debug 不会把原始 upper/lower body action 替换成 GUI action，更适合 headless 视频。Debug 版 headless 因无人拖 GUI 会接近静止）。</li>
+</ol>
+<p><strong>评估与报告（不要只看视频）</strong>：两条路径——Isaac Lab 评估（GPU 并行 rollout，存 Parquet 轨迹、metrics、HTML report）与 Sim2MuJoCo 评估（CPU 单环境复核，用同一 YAML command schedule）。典型命令 <code>eval.py --task Velocity-T1-v0 --num_envs 32 --run_evaluation --save_trajectories --generate_report</code>；deterministic sweep 可传 <code>--eval_config agile/algorithms/evaluation/configs/examples/x_velocity_sweep.yaml</code>。</p>
+<p><strong>Sim2MuJoCo 为什么要跨仿真器复核</strong>：不是 MuJoCo 更真实，而是多一个物理后端，帮助发现策略是否过度依赖某仿真器的接触/关节/延迟/actuator 实现。流程：导出 policy + IO descriptor → 准备机器人 MJCF（如 Unitree 官方 <code>unitree_mujoco</code> 的 <code>scene_29dof.xml</code>）→ 同 command schedule 跑短 rollout → 存 trajectory parquet 对比。MuJoCo 不稳可先试 <code>--pd-scale 0.3</code> 降低 PD gain（只是诊断手段，非最终答案）。</p>
+<p><strong>Smoke test 能/不能证明</strong>：能证明 Python/Isaac Sim/Isaac Lab/AGILE import 链路、机器人 USD 与 Nucleus 资产加载、预训练策略或 checkpoint 进入推理、headless rendering 录出短视频；不能证明重新训练收敛、能上真机、pick-and-place 在开放室内泛化、室内导航/语义感知/长程任务规划完成。</p>
+<p><strong>扩展到室内导航抓取的研究路线</strong>：复现 velocity 或 distillation → 接 waypoint follower 转 <code>vx,vy,yaw_rate</code> → 复现 pick-place 理解 frozen lower-body + upper-body 组合 → 视觉/VLA 生成 object/grasp/place pose → 状态机组织 <code>navigate→approach→stabilize→reach→grasp→carry→place→recover</code> → 加全身碰撞检测、手臂避障、失败重试。即 AGILE 是「人形机器人 RL 底座」，完整室内移动操作还需导航、感知、规划、任务控制共同完成。</p>
+<h3 id="5-奖励对齐robots-that-know-what-to-ask论文导读">5. 奖励对齐：Robots That Know What to Ask（论文导读）</h3>
+<p>论文 <em>Robots That Know What to Ask: Recovering Misaligned Rewards through Targeted Explanations</em>，作者 Helena Merker、Nick Walker、Andreea Bobu，RSS 2026（arXiv:2605.22986）。本章放在深度/强化学习而不是世界模型/VLA 章节，因为它研究一个更基础的问题：<strong>人类示教不把任务目标表达完整，机器人从欠指定示教学到的 reward 会错位；机器人能否自己判断「缺哪类信息」，再针对性地向人类要补充示教</strong>。</p>
+<p>一句话概括它提出的 <strong>ASQ（Ambiguity-Sensitive Querying）</strong>：用示教中特征分布的<strong>方差信号</strong>找出「欠指定特征」，再通过自然语言解释告诉人类「我不确定这个维度」，让人类针对该点补充 corrective demonstrations，从而修正逆强化学习里的奖励错位。</p>
+<p><strong>动机</strong>：人类示教不一定覆盖所有重要目标维度（容器直立、靠桌、远离 laptop、远离人……）。有些目标因认知负担被忽略、因机械臂运动限制难体现、或训练场景未覆盖。用 MaxEnt IRL 反推 reward 权重时可能误判某特征不重要 → 部署做出「人类不想要但数据没说清」的动作。</p>
+<p><strong>ASQ 流程</strong>：初始示教 → 提取每条轨迹特征值 → 估计每个特征示教方差 → 识别高方差的欠指定特征 → 生成自然语言解释 → 请求针对该特征的补充示教 → 给补充示教设置 demo-specific rationality/weighting → MaxEnt IRL 更新 reward → 用新 reward 规划和评估。</p>
+<p><strong>核心创新拆解</strong>：</p>
+<ul>
+<li><strong>把「示教不完整」显式建模</strong>：以往 IRL/LfD 把示教当成任务偏好直接证据，假设太强；ASQ 先判断已有数据缺哪一维监督。</li>
+<li><strong>用特征方差找欠指定维度</strong>：被稳定优化的特征方差小；没被稳定表达的特征方差大。优点是无需先跑大量失败 rollout、无需人类先写完整 reward。</li>
+<li><strong>不是「再演示一次」，而是解释「我缺什么」</strong>：targeted explanations。真实用户实验发现 Rollout 条件下参与者易误判欠指定特征；Explanation 条件下更易把注意力放到被点名特征上。</li>
+<li><strong>demo-specific rationality / weighting</strong>：补充示教与初始示教不应同等对待——针对某特征高亮后给的示教对该特征监督更强，但对其他特征不一定；需把「这条示教主要针对哪个特征」编码进 reward learning。</li>
+<li><strong>多特征场景的 LLM 过滤</strong>：8-feature 实验里任务相关特征与无关干扰物并存，直接用方差可能把无关干扰物也当查询对象；引入 LLM filtering 先用语言模型按任务语义删除明显无关项，再在剩余候选中做方差检测。<strong>LLM 不是最终 reward model，而是语义筛选器</strong>。</li>
+</ul>
+<p><strong>实验环境</strong>：① JacoRobot 仿真桌面操作（7 自由度 Jaco 臂在带障碍物桌面移动咖啡杯，系统比较 ASQ/随机查询/Oracle 在 reward recovery 上的差异）；② 真实 Franka 机械臂用户实验（真实桌面任务，参与者给 corrective demonstrations，比较不同反馈方式对奖励修正的影响）；附录另有 GridRobot 二维导航教学环境（状态/动作/特征易控，适合做最小复现）。</p>
+<p><strong>仿真实验结论</strong>：Figure 3（JacoRobot，1 或 2 个欠指定特征）——ASQ 明显优于随机查询与被动加数据、能更快接近 Oracle；欠指定特征越多，随机收数据越低效。Figure 4（8-feature，4 任务相关 + 4 无关 distractor）——只看方差不够，干扰物也高方差；结合 LLM filtering 后先排除语义无关候选，再定位真正欠指定特征。</p>
+<p><strong>真实用户实验结论</strong>：Figure 5——三种条件（Unguided / Rollout / Explanation，12 位参与者在 within-subjects 设计，用 normalized reward recovery 衡量），<strong>只有 Explanation 条件平均带来了正向 reward improvement；Rollout 并未显著优于 Unguided</strong>。直觉：给人看失败行为 ≠ 给人解释模型缺什么。Figure 6——Explanation 条件下参与者更常报告自己强调了机器人点名的欠指定特征；Rollout 条件下更易关注其他或同时关注多个特征。即 Explanation + weighting 更有效，因为它把人类注意力与算法 reward uncertainty 对齐。</p>
+<p><strong>它「牛在哪里」</strong>：不靠大模型规模或硬件堆结果，而是把一个长期存在但不显式的问题拆清楚——示教数据少不是唯一问题，数据「偏」和「欠指定」同样让 reward 学歪。三点贡献：① 问题定义清楚（task-relevant features 可能 underspecified）；② 查询准则简单有效（示教方差）；③ 人机交互闭环合理（先解释不确定性 → 请求 targeted demonstrations → 特征级 weighting 更新 reward）。对 VLA/RL/world-model 后训练尤其重要：这些方法都需要 reward/preference 信号，若信号本身欠指定，越强的后训练越可能沿错误目标优化。</p>
+<p><strong>它没解决什么（边界）</strong>：① 依赖显式特征空间（端到端像素级 VLA 没有对象/距离/姿态/接触等中间特征无法直接套）；② 不是通用问答智能体（只在预定义特征集合里判断哪个欠指定）；③ 不是世界模型（不生成未来视频、无 <code>step(action)</code> 接口、不在 imagined rollout 训练）；④ <strong>截至 2026-07-18 未检索到作者公开官方项目页/代码仓库</strong>（以论文、arXiv HTML 图、RSS 信息为主），真实用户实验需机器人平台与受试者流程，复现成本不低；⑤ 主要验证 reward recovery，非大规模通用操作成功率榜单。</p>
+<p><strong>和 VLA / 世界模型工作的关系</strong>：与 Agentic-VLA（在线适应外环，靠人工合成 reward 与经验记忆）互补，ASQ 可作为 human-in-the-loop reward repair 模块；与 RAW-Dream/GE-Sim 2.0（世界模型 imagined RL 仍需 reward，若 reward/VLM judge 对某些特征不敏感会放大错位）；与 VisualThink-VLA（把哪些视觉/空间特征是任务目标，通过人类解释与示教校准清楚）；与传统 IRL/preference learning（把主动学习、人类解释、MaxEnt IRL 接在一起）。</p>
+<p><strong>想复现该从哪开始</strong>：不建议作为组队学习的强制复现任务，但可做轻量概念复现——搭二维 GridWorld/简化 tabletop → 定义 3~5 个 feature（目标距离、障碍距离、是否靠近某对象、路径长度）→ 人工生成故意欠指定的 demonstrations → MaxEnt IRL 或线性 reward fitting 学 reward → 算各 feature 方差挑高方差候选 → 生成自然语言提示 → 加入 targeted demonstrations 对比 reward recovery 是否提升。往真实机器人靠近需补齐：轨迹特征提取器、规划器/轨迹优化器、人类示教接口（kinesthetic/遥操作/VR）、受试者实验协议（条件随机化、NASA-TLX 或主观问卷）、reward recovery 的 ground truth 或代理指标。</p>
+<p><strong>推荐阅读顺序</strong>：先读论文 Figure 1（ASQ 修正什么问题）→ 再读 Figure 3/4（仿真里为何 targeted query 比随机 query 有效）→ 再读 Figure 5/6（真实用户实验里 Explanation 为何有意义）→ 最后读附录 GridRobot（最小复现参考）。</p>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p><strong>推荐上手顺序</strong>（按本章 README 的建议，从易到难）：</p>
+<ol>
+<li><strong>HIMLoco（推荐先看）</strong>：理解 proprioception、privileged critic、sim-to-real 基本思路。它是「论文式迁移」最完整的一章，工程细节最丰富，适合建立「观测/张量流」的核心概念。</li>
+<li><strong>AGILE（其次）</strong>：更完整的人形机器人任务配置、teacher-student 蒸馏、评估报告、Sim2MuJoCo 复核流程，是「完整工程流水线」的范例。</li>
+<li><strong>奖励对齐（进阶，对 VLA / 世界模型 / 人类示教感兴趣者）</strong>：偏论文导读与概念复现，偏「想清楚问题」而非「跑通机器」。</li>
+</ol>
+<p><strong>所需环境（两条不同技术栈）</strong>：</p>
+<ul>
+<li><strong>Isaac Gym Preview 4 路线</strong>（CooHOI、ManiSkill 补充）：conda Python 3.8（CooHOI）/ Python 3.11（ManiSkill），需要相对老的 CUDA/PyTorch 组合；<strong>在 Blackwell（sm_120）等新显卡上极易失效</strong>。</li>
+<li><strong>Isaac Lab / Isaac Sim 新栈路线</strong>（HIMLoco、AGILE）：强烈推荐。HIMLoco 用 Isaac Sim 5.1 + PyTorch 2.7.0+cu128 + rsl-rl-lib 3.0.1（Python 3.11）；AGILE 用 Isaac Sim 5.1 + Isaac Lab 2.3.2（Python 3.11）。<strong>需要高性能 GPU（尤其是支持 Blackwell sm_120 的 NVIDIA 卡）</strong>，Isaac Sim 5.1 资源消耗大，建议独立复制环境避免污染。</li>
+<li>四足 HIMLoco / 人形 AGILE 都需 <code>git lfs pull</code> 拉取权重与官方媒体（AGILE 尤其需要注意 <code>.pt/.onnx</code> 是否为 LFS pointer）。</li>
+</ul>
+<p><strong>值得动手跑的教程</strong>：</p>
+<ul>
+<li>CooHOI：单智能体/双智能体训练与评估命令（<code>python coohoi/run.py --test --task HumanoidAMPCarryObject / ShareHumanoidCarryObject ...</code>），需预置 <code>SingleAgent.pth</code> / <code>TwoAgent.pth</code>（README 提供），显存不足时 <code>--num_envs</code> 设 1/4。</li>
+<li>HIMLoco：先跑普通 PPO baseline（1 env×1 iter 验任务链路）→ HIM smoke test（1 env×1 iter，再 64 env×2 iter）→ 录视频（<code>--video</code>）→ 再按调试阶梯 1→64→512→4096 envs 逐级放大。</li>
+<li>AGILE：克隆仓库 + <code>git lfs pull</code> → 复制环境安装 → 跑三段 smoke test（T1 velocity、G1 velocity-height recurrent、G1 pick-place scene）→ <code>eval.py</code> 生成评估报告 → <code>export_IODescriptors.py</code> + <code>sim2mujoco_eval.py</code> 跨仿真器复核。完整 pick-place 评测需自备上身抓取 checkpoint。</li>
+</ul>
+<p><strong>难易程度与边界</strong>：整体为中高难度，尤其 HIMLoco / AGILE 涉及 Isaac Lab 适配、旧栈迁移、观测张量对齐、LFS 资产、头显录屏、Nucleus 资产路径等大量工程坑点。<strong>governance 上最大的坑是「把 smoke test 当成成功结果」</strong>——本章反复强调 smoke test 只证明链路跑通，不代表策略收敛或可上真机。学习时务必区分官方视频（论文效果）与本地视频（最小可运行证据）。</p>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<p><strong>论文 / 项目 / 数据集 / 工具</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">名称</th>
+					<th style="text-align: left">用途</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left">CooHOI</td>
+					<td style="text-align: left">协作式人形机器人搬运任务，两阶段 AMP 学习范式（<a href="https://github.com/Winston-Gu/CooHOI">GitHub</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">ASE (Adversarial Skill Embeddings)</td>
+					<td style="text-align: left">CooHOI 初始代码基础（<a href="https://github.com/nv-tlabs/ASE">nv-tlabs/ASE</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">AMASS</td>
+					<td style="text-align: left">运动数据集（<a href="https://amass.is.tue.mpg.de/">AMASS</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">SAMP</td>
+					<td style="text-align: left">物体数据集（<a href="https://samp.is.tue.mpg.de/">SAMP</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Isaac Gym Preview 4</td>
+					<td style="text-align: left">CooHOI 依赖的旧仿真栈（<a href="https://developer.nvidia.com/isaac-gym-preview-4">下载</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">HIMLoco</td>
+					<td style="text-align: left">ICLR 2024 四足运动控制 Hybrid Internal Model（<a href="https://arxiv.org/abs/2312.11460">论文</a>，<a href="https://junfeng-long.github.io/HIMLoco/">主页</a>，<a href="https://github.com/OpenRobotLab/HIMLoco">仓库</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">legged_gym / rsl_rl</td>
+					<td style="text-align: left">HIMLoco 仓库的基础，作者加入 HIM 专用 runner/storage/actor-critic/PPO（<a href="https://github.com/leggedrobotics/legged_gym">legged_gym</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">IsaacLab</td>
+					<td style="text-align: left">HIMLoco / AGILE 新栈仿真框架（<a href="https://github.com/isaac-sim/IsaacLab">isaac-sim/IsaacLab</a>，HIMLoco 用 5.1+rsl-rl-lib 3.0.1，AGILE 复刻用 v2.3.2）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">AGILE (WBC-AGILE)</td>
+					<td style="text-align: left">NVIDIA Isaac 人形人形 Loco-Manipulation 工程（<a href="https://arxiv.org/abs/2603.20147">论文</a>，<a href="https://github.com/nvidia-isaac/WBC-AGILE">仓库</a>，<a href="https://nvidia-isaac.github.io/WBC-AGILE/">文档</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">lerobot-sim2real / LeRobot</td>
+					<td style="text-align: left">ManiSkill sim2real 补充教程依赖（<a href="https://github.com/StoneT2000/lerobot-sim2real.git">lerobot-sim2real</a>，<a href="https://github.com/huggingface/lerobot.git">huggingface/lerobot</a>，注意锁定旧 commit <code>a989c79</code>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">ManiSkill</td>
+					<td style="text-align: left">补充02 中跑的 <code>demo_random_action</code> 实验（<code>python -m mani_skill.examples.demo_random_action</code>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Robots That Know What to Ask (ASQ)</td>
+					<td style="text-align: left">RSS 2026 奖励对齐论文（<a href="https://arxiv.org/abs/2605.22986">arXiv</a>，<a href="https://arxiv.org/html/2605.22986v1">arXiv HTML</a>，<a href="https://roboticsconference.org/program/papers/116/">RSS 页面</a>）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">MaxEnt IRL / IRL / LfD</td>
+					<td style="text-align: left">奖励对齐导读里从示教反推 reward 的经典方法背景</td>
+			</tr>
+			<tr>
+					<td style="text-align: left">Unitree A1 / Booster T1 / Unitree G1</td>
+					<td style="text-align: left">四足/人形机器人本体（Unitree G1/T1 在 AGILE 里使用，HIMLoco 用 Unitree A1）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>标注为「待完善 / 🚧」或「代码未开源」的部分</strong>：</p>
+<ul>
+<li><strong>补充01参考资料.md</strong>：整个机器人学习课程提纲（强化学习、模仿学习、多模态学习、学习路径、推荐工具、项目示例）——几乎所有「基础算法」「环境搭建」「行为克隆」「逆强化学习」「视觉-触觉融合」「语言引导」等条目都标注为 <strong>（待添加）</strong>，当前实际仅「多机器人搬运家具」一个 demo。</li>
+<li><strong>HIMLoco</strong>：官方仓库 README 标注<strong>训练代码已释放、部署指导尚未释放</strong>；因此本章重点放在训练链路、算法结构和 Isaac Lab 新栈迁移，<strong>不把 smoke test 结果误解为真机部署完成</strong>。</li>
+<li><strong>AGILE</strong>：完整 <code>G1-PickPlace-Tracking-v0</code> 的<strong>上身抓取 RL checkpoint 未在仓库/本地日志找到</strong>，官方 <code>data-recording</code> 也把 <code>--checkpoint</code> 作为前置条件 → 仅能场景 smoke test / 轨迹可视化 / 官方 GIF 对照，<strong>不能声称跑通完整抓取评测</strong>。且 AGILE 并非完整室内通用家务机器人，完整室内导航抓取还需额外系统层。</li>
+<li><strong>Robots That Know What to Ask</strong>：<strong>截至 2026-07-18 未检索到作者公开的官方项目页或代码仓库</strong>，教程以论文、arXiv HTML 图、RSS 信息为主要来源；真实用户实验需机器人平台与受试者流程，复现成本高，不作为组队学习的强制复现任务。</li>
+</ul>
+<blockquote>
+<p>本章通篇强调「复现边界」：能证明什么、不能证明什么，远比「跑通一条命令」重要。学习时请直接把 smoke test / 短 rollout / 本地视频与「论文级最终效果」「真机部署」严格区分开。</p>
+</blockquote>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/06-%E7%AD%96%E7%95%A5%E6%8A%93%E5%8F%96%E4%B8%8E%E6%8A%93%E5%8F%96VLA/">← 上一篇：06-策略抓取与抓取 VLA（视觉-语言-动作模型）</a>
+    <a class="pager right" href="/embodied/04-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E8%AE%A1%E7%AE%97%E6%9C%BA%E8%A7%86%E8%A7%89%E4%B8%8E3D%E9%87%8D%E5%BB%BA/">下一篇：04 具身场景的计算机视觉与 3D 重建 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

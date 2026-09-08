@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · 项目实践：LoRA 微调实战（Qwen2.5） · Jack 的学习笔记</title><meta name="description" content=" 目标：把「进阶篇-02」的知识落地——用 QLoRA 微调 Qwen2.5，做一个「广告文案生成」或「意图抽取」指令模型。 环境要求：Colab T4（16G，4bit QLoRA 可跑 7B）或本地 24G 显卡。
+1. 项目目标 用 QLoRA 微调 Qwen/Qwen2.5-7B-Instruct 任务（二选一 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="02 · 项目实践：LoRA 微调实战（Qwen2.5）">
+<meta property="og:description" content=" 目标：把「进阶篇-02」的知识落地——用 QLoRA 微调 Qwen2.5，做一个「广告文案生成」或「意图抽取」指令模型。 环境要求：Colab T4（16G，4bit QLoRA 可跑 7B）或本地 24G 显卡。
+1. 项目目标 用 QLoRA 微调 Qwen/Qwen2.5-7B-Instruct 任务（二选一或都做）： 文案生成：给定品牌/卖点/人群 → 输出合规文案 意图抽取：给定用户 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/02-LoRA%E5%BE%AE%E8%B0%83%E5%AE%9E%E6%88%98/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>02 · 项目实践：LoRA 微调实战（Qwen2.5）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/06-%e9%a1%b9%e7%9b%ae%e5%ae%9e%e8%b7%b5/02-LoRA%e5%be%ae%e8%b0%83%e5%ae%9e%e6%88%98.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-项目目标">1. 项目目标</a></li>
+    <li><a href="#2-环境准备">2. 环境准备</a></li>
+    <li><a href="#3-数据构造项目成败关键">3. 数据构造（项目成败关键）</a>
+      <ul>
+        <li><a href="#31-数据格式jsonl">3.1 数据格式（jsonl）</a></li>
+        <li><a href="#32-数据量建议">3.2 数据量建议</a></li>
+        <li><a href="#33-拼成训练文本chat-template">3.3 拼成训练文本（chat template）</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-训练脚本完整可跑">4. 训练脚本（完整可跑）</a>
+      <ul>
+        <li><a href="#训练监控要点">训练监控要点</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-推理与对比">5. 推理与对比</a></li>
+    <li><a href="#6-评估复习应用篇-04">6. 评估（复习应用篇-04）</a></li>
+    <li><a href="#7-常见问题排查">7. 常见问题排查</a></li>
+    <li><a href="#8-检查点">8. 检查点</a></li>
+    <li><a href="#9-参考资料">9. 参考资料</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>目标：把「进阶篇-02」的知识落地——用 QLoRA 微调 Qwen2.5，做一个「广告文案生成」或「意图抽取」指令模型。
+环境要求：Colab T4（16G，4bit QLoRA 可跑 7B）或本地 24G 显卡。</p>
+</blockquote>
+<hr>
+<h2 id="1-项目目标">1. 项目目标</h2>
+<ul>
+<li>用 <strong>QLoRA</strong> 微调 <code>Qwen/Qwen2.5-7B-Instruct</code></li>
+<li>任务（二选一或都做）：
+<ul>
+<li><strong>文案生成</strong>：给定品牌/卖点/人群 → 输出合规文案</li>
+<li><strong>意图抽取</strong>：给定用户文本 → 输出结构化意图 JSON</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-环境准备">2. 环境准备</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>pip install -U transformers peft trl accelerate datasets bitsandbytes
+</span></span></code></pre></div><p>Colab 注意：<code>bitsandbytes</code> 需要 <code>!pip install -U bitsandbytes</code>，并在运行前 <code>!nvidia-smi</code> 确认 GPU。</p>
+<hr>
+<h2 id="3-数据构造项目成败关键">3. 数据构造（项目成败关键）</h2>
+<h3 id="31-数据格式jsonl">3.1 数据格式（jsonl）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-jsonl" data-lang="jsonl"><span style="display:flex;"><span>{<span style="color:#f92672">&#34;instruction&#34;</span>: <span style="color:#e6db74">&#34;生成咖啡广告文案&#34;</span>, <span style="color:#f92672">&#34;input&#34;</span>: <span style="color:#e6db74">&#34;品牌:XX咖啡 卖点:现磨低因 人群:加班族 风格:简洁&#34;</span>, <span style="color:#f92672">&#34;output&#34;</span>: <span style="color:#e6db74">&#34;现磨低因，深夜也从容。&#34;</span>}
+</span></span><span style="display:flex;"><span>{<span style="color:#f92672">&#34;instruction&#34;</span>: <span style="color:#e6db74">&#34;抽取用户意图&#34;</span>, <span style="color:#f92672">&#34;input&#34;</span>: <span style="color:#e6db74">&#34;这个咖啡有没有无因的？多少钱一盒？&#34;</span>, <span style="color:#f92672">&#34;output&#34;</span>: <span style="color:#e6db74">&#34;{\&#34;意图\&#34;: \&#34;咨询\&#34;, \&#34;类目\&#34;: \&#34;咖啡\&#34;, \&#34;属性\&#34;: \&#34;无因\&#34;, \&#34;关注点\&#34;: \&#34;价格\&#34;}&#34;</span>}
+</span></span></code></pre></div><h3 id="32-数据量建议">3.2 数据量建议</h3>
+<ul>
+<li><strong>起步 200-500 条</strong>即可看到效果差异（复习 LIMA 结论）</li>
+<li>覆盖多样性：不同品类、人群、风格、长度、难度</li>
+<li><strong>必须包含边界样本</strong>：拒绝回答（&ldquo;资料不足时请说明&rdquo;）、合规拒答</li>
+</ul>
+<h3 id="33-拼成训练文本chat-template">3.3 拼成训练文本（chat template）</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> transformers <span style="color:#f92672">import</span> AutoTokenizer
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">make_text</span>(example):
+</span></span><span style="display:flex;"><span>    messages <span style="color:#f92672">=</span> [
+</span></span><span style="display:flex;"><span>        {<span style="color:#e6db74">&#34;role&#34;</span>: <span style="color:#e6db74">&#34;system&#34;</span>, <span style="color:#e6db74">&#34;content&#34;</span>: <span style="color:#e6db74">&#34;你是资深的广告文案/意图抽取专家。&#34;</span>},
+</span></span><span style="display:flex;"><span>        {<span style="color:#e6db74">&#34;role&#34;</span>: <span style="color:#e6db74">&#34;user&#34;</span>, <span style="color:#e6db74">&#34;content&#34;</span>: <span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;</span><span style="color:#e6db74">{</span>example[<span style="color:#e6db74">&#39;instruction&#39;</span>]<span style="color:#e6db74">}</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">{</span>example[<span style="color:#e6db74">&#39;input&#39;</span>]<span style="color:#e6db74">}</span><span style="color:#e6db74">&#34;</span>},
+</span></span><span style="display:flex;"><span>        {<span style="color:#e6db74">&#34;role&#34;</span>: <span style="color:#e6db74">&#34;assistant&#34;</span>, <span style="color:#e6db74">&#34;content&#34;</span>: example[<span style="color:#e6db74">&#34;output&#34;</span>]},
+</span></span><span style="display:flex;"><span>    ]
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> {<span style="color:#e6db74">&#34;text&#34;</span>: tokenizer<span style="color:#f92672">.</span>apply_chat_template(messages, tokenize<span style="color:#f92672">=</span><span style="color:#66d9ef">False</span>)}
+</span></span></code></pre></div><hr>
+<h2 id="4-训练脚本完整可跑">4. 训练脚本（完整可跑）</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">import</span> torch
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> datasets <span style="color:#f92672">import</span> load_dataset
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> transformers <span style="color:#f92672">import</span> AutoModelForCausalLM, AutoTokenizer, TrainingArguments
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> peft <span style="color:#f92672">import</span> LoraConfig
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> trl <span style="color:#f92672">import</span> SFTTrainer
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>MODEL_ID <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;Qwen/Qwen2.5-7B-Instruct&#34;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>model <span style="color:#f92672">=</span> AutoModelForCausalLM<span style="color:#f92672">.</span>from_pretrained(
+</span></span><span style="display:flex;"><span>    MODEL_ID,
+</span></span><span style="display:flex;"><span>    torch_dtype<span style="color:#f92672">=</span>torch<span style="color:#f92672">.</span>bfloat16,
+</span></span><span style="display:flex;"><span>    device_map<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;auto&#34;</span>,
+</span></span><span style="display:flex;"><span>    load_in_4bit<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>,                     <span style="color:#75715e"># QLoRA</span>
+</span></span><span style="display:flex;"><span>    attn_implementation<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;flash_attention_2&#34;</span>,  <span style="color:#75715e"># 加速（Colab 无 flash 则删掉）</span>
+</span></span><span style="display:flex;"><span>)
+</span></span><span style="display:flex;"><span>tokenizer <span style="color:#f92672">=</span> AutoTokenizer<span style="color:#f92672">.</span>from_pretrained(MODEL_ID)
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> tokenizer<span style="color:#f92672">.</span>pad_token <span style="color:#f92672">is</span> <span style="color:#66d9ef">None</span>:
+</span></span><span style="display:flex;"><span>    tokenizer<span style="color:#f92672">.</span>pad_token <span style="color:#f92672">=</span> tokenizer<span style="color:#f92672">.</span>eos_token
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>ds <span style="color:#f92672">=</span> load_dataset(<span style="color:#e6db74">&#34;json&#34;</span>, data_files<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;train.jsonl&#34;</span>, split<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;train&#34;</span>)
+</span></span><span style="display:flex;"><span>ds <span style="color:#f92672">=</span> ds<span style="color:#f92672">.</span>map(make_text)<span style="color:#f92672">.</span>select_columns([<span style="color:#e6db74">&#34;text&#34;</span>])
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>lora_config <span style="color:#f92672">=</span> LoraConfig(
+</span></span><span style="display:flex;"><span>    r<span style="color:#f92672">=</span><span style="color:#ae81ff">16</span>, lora_alpha<span style="color:#f92672">=</span><span style="color:#ae81ff">32</span>, lora_dropout<span style="color:#f92672">=</span><span style="color:#ae81ff">0.05</span>,
+</span></span><span style="display:flex;"><span>    target_modules<span style="color:#f92672">=</span>[<span style="color:#e6db74">&#34;q_proj&#34;</span>, <span style="color:#e6db74">&#34;k_proj&#34;</span>, <span style="color:#e6db74">&#34;v_proj&#34;</span>, <span style="color:#e6db74">&#34;o_proj&#34;</span>,
+</span></span><span style="display:flex;"><span>                    <span style="color:#e6db74">&#34;gate_proj&#34;</span>, <span style="color:#e6db74">&#34;up_proj&#34;</span>, <span style="color:#e6db74">&#34;down_proj&#34;</span>],
+</span></span><span style="display:flex;"><span>    bias<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;none&#34;</span>,
+</span></span><span style="display:flex;"><span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>training_args <span style="color:#f92672">=</span> TrainingArguments(
+</span></span><span style="display:flex;"><span>    output_dir<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;./lora-out&#34;</span>,
+</span></span><span style="display:flex;"><span>    per_device_train_batch_size<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>,
+</span></span><span style="display:flex;"><span>    gradient_accumulation_steps<span style="color:#f92672">=</span><span style="color:#ae81ff">8</span>,          <span style="color:#75715e"># 等效 batch 8</span>
+</span></span><span style="display:flex;"><span>    learning_rate<span style="color:#f92672">=</span><span style="color:#ae81ff">2e-4</span>,
+</span></span><span style="display:flex;"><span>    num_train_epochs<span style="color:#f92672">=</span><span style="color:#ae81ff">3</span>,
+</span></span><span style="display:flex;"><span>    bf16<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>,
+</span></span><span style="display:flex;"><span>    optim<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;adamw_torch&#34;</span>,
+</span></span><span style="display:flex;"><span>    logging_steps<span style="color:#f92672">=</span><span style="color:#ae81ff">10</span>,
+</span></span><span style="display:flex;"><span>    save_steps<span style="color:#f92672">=</span><span style="color:#ae81ff">100</span>,
+</span></span><span style="display:flex;"><span>    save_total_limit<span style="color:#f92672">=</span><span style="color:#ae81ff">2</span>,
+</span></span><span style="display:flex;"><span>    report_to<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;none&#34;</span>,
+</span></span><span style="display:flex;"><span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>trainer <span style="color:#f92672">=</span> SFTTrainer(
+</span></span><span style="display:flex;"><span>    model<span style="color:#f92672">=</span>model, args<span style="color:#f92672">=</span>training_args, train_dataset<span style="color:#f92672">=</span>ds,
+</span></span><span style="display:flex;"><span>    tokenizer<span style="color:#f92672">=</span>tokenizer, max_seq_length<span style="color:#f92672">=</span><span style="color:#ae81ff">2048</span>,
+</span></span><span style="display:flex;"><span>    dataset_text_field<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;text&#34;</span>, packing<span style="color:#f92672">=</span><span style="color:#66d9ef">False</span>,
+</span></span><span style="display:flex;"><span>)
+</span></span><span style="display:flex;"><span>trainer<span style="color:#f92672">.</span>train()
+</span></span><span style="display:flex;"><span>trainer<span style="color:#f92672">.</span>save_model(<span style="color:#e6db74">&#34;./lora-final&#34;</span>)
+</span></span></code></pre></div><h3 id="训练监控要点">训练监控要点</h3>
+<ul>
+<li>loss 从 ~1.5-2 下降到 ~0.5-1 即有效</li>
+<li><strong>loss 过低（&lt;0.2）警惕过拟合</strong>（背数据）</li>
+<li>用 10% 数据做验证集，监控验证 loss 防止过拟合</li>
+</ul>
+<hr>
+<h2 id="5-推理与对比">5. 推理与对比</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#f92672">from</span> peft <span style="color:#f92672">import</span> PeftModel
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> transformers <span style="color:#f92672">import</span> AutoModelForCausalLM, AutoTokenizer
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> torch
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>base <span style="color:#f92672">=</span> AutoModelForCausalLM<span style="color:#f92672">.</span>from_pretrained(
+</span></span><span style="display:flex;"><span>    <span style="color:#e6db74">&#34;Qwen/Qwen2.5-7B-Instruct&#34;</span>, torch_dtype<span style="color:#f92672">=</span>torch<span style="color:#f92672">.</span>bfloat16, device_map<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;auto&#34;</span>)
+</span></span><span style="display:flex;"><span>model <span style="color:#f92672">=</span> PeftModel<span style="color:#f92672">.</span>from_pretrained(base, <span style="color:#e6db74">&#34;./lora-final&#34;</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>messages <span style="color:#f92672">=</span> [{<span style="color:#e6db74">&#34;role&#34;</span>: <span style="color:#e6db74">&#34;user&#34;</span>, <span style="color:#e6db74">&#34;content&#34;</span>: <span style="color:#e6db74">&#34;生成咖啡广告文案</span><span style="color:#ae81ff">\n</span><span style="color:#e6db74">品牌:XX咖啡 卖点:现磨低因 人群:加班族 风格:简洁&#34;</span>}]
+</span></span><span style="display:flex;"><span>text <span style="color:#f92672">=</span> tokenizer<span style="color:#f92672">.</span>apply_chat_template(messages, tokenize<span style="color:#f92672">=</span><span style="color:#66d9ef">False</span>, add_generation_prompt<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)
+</span></span><span style="display:flex;"><span>ids <span style="color:#f92672">=</span> tokenizer(text, return_tensors<span style="color:#f92672">=</span><span style="color:#e6db74">&#34;pt&#34;</span>)<span style="color:#f92672">.</span>to(model<span style="color:#f92672">.</span>device)
+</span></span><span style="display:flex;"><span>out <span style="color:#f92672">=</span> model<span style="color:#f92672">.</span>generate(<span style="color:#f92672">**</span>ids, max_new_tokens<span style="color:#f92672">=</span><span style="color:#ae81ff">128</span>, temperature<span style="color:#f92672">=</span><span style="color:#ae81ff">0.7</span>, do_sample<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)
+</span></span><span style="display:flex;"><span>print(tokenizer<span style="color:#f92672">.</span>decode(out[<span style="color:#ae81ff">0</span>][ids[<span style="color:#e6db74">&#34;input_ids&#34;</span>]<span style="color:#f92672">.</span>shape[<span style="color:#ae81ff">1</span>]:], skip_special_tokens<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>))
+</span></span></code></pre></div><p><strong>必做对比</strong>：同一 prompt 分别跑「原版模型」与「微调后模型」，记录差异（风格、格式、合规、长度）。</p>
+<hr>
+<h2 id="6-评估复习应用篇-04">6. 评估（复习应用篇-04）</h2>
+<ol>
+<li>构造 30-50 条测试集（<strong>不能和训练集重叠</strong>）</li>
+<li>指标：
+<ul>
+<li>文案：合规率（规则检测）+ judge 评分（相关性/吸引力）+ 人工抽检</li>
+<li>意图：JSON 解析成功率 + 字段准确率</li>
+</ul>
+</li>
+<li>跑通用能力回归（C-Eval 抽 20 题）观察「对齐税」</li>
+</ol>
+<hr>
+<h2 id="7-常见问题排查">7. 常见问题排查</h2>
+<table>
+	<thead>
+			<tr>
+					<th>问题</th>
+					<th>排查</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>显存不足</td>
+					<td>换 4bit / 减小 max_seq_length / 用 1.5B 模型</td>
+			</tr>
+			<tr>
+					<td>训练 loss 不降</td>
+					<td>数据问题（格式错/样本太少）/ lr 太小</td>
+			</tr>
+			<tr>
+					<td>输出格式乱</td>
+					<td>chat template 用错 / 数据里输出格式不一致</td>
+			</tr>
+			<tr>
+					<td>效果没提升</td>
+					<td>先测 prompt 版基线——可能 prompt 已够用，数据量不够</td>
+			</tr>
+			<tr>
+					<td>训练中断</td>
+					<td>Colab 断连——用 checkpoint 续训或分片保存</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="8-检查点">8. 检查点</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 训练完成，微调后输出明显优于原版</li>
+<li><input disabled="" type="checkbox"> 测试集上合规率 / 解析成功率达标</li>
+<li><input disabled="" type="checkbox"> 能解释 QLoRA 为什么能在 16G 显存训 7B</li>
+<li><input disabled="" type="checkbox"> 记录了「微调前后通用能力」对比（评估对齐税）</li>
+</ul>
+<h2 id="9-参考资料">9. 参考资料</h2>
+<ul>
+<li>进阶篇-02 笔记（LoRA/QLoRA 原理）</li>
+<li><a href="https://huggingface.co/docs/trl/sft_trainer">HuggingFace TRL SFTTrainer 教程</a></li>
+<li><a href="https://github.com/QwenLM/Qwen2.5">Qwen 官方微调文档</a>（QWen 提供了官方 finetune 脚本）</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/03-RAG%E9%97%AE%E7%AD%94%E7%B3%BB%E7%BB%9F/">← 上一篇：03 · 项目实践：RAG 问答系统</a>
+    <a class="pager right" href="/llm/01-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0miniGPT/">下一篇：01 · 项目实践：从零实现 miniGPT →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

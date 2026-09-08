@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06-策略抓取与抓取 VLA（视觉-语言-动作模型） · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是「零基础到具身智能」学习路径中从「会做动作的策略」走向「会看、会听指令、会推理并生成动作的通用大模型策略（VLA）」的核心枢纽章节，连接了动作策略复现、VLA 前沿论文导读和真机部署三大板块，让你理解机器人「大脑」如何从模仿走向泛化。
+章节简介 本章之所以核心且庞大，是因为它一次性覆盖了具身智能里最 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="06-策略抓取与抓取 VLA（视觉-语言-动作模型）">
+<meta property="og:description" content=" 一句话定位：本章是「零基础到具身智能」学习路径中从「会做动作的策略」走向「会看、会听指令、会推理并生成动作的通用大模型策略（VLA）」的核心枢纽章节，连接了动作策略复现、VLA 前沿论文导读和真机部署三大板块，让你理解机器人「大脑」如何从模仿走向泛化。
+章节简介 本章之所以核心且庞大，是因为它一次性覆盖了具身智能里最前沿、也最落地的方向——VLA（Vision-Language-Action，视 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/06-%E7%AD%96%E7%95%A5%E6%8A%93%E5%8F%96%E4%B8%8E%E6%8A%93%E5%8F%96VLA/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>06-策略抓取与抓取 VLA（视觉-语言-动作模型）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 11 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/06-%e7%ad%96%e7%95%a5%e6%8a%93%e5%8f%96%e4%b8%8e%e6%8a%93%e5%8f%96VLA.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a>
+      <ul>
+        <li><a href="#一全景综述1-篇">一、全景综述（1 篇）</a></li>
+        <li><a href="#二骨干--vla-复现类4-篇可直接跑通">二、骨干 / VLA 复现类（4 篇，可直接跑通）</a></li>
+        <li><a href="#三论文导读类0918大多无法一键复现">三、论文导读类（09~18，大多无法一键复现）</a></li>
+        <li><a href="#四工程框架类2-篇半导读--半可复现">四、工程框架类（2 篇，半导读 / 半可复现）</a></li>
+      </ul>
+    </li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#一全景综述vla--voa-格局">一、全景综述：VLA / VOA 格局</a></li>
+        <li><a href="#二复现类把闭环亲手跑一遍">二、复现类：把闭环亲手跑一遍</a></li>
+        <li><a href="#三工程框架类">三、工程框架类</a></li>
+        <li><a href="#四前沿-vla-导读重点按主题分组">四、前沿 VLA 导读（重点，按主题分组）</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a>
+      <ul>
+        <li><a href="#-可直接跑通的复现项目按难度从低到高">✅ 可直接跑通的复现项目（按难度从低到高）</a></li>
+        <li><a href="#-论文导读无法一键复现">📖 论文导读（无法一键复现）</a></li>
+        <li><a href="#-通用排障与学习建议">💡 通用排障与学习建议</a></li>
+      </ul>
+    </li>
+    <li><a href="#相关资源与备注">相关资源与备注</a>
+      <ul>
+        <li><a href="#论文--项目--数据集名称与用途">论文 / 项目 / 数据集名称与用途</a></li>
+        <li><a href="#-标注为代码未开源--仅导读--待核实的部分">⚠️ 标注为「代码未开源 / 仅导读 / 待核实」的部分</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p><strong>一句话定位</strong>：本章是「零基础到具身智能」学习路径中从「会做动作的策略」走向「会看、会听指令、会推理并生成动作的通用大模型策略（VLA）」的<strong>核心枢纽章节</strong>，连接了动作策略复现、VLA 前沿论文导读和真机部署三大板块，让你理解机器人「大脑」如何从模仿走向泛化。</p>
+</blockquote>
+<hr>
+<h2 id="章节简介">章节简介</h2>
+<p>本章之所以核心且庞大，是因为它一次性覆盖了具身智能里最前沿、也最落地的方向——<strong>VLA（Vision-Language-Action，视觉-语言-动作模型）</strong>。它的核心命题是：能否像 ChatGPT 理解语言那样，让一个统一的大模型理解物理世界并输出机器人动作。</p>
+<p>本章内容横跨三层：</p>
+<ul>
+<li><strong>综述层（01）</strong>：一张硬核全景对比表 + 12 款核心模型的「人设」解读，帮你建立全局坐标系。</li>
+<li><strong>复现层（01/02/04/05）</strong>：SmolVLA、OpenVLA、ACT、Pi0、DiT4DiT 等可以直接跑通、反复训练评估的项目，是动手实践的入口。</li>
+<li><strong>前沿导读层（06~19）</strong>：一长串「xx-VLA」论文导读，从视觉记忆、3D 空间、物理常识、目标可达性、动作 token 化、真机强化学习、低延迟推理…… 每一个都在回答「VLA 为什么还不够好，以及该怎么补」。</li>
+</ul>
+<p>它面向<strong>只有 Python 基础、想系统入门具身智能的学习者</strong>。学完本章，你不仅能复现几个开源 VLA 基准，还能看懂大多数 VLA 论文在解决什么问题、哪些能复现、哪些只能读懂。</p>
+<blockquote>
+<p>提醒：本仓库作者把这些素材称为「导读 / 复现总结」，很多论文标注为「代码未开源 / 仅导读 / 待核实」，阅读时务必区分「可以跑通」与「只能读懂」。</p>
+</blockquote>
+<hr>
+<h2 id="子主题结构">子主题结构</h2>
+<p>本章众多项目可归为四类主题：</p>
+<h3 id="一全景综述1-篇">一、全景综述（1 篇）</h3>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">目录</th>
+					<th style="text-align: left">内容</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><code>01VLA相关总结综述</code></td>
+					<td style="text-align: left">VLA / VOA 全景硬核对比表；12 款核心模型文字解析（RT 系列、Octo、OpenVLA、RoboFlamingo、SpatialVLA、SmolVLA、SwiftVLA、StarVLA、GR00T N1.5/N1.6、HoloBrain-0）</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>定位</strong>：建立「模型↔范式↔参数量↔能力」的全局认知地图，是理解后续所有单点复现与导读的前提。</p>
+<h3 id="二骨干--vla-复现类4-篇可直接跑通">二、骨干 / VLA 复现类（4 篇，可直接跑通）</h3>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">目录</th>
+					<th style="text-align: left">内容</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><code>01SmolVLA-LIBERO</code></td>
+					<td style="text-align: left">SmolVLA 在 LIBERO 基准上的环境搭建、数据下载、训练与评估脚本</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>02OpenVLA复现</code></td>
+					<td style="text-align: left">OpenVLA 环境搭建、权重下载、LIBERO 评估、架构 &amp; 多模态数据处理原理</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>04mujoco复现ACT、Pi0、SmolVLA</code></td>
+					<td style="text-align: left">用 LeRobot + MuJoCo 采集示教数据，在自定义数据集上训练/部署 ACT、Pi0、SmolVLA + 进阶「策略诊断与物理成功评估」</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>05DiT4DiT-LIBERO</code></td>
+					<td style="text-align: left">DiT4DiT 在 LIBERO 上跑通「预训练评估 + 2 step 训练 smoke test」的最小工程链路</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>定位</strong>：真正能「一键跑通」的项目，用于把 VLA 的「数据→模型→仿真→动作」闭环亲手摸一遍。</p>
+<h3 id="三论文导读类0918大多无法一键复现">三、论文导读类（09~18，大多无法一键复现）</h3>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">目录</th>
+					<th style="text-align: left">一句话主题</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><code>06EventVLA</code></td>
+					<td style="text-align: left">用「事件驱动视觉证据记忆」解决长时域关键画面消失</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>07WALL-OSS</code></td>
+					<td style="text-align: left">把预训练 VLM 接入动作空间的<strong>开源 VLA 模型</strong>系列</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>09-3DVLA</code></td>
+					<td style="text-align: left">给 VLA 注入三维空间、实例与遮挡补全的即插即用框架</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>10-PhysBrain</code></td>
+					<td style="text-align: left">先从人类第一人称视频学物理常识，再做机器人控制</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>11-PRTS</code></td>
+					<td style="text-align: left">强化学习原生 VLA：把目标可达性（reward-label-free CRL）放进预训练</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>12-Galaxea-G0.5</code></td>
+					<td style="text-align: left">记忆 + CoT + 动作 token 统一到一条自回归 VLA 流</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>13-Dexora</code></td>
+					<td style="text-align: left">面向 36-DoF 双臂双灵巧手的开源 VLA 系统</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>14-LWD</code></td>
+					<td style="text-align: left">智元真机机群「边部署边学习」的 fleet-scale RL</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>15-VisualThink-VLA</code></td>
+					<td style="text-align: left">用低延迟「视觉证据」替代长文本 CoT 做中间推理</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>16-Agentic-VLA</code></td>
+					<td style="text-align: left">让 VLA 在线适应新任务（奖励合成 + 语言引导探索 + 经验记忆）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>17-Dexbotic-RLinf</code></td>
+					<td style="text-align: left">把 VLA 工程框架接到分布式 RL 后训练</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>18-DM0.5</code></td>
+					<td style="text-align: left">高性能推理（9.29× 加速）与 OpenDM 开源</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="四工程框架类2-篇半导读--半可复现">四、工程框架类（2 篇，半导读 / 半可复现）</h3>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">目录</th>
+					<th style="text-align: left">主题</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><code>03RT系列论文解读与代码分析</code></td>
+					<td style="text-align: left">RT-1 / RT-2 / RT-X 论文思路与代码级动作分词解析</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>08WALL-X</code></td>
+					<td style="text-align: left">WALL 系列的开源工程框架（模型、数据、训练、推理服务、评估的入口）</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><code>19-EVA-Client</code></td>
+					<td style="text-align: left">从 VLA 权重到真机部署与可审计评测的工程导航（部署补充，非训练）</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="一全景综述vla--voa-格局">一、全景综述：VLA / VOA 格局</h3>
+<p><strong>一张对比表看懂全貌</strong>（核心维度：范式、视觉基座、语言/推理基座、输出头、参数量、是否有语言推理）：</p>
+<ul>
+<li><strong>RT-1</strong>（35M）：EfficientNet-B3 + USE 特征 + 离散化分类 Token（256 分箱）。开山之作，<strong>弱语言推理</strong>，首次把机械臂动作映射成「单词」。</li>
+<li><strong>RT-2</strong>（12B/55B）：ViT + PaLI-X/PaLM-E，把动作当语言（复用 LLM 词表），<strong>涌现常识与思维链</strong>（如「把过期的食物扔掉」→ 挑出腐烂香蕉）。</li>
+<li><strong>RT-X</strong>（35M/12B/55B）：跨形态通用权重统称，基于 Open X-Embodiment 数据。</li>
+<li><strong>OpenVLA</strong>（7B）：DINOv2 + SigLIP 双视觉基座 + Llama 2，离散化 Action Token。<strong>开源泛化最强，创业与科研首选</strong>。</li>
+<li><strong>Octo</strong>（27M/93M）：无 LLM，纯 Transformer + 扩散头，纯动作控制，推理最快。</li>
+<li><strong>RoboFlamingo</strong>（3B/4B/9B）：CLIP + MPT/RedPajama，外挂显式策略头，<strong>多帧记忆大师</strong>，长线任务稳定。</li>
+<li><strong>SpatialVLA</strong>（3B）：SigLIP + Ego3D 深度位置编码 + 自适应空间动作网格，<strong>真实 3D 空间感知</strong>。</li>
+<li><strong>SmolVLA</strong>（450M）：SigLIP + SmolLM2 + Action Expert Transformer，<strong>极致轻量，笔记本可训家用机械臂</strong>。</li>
+<li><strong>SwiftVLA</strong>（450M）：streamVGGT 4D 特征 + SmolVLM，聚焦时空动态轨迹预测，<strong>极小参数下极强动态适应</strong>。</li>
+<li><strong>StarVLA</strong>（7B）：Qwen-VL + Qwen LLM + 离散动作 Token，支持图文与动作数据<strong>协同训练</strong>。</li>
+<li><strong>GR00T N1.5</strong>（3B）：Eagle VLM + 16 层流匹配 Transformer，<strong>大量合成数据喂养</strong>的跨具身中坚。</li>
+<li><strong>GR00T N1.6</strong>（3B）：SigLIP2 + Cosmos Reason（2B 推理模型）+ 32 层流匹配，<strong>具备深层物理逻辑（System 2 慢思考）</strong>。</li>
+<li><strong>HoloBrain-0</strong>（183.7M GD版 / 1.1B QW版）：把机器人 URDF 动力学描述与相机内外参作为<strong>显式输入</strong>，配合空间增强器，<strong>跨具身通用</strong>；配套 RoboOrchard「测试驱动」闭环数据策略，0.2B 版仅约 30 小时真实数据即可在百元级边缘芯片上做折衣、叠盒等长程任务。</li>
+</ul>
+<p><strong>12 款模型的「人设」分层</strong>：开山奠基（Google 的 RT 系列）→ 开源爆发（Octo/OpenVLA/RoboFlamingo）→ 细分极致（SpatialVLA/SmolVLA/SwiftVLA/StarVLA）→ 工业收割（NVIDIA GR00T）→ 工业落地（地平线 HoloBrain-0）。</p>
+<hr>
+<h3 id="二复现类把闭环亲手跑一遍">二、复现类：把闭环亲手跑一遍</h3>
+<h4 id="smolvla-libero">SmolVLA-LIBERO</h4>
+<ul>
+<li><strong>定位</strong>：Hugging Face 极致轻量 VLA（450M），在 LIBERO 五套任务（spatial/object/goal/10/90）上复现。</li>
+<li><strong>环境</strong>：<code>micromamba create -n smolvla python=3.10</code>；<code>pip install torch==2.7.1+cu121 ...</code>；<code>pip install -e &quot;.[smolvla]&quot;</code>；Windows 需用 cu124 镜像；<code>LIBERO</code> 装 <code>robosuite==1.4.0</code>、<code>bddl</code>、<code>easydict</code>、<code>gym</code>。</li>
+<li><strong>数据</strong>：推荐 git lfs clone <code>nikriz/aopoli-lv-libero_combined_no_noops_lerobot_v21</code>；用 <code>download_hf_files.py</code> 下载。</li>
+<li><strong>训练</strong>（自由子集）：<code>python -m lerobot.scripts.train</code> 指定 <code>--policy.type=&quot;$MODEL_ROOT/smolvla_base&quot;</code>、<code>--dataset.repo_id=...</code>、<code>--batch_size=64</code>、<code>--steps=200000</code>；RTX 3090 约训练 10 小时左右。</li>
+<li><strong>必须修复的坑</strong>：LIBERO <code>benchmark/__init__.py</code> 第 164 行 <code>torch.load(init_states_path)</code> 需改为 <code>weights_only=False</code>（新版 PyTorch 安全特性拦截 numpy 对象，否则 <code>_pickle.UnpicklingError</code>）；设 <code>TOKENIZERS_PARALLELISM=false</code> 防死锁。</li>
+<li><strong>评估</strong>：<code>SmolVLAPolicy.from_pretrained(...)</code> + 自定义评估脚本（含 gripper action 归一化/反转、任务最大步数、seed 控制、视频保存）。作者示例 500 episodes 总成功率 <strong>0.71</strong>。</li>
+</ul>
+<h4 id="openvla-复现">OpenVLA 复现</h4>
+<ul>
+<li><strong>定位</strong>：RT-2 的开源平替（7B），基于 Llama2 + Prismatic。</li>
+<li><strong>环境</strong>：<code>pip install -e .</code>、<code>packaging ninja</code>、<code>flash-attn==2.5.5</code>；克隆 <code>openvla-7b</code> 权重 + <code>openvla</code> 代码。</li>
+<li><strong>评估</strong>：<code>run_libero_eval.py --model_family openvla --pretrained_checkpoint ... --task_suite_name libero_spatial --center_crop True</code>，可调 <code>--num_trials_per_task</code>（默认 50）。</li>
+<li><strong>架构</strong>：双视觉编码器（DINOv2 擅空间几何 + SigLIP/CLIP 擅语义对齐）→ MLP Projector（映射到 LLM 维度）→ Llama2 骨干（Flash Attention2 + BF16）→ 7 维连续动作头 <code>[x,y,z,rx,ry,rz,gripper]</code>。动作做 <strong>Z-Score 归一化</strong>，推理时反归一化。</li>
+<li><strong>仿真原理</strong>：LIBERO 基于 RoboSuite + MuJoCo；评估循环 = 遍历任务 → 每任务多次试验 → 设置初始状态 → <code>vla.predict_action(prompt, image)</code> → <code>env.step(action)</code>。</li>
+<li><strong>坑</strong>：同 SmolVLA，改 LIBERO 的 <code>torch.load(..., weights_only=False)</code>；EGL Context Error 可忽略；显存约 10.3GB。</li>
+</ul>
+<h4 id="mujoco-复现-actpi0smolvlalerobot--mujoco">MuJoCo 复现 ACT、Pi0、SmolVLA（LeRobot + MuJoCo）</h4>
+<ul>
+<li><strong>最小可运行闭环</strong>：采集示教数据 → 回放 → 训练 ACT → 部署 ACT；随后加入语言条件环境、pi_0、SmolVLA。</li>
+<li><strong>环境</strong>：Python 3.10；<code>conda create -n py310 python=3.10</code>；MuJoCo 版本需 <strong>3.1.6</strong>；torch cu124 镜像；解压 <code>asset/objaverse/plate_11.zip</code>。</li>
+<li><strong>采集</strong>：遥操作键位（WASD 平面、R/F 高度、Q/E 倾斜、方向键旋转、空格夹爪、Z 重置）。数据含 <code>observation.image</code>、<code>observation.wrist_image</code>、<code>observation.state</code>(6)、<code>action</code>(7：6 关节 + 1 夹爪)。</li>
+<li><strong>ACT</strong>：<code>chunk_size=10</code>，训练约 30~60 分钟；<code>num_workers=0</code> 可规避 lambda 的 PicklingError。</li>
+<li><strong>Pi0 / SmolVLA</strong>：基于 YAML 配置，<code>train_model.py --config_path pi0_datawhale_eai.yaml</code>；均支持 LeRobot 数据、W&amp;B 记录、checkpoint 保存。</li>
+<li><strong>进阶：策略诊断与物理成功评估</strong>——把成功拆成两层：
+<ul>
+<li><code>legacy_success</code>：环境原始 <code>check_success()</code>（几何终止条件，会把「杯子被挤到盘边」「杯子倒下但靠近盘子」误判为成功）。</li>
+<li><code>physical_success</code>：目标杯被抬起（≥0.03m）、持续若干 tick、放置到盘上、终态基本直立。</li>
+<li>建议报告优先用 <code>physical_success</code>，保留 <code>legacy_success</code> 做对照；不一致时打开视频复核。</li>
+<li><strong>失败四分类</strong>：未接触 / 抬起不足 / 放置偏 / 倒杯，各给出优先检查项（图像条件、gripper 动作、chunk 长度、release 时序等）。</li>
+<li><strong>ACT 诊断主线</strong>：数据回放审计 → 训练 → teacher-forced/open-loop 回放 → 闭环 rollout → 失败 seed 录像 → DAgger/oracle correction。区分「数据能否回放成功」「模型是否学到动作」「闭环是否漂移」三问题。</li>
+<li><strong>DAgger</strong>：reset-start 策略跑到约 40 步 → 在易偏状态切到 scripted oracle → 保存纠偏数据 → 记录 timestamp/source 标记 → 降权采样，避免破坏 reset-start 行为。</li>
+<li><strong>SmolVLA 诊断</strong>：固定语言指令分别评估红杯/蓝杯（<code>audit_language_policy_physical.py</code>），防止颜色/任务分布偏置；用 <code>WeightedRandomSampler</code> 对目标任务帧加权比复制 episode 更稳。pi_0 依赖 PaliGemma（gated model），先跑 smoke test（<code>RUN_SMOKE=1</code>）而非直接长训练。</li>
+</ul>
+</li>
+</ul>
+<h4 id="dit4dit-libero">DiT4DiT-LIBERO</h4>
+<ul>
+<li><strong>定位</strong>：「大模型 + 扩散动作头」框架，用 Cosmos-Predict2.5-2B 做视觉/语言 backbone，用 DiT 风格 action model 预测动作序列。名字双关：第一个 DiT=扩散 transformer 生成连续动作，第二个 DiT=整体策略学习框架。</li>
+<li><strong>本章目标</strong>：不是复刻论文级完整训练，而是用<strong>单卡 NVIDIA L40</strong> 打通最小链路：
+<ul>
+<li>评估 smoke test：<code>libero_spatial</code> 10 任务 × 1 rollout，成功率 <code>10/10</code>。</li>
+<li>训练 smoke test：2 optimization step + batch_size=1，跑通模型加载、数据读取、反向传播、DeepSpeed 初始化、W&amp;B offline。</li>
+</ul>
+</li>
+<li><strong>架构</strong>：输入主视角+腕部图像、语言指令、机器人状态；评估时 LIBERO 把观测发给 policy server，server 返回动作。</li>
+<li><strong>关键工程点</strong>：
+<ul>
+<li><strong>目录规划</strong>：大模型/conda 环境放共享盘，训练数据/日志放免费数据盘（避免 smoke test 撑爆免费盘）；建议 ≥48GB 显存单卡评估。</li>
+<li><strong>gated 权限</strong>：Cosmos 是 gated model，需同意 NVIDIA 许可；用 <code>HF_TOKEN</code> / <code>HUGGING_FACE_HUB_TOKEN</code> 私有 env 文件，不写进仓库。</li>
+<li><strong>数据</strong>：<code>libero_spatial_no_noops_1.0.0_lerobot</code>，432 条 episode、约 5.3 万帧、~362 MB。</li>
+<li><strong>元数据</strong>：HF 数据是 LeRobot v2.1，缺 <code>meta/modality.json</code>，需补字段映射（<code>state.x/y/z/gripper</code>、<code>action.x/y/z/gripper</code>、<code>video.primary_image/wrist_image</code> 对应原字段）。</li>
+<li><strong>训练要点</strong>：<code>data_mix=libero_spatial_only</code>、<code>freeze_modules=backbone_interface</code>（冻结 10B 级 backbone，只训 action head，可训练 163M）、<code>save_interval=999999</code>（不保存中间 checkpoint）；<code>WANDB_MODE=offline</code>。</li>
+<li><strong>清理</strong>：<code>_finalize_training()</code> 会存约 20GB 的 <code>final_model</code>，smoke 默认删除；想保留用 <code>KEEP_FINAL_MODEL=1</code>。</li>
+<li><strong>常见坑</strong>：HF 403（未同意 gated 许可）、下载卡住（<code>HF_HUB_DISABLE_XET=1</code>）、LIBERO Python3.8 类型注解（加 <code>from __future__ import annotations</code>）、<code>pytorch3d</code> 编译慢（懒加载导入）、websockets 版本不兼容。</li>
+</ul>
+</li>
+<li><strong>结论</strong>：先单 suite + 单卡 + 2 step smoke 打通链路，再放大训练规模，排障成本低很多。</li>
+</ul>
+<hr>
+<h3 id="三工程框架类">三、工程框架类</h3>
+<h4 id="rt-系列论文解读rt-1--rt-2--rt-x">RT 系列论文解读（RT-1 / RT-2 / RT-X）</h4>
+<ul>
+<li><strong>动机</strong>：从「专家模型（specialist，一个任务一个模型）」走向「机器人基础模型（generalist，像 ChatGPT 理解语言一样理解物理世界）」。Google DeepMind 三大里程碑：
+<ul>
+<li><strong>RT-1（2022）</strong>：验证 Transformer + 动作分词（Action Tokenization），3Hz 实时控制，强抗干扰。</li>
+<li><strong>RT-2（2023）</strong>：提出 VLA 范式，把动作当语言，实现互联网知识迁移。</li>
+<li><strong>RT-X（2023）</strong>：通过 Open X-Embodiment 证明跨形态训练可行。</li>
+</ul>
+</li>
+<li><strong>RT-1 核心创新——动作分词</strong>：传统模仿学习回归连续动作，RT-1 把每个维度动作均匀离散为 256 个 bin，让「机器人控制 = 预测下一个动作词」。代码给出 <code>RT1ActionTokenizer</code>（tokenize/detokenize 实现）。</li>
+<li><strong>RT-2 核心理念「动作即语言」</strong>：把动作编码为文本字符串（数字 token），对模型而言「回答图像里是什么」和「如何捡苹果」本质相同 → 继承 VLM 语义理解与逻辑推理。<strong>训练用联合微调（Co-fine-tuning）</strong>：机器人数据 + 互联网 VQA 混合，防止灾难性遗忘。涌现能力示例：「捡起快灭绝的动物」→ 识别恐龙（训练数据无此配对）。</li>
+<li><strong>RT-X 跨形态</strong>：Open X-Embodiment 收集 22 种机器人（Franka/UR5/WidowX 等），统一到 7-DoF 标准动作空间；结论：<strong>用别人的机器人数据能提升自己机器人的性能（Positive Transfer）</strong>。</li>
+<li><strong>对比表</strong>：RT-1（35M，~3Hz 实时）vs RT-2（55B，&lt;1Hz 需云端/量化）vs RT-X（多种规格）。RT 系列是 OpenVLA（RT-2 开源复现版）的理论根基。学习建议：先复现 RT-1 理解 Tokenization → 用 OpenVLA 替代 → 探索 BridgeData V2 测跨域。</li>
+</ul>
+<h4 id="wall-x-开源工程框架">WALL-X 开源工程框架</h4>
+<ul>
+<li><strong>定位</strong>：X Square Robot 给 WALL 系列模型的开源工程栈，是<strong>复现 WALL-OSS 的主要工程入口</strong>，但<strong>不能自动等同于 WALL-WM 的完整复现包</strong>。</li>
+<li><strong>能力</strong>：LeRobot 数据准备、模型配置（YAML）、flow-matching action branch、FAST action branch、serving/evaluation、CUDA op 编译。官方 <code>workspace/README</code> 重点是 <strong>Wall-OSS-0.5</strong> 的 fine-tune、sim eval 和 real robot deploy。</li>
+<li><strong>环境坑</strong>：Python 3.10；<code>dmuon @ git+...</code>；LeRobot 需 checkout 到 <code>c66cd401767e60baece16e1cf68da2824227e076</code>；<code>pip install --no-deps -e .</code> 避免覆盖依赖；<code>MAX_JOBS=8 pip install --no-build-isolation -e .</code>。</li>
+<li><strong>推理服务化</strong>：policy server + 环境/机器人客户端，模型进程与仿真/控制进程分离，便于 GPU 与服务端分布式部署。</li>
+<li><strong>与 LeRobot 集成</strong>：<code>policy.type=wall_x</code> 暴露成一种 LeRobot policy，熟悉 <code>lerobot-train</code> 的读者更易上手。</li>
+<li><strong>边界</strong>：手把手复现需要锁定 checkpoint 版本、代码 commit、LeRobot commit、CUDA/PyTorch/flash-attn 组合，否则命令不可维护。当前宜先讲清工程栈与复现边界。</li>
+</ul>
+<hr>
+<h3 id="四前沿-vla-导读重点按主题分组">四、前沿 VLA 导读（重点，按主题分组）</h3>
+<h4 id="1-视觉记忆与遗忘类">1. 视觉记忆与遗忘类</h4>
+<p><strong>EventVLA（事件驱动视觉证据记忆）</strong></p>
+<ul>
+<li><strong>核心问题</strong>：长时域任务里关键视觉证据可能只在中途短暂出现、之后被遮挡移走，VLA 只看当前帧和短历史就会忘记。它<strong>不是</strong>世界模型，也<strong>不预测未来视频</strong>。</li>
+<li><strong>一句话</strong>：EventVLA 的核心不是「让机器人想象未来」，而是「让机器人把未来可能用得上的关键画面存下来，动作预测时再看一次」。</li>
+<li><strong>记忆组成</strong>：<code>M_t = foundational visual anchors（固定初始帧 + 短期历史窗口，无需学习） + event keyframes</code>。</li>
+<li><strong>KEM（Keyframe Evidence Memory）</strong>：最核心模块。在当前 VLA hidden states 上<strong>预测未来 action horizon 内哪些步会出现关键视觉证据</strong>，把动作计划和记忆写入绑定。</li>
+<li><strong>raw image memory</strong>：保存<strong>原始图像关键帧</strong>而非压缩 latent bank，避免多事件信息瓶颈。</li>
+<li><strong>在线写入控制</strong>：confidence threshold + 1D NMS + temporal cooldown + FIFO buffer（防关键帧附近连续冗余帧填满 buffer）。</li>
+<li><strong>自动监督</strong>：用 Qwen3-VL 从演示视频/描述自动抽取关键事件时间戳，采用 <strong>soft label</strong>（一段时间窗口都含有效证据）。</li>
+<li><strong>训练课程</strong>：teacher-to-student curriculum（早期多用 GT keyframes → 中期混合 → 后期用预测 → 测试完全用预测）。</li>
+<li><strong>RoboTwin-MeM benchmark</strong>：专门压测「中途证据消失」的非马尔可夫任务（cover_blocks_hard、pick_objects_in_order、reproduce_route 等 8 个）。</li>
+<li><strong>与 WALL-WM 区别</strong>：EventVLA 是 memory-first（关键帧记忆），WALL-WM 是 event-world-model-first（按事件预演）。开源边界：仿真训练/评测代码、RoboTwin-MeM 数据、checkpoint 已放出；<strong>real-world 代码与模型仍在 Todo</strong>。</li>
+</ul>
+<p><strong>G0.5 的视觉记忆</strong>：短时多帧历史（5 秒内 6 帧），是「短期视觉工作记忆」，非事件记忆库、非长期语义记忆。</p>
+<h4 id="2-空间与物理理解类">2. 空间与物理理解类</h4>
+<p><strong>3DVLA（三维空间实例增强）</strong></p>
+<ul>
+<li><strong>定位</strong>：不是重训新 VLA 基座，而是在已有 VLA 的视觉 token 和 action expert 之间插入 <strong>3D 空间、3D 实例、遮挡补全</strong>模块，让偏 2D 的 VLA 更稳定。<strong>即插即用</strong>（VLM backbone 冻结，新增 3D 模块输出与 VLA token 流兼容的特征）。⚠️ 注意：<strong>官方代码截至 2026-07 未公开</strong>，且易与 UMass 2024 年的同名论文 <code>3D-VLA</code>（3D VLA Generative World Model）混淆。</li>
+<li><strong>解决三痛点</strong>：3D 空间位置弱（多视角没统一坐标系）、3D 实例理解弱（跨视角实例不一致）、遮挡下推理脆弱（2D token 只看到残缺外观）。</li>
+<li><strong>四模块</strong>：<code>Multi-View Spatial Fusion</code>（多视角提升到统一 3D 记忆，用 Continuous 3D RoPE 编码相对 3D 距离）、<code>Object-Centric 3D Instance Module</code>（3D probe + global 3D matching，伪标签来自 VL-SAM-v2 类 frozen perception model）、<code>Coordinate-Driven 3D Self-Supervised Predictor</code>（50% asymmetric masking 补全不可见结构）、<code>Spatially-Conditioned Geometry Aggregation</code>（end-effector 相对位置编码 + uncertainty-guided routing，routing 最后层 zero init 防一开始扰乱预训练 VLA）。</li>
+<li><strong>实验</strong>：LIBERO-Plus（π0.5 平均 84.2 → π0.5+3DVLA 86.0，Camera/Layout 扰动提升最明显；但 Language 略降，说明它主要增强空间遮挡鲁棒性而非语言）、RoboTwin 2.0（π0 Easy 46.4→54.5、Hard 16.3→23.2；X-VLA Easy 70.0→72.6、Hard 39.0→42.1）。</li>
+<li><strong>算力</strong>：两阶段训练（Stage1 约 5h + Stage2 约 9h）在 4×NVIDIA A800 单节点；评测 8×A800 约 14h。算力门槛不低，但比重训基座低。</li>
+<li><strong>边界</strong>：非强物理世界模型；依赖多视角/深度/相机几何；伪标签质量影响 instance module。</li>
+</ul>
+<p><strong>PhysBrain 1.0（物理常识增强）</strong></p>
+<ul>
+<li><strong>定位</strong>：先学物理常识，再做机器人控制。核心不是「从更多机器人轨迹模仿」，而是先从大规模<strong>人类第一人称视频</strong>编译成结构化物理常识监督，训练更懂物理的 VLM，再经能力保持 + 语言敏感的 VLA 适配迁移到动作生成。路线：<code>人类视频 → 结构化物理元信息 → 深度增强+物理QA → PhysBrain VLM → TwinBrainVLA+LangForce → 机器人控制</code>。<strong>understanding first, action next</strong>。</li>
+<li><strong>数据引擎</strong>：视频 → <code>scene_elements</code>（主操作物/邻近物体/材料/几何/状态）、<code>spatial_dynamics</code>（初始布局/相对位置变化）、<code>action_execution</code>（意图+细化过程）、<code>depth_info</code>（Depth Anything v3 深度增强，metric grounding）→ 渲染成自然语言 QA。QA 分四类：空间度量、动作计划、动态因果、通用能力保持。</li>
+<li><strong>TwinBrainVLA（双脑结构）</strong>：Frozen left brain（保留通用视觉语言能力，防小规模机器人轨迹冲坏）+ Trainable right brain（适配机器人动作）+ MoT/feature fusion + flow-matching action head。</li>
+<li><strong>LangForce</strong>：防「只看图不听话」的视觉捷径（visual shortcut dilemma）。用 prior/posterior 输入组织（<code>V+L</code>左脑 / <code>V+A+L</code>右脑 prior / <code>V+L+A</code>右脑 posterior），核心正则 = 语言似然比约束 <code>log p(L|V,A_prior) - sg(log p(L|V))</code>。</li>
+<li><strong>真实机器人结果</strong>：Franka 单物体蔬菜抓取平均成功率 47.1% → 63.3%；长时域语义指令 31.0% → 45.0%。</li>
+<li><strong>开源边界</strong>：VLA 侧代码（基于 starVLA scaffold，需拷 <code>PhysBrainVLA.py</code> 到 <code>starVLA/model/framework/</code>）+ checkpoint（RoboCasa-GR1/LIBERO/SIMPLER-Bridge/SIMPLER-Fractal）已公开；但完整数据引擎与大规模训练链路不假设完全开放。</li>
+</ul>
+<h4 id="3-目标可达性与任务进度类">3. 目标可达性与任务进度类</h4>
+<p><strong>PRTS（强化学习原生 VLA）</strong></p>
+<ul>
+<li><strong>定位</strong>：来自中国电信 TeleAI、清华、上交、复旦等团队。核心问题：<strong>大多数 VLA 只学「专家在这个状态做了什么」，没显式学「当前状态和动作距语言目标还有多远」</strong>。把 reward-label-free contrastive RL 放进 VLA <strong>预训练本身</strong>。</li>
+<li><strong>一句话</strong>：把语言目标当 goal，用轨迹时序结构构造对比 RL 监督，让同一个 Qwen3-VL backbone 同时学动作生成和 <strong>goal-reachability awareness</strong>。</li>
+<li><strong>架构</strong>：Qwen3-VL backbone（输入含 egocentric/wrist 视图、文本化 robot state、指令、action tokens）+ <strong>flow matching action expert</strong>（DiT 结构从 noised action 预测 denoised action，不把 6DoF 动作硬离散成语言 token）+ <strong>Language-Conditioned Contrastive RL</strong>（构造 <code>phi(s,a)</code> 与 <code>psi(g)</code>，内积近似 <code>log Q(s,a,g)</code>）。</li>
+<li><strong>关键设计</strong>：Designed Single-Forward Action Mask，让 BC 动作预测与 CRL value 学习同一次 forward 内完成；<strong>geometric temporal weighting</strong> 让远近时间步对监督强度不同贡献。reward-label-free = 不需要人工 reward label（但<strong>仍需大量动作标注/具身推理数据</strong>）。</li>
+<li><strong>Value 可视化</strong>：正确指令的 goal-reachability value 随任务推进上升，错误指令保持较低。</li>
+<li><strong>任务泛化</strong>：long-horizon、contact-rich、zero-shot novel-instruction 收益最明显（语言目标变化 + 长时程阶段变化）。</li>
+<li><strong>真实平台</strong>：RealMan 双臂（头部/双腕部相机）、Flexiv Rizon 4s 7DoF 单臂。</li>
+<li><strong>公开结果</strong>：LIBERO 四套平均 SR 98.4；<strong>PRTS-Droid 在 MolmoSpaces Leaderboard TOP3（42.4% SR，超过 NVIDIA DreamZero、MolmoAct2、π0.5）</strong>。</li>
+<li><strong>开源边界</strong>：arXiv/预训练权重 PRTS-4B（约 167B tokens、64×H100）/LIBERO checkpoint/minimal SFT code 已公开；SimplerEnv WidowX checkpoint 在后续计划中；<strong>许可证 CC BY-NC 4.0，仅学术/非商业</strong>。</li>
+</ul>
+<h4 id="4-动作-token-化与自回归流类">4. 动作 token 化与自回归流类</h4>
+<p><strong>Galaxea G0.5（自回归 VLA）</strong></p>
+<ul>
+<li><strong>定位</strong>：2026 年 6 月公开的自回归 VLA。核心不是把 VLM 当编码器再外接动作头，而是让<strong>同一个 transformer decoder 直接生成 reasoning tokens 和 action tokens</strong>，把「看见什么、做什么子任务、目标在哪、输出哪组动作 token」放同一条 next-token prediction 链路。</li>
+<li><strong>三大件叠在一起才强</strong>：① 自回归统一接口（推理文本和动作 token 同一 decoder 生成）；② <strong>ActionCodec 动作表征</strong>（把不同机器人动作映射到共享 27 维空间：left_control(9)+left_gripper(1)+right_control(9)+right_gripper(1)+lower_body(7)，再用 residual vector quantizer 离散成 token，只生成 active motion groups）；③ 视觉记忆 + 结构化 CoT（5 秒内 6 帧历史 + <code>Subtask</code>/<code>BBox</code>/<code>Trace</code>/<code>ActionHint</code> 结构化中间 token）。</li>
+<li><strong>CoT 不是自由发挥</strong>：限定为机器人控制可用中间变量（Subtask 原子子任务、BBox 目标框、Trace 夹爪落点轨迹、ActionHint 帧级动作提示），可选任意子集甚至 no-CoT。</li>
+<li><strong>训练</strong>：从 Qwen3.5 2B VLM 初始化，14 种 embodiment 演示 + web + embodied VQA；动作和 VQA sample 用同一 cross-entropy（<strong>VLM-as-Actor</strong>），VQA-to-action mixing ratio <code>1:4</code>。</li>
+<li><strong>结果</strong>：DROID zero-shot 82.5%、Bridge-SimplerEnv 87.3%、RoboTwin 2.0 93.3%、LIBERO 98.9%、BEHAVIOR-1K 0.3136、真机 R1 fine-tune 后 76.7%。</li>
+<li><strong>CoT 消融</strong>：短任务 CoT 提升不大；长时程（五阶段未见任务）CoT 提升明显；<strong>AR+CoT</strong>（动作 token 与 CoT 同流，能直接 attend）比 flow-matching expert 更受益。</li>
+<li><strong>开源边界</strong>：G0.5 Community License（非商业）；HF 模型需同意访问条件；完整 checkpoint 约 55GB，单模型约 11GB。环境需 PyTorch 2.7.1 cu128、flash-attn-4 等。</li>
+</ul>
+<h4 id="5-高自由度双臂灵巧类">5. 高自由度双臂灵巧类</h4>
+<p><strong>Dexora（36-DoF 双臂双灵巧手）</strong></p>
+<ul>
+<li><strong>定位</strong>：清华、智源、港大、上交、上科大、北大等团队，ICRA 2026 Best Paper Award（Robot Manipulation and Locomotion）入围。解决「现有 VLA 大都停在单臂夹爪/双臂低自由度夹爪/单臂灵巧手，无法同时做双臂协同 + 多指精细接触」的问题。<strong>注意宣传易误读为「6 自由度双手」，实为 36-DoF dual-arm dual-hand</strong>（图里的 <code>6-DoF Fingers</code> 是对照条件）。</li>
+<li><strong>三件事进系统链路</strong>：① 高自由度硬件 + MuJoCo 数字孪生（真实与仿真一致的 embodiment）；② 混合遥操作（外骨骼背包管双臂大范围运动 + Apple Vision Pro markerless hand tracking 管手指精细动作，端到端延迟约 11ms）；③ 质量感知 VLA 训练（离线 discriminator 给 teleop clip 打分 → 转成 diffusion-transformer policy 加权损失）。</li>
+<li><strong>数据</strong>：MuJoCo 仿真 100K trajectories、6.5M 帧；真实遥操作约 12.2K episodes、2.92M 帧、40.5h（论文摘要写 10K 真机）。</li>
+<li><strong>结果</strong>：basic tasks 约 90% 成功率；dexterous benchmark 平均 66.7%（对比基线 51.7%）；能跨本体迁移（36-DoF policy → 单臂夹爪/双臂夹爪/单臂低自由度手，高到低相对可行、低到高困难）。</li>
+<li><strong>开源边界</strong>：项目页/论文/代码入口/真实数据页面已公开；完整复现需双臂双手硬件、遥操作设备、数字孪生资产、模型权重和算力，不建议承诺复现切菜/拧瓶盖。</li>
+</ul>
+<h4 id="6-真机部署数据飞轮与在线强化学习类">6. 真机部署数据飞轮与在线强化学习类</h4>
+<p><strong>LWD（智元真机机群 RL，Learning while Deploying）</strong></p>
+<ul>
+<li><strong>定位</strong>：来自 Shanghai Innovation Institute、AGIBOT Finch、Columbia University。核心问题：通用 VLA 只靠离线示教预训练，很难覆盖真机部署的长尾物体、用户指令、失败状态、环境变化和纠错；部署产生的经验不该只做日志，而应反哺共享策略。</li>
+<li><strong>闭环</strong>：离线预训练 VLA → 部署到多台真机 → 收集成功/失败/恢复/人工干预/历史 rollout → 离线到在线 RL 更新共享 VLA → 重新部署。</li>
+<li><strong>fleet-scale</strong>：16 台 AgiBot G1 双臂机器人、8 个真实操作任务（商超补货、泡功夫茶、调鸡尾酒、榨果汁、打包鞋盒等，长时程 3~5 分钟）。平均成功率 95%，最大增益在长时程任务，且降低部分 cycle time。</li>
+<li><strong>方法</strong>：<code>DIVL</code>（Distributional Implicit Value Learning，学习 replay action-value 分布再取 quantile statistic 作 TD bootstrap，保留 IQL 思想，适合 heterogeneous replay 和 sparse reward）+ <code>QAM</code>（<strong>Q-learning with Adjoint Matching</strong>，注意不是 Query Attention Module，也不是「去掉 actor」；把 critic 对最终动作的改进方向转成 flow 轨迹上的局部回归监督，避免对完整生成过程多步反传）+ offline-to-online 数据飞轮。离线数据 652.5h（expert 336.6h、成功 rollout 88.8h、失败 39.2h、play 187.9h）。</li>
+<li><strong>开源边界</strong>：官方项目页公开论文/图/真机视频；<strong>未看到可复现实验的代码仓库、模型权重或部署脚本入口</strong>，本章不做手把手复现。</li>
+</ul>
+<p><strong>Dexbotic-RLinf（VLA 工程化后训练组合）</strong></p>
+<ul>
+<li><strong>定位</strong>：Dexbotic（VLA toolbox，负责模型/数据/实验配置/入口）+ RLinf（分布式 RL 后端，负责 rollout、env worker、actor 训练、FSDP、日志/checkpoint）的组合。不是新 VLA 架构，而是<strong>把 VLA 模型开发入口和高吞吐 RL 后端打通</strong>，让 Dexbotic π0/DM0 在 LIBERO 上用 PPO 做在线后训练。</li>
+<li><strong>Dexbotic 三层</strong>：Data Layer（Dexdata）+ Model/Modular Framework Layer（VLM 拆为 vision encoder/projector/LLM + Action Expert 可为 diffusion/flow matching/autoregression）+ Experiment Layer（experiment-centric）。</li>
+<li><strong>两种启动</strong>：① RLinf 作为 frontend（<code>bash examples/embodiment/run_embodiment.sh libero_spatial_ppo_dexbotic_pi0</code>）；② RLinf 作为 Dexbotic backend（<code>python -m dexbotic.rl.model_rl_libero_pi0 --suite=libero_goal</code>，日志出现 <code>Launching from Dexbotic entrypoint with RLinf as backend.</code>）。</li>
+<li><strong>关键机制</strong>：<code>register_model(&quot;dexbotic_pi0&quot;, build_dexbotic_pi0, category=&quot;embodied&quot;)</code>，通过 <code>RLINF_EXT_MODULE=dexbotic.rl.rlinf_registry</code> 让每个 worker 都能 import；<code>dexbotic.rl._embodied_cli</code> 做薄 adapter。</li>
+<li><strong>注意</strong>：π0 用 <code>num_action_chunks: 5</code>、DM0 用 <code>num_action_chunks: 10</code>，评估也要对应 <code>--action_chunk</code>；checkpoint 路径要同时给 rollout model 和 actor model 两边填一致。官方示例推荐 1 node 8 GPUs，用 Docker（<code>rlinf/rlinf:agentic-rlinf0.3-maniskill_libero</code>）。</li>
+</ul>
+<p><strong>Agentic-VLA（在线适应）</strong></p>
+<ul>
+<li><strong>定位</strong>：OpenVLA-OFT 基座 + 会设计奖励、引导探索、复用旧任务权重的在线适应外环。不是新 VLA 基座，而是「训练过程 agentic，执行策略仍是一个 action policy」。</li>
+<li><strong>三大模块</strong>：① <strong>Adaptive Reward Synthesis（ARS）</strong>：LM 把长指令拆子目标 → 每个子目标维护近期成功率 EMA → 动态调整 reward weight（已掌握降权、未掌握高权），形成 curriculum；不分解 LIBERO-Long 91.3% → LM 分解 98.1%，逼近人工 oracle 98.4%。② <strong>Language-Guided Exploration（LGE）</strong>：VLM 当探索 critic，生成一句短建议（如「从侧面接近避免碰撞」）拼进 prompt，仅在探索阶段用，成功率高后建议频率下降；区别于 RND/ICM 内在奖励。③ <strong>Experience Memory</strong>：存 task embedding + adapted policy parameters + metadata；新任务用相似度加权做 warm start（memory capacity 100、top-k 3、temp 0.1）。</li>
+<li><strong>结果</strong>：LIBERO Spatial/Object/Goal/Long 上 97.2/98.6/97.4/98.1，平均 97.8（OpenVLA-OFT 89.2）；Long 提升 +12.3 最明显；1-shot 70.5%。消融显示二值奖励→progress→+ARS→+LGE→+EM 逐步提升。<strong>4×A100 80GB</strong>，单 suite 训练约 8 小时。</li>
+<li><strong>开源边界</strong>：<strong>未检索到官方代码仓库或独立项目页</strong>，仅方法导读 + 复现设计。</li>
+</ul>
+<h4 id="7-视觉证据推理与低延迟类">7. 视觉证据推理与低延迟类</h4>
+<p><strong>VisualThink-VLA（用视觉证据思考再行动）</strong></p>
+<ul>
+<li><strong>定位</strong>：讨论「机器人怎样先想一下再行动」。批评<strong>文字 CoT 的两个问题</strong>：① 文字推理不一定适合空间操作（机器人真正关键的是位置/边界/运动/空间关系，而非一大段自然语言）；② 文字 CoT 延迟高（ECoT 在 BridgeData V2 上单步 8.377s，VisualThink-VLA 降到 0.367s，约 22.8× 加速）。</li>
+<li><strong>一句话</strong>：机器人不一定用文字思考，更合适的中间推理是紧凑、可路由、可审计的<strong>视觉证据</strong>。</li>
+<li><strong>架构</strong>：RGB 当前帧+上一帧+语言指令 → 提取 <code>bbox/edge/motion/relation/depth/segment</code> 六类候选视觉证据 → channel screening 保留 <code>bbox/edge/motion/relation</code> 四个部署通道（depth/segment 收益低、开销高）→ router 按需选证据 → Visual State Composer 注入到<strong>冻结 VLA backbone</strong>。</li>
+<li><strong>Frozen VLA</strong>：不是重训大基座，而是外挂视觉推理层（evidence extractor + task-adaptive router + Visual State Composer）。</li>
+<li><strong>soft-hard collaborative masks + FullSoft teacher</strong>：FullSoft 每步看四通道，student 在 router 选的稀疏通道学习，teacher-student distillation 保留性能（让稀疏路由省计算又不漏关键信息）。结果：VisualThink-VLA 平均成功率 90.10%、延迟 0.395s，略优于 FullSoft 89.83%/0.470s。</li>
+<li><strong>VisualEvidence-Kit</strong>：反事实审计的工具链（含 754.7k 条 visual-thinking VLA instructions），推理时不需要。</li>
+<li><strong>结果</strong>：8 个 benchmark 有 7 个成功率提升；backbone portability（OpenVLA/Octo/SmolVLA 分别 +16.37/+10.87/+11.95）；真机 PIPER NERO 7DoF 平均完成 25.6s（&lt; FullSoft 30.2s），平均只选 1.83 个证据通道。</li>
+</ul>
+<p><strong>DM0.5（高性能具身 VLA 与 OpenDM 开源）</strong></p>
+<ul>
+<li><strong>定位</strong>：原力灵机 Dexmal 面向开放世界的 VLA。⚠️ <strong>注意 DM0.5 ≠ pi0.5</strong>（pi0.5 是 Physical Intelligence 的另一条路线；DM0.5 基于 Gemma3 VLM + 自定义 Action Expert）。</li>
+<li><strong>架构</strong>（OpenDM 公开源码）：prefix（vision encoder + Gemma3 VLM 编码图像/文本/状态，<strong>产生并保存 KV cache</strong>，让后续动作生成不用重复跑完整 VLM）+ suffix（<code>DM05ActionExpert</code> 继承 Gemma3 文本结构，含 <code>action_in_proj</code>、<code>time_mlp_in/out</code>、每层时间调制、prefix KV cache、<code>action_out_proj</code> 输出速度场）+ <strong>Flow Matching</strong>（线性插值 <code>x_t = t*epsilon+(1-t)*a</code>、<code>u_t = epsilon-a</code>，训练 L=MSE(v_θ,u_t)，默认 <code>diffusion_steps=10</code>，Euler 采样输出连续 action chunk）。</li>
+<li><strong>性能公告</strong>（官方口径，非本机实测）：RTX 4090D 上模型核心延迟 534.04ms → 57.49ms，<strong>累计 9.29×</strong>；API p50 67.75ms、p90 70.01ms；LIBERO 2000 episodes 成功率 98.45% → 98.40%（优化几乎不改变行为）。</li>
+<li><strong>优化四层</strong>：Vision TensorRT（checkpoint-specific、FP16、static I/O、fixed image-count）、Prefix attention（tuned FlexAttention）、Prefix MLP（FP8 E4M3 gate/up/down GEMM）、Suffix（Triton fused kernels）+ Runtime（startup-captured CUDA Graph、static-address buffers、one replay）。</li>
+<li><strong>重要边界</strong>：OpenDM 公开了权重/训练/推理服务/SFT-LoRA/评测；但<strong>公告中的 9.29× 专用优化栈当前未在 OpenDM 完整出现</strong>（<code>realtime-vla</code> 是 DM0/Pi0/Pi05 的 Triton 参考，不能当作 DM0.5 的 9.29× 代码）。复现请以官方 README/<code>docs/en/</code> 为准，勿用旧命令。</li>
+</ul>
+<h4 id="8-真机部署与评测工程">8. 真机部署与评测工程</h4>
+<p><strong>EVA-Client</strong></p>
+<ul>
+<li><strong>定位</strong>：不训练策略、不是新 VLA 架构；补齐「训练完成之后，如何采集数据、接入策略服务器、稳定执行动作块、留下可复查评测记录」的工程链路。</li>
+<li><strong>五段链路</strong>：Embodiment（本体差异收进统一描述）→ Data Collection（遥操作采集/回放/导出 LeRobot v2.1）→ Policy Training（训练由外部框架完成，如 OpenPI/StarVLA/GR00T/DreamZero）→ Deployment（动作块调度决定「能跑」还是「跑得稳」）→ Evaluation（成功率 + 可再训练数据）。</li>
+<li><strong>分层解耦</strong>：Transport（ROS1/ROS2/ZMQ/LeRobot 离线回放入口，只解决怎么收发）+ Robot Definition（定义本体契约，末端位姿 <code>xyz(3)+quaternion(4)+gripper(1)</code> 8 维）+ Policy Client（适配推理服务协议）+ <strong>Inference Strategy</strong>（<code>sync</code> 阻塞停顿 / <code>async</code> 默认连续真机执行、新旧块线性交叠 / <code>naive</code> 异步替换 / <code>act</code> 多重叠预测时间权重集成 / <code>rtc</code> 按承诺动作对齐）+ Recorder/Evaluator（把「成功率」变成证据链，分开记录原始预测、实际执行命令、评测元信息）。</li>
+<li><strong>控制台七页签</strong>：<code>MANUAL → COLLECT/REPLAY → DEBUG → EVAL</code>，推荐按此顺序进入闭环。</li>
+<li><strong>支持本体</strong>（截至核对版本）：AgileX Piper、ARX R5、Dual Franka Panda、Galaxea R1 Lite、UR5e、AgiBot G2。<strong>SO-101 目前不能写成「已支持」</strong>（Issue #94 说后续支持，但仓库尚无对应 robot definition）。</li>
+<li><strong>不接真机最小体验</strong>：<code>eva --config configs/00_openloop/dual_agilex_piper_openloop.py</code>，open-loop 示例，无需真实硬件。</li>
+<li><strong>安全提示</strong>：ZMQ 控制通道能触发真机动作，默认限可信局域网/本机；需硬件急停、软件限位、现场监护；「支持某策略」≠附带训练权重。</li>
+</ul>
+<hr>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<h3 id="-可直接跑通的复现项目按难度从低到高">✅ 可直接跑通的复现项目（按难度从低到高）</h3>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: left">项目</th>
+					<th style="text-align: left">依赖</th>
+					<th style="text-align: left">算力/难度</th>
+					<th style="text-align: left">备注</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: left"><strong>MuJoCo 复现 ACT</strong></td>
+					<td style="text-align: left">LeRobot + MuJoCo（3.1.6）+ Python 3.10</td>
+					<td style="text-align: left">低<del>中（训练 30</del>60min）</td>
+					<td style="text-align: left">采集→回放→训练→部署的最小闭环，最适合第一步</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>MuJoCo 复现 Pi0 / SmolVLA</strong></td>
+					<td style="text-align: left">同上 + <code>train_model.py</code> + YAML</td>
+					<td style="text-align: left">中</td>
+					<td style="text-align: left">基于语言条件环境（红/蓝杯），有预训练权重/数据</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>SmolVLA-LIBERO</strong></td>
+					<td style="text-align: left">micromamba + torch 2.7.1 + LIBERO</td>
+					<td style="text-align: left">中（RTX 3090 约 10h 训练；评估显存低）</td>
+					<td style="text-align: left">450M 轻量，笔记本可训；<strong>必须改 LIBERO <code>weights_only=False</code></strong></td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>OpenVLA 复现</strong></td>
+					<td style="text-align: left">CUDA + flash-attn 2.5.5 + LIBERO</td>
+					<td style="text-align: left">中（显存约 10.3GB）</td>
+					<td style="text-align: left">用 <code>run_libero_eval.py</code> 直接评估微调权重，深入理解 VLA 架构</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>DiT4DiT-LIBERO</strong></td>
+					<td style="text-align: left">单卡 ≥48GB（L40）/双环境（DiT4DiT + LIBERO）</td>
+					<td style="text-align: left">中高</td>
+					<td style="text-align: left">gated Cosmos 权限 + 元数据补全，跑「评估 + 2step 训练 smoke」最小链路</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>EVA-Client 最小体验</strong></td>
+					<td style="text-align: left">uv + Python 3.10</td>
+					<td style="text-align: left">低（无需真机）</td>
+					<td style="text-align: left">open-loop 示例验证链路；接真机需硬件 + 两进程模式</td>
+			</tr>
+			<tr>
+					<td style="text-align: left"><strong>Dexbotic-RLinf</strong></td>
+					<td style="text-align: left">Docker + 1 node 8 GPUs</td>
+					<td style="text-align: left">高</td>
+					<td style="text-align: left">走 RLinf frontend 或 Dexbotic backend，PPO 在线 fine-tune，非 notebook 级</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="-论文导读无法一键复现">📖 论文导读（无法一键复现）</h3>
+<p>这些项目的价值在<strong>读懂方法边界</strong>，而非跑通：RT 系列（概念）、EventVLA（仿真可跑、真机代码未公开）、WALL-OSS/WALL-X（有 checkpoint/框架，但完整预训练非教程项目）、3DVLA（<strong>官方代码未公开</strong>，且易与 UMass 同名论文混淆）、PhysBrain（VLA 侧代码/checkpoint 开放，数据引擎未开放）、PRTS（<strong>CC BY-NC 4.0 商业受限</strong>，权重可加载，完整预训练 64×H100 不现实）、G0.5（<strong>gated + 社区许可证</strong>，整包 55GB）、Dexora（需双臂双手硬件）、LWD（<strong>无公开代码仓库</strong>）、VisualThink-VLA（有 pipeline 骨架，完整复现需外部模型/数据）、Agentic-VLA（<strong>无官方代码</strong>）、DM0.5（模型/SFT/LoRA 可跑，9.29× 优化栈未公开）。</p>
+<h3 id="-通用排障与学习建议">💡 通用排障与学习建议</h3>
+<ul>
+<li><strong>先跑通，再理解，后放大</strong>：所有复现教程都强调——别一上来复刻论文级完整训练，先用单 suite + 单卡 + 小 step / smoke test 把「数据→模型→环境→动作」链路打通，排障成本低很多。</li>
+<li><strong>环境是最大拦路虎</strong>：VLA 工程失败大多是 flash-attn、CUDA extension、LeRobot 版本、torch 版本、<code>weights_only</code> 冲突，而非模型本身。</li>
+<li><strong>区分「成功」定义</strong>：环境自带 <code>check_success()</code>（几何成功）与 <code>physical_success</code>（是否真抬起/放置/直立）可能不一致；报告结果优先用物理成功并保留对照。</li>
+<li><strong>从头预训练 vs 复用权重</strong>：绝大多数开源 VLA 的私有预训练都要超大算力，普通学习者应优先<strong>下载 checkpoint 做后训练/评估</strong>，而非预训练。</li>
+</ul>
+<hr>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<h3 id="论文--项目--数据集名称与用途">论文 / 项目 / 数据集名称与用途</h3>
+<ul>
+<li><strong>RT-1 / RT-2 / RT-X</strong>：Google VLA 奠基三篇；Open X-Embodiment 数据集；RT-2 提出 VLA 范式。RT-1 概念代码开源，RT-2 本身闭源（用 OpenVLA 平替）。</li>
+<li><strong>OpenVLA</strong>（openvla-7b）：DINOv2+SigLIP 双编码 + Llama2 7B，LIBERO 微调权重 <code>openvla-7b-finetuned-libero-{spatial,object,goal,10}</code>；是 RT-2 的开源复现。</li>
+<li><strong>SmolVLA</strong>（<code>lerobot/smolvla_base</code>，450M）：HF 轻量 VLA；数据集 <code>nikriz/aopoli-lv-libero_combined_no_noops_lerobot_v21</code>。</li>
+<li><strong>ACT / Pi0 / SmolVLA（MuJoCo 版）</strong>：LeRobot + MuJoCo 自定义数据集 <code>demo_data(_language)</code>；Pi0 数据 <code>datawhale_eai_pnp_language</code>；Pi0 依赖 PaliGemma（gated）；MuJoCo Parser 改自 yet-another-mujoco-tutorial-v3，robotis_mujoco_menagerie 提供 Robotis-OMY 机械臂。</li>
+<li><strong>DiT4DiT</strong>：Cosmos-Predict2.5-2B 视觉 backbone + DiT action head；数据集 <code>IPEC-COMMUNITY/libero_spatial_no_noops_1.0.0_lerobot</code>；权重 <code>mondo-robotics/dit4dit-model</code>。</li>
+<li><strong>EventVLA</strong>：arXiv 2606.20092；代码 <code>InternRobotics/EventVLA</code>；数据集 <code>RoboTwin-MeM</code>；依赖 RoboTwin 2.0/RMBench/StarVLA；<strong>真机部分待官方补齐</strong>。</li>
+<li><strong>WALL-OSS</strong>：arXiv 2509.11766「Igniting VLMs toward the Embodied Space」；模型 wall-oss-0.5 / wall-oss-flow / wall-oss-fast；<strong>WALL-WM 是事件级世界动作模型，暂不建议写完整复现教程</strong>。</li>
+<li><strong>3DVLA</strong>：arXiv 2605.29416（北大王选所）；<strong>官方代码未公开</strong>；注意与 UMass <code>3D-VLA</code>（2024，3D VLA Generative World Model）区分；benchmark：LIBERO-Plus、RoboTwin 2.0；伪标签模型 VL-SAM-v2。</li>
+<li><strong>PhysBrain 1.0</strong>：arXiv 2605.15298；代码 <code>Phys-Brain/PhysBrain-VLA</code>（基于 starVLA）；模型 checkpoint RoboCasa-GR1/LIBERO/SIMPLER-Bridge/SIMPLER-Fractal；人类视频源 Ego4D/BuildAI/EgoDex/EPIC/SEA-Small；深度模型 Depth Anything v3。</li>
+<li><strong>PRTS</strong>：arXiv 2604.27472；github <code>TeleHuman/PRTS</code>；权重 PRTS-4B（基于 Qwen3-VL-4B）/PRTS-4B-LIBERO；<strong>许可证 CC BY-NC 4.0</strong>；榜单 MolmoSpaces（PRTS-Droid TOP3, 42.4% SR）；真实平台 RealMan 双臂、Flexiv Rizon 4s。涉及其他模型：DROID、MolmoAct2、DreamZero、ABot-M0。</li>
+<li><strong>Galaxea G0.5</strong>：技术报告 + 代码 <code>OpenGalaxea/GalaxeaVLA</code>；G05 model（gated）；数据集 Galaxea-Open-World-Dataset（500+ 小时）；旧版 G0/G0Plus/G0Tiny；<strong>G0.5 Community License（非商业）</strong>；embodiment 14 种（R1 Lite/R1 Pro/SO-100/101/DROID/Franka）。</li>
+<li><strong>Dexora</strong>：arXiv 2605.18722；代码 <code>dexoravla/Dexora</code>；数据集 Dexora_Real-World_Dataset；ICRA 2026 入围；双灵巧手、外骨骼 + Vision Pro 遥操作、MuJoCo 数字孪生。</li>
+<li><strong>LWD</strong>：arXiv 2605.00416；AGIBOT Finch 项目页；<strong>无公开代码仓库</strong>；涉及 QAM 论文 arXiv 2601.14234。</li>
+<li><strong>VisualThink-VLA</strong>：arXiv 2605.30011；代码 <code>DCDmllm/VisualThink-VLA</code>（<strong>MIT License</strong>）；依赖 OpenVLA/Prismatic、LIBERO、SAM2、Grounding DINO、Qwen2.5-VL；真机 PIPER NERO 7-DoF；对比 ECoT、TraceVLA、SpatialVLA、G0.5。</li>
+<li><strong>Agentic-VLA</strong>：arXiv 2605.22896；<strong>无官方项目页/代码</strong>；基座 OpenVLA-OFT；benchmark LIBERO、RoboTwin 2.0；涉及 GRPO、Llama-3-8B task decomposition、Qwen3-VL-8B-Instruct exploration critic；4×A100 80GB。</li>
+<li><strong>Dexbotic-RLinf</strong>：Dexbotic（github <code>dexmal/dexbotic</code>）+ RLinf（github <code>RLinf/RLinf</code>）；checkpoint <code>Dexmal/libero-db-pi0</code>、<code>Dexmal/DM0-libero</code>；benchmark LIBERO + ManiSkill-LIBERO；Dexbotic 技术报告 arXiv 2510.23511。</li>
+<li><strong>DM0.5 / OpenDM</strong>：OpenDM 仓库（github <code>dexmal/opendm</code>，<strong>Apache-2.0</strong>）；权重 <code>Dexmal/DM05</code>、<code>DM05-libero</code>、<code>DM05-robotwin2</code>、<code>DM05-SO101-Pick-Cube</code>；基于 Gemma3 VLM + Action Expert；Dexbotic 仓库、DM0 实时推理文档、<code>realtime-vla</code>（DM0/Pi0/Pi05 Triton 参考）。</li>
+<li><strong>EVA-Client</strong>：github <code>Noietch/EVA-CLIENT</code>（Apache-2.0）；技术报告 arXiv 2607.02646；支持本体 AgileX Piper/ARX R5/Dual Franka/Galaxea R1 Lite/UR5e/AgiBot G2；<strong>SO-101 未支持</strong>；策略客户端 openpi/openpi_rtc/starvla/gr00t/mock/replay；接入第 03 章 RDK-X5 与 SmolVLA/OpenVLA 训练。</li>
+</ul>
+<h3 id="-标注为代码未开源--仅导读--待核实的部分">⚠️ 标注为「代码未开源 / 仅导读 / 待核实」的部分</h3>
+<ul>
+<li><strong>3DVLA</strong>：官方 GitHub 代码未找到（截至 2026-07-18），仅方法导读。</li>
+<li><strong>LWD</strong>：无公开可复现代码仓库/权重/部署脚本。</li>
+<li><strong>Agentic-VLA</strong>：无官方项目页/代码仓库。</li>
+<li><strong>PRTS</strong>：SimplerEnv WidowX checkpoint 在后续计划；<strong>CC BY-NC 4.0</strong> 商业受限。</li>
+<li><strong>Galaxea G0.5</strong>：gated 模型 + Community License（非商业）；模型仓库需同意访问条件。</li>
+<li><strong>DM0.5</strong>：9.29× 专用优化栈（Vision TensorRT + FP8 + Triton fused kernels + CUDA Graph）未在 OpenDM 完整公开；<code>realtime-vla</code> 只是相邻技术参考。</li>
+<li><strong>Dexora</strong>：完整复现需硬件/遥操作/算力；代码/模型依赖的环境未稳定。</li>
+<li><strong>PhysBrain</strong>：完整数据引擎与大规模训练链路不假设完整开放。</li>
+<li><strong>WALL-WM</strong>：事件级 world action model，checkpoint/事件数据/recipe 不能从 WALL-X 模型列表确认。</li>
+<li><strong>EventVLA</strong>：real-world inference/evaluation code 与 fine-tuned model 仍为 Todo。</li>
+<li><strong>RT 系列</strong>：RT-2/RT-X 本体较难完整复现，RT-1 概念代码开源；建议用 OpenVLA 平替理解。</li>
+</ul>
+<blockquote>
+<p>以上所有性能数字、排名、加速比、参数量均为各源文档内给出的<strong>作者自报 / 公告数字</strong>，非本教程实测；本章未对任何数字做独立验证，也不应据此推断真实部署效果。</p>
+</blockquote>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/07-%E6%9C%BA%E5%99%A8%E4%BA%BA%E6%93%8D%E4%BD%9C%E4%B8%8E%E8%BF%90%E5%8A%A8%E6%8E%A7%E5%88%B6/">← 上一篇：07 · 机器人操作与运动控制（Locomotion / video2robot「春晚舞蹈机器人复刻」）</a>
+    <a class="pager right" href="/embodied/05-%E5%85%B7%E8%BA%AB%E5%9C%BA%E6%99%AF%E7%9A%84%E6%B7%B1%E5%BA%A6%E4%B8%8E%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">下一篇：05-具身场景的深度与强化学习 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

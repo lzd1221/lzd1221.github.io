@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13-其他前沿项目复现 · Jack 的学习笔记</title><meta name="description" content=" 一句话定位：本章是“零基础到具身智能”学习路径中的落地实践章节——把前面学到的仿真、VLA、视觉感知、大模型、导航等知识，落到四个可上手跑通的“前沿项目复现”上，用最小成本和半天到数小时的时间，亲手跑通从感知到决策再到控制的闭环。
+章节简介 本章属于全仓库的“动手复现”环节，通过四个差异化的前沿项目，把零散在多个章节 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="13-其他前沿项目复现">
+<meta property="og:description" content=" 一句话定位：本章是“零基础到具身智能”学习路径中的落地实践章节——把前面学到的仿真、VLA、视觉感知、大模型、导航等知识，落到四个可上手跑通的“前沿项目复现”上，用最小成本和半天到数小时的时间，亲手跑通从感知到决策再到控制的闭环。
+章节简介 本章属于全仓库的“动手复现”环节，通过四个差异化的前沿项目，把零散在多个章节里的知识点串成一个个可运行的工程：
+BitVLA：一个位级（BitNet）低比特 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/embodied/13-%E5%85%B6%E4%BB%96%E5%89%8D%E6%B2%BF%E9%A1%B9%E7%9B%AE%E5%A4%8D%E7%8E%B0/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="active">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/embodied/">🤖 具身智能学习总结</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>13-其他前沿项目复现</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 4 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/every-embodied-summary/blob/main/chapters/13-%e5%85%b6%e4%bb%96%e5%89%8d%e6%b2%bf%e9%a1%b9%e7%9b%ae%e5%a4%8d%e7%8e%b0.md" target="_blank" rel="noopener">every-embodied-summary</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/every-embodied-summary/">every-embodied-summary</a><a class="tag" href="/tags/%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD/">具身智能</a><a class="tag" href="/tags/Embodied-AI/">Embodied AI</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#章节简介">章节简介</a></li>
+    <li><a href="#子主题结构">子主题结构</a></li>
+    <li><a href="#关键内容概览">关键内容概览</a>
+      <ul>
+        <li><a href="#1-bitvla--位级量化-vla-复现">1. BitVLA —— 位级量化 VLA 复现</a></li>
+        <li><a href="#2-omnigibson">2. OmniGibson</a></li>
+        <li><a href="#3-具身导航综合入门实践本场主体">3. 具身导航综合入门实践（本场主体）</a></li>
+        <li><a href="#4-无人机多模态大模型--groundingdino-实践">4. 无人机多模态大模型 + GroundingDINO 实践</a></li>
+      </ul>
+    </li>
+    <li><a href="#实践--上手要点">实践 / 上手要点</a></li>
+    <li><a href="#相关资源与备注">相关资源与备注</a>
+      <ul>
+        <li><a href="#论文--项目--数据集名称与用途">论文 / 项目 / 数据集名称与用途</a></li>
+        <li><a href="#待完善--待核实部分">待完善 / 待核实部分</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>一句话定位：本章是“零基础到具身智能”学习路径中的落地实践章节——把前面学到的仿真、VLA、视觉感知、大模型、导航等知识，落到四个可上手跑通的“前沿项目复现”上，用最小成本和半天到数小时的时间，亲手跑通从感知到决策再到控制的闭环。</p>
+</blockquote>
+<h2 id="章节简介">章节简介</h2>
+<p>本章属于全仓库的“动手复现”环节，通过四个差异化的前沿项目，把零散在多个章节里的知识点串成一个个可运行的工程：</p>
+<ul>
+<li><strong>BitVLA</strong>：一个位级（BitNet）低比特量化 VLA（视觉-语言-动作）模型的完整微调与评估流程，让学习者体验头部的 VLA 训练管线与算力门槛。</li>
+<li><strong>OmniGibson</strong>：目录里对应的 <code>omnigibson.md</code> 目前是<strong>空文件</strong>（仅 1 行的空占位），属于<strong>待完善/🚧</strong> 主题，源码未提供正文内容。</li>
+<li><strong>具身导航综合入门实践</strong>：用 habitat-sim + YOLOv8 + 多模态大模型（Qwen3-VL）搭一个零样本、模块化、可自由替换的具身导航框架，是本场的<strong>主体</strong>。</li>
+<li><strong>无人机多模态大模型 + GroundingDINO</strong>：基于 DeepSeek 大模型 + Grounding DINO 开放检测 + AirSim，构建“感知—决策—执行”闭环的无人机多模态实践，并用 Gradio 可视化对话。</li>
+</ul>
+<p>面向读者：只有 Python 基础、想系统入门具身智能的学习者。这一章的价值在于——它不是再讲一个算法原理，而是教你把“YOLO 检一个框、大模型说一句话、导航器去一个点”这些概念真正拼成一个能跑、能看、可改的完整系统，从而在科研或工程上少走弯路（例如环境配置、误检、2D 转 3D 的坑）。</p>
+<h2 id="子主题结构">子主题结构</h2>
+<p>按目录结构列出本章四个主要子主题，每个用一句说明其内容与作用：</p>
+<ul>
+<li><strong>BitVLA</strong>：位级量化 VLA 模型的复现（环境安装、微调、评估），用来理解低比特量化对 VLA 训练/显存的影响。</li>
+<li><strong>OmniGibson</strong>：<code>omnigibson.md</code> 为<strong>空占位文件</strong>，正文待补充，属于“待完善/🚧”的入口。</li>
+<li><strong>具身导航综合入门实践</strong>：把 YOLO 检测、3D 深度反投影、前沿点建图、VLM 决策、路径规划串成一个零样本、模块化的具身导航框架（本场重点）。</li>
+<li><strong>无人机大模型 + Groundingdino 实践</strong>：用 DeepSeek 大模型 + Grounding DINO 开放目标检测 + AirSim 仿真 + Gradio，实现无人机“感知—决策—执行”闭环的网页可视化实践。</li>
+</ul>
+<h2 id="关键内容概览">关键内容概览</h2>
+<h3 id="1-bitvla--位级量化-vla-复现">1. BitVLA —— 位级量化 VLA 复现</h3>
+<ul>
+<li><strong>论文思路</strong>：BitVLA 是采用了 <strong>BitNet（位级/1-bit 量化）</strong> 思想的 VLA 模型，把传统 VLA 的权重量化为低位，以大幅降低训练/推理的显存与算力开销，同时尽可能保留操控性能。本教程复现的是在 <strong>LIBERO</strong> 基准上的微调与评估。</li>
+<li><strong>复现环境</strong>：
+<ul>
+<li><code>conda create -n bitvla python=3.10</code>，安装 <code>torch==2.5.0 / torchvision==0.20.0 / torchaudio==2.5.0</code>（含 <code>cu124</code>）。</li>
+<li>也提供官方 NVIDIA 容器镜像 <code>nvcr.io/nvidia/pytorch:24.07-py3</code>（<code>--privileged --net=host --gpus=all</code>）。</li>
+<li>依赖组件：<code>openvla-oft</code>、<code>transformers</code>、<code>LIBERO</code>（<code>pip install -e LIBERO</code> 及 <code>libero_requirements.txt</code>）、<code>bitvla</code> 本体。</li>
+</ul>
+</li>
+<li><strong>模型与权重</strong>：从 HuggingFace 拉取 <code>hongyuw/bitvla-bitsiglipL-224px-bf16</code>，用 <code>convert_ckpt.py</code> 转换检查点（<code>--model_family &quot;bitnet&quot;</code>）。源码提示“直接下载两个检查点是不能直接用的”，需要转换。</li>
+<li><strong>评估脚本</strong>：<code>experiments/robot/libero/run_libero_eval_bitnet.py</code>，传入 <code>--pretrained_checkpoint</code>（用 <code>bitnet</code> 家族的微调权重）、<code>--task_suite_name libero_spatial</code>、<code>--info_in_path</code>。</li>
+<li><strong>微调脚本</strong>：<code>ft_bitvla_libero_spatial.sh</code>。日志显示模型约 <strong>28.2 亿参数</strong>、可训练约 <strong>28.9 亿</strong>，组件含 <code>proprio_projector</code>（约 658 万）与 <code>action_head</code>（约 5906 万）；使用 <code>libero_spatial_no_noops</code> 数据集、<code>image_aug</code>、<code>batch_size=1</code>、<code>lr=0.0001</code>，跑 <strong>10001 步（0–10000）</strong>，单卡约 <strong>36GB 显存</strong>，耗时约 <strong>1 小时 26 分</strong>、约 <strong>1.94 it/s</strong>。</li>
+<li><strong>关键踩坑</strong>：运行时若报 <code>RuntimeError: module compiled against API version 0x10 but this version of numpy is 0xf</code>，是 numpy 版本问题，执行 <code>pip install &quot;numpy&gt;=1.23.5,&lt;2.0&quot;</code> 可解决。此外可能会出现 TensorFlow 相关告警（<code>TF_ENABLE_ONEDNN_OPTS</code>、cuDNN/cuFFT/cuBLAS 重复注册等），通常不影响主流程。</li>
+<li><strong>评估结果</strong>：作者在微调后评估 LIBERO spatial，遇到<strong>成功率偏低</strong>的问题；因此也提供了官方 openvla-oft 的 LIBERO 评估链接（<code>moojink/openvla-oft</code>）作为对照。这表明“复现能跑”与“复现效果好”之间仍存在差距。</li>
+</ul>
+<h3 id="2-omnigibson">2. OmniGibson</h3>
+<ul>
+<li>目录内的 <code>omnigibson.md</code> <strong>只有一行空内容</strong>，正文未给出。章节主题入口存在，但<strong>内容缺失（待完善/🚧）</strong>，无论文思路、复现要点、工具链可供提炼。源码未明确给出任何数据或算法，标注为“待核实/待完善”。（OmniGibson 一般指斯坦福的交互式通用具身仿真平台，但本教程正文并未展开，仅为占位。）</li>
+</ul>
+<h3 id="3-具身导航综合入门实践本场主体">3. 具身导航综合入门实践（本场主体）</h3>
+<ul>
+<li><strong>核心思路</strong>：用<strong>零样本导航</strong>思路，把各个算法“独立成文件、由主函数组合调用”，模块与仿真环境基本解耦，可自由替换到其他仿真甚至真实导航。目标对象先用 YOLO 感知，再用多模态大模型（VLM）理解场景并决策，最终把决策转成路径规划与执行。整个框架支持 <code>--mode api</code>（API 调用）与 <code>--mode local</code>（本地部署）两种大模型调用方式，且附赠两个无需额外依赖的单文件版本（<code>navigation_api.py</code>、<code>navigation_local.py</code>）便于无框架需求者直接运行。</li>
+<li><strong>所用模型 / 工具链</strong>：
+<ul>
+<li><strong>仿真</strong>：<code>habitat-sim 0.2.5</code>（<code>withbullet headless</code>）、<code>habitat-lab 0.2.5</code>（需与 habitat-sim 同版本）、数据集 <code>habitat_test_scenes</code>（<code>python -m habitat_sim.utils.datasets_download --uids habitat_test_scenes</code>）。</li>
+<li><strong>视觉感知</strong>：<code>ultralytics</code>（<strong>YOLOv8</strong>，默认 <code>yolov8n.pt</code>，置信阈值 0.35）。</li>
+<li><strong>大模型</strong>：<code>openai</code>（API 模式，走阿里云百炼平台 Qwen-VL）、<code>transformers</code> / <code>modelscope</code>（本地模式，默认 <strong>Qwen3-VL-4B-Instruct</strong>，可自行换 8B 等）。</li>
+<li><strong>规划</strong>：<code>habitat_sim.GreedyGeodesicFollower</code> 贪心测地跟随器，输出动作。</li>
+<li><strong>可视化</strong>：HUD / 地图面板 / 视频保存。</li>
+</ul>
+</li>
+<li><strong>代码目录结构</strong>（<code>every_embodied_navigation/</code>）：
+<ul>
+<li><code>main.py</code>（主函数入口，支持 <code>--mode local/api</code>）、<code>navigator.py</code>（<code>EmbodiedNavigator</code> 主导航器）。</li>
+<li><code>config/config.py</code>（统一配置：YOLO、VLM、导航参数）。</li>
+<li><code>utils/simulator.py</code>（habitat-sim 初始化与相机内参）、<code>utils/geometry.py</code>（四元数旋转、深度反投影）。</li>
+<li><code>perception/detector.py</code>（<code>YOLODetector</code>，YOLOv8 检测与可视化）。</li>
+<li><code>mapping/map_utils.py</code>（战争迷雾、前沿点检测、坐标转换）。</li>
+<li><code>planning/planner.py</code>（<code>PathPlanner</code> 路径规划与导航执行）。</li>
+<li><code>vlm/base_engine.py</code>（<code>BaseVLMDecisionEngine</code>：prompt/解析/降级/日志）、<code>vlm/local_engine.py</code>（本地 Qwen3-VL）、<code>vlm/api_engine.py</code>（OpenAI 兼容 API）、<code>vlm/__init__.py</code>（<code>create_vlm_engine()</code>）。</li>
+<li><code>output/visualizer.py</code>、<code>Qwen3-VL-4B-Instruct/</code>（权重目录）。</li>
+<li>四个独立可跑文件：<code>local_test.py</code>（用 modelscope 本地部署）、<code>api_test.py</code>（API 调用）、<code>yolo_test.py</code>（yolov8 / yolo-world 对比）。</li>
+</ul>
+</li>
+<li><strong>一次 VLM 决策的完整闭环</strong>（8 步）：旋转观察（12 步左转 + YOLO 检测 + 3D 反投影 + 迷雾更新）→ 去重合并（12 帧结果合并，同位置同类别取最高置信度）→ 获取前沿点（过滤已访问、按距离取前 8）→ 构造 VLM 输入（检测摘要 + 前沿摘要 + 历史 + 采样 4 帧关键图）→ VLM 决策（解析 JSON）→ 执行决策（go_to_object / explore_frontier / 随机点）→ 到达判断（距离 <code>&lt; TARGET_REACH_DIST</code> 记为已找到）→ 终止检查（全部找到或步数耗尽退出）。</li>
+<li><strong>关键参数与调参依据</strong>：
+<ul>
+<li><code>YOLO_CONF_THRESHOLD=0.35</code>：经验值，偏低（0.1）会把墙影误检成椅子，偏高（0.6）光线暗时漏检。</li>
+<li><code>TARGET_REACH_DIST=1.5</code>：太小（0.5m）撞墙，太大（3m）VLM 误判已到达。</li>
+<li><code>MODEL_TEMPERATURE=0.3</code>：偏保守、输出更稳定；调高到 0.8+ 易出现幻觉（检出不存在物体）。</li>
+<li>其余：<code>MAX_STEPS=500</code>、<code>SPIN_STEPS=12</code>、<code>VISIBLE_RADIUS=3.0</code>、<code>MAP_RESOLUTION=512</code>、<code>AREA_THRESHOLD_M2=9</code>。</li>
+</ul>
+</li>
+<li><strong>模块设计要点</strong>：
+<ul>
+<li><code>geometry.depth_to_3d_world</code>：把 2D 检测框结合深度图 + 相机内参反投影到世界坐标，是“视觉感知 — 空间导航”的关键桥梁。</li>
+<li><code>mapping.detect_frontiers</code>：<code>已探索边缘（MORPH_GRADIENT）&amp; 未探索可通行 = 前沿线</code>，再对每个前沿连通域取质心得到前沿点，是未知环境导航的通用模块。</li>
+<li><code>vlm.base_engine</code>：负责 system/user prompt 构建、JSON 解析、<strong>规则降级</strong>、日志；api 与本地公用同一套逻辑。system prompt 由“角色 + 5 条决策规则 + 强制 JSON 输出”组成；user prompt 喂给模型：采样 4 帧关键图片（JPEG base64）、检测摘要（类别/置信度/3D 坐标/距离/是否目标）、最多 8 个前沿点、最近 5 次导航历史。<code>_fallback</code> 提供 VLM 调用失败时的规则兜底（就近导航目标 / 探索前沿 / 随机探索）。</li>
+<li><code>planning</code> / <code>output</code>：可用 habitat 自带规划器，也可自行叠加控制器；可视化可自行修改。</li>
+</ul>
+</li>
+<li><strong>输出</strong>：保存 <code>vlm_reasoning_log.json</code>（大模型完整思考过程）与 <code>navigation_output.avi</code>（左为实时图像、左上角当前位置/已找到与待找到目标；左侧 2D 地图含黄色前沿线、绿/深蓝/浅蓝/紫等标注点与路径）。</li>
+<li><strong>框架中的两个核心问题（作者的科研思考）</strong>：
+<ol>
+<li><strong>感知误检</strong>：YOLOv8 存在误检；实测表明 yolo-world 开放检测也不能完全消除误检，对不常规物体仍检测不到，需改进感知模块。</li>
+<li><strong>2D 转 3D 的坐标误差</strong>：当目标很薄又贴墙（如挂在墙上的 TV），深度反投影会把坐标错误地投影到<strong>墙后</strong>，导致机器人“穿墙”跑到另一房间，从而出现大模型决策全程 <code>go_to_object</code>、从不探索前沿点的异常。作者给出的解决方案论文/项目：<strong>GaussNav</strong>（中科大，3DGS 实例级 3D 定位与导航）、<strong>Towards Physically Executable 3D Gaussian for Embodied Navigation</strong>（浙大，SAGE-3D，语义与物理对齐的 3DGS 环境）、<strong>EmbodiedSAM / ESAM</strong>（清华，实时在线 3D 实例分割，用 SAM 的 2D Mask 转 3D 点云 Mask）。</li>
+</ol>
+</li>
+<li><strong>环境 / 资源</strong>：提供了 Autodl 镜像 <code>datawhale-navigation</code> 可免配置直接跑；算法环境需 <code>pip install ultralytics openai transformers</code>；本地部署需 <code>pip install accelerate modelscope</code> 并用 <code>modelscope download</code> 拉权重（注意把模型权重放到独立文件夹）。</li>
+</ul>
+<h3 id="4-无人机多模态大模型--groundingdino-实践">4. 无人机多模态大模型 + GroundingDINO 实践</h3>
+<ul>
+<li><strong>核心思路</strong>：结合 <strong>DeepSeek 大语言模型 + Grounding DINO 的多模态开放识别</strong>，形成“自我感知 → 自主行为”的闭环：Grounding DINO 作为开放识别大模型，返回环境中各物体的标签与位置；DeepSeek 根据 prompt 处理用户输入并<strong>自主生成无人机可执行的 Python 代码</strong>，完成指定任务。教程面向“熟 Python 基础即可”，零基础可参考 datawhale 的 happy-llm 等。</li>
+<li><strong>环境</strong>：Windows、Python ≥3.10、PyTorch、GroundingDINO（<code>git clone</code> 后 <code>pip install -e .</code>，并按 v0.1.0-alpha 下载 <code>groundingdino_swint_ogc.pth</code> 权重）、AirSim 环境（直接运行 <code>env</code> 中的 <code>House.exe</code>，从 Datawhale <code>house_win</code> 下载）、Gradio（<code>pip install --upgrade gradio</code>）。</li>
+<li><strong>项目总体框架</strong>：① 定义无人机函数库 → ② 用大语言模型提示工程描述任务并控制无人机 → ③ 用 GroundingDINO 开放目标检测识别任务所需物体 → ④ 用 Gradio 实现对话执行网页可视化。</li>
+<li><strong>无人机函数库（工具/技能）</strong>：<code>aw.takeoff()</code>（起飞）、<code>aw.land()</code>（着陆）、<code>aw.get_image()</code>（前置摄像头渲染图像，需在 <code>ob_objects</code> 前调用）、<code>aw.get_drone_position()</code>（返回当前位置 XYZ）、<code>aw.turn(angle)</code>（按度数转向）、<code>aw.move(distance)</code>（直线前进米数）、<code>aw.ob_objects(obj_name_list)</code>（返回环境中观测到的物体名称/距离/角度，如 <code>['yellow duck', 'coca cola', 'mirror', 'flower']</code>）。</li>
+<li><strong>DeepSeek API 调用</strong>：<code>OpenAI(api_key=..., base_url=&quot;https://api.deepseek.com&quot;, http_client=httpx.Client(verify=False))</code>，<code>model=&quot;deepseek-chat&quot;</code>（可换成 deepseek 其他模型），<code>temperature=0</code>。<code>ask()</code> 函数维护 <code>chat_history</code> 并调用 <code>client.chat.completions.create</code>。</li>
+<li><strong>提示工程与输出约束</strong>：<code>prompt.txt</code> 约束大模型输出格式——<code>问题：</code>（可提出澄清，只需标注“问题”）、<code>代码：</code>（输出达到目标的 python 代码命令）、<code>原因：</code>（解释为何如此）。据此用 <code>extract_python_code()</code> 从模型输出中正则抽取 python 代码块，剔除开头的 <code>python</code> 关键字后 <code>exec</code> 执行。</li>
+<li><strong>Gradio 可视化</strong>：<code>gr.Blocks()</code> 布局，左侧 chatbot + 输入框 + 清空按钮（<code>respond</code> 调用 <code>ask</code> → 抽取并 <code>exec</code> 代码），右侧图片展示；<code>demo.launch()</code> 运行于本地 URL <code>http://127.0.0.1:7860</code>（设 <code>share=True</code> 可生成公链）。</li>
+<li><strong>执行流程</strong>：① 运行 <code>env/house.exe</code> 打开环境 → ② 运行 <code>main_gradio.py</code> 得到本地 URL → ③ 在终端输入指令（如“请起飞”“请寻找 yellow duck 并飞到它的面前”“谢谢你”），自动生成并执行对应代码。</li>
+<li><strong>参考</strong>：论文 <em>ChatGPT for Robotics: Design Principles and Model Abilities</em>；环境参考 AIStudio（用文心大模型飞飞机-多模态感知大模型）。</li>
+</ul>
+<h2 id="实践--上手要点">实践 / 上手要点</h2>
+<p>按“能跑通、依赖清晰、由易到难”的顺序给出建议：</p>
+<ul>
+<li>
+<p><strong>最容易上手：无人机多模态大模型（推荐先跑）</strong></p>
+<ul>
+<li><strong>依赖</strong>：Windows、Python≥3.10、PyTorch、GroundingDINO、AirSim（House.exe）、Gradio、DeepSeek API Key。</li>
+<li><strong>难度</strong>：低。只需装好 GroundingDINO（<code>pip install -e .</code> + 下载 <code>groundingdino_swint_ogc.pth</code>）与 AirSim 环境，填入 API Key 即可跑通“对话→生成代码→执行”。</li>
+<li><strong>上手顺序</strong>：先运行 <code>house.exe</code> 打开 AirSim 环境 → 运行 <code>main_gradio.py</code> → 在网页对话中输入指令，观察自动生成并执行代码。</li>
+</ul>
+</li>
+<li>
+<p><strong>主体实践：具身导航综合入门实践（推荐其次）</strong></p>
+<ul>
+<li><strong>依赖</strong>：habitat-sim 0.2.5、habitat-lab 0.2.5（同版本）、ultralytics、openai（API 模式）或 modelscope/accelerate + Qwen3-VL-4B 权重（local 模式）；数据集 <code>habitat_test_scenes</code>。</li>
+<li><strong>难度</strong>：中。环境安装（conda + habitat）与模型权重下载是主要门槛；但提供了 <strong>Autodl 镜像 <code>datawhale-navigation</code></strong> 可跳过环境配置，且附带三个无需额外依赖的单文件测试（<code>local_test.py</code> / <code>api_test.py</code> / <code>yolo_test.py</code>）。</li>
+<li><strong>上手顺序</strong>：建议先跑单文件测试（<code>yolo_test.py</code> 观察 YOLOv8 vs yolo-world 的开放检测差异，<code>local_test.py</code> 用 modelscope 部署本地模型，<code>api_test.py</code> 用 API 调用）→ 再进入完整框架 <code>main.py</code>，通过 <code>--mode local/api</code> 切换大模型调用形式；用纯 API 模式最快看到“感知-决策-规划-执行”闭环。</li>
+</ul>
+</li>
+<li>
+<p><strong>进阶：BitVLA 复现</strong></p>
+<ul>
+<li><strong>依赖</strong>：Linux（Ubuntu 22.04）、NVIDIA GPU、CUDA（cu124 版 torch）、torch 2.5.0、openvla-oft、transformers、LIBERO、bitvla；单卡训练 batch_size=1 需约 <strong>36GB 显存</strong>，libbero spatial 全量微调约 <strong>1 个多小时</strong>。</li>
+<li><strong>难度</strong>：较高。涉及完整训练管线与多依赖（openvla-oft / LIBERO / bitvla），且作者实际跑下来<strong>评估成功率偏低</strong>，需要读官方 openvla-oft 评估作对照。</li>
+<li><strong>顺序</strong>：先跑 <code>run_libero_eval_bitnet.py</code> 用转换好的检查点评估（注意 numpy 版本 <code>&gt;=1.23.5,&lt;2.0</code>），再决定是否 <code>bash ft_bitvla_libero_spatial.sh</code> 微调。对算力不足的学习者可先只跑评估脚本理解流程，不必训练。</li>
+</ul>
+</li>
+<li>
+<p><strong>OmniGibson</strong>：暂无正文可跑通，需等章节补充（待完善/🚧）。</p>
+</li>
+</ul>
+<h2 id="相关资源与备注">相关资源与备注</h2>
+<h3 id="论文--项目--数据集名称与用途">论文 / 项目 / 数据集名称与用途</h3>
+<ul>
+<li><strong>BitVLA</strong>：位级量化 VLA 模型项目（<code>hongyuw/bitvla-bitsiglipL-224px-bf16</code>），微调/评估依赖 <code>openvla-oft</code>、<code>transformers</code>、<code>LIBERO</code>；评估基准 <code>libero_spatial</code>。参考 openvla-oft 官方 LIBERO 评测（<code>moojink/openvla-oft</code>）。</li>
+<li><strong>LIBERO</strong>：终身学习机器人操控基准（<code>Lifelong-Robot-Learning/LIBERO</code>），用于 VLA 微调与评估。</li>
+<li><strong>habitat-sim / habitat-lab</strong>：Facebook 的具身仿真平台与算法库，本导航框架的核心仿真与规划器（<code>GreedyGeodesicFollower</code>），数据集 <code>habitat_test_scenes</code>。</li>
+<li><strong>YOLOv8（ultralytics）/ YOLO-World</strong>：目标检测模型，YOLO-World 支持开放词汇自定义检测（需 <code>yolov8l-world.pt</code>），用于视觉感知。</li>
+<li><strong>Qwen3-VL-4B-Instruct / Qwen2.5-VL</strong>：多模态大模型，作为导航 VLM 决策引擎（modelscope 下载，阿里云百炼平台 API 也可调用）。</li>
+<li><strong>阿里云百炼平台</strong>：提供 Qwen-VL 系列模型 API（<code>API_BASE_URL</code>、<code>API_KEY</code>、<code>API_MODEL_NAME</code>）。</li>
+<li><strong>3DGS 相关论文</strong>（解决 2D 转 3D 误差的推荐方案）：<strong>GaussNav</strong>（中科大，实例级 3D 定位导航）、<strong>Towards Physically Executable 3D Gaussian for Embodied Navigation / SAGE-3D</strong>（浙大，语义与物理对齐 3DGS）、<strong>EmbodiedSAM / ESAM</strong>（清华，实时在线 3D 实例分割）。</li>
+<li><strong>GroundingDINO</strong>：开放词汇目标检测大模型（IDEA-Research），返回物体标签与位置；权重 <code>groundingdino_swint_ogc.pth</code>。</li>
+<li><strong>DeepSeek / deepseek-chat</strong>：大语言模型，负责按 prompt 生成无人机可执行代码。</li>
+<li><strong>AirSim（House.exe）</strong>：无人机仿真环境，从 Datawhale <code>house_win</code> 下载。</li>
+<li><strong>Gradio</strong>：用于大模型对话执行的可视化网页。</li>
+<li><strong>参考论文</strong>：<em>ChatGPT for Robotics: Design Principles and Model Abilities</em>；环境参考 AIStudio（文心大模型飞飞机-多模态感知大模型）。</li>
+<li><strong>3D-Mem</strong>、<strong>vlfm</strong>：导航教程致谢中提到的相关方法/项目（用于参考具身导航框架来源）。</li>
+</ul>
+<h3 id="待完善--待核实部分">待完善 / 待核实部分</h3>
+<ul>
+<li><strong>OmniGibson</strong>：<code>omnigibson.md</code> 为<strong>空占位文件（仅 1 行）</strong>，无正文、无论文思路、无复现要点，属于<strong>待完善/🚧</strong> 主题；其是否对应斯坦福 OmniGibson 通用具身仿真平台、以及其复现细节，<strong>源码未明确 / 待核实</strong>。</li>
+<li><strong>BitVLA</strong>：教程通过图片（飞书链接）展示环境配置、训练日志与结果，但<strong>图片无法从正文读取具体数值/画面</strong>；训练总参数量、组件参数量、显存、耗时等均来自正文中的 AI 日志分析，可作为参考，具体以实际复现为准。</li>
+<li><strong>导航框架未集成的高级内容</strong>：作者明确说明为控制代码量与安装流程，<strong>未加入</strong>图像分割、3D 高斯建图、vLLM 部署等，属于可自行补充的<strong>前瞻方案</strong>。</li>
+<li><strong>导航框架已知问题</strong>：感知误检与 2D 转 3D 坐标误差（贴墙薄目标投影到墙后）尚未在文中完全解决，仅给出上述 3DGS / 3D 实例分割论文作为改进方向。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/embodied/14-%E7%9B%B8%E5%85%B3%E5%8F%82%E8%80%83/">← 上一篇：14-相关参考</a>
+    <a class="pager right" href="/embodied/12-%E5%85%B7%E8%BA%AB%E6%99%BA%E8%83%BD%E9%9D%A2%E8%AF%95%E9%97%AE%E9%A2%98%E6%B1%87%E6%80%BB/">下一篇：12 具身智能面试问题汇总 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

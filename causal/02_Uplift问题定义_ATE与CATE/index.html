@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uplift 问题定义：ATE 与 CATE · Jack 的学习笔记</title><meta name="description" content=" 本阶段目标：把&quot;增量&quot;从直觉升级为严格记号（ATE / CATE / HTE），在合成数据上亲手做 &ldquo;分层看增量&rdquo;，并理解&quot;评估增量模型要的是排序能力&quot;； 预计阅读：35 分钟； 前置阅读：docs/01_从AB测试到增量思维（四类人群与潜在结果框架）； …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="Uplift 问题定义：ATE 与 CATE">
+<meta property="og:description" content=" 本阶段目标：把&quot;增量&quot;从直觉升级为严格记号（ATE / CATE / HTE），在合成数据上亲手做 &ldquo;分层看增量&rdquo;，并理解&quot;评估增量模型要的是排序能力&quot;； 预计阅读：35 分钟； 前置阅读：docs/01_从AB测试到增量思维（四类人群与潜在结果框架）； 配套代码：examples/01_基础_AB实验与增量直觉.py（本文的练习载 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/causal/02_Uplift%E9%97%AE%E9%A2%98%E5%AE%9A%E4%B9%89_ATE%E4%B8%8ECATE/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="active">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/causal/">🎯 Uplift 增量建模</a> · 
+      <span>2026-09-02</span>
+    </p>
+    <h1>Uplift 问题定义：ATE 与 CATE</h1>
+    <div class="article-meta">
+      <span>📅 2026-09-02</span>
+      <span>⏱ 6 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/uplift-learning-path/blob/main/docs/02_Uplift%e9%97%ae%e9%a2%98%e5%ae%9a%e4%b9%89_ATE%e4%b8%8eCATE.md" target="_blank" rel="noopener">uplift-learning-path</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/uplift-learning-path/">uplift-learning-path</a><a class="tag" href="/tags/Uplift/">Uplift</a><a class="tag" href="/tags/%E5%9B%A0%E6%9E%9C%E6%8E%A8%E6%96%AD/">因果推断</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#0-从一句话到一个公式">0. 从一句话到一个公式</a></li>
+    <li><a href="#1-正式定义atecate-与-hte">1. 正式定义：ATE、CATE 与 HTE</a>
+      <ul>
+        <li><a href="#11-整体平均增量ate">1.1 整体平均增量：ATE</a></li>
+        <li><a href="#12-分层条件增量cate">1.2 分层/条件增量：CATE</a></li>
+        <li><a href="#13-异质性处理效应hte">1.3 异质性处理效应（HTE）</a></li>
+        <li><a href="#14-记号串讲把一句话翻译成公式">1.4 记号串讲：把一句话翻译成公式</a></li>
+      </ul>
+    </li>
+    <li><a href="#2-数学定义-vs-现实障碍cate-也需要反事实">2. 数学定义 vs 现实障碍：CATE 也需要&quot;反事实&quot;</a></li>
+    <li><a href="#3-动手在合成数据上分层看增量">3. 动手：在合成数据上&quot;分层看增量&quot;</a>
+      <ul>
+        <li><a href="#31-先把生成公式翻译成人群规则">3.1 先把生成公式翻译成人群规则</a></li>
+        <li><a href="#32-分层看增量--层内两组均值差">3.2 分层看增量 = 层内两组均值差</a></li>
+        <li><a href="#33-手工分层就是最朴素的增量模型">3.3 手工分层，就是最朴素的&quot;增量模型&quot;</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-观测数据-vs-实验数据一个必须知道但先不深究的坑">4. 观测数据 vs 实验数据：一个必须知道但先不深究的坑</a></li>
+    <li><a href="#5-评估一个增量模型要看什么排序能力不是点估计精度">5. 评估一个&quot;增量模型&quot;要看什么：排序能力，不是点估计精度</a>
+      <ul>
+        <li><a href="#51-决策需要的是谁排在前面">5.1 决策需要的是&quot;谁排在前面&quot;</a></li>
+        <li><a href="#52-仓库怎么评估排序能力下一阶段预告">5.2 仓库怎么评估排序能力（下一阶段预告）</a></li>
+        <li><a href="#53-那点估计精度就完全没用了吗">5.3 那点估计精度就完全没用了吗？</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-练习引导跑通示例脚本对比整体与分层">6. 练习引导：跑通示例脚本，对比&quot;整体&quot;与&quot;分层&quot;</a>
+      <ul>
+        <li><a href="#常见误区清单">常见误区清单</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-小结表">7. 小结表</a></li>
+    <li><a href="#8-自测题">8. 自测题</a></li>
+    <li><a href="#9-参考答案">9. 参考答案</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本阶段目标：把&quot;增量&quot;从直觉升级为严格记号（ATE / CATE / HTE），在合成数据上亲手做
+&ldquo;分层看增量&rdquo;，并理解&quot;评估增量模型要的是排序能力&quot;；
+预计阅读：35 分钟；
+前置阅读：<a href="/causal/01_%E4%BB%8EAB%E6%B5%8B%E8%AF%95%E5%88%B0%E5%A2%9E%E9%87%8F%E6%80%9D%E7%BB%B4/">docs/01_从AB测试到增量思维</a>（四类人群与潜在结果框架）；
+配套代码：<code>examples/01_基础_AB实验与增量直觉.py</code>（本文的练习载体）；
+配套练习：文末自测题（含一道手算题），以及 6 节的运行引导。</p>
+</blockquote>
+<hr>
+<h2 id="0-从一句话到一个公式">0. 从一句话到一个公式</h2>
+<p><code>docs/01</code> 留下的问题是：<strong>&ldquo;干预对谁最有效？&rdquo;</strong> 本文把这句话翻译成数学。</p>
+<p>先约定统一的记号（整条学习路径都用这一套，请务必记牢）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>记号</th>
+					<th>含义</th>
+					<th>备注</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>$w$</td>
+					<td>干预指示：1 = 被干预（treatment），0 = 未干预（control）</td>
+					<td>也叫 treatment</td>
+			</tr>
+			<tr>
+					<td>$y$</td>
+					<td>观测到的结果（购买额/是否转化…）</td>
+					<td>现实里唯一能看到的结果</td>
+			</tr>
+			<tr>
+					<td>$Y(1)$ / $Y(0)$</td>
+					<td>潜在结果：如果被/不被干预时的结果</td>
+					<td>二者只观测得到其一</td>
+			</tr>
+			<tr>
+					<td>$X$</td>
+					<td>协变量 / 特征（$x_1, x_2, \dots$）</td>
+					<td>用户画像、行为等</td>
+			</tr>
+			<tr>
+					<td>$\tau_i$</td>
+					<td>个体增量 $Y_i(1)-Y_i(0)$</td>
+					<td>观测不到（反事实难题）</td>
+			</tr>
+			<tr>
+					<td><strong>ATE</strong></td>
+					<td>Average Treatment Effect：$E[Y(1)-Y(0)]$</td>
+					<td>整体平均增量</td>
+			</tr>
+			<tr>
+					<td><strong>CATE</strong></td>
+					<td>Conditional ATE：$\tau(x) = E[Y(1)-Y(0)\mid X=x]$</td>
+					<td>分层/条件增量</td>
+			</tr>
+			<tr>
+					<td><strong>HTE</strong></td>
+					<td>Heterogeneous Treatment Effects</td>
+					<td>&ldquo;增量因人而异&quot;这种现象本身</td>
+			</tr>
+	</tbody>
+</table>
+<blockquote>
+<p>记法提醒：本文及后续文档统一用 $Y(1)$、$Y(0)$ 表示潜在结果，用 $\tau(x)$ 表示
+CATE，用 $\widehat{\tau}(x)$ 表示模型对 CATE 的<strong>估计</strong>。看到&quot;帽子&quot;就想到&quot;估计值&rdquo;。</p>
+</blockquote>
+<hr>
+<h2 id="1-正式定义atecate-与-hte">1. 正式定义：ATE、CATE 与 HTE</h2>
+<h3 id="11-整体平均增量ate">1.1 整体平均增量：ATE</h3>
+<p>$$ATE = E\big[Y(1) - Y(0)\big]$$</p>
+<p>读作&quot;潜在结果之差的期望&quot;，大白话就是&quot;<strong>把全人群都干预一遍的平均收益</strong>，减去
+全人群都不干预的平均收益&quot;。在 RCT 下（<code>docs/01</code> 4 节已证），它等于两组均值差：</p>
+<p>$$ATE = E[y \mid w=1] - E[y \mid w=0]$$</p>
+<p><code>docs/01</code> 的示例打印出的整体 ATE 约 0.78（<code>seed=42</code> 的一次抽样估计；该数据的真实平均增量
+E[τ] ≈ 0.82），指的就是这个量：平均而言，干预让人群结果提高约 0.8 个单位。</p>
+<h3 id="12-分层条件增量cate">1.2 分层/条件增量：CATE</h3>
+<p>ATE 把人群揉成一个数。现在把它&quot;切细&quot;：<strong>给定特征 $X=x$ 的那一小撮人</strong>的平均增量：</p>
+<p>$$\tau(x) = E\big[Y(1) - Y(0) \mid X = x\big]$$</p>
+<p>读作&quot;条件平均处理效应&quot;，大白话是&quot;<strong>长得像 $x$ 这样的一类人，平均增量是多少</strong>&quot;。
+如果 $x$ 只取&quot;是否说服型&quot;两个值，那 CATE 就退化成 <code>docs/01</code> 那张人群分层表：</p>
+<ul>
+<li>$x_1 &gt; 0.5$（说服型）→ $\tau(x) \approx +2.5$，值得投放；</li>
+<li>$x_2 &lt; -0.8$（沉睡狗）→ $\tau(x) \approx -1.2$，千万别投放；</li>
+<li>其余 → $\tau(x) \approx +0.3$，微弱正向。</li>
+</ul>
+<p><strong>CATE 与 ATE 的关系</strong>可以用一个公式记住：对所有人群的 CATE 再求一次平均，
+就回到 ATE（这就是&quot;全期望公式&quot;的直观版本）：</p>
+<p>$$E_X\big[\tau(X)\big] = ATE$$</p>
+<p>类比：全校平均提分（ATE）= 各班平均提分（各班 CATE）按人数加权再平均。
+<strong>如果所有班的提分都一样，ATE 就够用了；正因为不同，才需要 CATE。</strong></p>
+<h3 id="13-异质性处理效应hte">1.3 异质性处理效应（HTE）</h3>
+<p>&ldquo;不同的人增量不同&quot;这件事本身有个名字：<strong>异质性处理效应（HTE）</strong>。
+它是 Uplift 建模的<strong>存在前提</strong>——如果天下所有人都对干预有相同反应，那做一次 A/B
+测试就够了，根本不需要增量模型。所以每次动手前先问自己一句：</p>
+<blockquote>
+<p>这个人群里，增量真的因人而异吗？差异大到值得为&quot;找出谁增量大&quot;花钱建模吗？</p>
+</blockquote>
+<h3 id="14-记号串讲把一句话翻译成公式">1.4 记号串讲：把一句话翻译成公式</h3>
+<p>刚学记号时最容易晕：一句话、一个符号、一堆公式对不上号。做个&quot;翻译练习&quot;就能打通。
+试着把下面几句业务话术翻成记号：</p>
+<table>
+	<thead>
+			<tr>
+					<th>业务话术</th>
+					<th>记号</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>&ldquo;整体上，发券平均带来约 0.78 的提升&rdquo;</td>
+					<td>$ATE \approx 0.78$</td>
+			</tr>
+			<tr>
+					<td>&ldquo;对 $x_1 &gt; 0.5$ 这类说服者，发券平均带来约 2.5 的提升&rdquo;</td>
+					<td>$\tau(x) \approx 2.5$，$x$ = &ldquo;特征满足 $x_1 &gt; 0.5$ 的那一类人&rdquo;</td>
+			</tr>
+			<tr>
+					<td>&ldquo;模型告诉我，某个新用户的增量估计是 1.7&rdquo;</td>
+					<td>$\widehat{\tau}(x) \approx 1.7$</td>
+			</tr>
+	</tbody>
+</table>
+<p>注意第 2、3 句的差别：第 2 句是<strong>一整类人的平均值</strong>（真值，只有 Oracle 才知道）；
+第 3 句是<strong>对某个特定用户的估计值</strong>（模型输出，所以带&quot;帽子&rdquo;）。读后续文档时，
+先问自己&quot;这个量带不带帽子？是平均还是个体？&quot;——能答上来，记号这关就过了。</p>
+<hr>
+<h2 id="2-数学定义-vs-现实障碍cate-也需要反事实">2. 数学定义 vs 现实障碍：CATE 也需要&quot;反事实&quot;</h2>
+<p>先别高兴太早：$\tau(x) = E[Y(1)-Y(0)\mid X=x]$ 写起来优雅，算起来却要面对
+<code>docs/01</code> 4 节的反事实难题——$Y(1)$ 与 $Y(0)$ 对每个人只能观测到一个。</p>
+<p>RCT 帮我们解决的是<strong>平均层面</strong>：随机化让 $w \perp (Y(1), Y(0))$，于是</p>
+<p>$$E[Y(1)\mid X=x] = E[y \mid w=1, X=x], \qquad E[Y(0)\mid X=x] = E[y \mid w=0, X=x]$$</p>
+<p>即在<strong>每个特征格子内部</strong>，干预组/对照组依然&quot;长得一样&quot;，所以格子内的两组均值差
+就是该格子的 CATE 估计：</p>
+<p>$$\widehat{\tau}(x) = \text{mean}(y \mid w=1, X=x) - \text{mean}(y \mid w=0, X=x)$$</p>
+<p>这就是本文 3 节要动手做的事。它同时也是所有增量模型的&quot;地基动作&quot;：
+<strong>先分层，再在层内比均值</strong>。Uplift Tree（<code>uplift.trees</code>）的分裂、T-Learner
+（<code>uplift.meta_learners</code>）的&quot;两组分别建模再相减&quot;，本质上都在自动做这件事，
+只是把&quot;手工分层&quot;换成了&quot;让模型学出一个更细的分层&quot;。</p>
+<blockquote>
+<p>直觉抓手：CATE 估计 = <strong>先&quot;找人&quot;（分层），再&quot;做 A/B&quot;（层内比均值）</strong>。
+特征空间切得越细，层内越同质，但每层样本越少、均值越不稳——这个&quot;细 vs 稳&quot;的
+张力会贯穿所有模型（对应树模型的 <code>max_depth</code> / <code>min_samples_leaf</code> 参数）。</p>
+</blockquote>
+<p>这里的第一个常见误区是<strong>把 CATE 当成个体值</strong>：$\tau(x)$ 说的是&quot;特征恰好等于 $x$ 的
+<strong>那一类人</strong>平均如何&quot;，不是&quot;这一个具体的人增量就是多少&quot;（<code>docs/01</code> 的&quot;坏消息 1&quot;）。
+看到高分用户，正确的说法是&quot;他所属的这一类人平均增量高&quot;，而不是&quot;他的增量就是 2.5&quot;。
+$\tau(x)$ 是一个<strong>人群层面的条件平均</strong>，这个定位贯穿全文，请务必钉死。</p>
+<hr>
+<h2 id="3-动手在合成数据上分层看增量">3. 动手：在合成数据上&quot;分层看增量&quot;</h2>
+<h3 id="31-先把生成公式翻译成人群规则">3.1 先把生成公式翻译成人群规则</h3>
+<p>仓库的 <code>uplift.data.generate_experiment_data</code> 按如下公式造假数据
+（<code>docs/01</code> 6 节已预告），其中 $I(\cdot)$ 是示性函数（条件成立取 1，否则取 0）：</p>
+<p>$$
+\begin{aligned}
+y_0 &amp;= 1.0 + 0.8,x_2 - 0.4,x_3 + \varepsilon, &amp;\varepsilon &amp;\sim N(0, \text{noise})\
+\tau(X) &amp;= \underbrace{2.5\cdot I(x_1 &gt; 0.5)}<em>{\text{说服型：大幅正向}} - \underbrace{1.2\cdot I(x_2 &lt; -0.8)}</em>{\text{沉睡狗：负向}} + 0.3\
+y_1 &amp;= y_0 + \tau(X)\
+y &amp;= w \cdot y_1 + (1 - w) \cdot y_0
+\end{aligned}
+$$</p>
+<p>对照 1.2 节，可以画一张&quot;特征区间 → 人群 → 理论增量&quot;的对应表
+（注意 $x_1 &gt; 0.5$ 与 $x_2 &lt; -0.8$ 可以<strong>同时成立</strong>，两区间有少量重叠）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>特征区间</th>
+					<th>人群</th>
+					<th>理论 $\tau(X)$</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>$x_1 &gt; 0.5$ 且 $x_2 \geq -0.8$</td>
+					<td>说服型（纯）</td>
+					<td>$2.5 + 0.3 = 2.8$</td>
+			</tr>
+			<tr>
+					<td>$x_2 &lt; -0.8$ 且 $x_1 \leq 0.5$</td>
+					<td>沉睡狗（纯）</td>
+					<td>$-1.2 + 0.3 = -0.9$</td>
+			</tr>
+			<tr>
+					<td>$x_1 \leq 0.5$ 且 $x_2 \geq -0.8$</td>
+					<td>其余（微弱正向）</td>
+					<td>$0 + 0.3 = 0.3$</td>
+			</tr>
+			<tr>
+					<td>$x_1 &gt; 0.5$ 且 $x_2 &lt; -0.8$</td>
+					<td>两者叠加（少量重叠）</td>
+					<td>$2.5 - 1.2 + 0.3 = 1.6$</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="32-分层看增量--层内两组均值差">3.2 分层看增量 = 层内两组均值差</h3>
+<p>下面的代码就是&quot;分层看&quot;的标准动作：<strong>手工切区间 → 层内算两组均值差</strong>。
+它不需要任何模型，是理解异质性的第一步，也是后面所有模型的&quot;及格线&quot;。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> numpy <span style="color:#66d9ef">as</span> np
+</span></span><span style="display:flex;"><span><span style="color:#f92672">import</span> pandas <span style="color:#66d9ef">as</span> pd
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 按公式定义四个互斥区间（注意严格对应 3.1 节的表）</span>
+</span></span><span style="display:flex;"><span>df[<span style="color:#e6db74">&#34;分组&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;其余(微弱正向)&#34;</span>
+</span></span><span style="display:flex;"><span>df<span style="color:#f92672">.</span>loc[(df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0.5</span>) <span style="color:#f92672">&amp;</span> (df[<span style="color:#e6db74">&#34;x2&#34;</span>] <span style="color:#f92672">&gt;=</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">0.8</span>), <span style="color:#e6db74">&#34;分组&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;说服型&#34;</span>
+</span></span><span style="display:flex;"><span>df<span style="color:#f92672">.</span>loc[(df[<span style="color:#e6db74">&#34;x2&#34;</span>] <span style="color:#f92672">&lt;</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">0.8</span>) <span style="color:#f92672">&amp;</span> (df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&lt;=</span> <span style="color:#ae81ff">0.5</span>), <span style="color:#e6db74">&#34;分组&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;沉睡狗&#34;</span>
+</span></span><span style="display:flex;"><span>df<span style="color:#f92672">.</span>loc[(df[<span style="color:#e6db74">&#34;x1&#34;</span>] <span style="color:#f92672">&gt;</span> <span style="color:#ae81ff">0.5</span>) <span style="color:#f92672">&amp;</span> (df[<span style="color:#e6db74">&#34;x2&#34;</span>] <span style="color:#f92672">&lt;</span> <span style="color:#f92672">-</span><span style="color:#ae81ff">0.8</span>), <span style="color:#e6db74">&#34;分组&#34;</span>] <span style="color:#f92672">=</span> <span style="color:#e6db74">&#34;重叠区&#34;</span>
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">层内增量</span>(g):
+</span></span><span style="display:flex;"><span>    y1 <span style="color:#f92672">=</span> g<span style="color:#f92672">.</span>loc[g[<span style="color:#e6db74">&#34;w&#34;</span>] <span style="color:#f92672">==</span> <span style="color:#ae81ff">1</span>, <span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>mean()   <span style="color:#75715e"># 层内干预组均值</span>
+</span></span><span style="display:flex;"><span>    y0 <span style="color:#f92672">=</span> g<span style="color:#f92672">.</span>loc[g[<span style="color:#e6db74">&#34;w&#34;</span>] <span style="color:#f92672">==</span> <span style="color:#ae81ff">0</span>, <span style="color:#e6db74">&#34;y&#34;</span>]<span style="color:#f92672">.</span>mean()   <span style="color:#75715e"># 层内对照组均值</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> pd<span style="color:#f92672">.</span>Series({<span style="color:#e6db74">&#34;人数&#34;</span>: len(g), <span style="color:#e6db74">&#34;干预组均值&#34;</span>: round(y1, <span style="color:#ae81ff">3</span>),
+</span></span><span style="display:flex;"><span>                      <span style="color:#e6db74">&#34;对照组均值&#34;</span>: round(y0, <span style="color:#ae81ff">3</span>), <span style="color:#e6db74">&#34;层内增量&#34;</span>: round(y1 <span style="color:#f92672">-</span> y0, <span style="color:#ae81ff">3</span>),
+</span></span><span style="display:flex;"><span>                      <span style="color:#e6db74">&#34;真实tau均值&#34;</span>: round(g[<span style="color:#e6db74">&#34;tau&#34;</span>]<span style="color:#f92672">.</span>mean(), <span style="color:#ae81ff">3</span>)})
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>print(df<span style="color:#f92672">.</span>groupby(<span style="color:#e6db74">&#34;分组&#34;</span>, observed<span style="color:#f92672">=</span><span style="color:#66d9ef">True</span>)<span style="color:#f92672">.</span>apply(层内增量))
+</span></span></code></pre></div><p>运行后观察两件事：</p>
+<ol>
+<li>每一行的「层内增量」都接近同行的「真实tau均值」（Oracle）——因为数据是 RCT，
+层内两组均值差确实无偏地估计了该层的 CATE；</li>
+<li>各层增量大不相同（约 +2.8 / −0.9 / +0.3 / +1.6）——<strong>整体 ATE≈0.78（真实 E[τ]≈0.82）
+根本藏不住这个异质性</strong>。层内增量那一列，就是一张手工版的&quot;增量模型输出表&quot;。</li>
+</ol>
+<blockquote>
+<p>把「整体」与「分层」对比着看，是本文最重要的一次动手体验：
+<strong>整体是一个数，分层是一张表；决策需要的是那张表。</strong></p>
+</blockquote>
+<h3 id="33-手工分层就是最朴素的增量模型">3.3 手工分层，就是最朴素的&quot;增量模型&quot;</h3>
+<p>把 3.2 节的动作再抽象一步：<strong>手工分层 = 一个基于规则的增量模型</strong>——输入用户的
+$x_1, x_2$，输出该层增量，规则就是&quot;落在哪个区间&quot;。它已经可以直接用于投放决策：
+给&quot;说服型&quot;层发券、绕开&quot;沉睡狗&quot;层。</p>
+<p>那为什么后续还需要更复杂的模型？因为手工分层有天花板：</p>
+<ol>
+<li><strong>维度灾难</strong>：特征一多，区间组合指数增长——3 个特征各切 2 段就有 8 格，10 个特征
+就没法手工枚举；</li>
+<li><strong>边界靠&quot;开卷答案&quot;</strong>：区间阈值 0.5、−0.8 来自已知公式；现实数据里没人告诉你边界
+在哪里，必须让模型自己学。</li>
+</ol>
+<p>树模型（<code>uplift.trees.UpliftTree</code>）与元学习器（<code>uplift.meta_learners</code>）做的正是这两件事：
+<strong>自动找边界、自动处理高维</strong>。手工分层是你理解它们的&quot;对照组&quot;和&quot;及格线&quot;。</p>
+<hr>
+<h2 id="4-观测数据-vs-实验数据一个必须知道但先不深究的坑">4. 观测数据 vs 实验数据：一个必须知道但先不深究的坑</h2>
+<p>本文 3 节能放心地&quot;层内比均值&quot;，全因为数据是 <strong>RCT</strong>：$w$ 完全随机，
+$w \perp X$（<code>docs/00</code> 4.2 的独立性）。随机化保证了层内干预组/对照组&quot;长得一样&quot;。</p>
+<p>现实业务里更常见的是<strong>观测数据（observational data）</strong>：谁被发券往往是运营<strong>主动选择</strong>
+的结果——他们可能专挑&quot;高价值用户&quot;发。这时 $w$ 不再随机，而是与特征 $X$ 相关，
+例如 $w$ 和 $x_2$（影响基线结果 $y_0$ 的特征）纠缠在一起。这种&quot;既影响是否被干预、
+又影响结果&quot;的变量叫<strong>混淆变量（confounder）</strong>。一旦存在混淆，层内两组均值差就混进了
+&ldquo;这两组人本来就不一样&quot;的成分，不再是干净的增量。</p>
+<p>理论上的解药叫<strong>无混淆假设（unconfoundedness / ignorability）</strong>，一句话直觉：</p>
+<blockquote>
+<p>把所有影响干预分配的特征都观测到并控制住之后，干预分配就像是&quot;条件随机&quot;的——
+在 $X=x$ 这一层内，$w$ 与潜在结果独立，层内比均值就重新有效了。</p>
+</blockquote>
+<p>一句话版本：<strong>&ldquo;控制住所有相关变量，观测数据也能当实验数据用。&rdquo;</strong> 但&quot;所有&quot;两个字很重
+——漏掉任何一个混淆变量，结论就可能系统性偏掉。这是因果推断里最深的坑之一，本文
+<strong>不做推导</strong>，只要求你先记住两个结论：</p>
+<ol>
+<li>无混淆假设<strong>无法从数据本身验证</strong>，只能靠领域知识论证&quot;该控制的都控制了&rdquo;；</li>
+<li>本仓库的练习<strong>统一使用 RCT 数据</strong>——先把&quot;无偏设定&quot;学透，再去碰观测数据的进阶话题
+（仓库后续 <code>docs/08</code> 会展开混淆与无混淆假设的进阶内容，届时再看）。</li>
+</ol>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行：感受一下&#34;RCT 的样子&#34;——w 与特征无关</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>df <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span><span style="display:flex;"><span>print(<span style="color:#e6db74">&#34;干预组/对照组 特征均值差（应≈0，因为 w 随机）：&#34;</span>)
+</span></span><span style="display:flex;"><span>print(df<span style="color:#f92672">.</span>groupby(<span style="color:#e6db74">&#34;w&#34;</span>)[[<span style="color:#e6db74">&#34;x1&#34;</span>, <span style="color:#e6db74">&#34;x2&#34;</span>, <span style="color:#e6db74">&#34;x3&#34;</span>, <span style="color:#e6db74">&#34;x4&#34;</span>]]<span style="color:#f92672">.</span>mean()<span style="color:#f92672">.</span>diff()<span style="color:#f92672">.</span>iloc[<span style="color:#ae81ff">1</span>])
+</span></span></code></pre></div><hr>
+<h2 id="5-评估一个增量模型要看什么排序能力不是点估计精度">5. 评估一个&quot;增量模型&quot;要看什么：排序能力，不是点估计精度</h2>
+<h3 id="51-决策需要的是谁排在前面">5.1 决策需要的是&quot;谁排在前面&quot;</h3>
+<p>增量模型 $\widehat{\tau}(x)$ 给出的是一堆数字。但业务决策通常长这样：</p>
+<blockquote>
+<p>预算只够覆盖 20% 的用户——<strong>把干预发给 $\widehat{\tau}(x)$ 最高的 20%</strong>。</p>
+</blockquote>
+<p>这个决策只关心一件事：<strong>模型排出的前 20%，是不是真的增量最大的一批人？</strong>
+至于第 17 个人的 $\widehat{\tau}$ 是 1.91 还是 2.05，对决策毫无影响。换句话说：
+<strong>增量模型好不好，取决于它的排序质量，而不是点估计的精确度。</strong></p>
+<p>为什么不能像普通回归那样看 MSE？因为：</p>
+<ol>
+<li><strong>没有标准答案可比</strong>：真实 $\tau_i$ 观测不到（反事实），你根本算不出每个样本的
+估计误差；现实数据里连&quot;Oracle&quot;都没有。</li>
+<li><strong>误差方向比误差大小重要</strong>：把增量 2.8 的说服者估成 2.0，只是少赚；
+把增量 −0.9 的沉睡狗估成 2.0，就会把券发给&quot;发了反而更差&quot;的人——<strong>排错序</strong>
+比&quot;估不准&quot;代价大得多。</li>
+</ol>
+<h3 id="52-仓库怎么评估排序能力下一阶段预告">5.2 仓库怎么评估排序能力（下一阶段预告）</h3>
+<p>仓库的 <code>uplift.metrics</code> 模块提供了一套专为&quot;排序&quot;设计的指标，先混个脸熟：</p>
+<table>
+	<thead>
+			<tr>
+					<th>函数</th>
+					<th>作用（一句话）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>uplift_curve(y, w, score)</code></td>
+					<td>按分数从高到低投放，画出&quot;累计增量 vs 投放比例&quot;曲线</td>
+			</tr>
+			<tr>
+					<td><code>qini_coefficient(y, w, score)</code></td>
+					<td>模型曲线比&quot;随机投放&quot;多出的面积，&gt;0 即有排序能力</td>
+			</tr>
+			<tr>
+					<td><code>auuc(y, w, score)</code></td>
+					<td>曲线下面积，越大越好（与 Qini 排序结论一致）</td>
+			</tr>
+			<tr>
+					<td><code>lift_table(y, w, score, quantiles=5)</code></td>
+					<td>把人群按分数分 5 桶，逐桶看真实增量是否单调下降</td>
+			</tr>
+	</tbody>
+</table>
+<p>这些指标怎么算、怎么解读、怎么用它们对比模型，是<strong>下一阶段</strong>的内容（届时会配套
+<code>uplift.meta_learners</code> 与 <code>uplift.trees</code> 的模型、以及 <code>uplift.plotting.plot_uplift_curves</code>
+的画图工具）。本文只要求你建立一条主线认知：</p>
+<blockquote>
+<p><strong>学增量模型 = 学&quot;怎么把 $\widehat{\tau}(x)$ 排得更准&quot;；评估它 = 看排序质量
+（Qini/AUUC/Lift Table），而不是点估计的 MSE。</strong></p>
+</blockquote>
+<h3 id="53-那点估计精度就完全没用了吗">5.3 那点估计精度就完全没用了吗？</h3>
+<p>也不能全盘否定点估计，它与排序是<strong>分工</strong>关系：排序决定&quot;给谁&quot;，点估计决定&quot;给多少&quot;。</p>
+<ul>
+<li><strong>预算测算</strong>：把排序前 20% 的 $\widehat{\tau}(x)$ 汇总，乘以客单价，就能估算这批投放
+的总回报——这需要&quot;量级大致对&quot;，不需要&quot;每个人都精确&quot;；</li>
+<li><strong>模型调参的粗筛</strong>：点估计的稳定性可以当快速信号，但最终拍板以排序指标为准；</li>
+<li><strong>Lift Table 是两者的桥梁</strong>：<code>uplift.metrics.lift_table(y, w, score, quantiles=5)</code>
+把点估计按分数分桶平均，再看桶内增量是否随分数单调变化——本质是&quot;用分桶点估计检验排序&quot;。</li>
+</ul>
+<p>所以准确的说法是：<strong>点估计服务于排序决策，而不是反过来要求模型把每个点都估准。</strong></p>
+<hr>
+<h2 id="6-练习引导跑通示例脚本对比整体与分层">6. 练习引导：跑通示例脚本，对比&quot;整体&quot;与&quot;分层&quot;</h2>
+<p>现在把 3 节的技能用仓库现成脚本完整走一遍。在仓库根目录运行：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-powershell" data-lang="powershell"><span style="display:flex;"><span><span style="color:#75715e"># Windows (PowerShell)</span>
+</span></span><span style="display:flex;"><span>python examples\01_基础_AB实验与增量直觉.py
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span><span style="color:#75715e"># macOS / Linux</span>
+</span></span><span style="display:flex;"><span>python examples/01_基础_AB实验与增量直觉.py
+</span></span></code></pre></div><p>脚本会打印整体 ATE 与分层观察结果。运行后请按下面的清单自查，每一问都对应本文一个知识点：</p>
+<ul>
+<li><input disabled="" type="checkbox"> 整体 ATE 的单次估计是不是约 0.78？（对应 1.1 节；理论真实平均增量
+$E[\tau] = 2.5\times 0.3085 - 1.2\times 0.2119 + 0.3 \approx 0.82$，其中 0.3085 =
+$P(x_1&gt;0.5)$、0.2119 = $P(x_2&lt;-0.8)$ 为正态分布查表值；抽样波动让单次估计略有出入）</li>
+<li><input disabled="" type="checkbox"> 分层后，&ldquo;说服型 / 沉睡狗 / 其余&quot;三组的增量是不是明显不同？（对应 HTE 与 CATE）</li>
+<li><input disabled="" type="checkbox"> 把整体 ATE 和分层增量放在一起看：整体为正的同时，有没有负增量的人群？
+这说明了什么？（对应&quot;平均掩盖异质性&rdquo;）</li>
+</ul>
+<p>改参数再玩一遍（每个改动都对应 <code>docs/00</code> 学过的一个概念）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 需在仓库根目录运行（交互式或存成脚本都行）</span>
+</span></span><span style="display:flex;"><span><span style="color:#f92672">from</span> uplift.data <span style="color:#f92672">import</span> generate_experiment_data
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 1) 把噪声调大：noise=3.0 → 层内均值差波动变大，分层估计更不稳（对应样本/方差直觉）</span>
+</span></span><span style="display:flex;"><span>df_big_noise <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>, noise<span style="color:#f92672">=</span><span style="color:#ae81ff">3.0</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 2) 把 tau_scale 调小：tau_scale=0.2 → 增量整体变小，异质性更难分辨</span>
+</span></span><span style="display:flex;"><span>df_small_effect <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">6000</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>, tau_scale<span style="color:#f92672">=</span><span style="color:#ae81ff">0.2</span>)
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 3) 把样本调小：n=400 → 每个分层里的人数变少，层内均值差更抖（对应 3 节&#34;细 vs 稳&#34;）</span>
+</span></span><span style="display:flex;"><span>df_few <span style="color:#f92672">=</span> generate_experiment_data(n<span style="color:#f92672">=</span><span style="color:#ae81ff">400</span>, seed<span style="color:#f92672">=</span><span style="color:#ae81ff">42</span>)
+</span></span></code></pre></div><p>对上面每个改动，用 3.2 节的&quot;层内增量&quot;函数重跑一遍，观察各层增量的估计值
+<strong>离真实 tau 均值更远还是更近</strong>。能解释清楚为什么，本文就真正过关了。</p>
+<h3 id="常见误区清单">常见误区清单</h3>
+<ul>
+<li><strong>误区 1：分层越细越好。</strong> 层内人太少时，均值差全是噪声——&ldquo;细 vs 稳&quot;的张力
+（第 2 节）会伴随所有增量模型；</li>
+<li><strong>误区 2：在观测数据上照搬本文公式。</strong> 无混淆假设不成立时，层内均值差是有偏的
+（第 4 节）；本仓库练习统一用 RCT，先把无偏设定学透；</li>
+<li><strong>误区 3：用 MSE 判断增量模型好坏。</strong> 应看排序指标 Qini / AUUC / Lift Table
+（第 5 节），具体算法在下一阶段展开；</li>
+<li><strong>误区 4：把 <code>tau</code> 列混进建模管线</strong>（当特征或当训练目标）。它只属于对照评估
+（Oracle），模型要用 $x_1..x_4, w, y$ 学 $\widehat{\tau}(x)$。</li>
+</ul>
+<hr>
+<h2 id="7-小结表">7. 小结表</h2>
+<table>
+	<thead>
+			<tr>
+					<th>概念</th>
+					<th>记号</th>
+					<th>一句话记住</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>平均处理效应</td>
+					<td>$ATE = E[Y(1)-Y(0)]$</td>
+					<td>全人群的平均增量，RCT 下=两组均值差</td>
+			</tr>
+			<tr>
+					<td>条件处理效应</td>
+					<td>$\tau(x) = E[Y(1)-Y(0)\mid X=x]$</td>
+					<td>某类人的平均增量：分层后的 A/B</td>
+			</tr>
+			<tr>
+					<td>异质性</td>
+					<td>HTE</td>
+					<td>增量因人而异——Uplift 建模的存在前提</td>
+			</tr>
+			<tr>
+					<td>层内估计</td>
+					<td>$\widehat\tau(x) = \bar y_{w=1,x} - \bar y_{w=0,x}$</td>
+					<td>先找人(分层)，再做 A/B(层内比均值)</td>
+			</tr>
+			<tr>
+					<td>无混淆假设</td>
+					<td>$w \perp (Y(1),Y(0)) \mid X$</td>
+					<td>控制住混淆后，观测≈实验（进阶见 docs/08）</td>
+			</tr>
+			<tr>
+					<td>模型评估</td>
+					<td>Qini / AUUC / Lift Table</td>
+					<td>看<strong>排序能力</strong>，不看点估计 MSE</td>
+			</tr>
+	</tbody>
+</table>
+<blockquote>
+<p>下一篇预告：评估篇——<code>uplift_curve</code> / Qini / AUUC / Lift Table 的来龙去脉，
+以及怎么用它们对比不同增量模型。学完本文，你已经能看懂&quot;分层增量表&rdquo;；
+下一阶段把它交给模型自动学出来。</p>
+</blockquote>
+<hr>
+<h2 id="8-自测题">8. 自测题</h2>
+<p><strong>1.（选择题）</strong> ATE 与 CATE 的关系是：
+A. CATE 是 ATE 的平方；B. 对所有人群的 CATE 按分布取期望回到 ATE；
+C. 二者没有关系；D. ATE 永远大于 CATE。</p>
+<p><strong>2.（选择题）</strong> 在 RCT 数据中，对&quot;$x_1 &gt; 0.5$ 且 $x_2 \geq -0.8$&ldquo;这一层估计 CATE，
+最合理的做法是：
+A. 直接用全样本两组均值差；B. 只在该层内部算&quot;干预组均值 − 对照组均值&rdquo;；
+C. 该层内部只算干预组均值；D. 该层样本太少，无法估计。</p>
+<p><strong>3.（简答题）</strong> 用一句话解释 HTE，并说明为什么&quot;如果 HTE 不存在，增量建模就没有意义&quot;。</p>
+<p><strong>4.（简答题）</strong> 为什么评估增量模型要看排序质量（Qini/AUUC），而不是点估计的 MSE？
+（提示：从&quot;决策用前 20%&ldquo;和&quot;真实 $\tau_i$ 观测不到&quot;两个角度回答。）</p>
+<p><strong>5.（简答题）</strong> 观测数据里为什么&quot;层内两组均值差&quot;可能不是干净的增量？
+一句话说出解药的名字与直觉。</p>
+<p><strong>6.（手算题）</strong> 仓库数据生成公式为
+$\tau(X) = 2.5,I(x_1&gt;0.5) - 1.2,I(x_2&lt;-0.8) + 0.3$。
+请<strong>不运行代码</strong>，直接写出以下两个分组的理论 $\tau$ 值，并说明你的计算过程：
+(1) $x_1 &gt; 0.5$ 且 $x_2 \geq -0.8$ 的人群；
+(2) $x_1 \leq 0.5$ 且 $x_2 &lt; -0.8$ 的人群。
+再写出：在 RCT 数据里，该组 CATE 的<strong>样本估计式</strong>长什么样。</p>
+<p><strong>7.（动手题）</strong> 用 <code>uplift.metrics.ate</code> 分别计算：全样本 ATE、说服型子群
+（<code>df[&quot;x1&quot;] &gt; 0.5</code>）的两组均值差、沉睡狗子群（<code>df[&quot;x2&quot;] &lt; -0.8</code>）的两组均值差。
+把三个结果与对应子群的 <code>tau</code> 均值对比（提示：说服型子群 <code>x1 &gt; 0.5</code> 里仍可能混入少量
+同时满足 <code>x2 &lt; -0.8</code> 的样本，其均值会略低于&quot;纯说服型&quot;的 2.8），回答：整体 ATE 能预测
+&ldquo;某个人群的增量&quot;吗？（提示：运行后对照 6 节清单的第 2 问。）</p>
+<hr>
+<h2 id="9-参考答案">9. 参考答案</h2>
+<details>
+<summary>点击展开</summary>
+<p><strong>1.（选择题）</strong> B。CATE 是条件化的 ATE，把 $\tau(X)$ 按 $X$ 的分布取期望就回到 ATE
+（全期望公式的直观版本：各班平均提分按人数加权 = 全校平均提分）。</p>
+<p><strong>2.（选择题）</strong> B。RCT 下每一层内部干预/对照组仍&quot;长得一样&rdquo;，层内两组均值差就是该层
+CATE 的无偏估计。A 得到的是全样本 ATE，不是该层 CATE。</p>
+<p><strong>3.（简答题）</strong> HTE 即&quot;处理效应随人群特征而异&rdquo;。如果所有人都对干预有相同反应，
+一个 ATE 就描述了一切，不需要建模去找&quot;谁增量大&quot;；正因为增量因人而异、且差异有规律
+（由 $X$ 决定），才值得用模型去学 $\tau(x)$。</p>
+<p><strong>4.（简答题）</strong> 两个角度：(1) 决策按分数排序取前 k% 投放，只关心排序对不对，
+1.91 还是 2.05 不影响&quot;发不发&quot;的决策；(2) 真实 $\tau_i$ 观测不到，根本没有逐样本
+标准答案可供计算 MSE，只能靠&quot;按分数分层后看真实增量是否单调&quot;这类排序指标间接检验。</p>
+<p><strong>5.（简答题）</strong> 观测数据里 $w$ 由运营选择而非随机，存在混淆变量同时影响 $w$ 与结果，
+层内两组&quot;本来就不一样&quot;，均值差混入选择偏差。解药是无混淆（可忽略性）假设：
+控制住所有相关变量后，层内 $w$ 相当于条件随机。进阶内容见仓库 <code>docs/08</code>。</p>
+<p><strong>6.（手算题）</strong> 代入示性函数：
+(1) $x_1 &gt; 0.5$ 成立取 1，$x_2 &lt; -0.8$ 不成立取 0，故
+$\tau = 2.5\times 1 - 1.2\times 0 + 0.3 = 2.8$；
+(2) $x_1 &gt; 0.5$ 不成立取 0，$x_2 &lt; -0.8$ 成立取 1，故
+$\tau = 2.5\times 0 - 1.2\times 1 + 0.3 = -0.9$。
+样本估计式（RCT 下）：$\widehat\tau = \text{mean}(y \mid w=1, x \in \text{该组}) - \text{mean}(y \mid w=0, x \in \text{该组})$，
+即该层内干预组均值减对照组均值。</p>
+<p><strong>7.（动手题）</strong> 三组估计约为：全样本 +0.78、说服型子群约 +2.5、沉睡狗子群约 −0.1
+（对照 <code>tau</code> 均值各约 0.81 / 2.55 / −0.13）。解释：说服型子群 <code>x1 &gt; 0.5</code> 中约有 21%
+的人同时满足 <code>x2 &lt; -0.8</code>，负向项把均值从&quot;纯说服型&quot;的 2.8 拉低到约 2.55；沉睡狗子群
+<code>x2 &lt; -0.8</code> 中约有 31% 的人满足 <code>x1 &gt; 0.5</code>，正向项把&quot;纯沉睡狗&quot;的 −0.9 抬高到约 −0.13。
+结论：<strong>整体 ATE 预测不了某个子群的增量</strong>——这正是需要 CATE 的原因。</p>
+</details>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/causal/03_%E8%AF%84%E4%BC%B0%E6%8C%87%E6%A0%87_UpliftCurve%E4%B8%8EQini/">← 上一篇：03 评估指标：Uplift Curve 与 Qini 系数——怎样才算&#34;排对了人&#34;</a>
+    <a class="pager right" href="/causal/01_%E4%BB%8EAB%E6%B5%8B%E8%AF%95%E5%88%B0%E5%A2%9E%E9%87%8F%E6%80%9D%E7%BB%B4/">下一篇：从 A/B 测试到增量思维 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

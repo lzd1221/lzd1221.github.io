@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 预训练与 Scaling Laws · Jack 的学习笔记</title><meta name="description" content=" 目标：理解「大模型是怎么练出来的」，读懂 LLaMA 级别论文，会用算力公式做估算。 广告迁移点：你在离线训练/样本配比/特征工程上的经验在这里高度相关——预训练本质上也是「数据工程 &#43; 大规模优化」。
+1. 语言建模任务（Language Modeling） 1.1 自监督的 Next Token …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="01 · 预训练与 Scaling Laws">
+<meta property="og:description" content=" 目标：理解「大模型是怎么练出来的」，读懂 LLaMA 级别论文，会用算力公式做估算。 广告迁移点：你在离线训练/样本配比/特征工程上的经验在这里高度相关——预训练本质上也是「数据工程 &#43; 大规模优化」。
+1. 语言建模任务（Language Modeling） 1.1 自监督的 Next Token Prediction 给定一段文本 &quot;今天天气真&quot;，模型预测下一个 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/01-%E9%A2%84%E8%AE%AD%E7%BB%83%E4%B8%8EScaling-Laws/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> · 
+      <span>2026-08-19</span>
+    </p>
+    <h1>01 · 预训练与 Scaling Laws</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-19</span>
+      <span>⏱ 3 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/02-%e8%bf%9b%e9%98%b6%e7%af%87/01-%e9%a2%84%e8%ae%ad%e7%bb%83%e4%b8%8eScaling-Laws.md" target="_blank" rel="noopener">llm-learning-notes</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a><a class="tag" href="/tags/%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95/">广告算法</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-语言建模任务language-modeling">1. 语言建模任务（Language Modeling）</a>
+      <ul>
+        <li><a href="#11-自监督的-next-token-prediction">1.1 自监督的 Next Token Prediction</a></li>
+        <li><a href="#12-一个例子">1.2 一个例子</a></li>
+        <li><a href="#13-损失与困惑度">1.3 损失与困惑度</a></li>
+      </ul>
+    </li>
+    <li><a href="#2-预训练数据工程和你做样本工程一样重要">2. 预训练数据工程（和你做样本工程一样重要）</a>
+      <ul>
+        <li><a href="#21-数据规模">2.1 数据规模</a></li>
+        <li><a href="#22-数据管道清洗--去重--配比--混入">2.2 数据管道（清洗 → 去重 → 配比 → 混入）</a></li>
+        <li><a href="#23-质量--数量">2.3 质量 &gt; 数量</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-scaling-laws为什么大就有用">3. Scaling Laws：为什么「大」就有用</a>
+      <ul>
+        <li><a href="#31-kaplan-scaling-lawsgpt-3-时代">3.1 Kaplan Scaling Laws（GPT-3 时代）</a></li>
+        <li><a href="#32-chinchilla2022推翻上述结论">3.2 Chinchilla（2022，推翻上述结论）</a></li>
+        <li><a href="#33-三条定律的现实意义">3.3 三条定律的现实意义</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-算力估算flops--6nd必会">4. 算力估算：FLOPs = 6ND（必会）</a>
+      <ul>
+        <li><a href="#41-公式">4.1 公式</a></li>
+        <li><a href="#42-算例训练-1b-模型100b-token">4.2 算例：训练 1B 模型、100B token</a></li>
+        <li><a href="#43-显存估算训练">4.3 显存估算（训练）</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-并行训练三板斧">5. 并行训练三板斧</a></li>
+    <li><a href="#6-训练稳定性的工程细节">6. 训练稳定性的工程细节</a></li>
+    <li><a href="#7-moe混合专家-大厂的路">7. MoE（混合专家）—— 大厂的路</a></li>
+    <li><a href="#8-上下文长度与外推">8. 上下文长度与外推</a></li>
+    <li><a href="#9-开源模型谱系2025-视角">9. 开源模型谱系（2025 视角）</a></li>
+    <li><a href="#10-动手任务">10. 动手任务</a></li>
+    <li><a href="#11-检查点">11. 检查点</a></li>
+    <li><a href="#12-参考资料">12. 参考资料</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>目标：理解「大模型是怎么练出来的」，读懂 LLaMA 级别论文，会用算力公式做估算。
+广告迁移点：你在离线训练/样本配比/特征工程上的经验在这里高度相关——预训练本质上也是「数据工程 + 大规模优化」。</p>
+</blockquote>
+<hr>
+<h2 id="1-语言建模任务language-modeling">1. 语言建模任务（Language Modeling）</h2>
+<h3 id="11-自监督的-next-token-prediction">1.1 自监督的 Next Token Prediction</h3>
+<p>给定一段文本 <code>&quot;今天天气真&quot;</code>，模型预测下一个 token 是 <code>&quot;好&quot;</code> 的概率：</p>
+<pre tabindex="0"><code>P(好 | 今天, 天气, 真) = model(上文)
+loss = -log P(好 | 上文)     # 交叉熵
+</code></pre><p><strong>妙处</strong>：不需要人工标注！互联网上海量文本天然自带「标签」（下一个 token 就是标签）。这就是<strong>自监督学习</strong>，也是大模型能吃到「所有文本」的原因。</p>
+<h3 id="12-一个例子">1.2 一个例子</h3>
+<pre tabindex="0"><code>文本: &#34;我喜欢吃苹果。&#34;
+训练样本:
+  输入 &#34;我喜欢&#34;          → 预测 &#34;吃&#34;
+  输入 &#34;我喜欢吃&#34;        → 预测 &#34;苹果&#34;
+  输入 &#34;我喜欢吃苹果&#34;    → 预测 &#34;。&#34;
+</code></pre><p>每次看固定窗口（如 2048 token），在窗口内每个位置都做一次预测 → 一个样本产生几千个监督信号，训练效率极高。</p>
+<h3 id="13-损失与困惑度">1.3 损失与困惑度</h3>
+<ul>
+<li>损失：平均交叉熵（per-token）</li>
+<li><strong>困惑度（Perplexity, PPL）</strong> = <code>exp(loss)</code>，直觉：「模型平均在多少个候选里犹豫」。PPL=5 表示平均 5 选 1</li>
+<li>困惑度越低越好，但<strong>困惑度低 ≠ 任务好用</strong>（评估局限，见应用篇-评估）</li>
+</ul>
+<hr>
+<h2 id="2-预训练数据工程和你做样本工程一样重要">2. 预训练数据工程（和你做样本工程一样重要）</h2>
+<h3 id="21-数据规模">2.1 数据规模</h3>
+<table>
+	<thead>
+			<tr>
+					<th>模型</th>
+					<th>参数量</th>
+					<th>训练 token 数</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>GPT-3</td>
+					<td>175B</td>
+					<td>300B</td>
+			</tr>
+			<tr>
+					<td>LLaMA-1</td>
+					<td>65B</td>
+					<td>1.4T</td>
+			</tr>
+			<tr>
+					<td>LLaMA-2</td>
+					<td>70B</td>
+					<td>2T</td>
+			</tr>
+			<tr>
+					<td>Qwen2.5</td>
+					<td>72B</td>
+					<td>18T</td>
+			</tr>
+			<tr>
+					<td>DeepSeek-V3</td>
+					<td>671B (MoE)</td>
+					<td>14.8T</td>
+			</tr>
+	</tbody>
+</table>
+<p>数据规模以 <strong>万亿 token</strong> 计——这是「大模型」真正大的地方之一。</p>
+<h3 id="22-数据管道清洗--去重--配比--混入">2.2 数据管道（清洗 → 去重 → 配比 → 混入）</h3>
+<ol>
+<li><strong>清洗</strong>：去 HTML 标签、去噪声、语言识别、质量过滤（用 classifier 或困惑度打分）</li>
+<li><strong>去重</strong>：MinHash 等做近似去重，防止测试集污染（泄漏）与冗余</li>
+<li><strong>配比</strong>：不同来源按比例采样（网页/书籍/代码/多语言），<strong>配比是超参</strong>，直接影响能力分布</li>
+<li><strong>课程学习</strong>：后期混入更多高质量数据（如代码、数学）</li>
+</ol>
+<h3 id="23-质量--数量">2.3 质量 &gt; 数量</h3>
+<p>LLaMA-1 的结论：只用 CommonCrawl 的 4.75% 高质量子集，效果反而更好。<strong>数据质量是预训练最大的杠杆</strong>——和你做广告样本清洗的道理完全一致。</p>
+<hr>
+<h2 id="3-scaling-laws为什么大就有用">3. Scaling Laws：为什么「大」就有用</h2>
+<h3 id="31-kaplan-scaling-lawsgpt-3-时代">3.1 Kaplan Scaling Laws（GPT-3 时代）</h3>
+<p>在计算预算 C 固定时，最优分配：</p>
+<pre tabindex="0"><code>参数量 N ∝ C^0.73，数据量 D ∝ C^0.27
+</code></pre><p>→ 结论：<strong>钱花在「加大模型」上比「加数据」上更划算</strong>（算力充裕时应优先加参数）。</p>
+<h3 id="32-chinchilla2022推翻上述结论">3.2 Chinchilla（2022，推翻上述结论）</h3>
+<p>Chinchilla 在<strong>同样算力下对比</strong>发现：数据与参数应该<strong>同步增长</strong>，最优配比是：</p>
+<pre tabindex="0"><code>D ≈ 20 × N
+</code></pre><p>即 70B 参数模型需要约 1.4T token（LLaMA-2 正是按这个配比做的）。<strong>过度加参数、数据不足，是浪费算力</strong>。</p>
+<blockquote>
+<p>一句话记忆：<strong>参数和数据要 1:20 地一起涨</strong>。现在（2025）业界实际训练倾向于数据更多（如 Qwen 远超 20 倍），因为数据被证明是更持续的瓶颈。</p>
+</blockquote>
+<h3 id="33-三条定律的现实意义">3.3 三条定律的现实意义</h3>
+<ol>
+<li>训练 loss 随「算力/参数/数据」呈<strong>幂律下降</strong>——不是玄学，是可预测的工程</li>
+<li>先做小规模实验（小模型 + 小数据）拟合出你自己的 scaling curve，再外推大实验——<strong>广告 AB 的思路</strong>！</li>
+<li>边际收益递减：到后期多 1 倍算力只降一点点 loss</li>
+</ol>
+<hr>
+<h2 id="4-算力估算flops--6nd必会">4. 算力估算：FLOPs = 6ND（必会）</h2>
+<h3 id="41-公式">4.1 公式</h3>
+<p>训练一个 N 参数模型、D 个 token，<strong>前向+反向</strong>总计算量约为：</p>
+<pre tabindex="0"><code>FLOPs ≈ 6 × N × D
+</code></pre><p>（前向 2ND，反向 2 倍 → 6ND；这个公式叫 &ldquo;the 6ND rule&rdquo;）</p>
+<h3 id="42-算例训练-1b-模型100b-token">4.2 算例：训练 1B 模型、100B token</h3>
+<pre tabindex="0"><code>FLOPs = 6 × 1e9 × 1e11 = 6e20
+</code></pre><p>用 8 张 H100（每张约 990 TFLOPS = 9.9e14 FLOPs/s，假设 40% MFU 利用率）：</p>
+<pre tabindex="0"><code>时间 ≈ 6e20 / (8 × 9.9e14 × 0.4) ≈ 1.9e5 秒 ≈ 2.2 天
+</code></pre><h3 id="43-显存估算训练">4.3 显存估算（训练）</h3>
+<p>训练显存 ≈ 模型参数 + 梯度 + 优化器状态 + 激活：</p>
+<table>
+	<thead>
+			<tr>
+					<th>项</th>
+					<th>1B 模型 FP16 示例</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>参数（FP16）</td>
+					<td>2 GB</td>
+			</tr>
+			<tr>
+					<td>梯度（FP16）</td>
+					<td>2 GB</td>
+			</tr>
+			<tr>
+					<td>AdamW 状态（fp32 双份：m、v）</td>
+					<td>8 GB</td>
+			</tr>
+			<tr>
+					<td>激活</td>
+					<td>与 batch/序列长度相关，可重计算省</td>
+			</tr>
+	</tbody>
+</table>
+<p>→ 训练一个 1B 模型单卡要 <strong>~12-16 GB 起</strong>；这就是为什么大模型训练需要多卡并行。</p>
+<hr>
+<h2 id="5-并行训练三板斧">5. 并行训练三板斧</h2>
+<table>
+	<thead>
+			<tr>
+					<th>并行方式</th>
+					<th>切什么</th>
+					<th>用途</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>数据并行（DP/DDD）</strong></td>
+					<td>batch 切到多卡，各自算梯度再同步</td>
+					<td>最简单，通信开销小</td>
+			</tr>
+			<tr>
+					<td><strong>张量并行（TP）</strong></td>
+					<td>单层权重切到多卡</td>
+					<td>单卡装不下权重时</td>
+			</tr>
+			<tr>
+					<td><strong>流水线并行（PP）</strong></td>
+					<td>按层切分给不同卡</td>
+					<td>减少显存，卡间串行</td>
+			</tr>
+			<tr>
+					<td><strong>ZeRO</strong></td>
+					<td>把优化器状态/梯度/参数分片（DeepSpeed）</td>
+					<td><strong>单卡显存极限利用</strong>，事实标准</td>
+			</tr>
+			<tr>
+					<td><strong>序列并行（SP）</strong></td>
+					<td>长序列切分</td>
+					<td>长上下文训练</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>结论</strong>：中小团队用 <strong>ZeRO + 数据并行</strong>；超大模型（&gt;70B 单卡装不下）才需要 TP/PP。<strong>你不需要成为并行专家</strong>，知道分工即可，微调用 LoRA 基本单卡搞定。</p>
+<hr>
+<h2 id="6-训练稳定性的工程细节">6. 训练稳定性的工程细节</h2>
+<ul>
+<li><strong>混合精度</strong>：FP16/BF16 训练 + FP32 主权重（master weights）——你调广告模型时可能已用过 AMP</li>
+<li><strong>BF16 &gt; FP16</strong>：BF16 动态范围大，训练大模型更稳（A100 起支持）</li>
+<li><strong>梯度裁剪</strong>：梯度范数 &gt; 1.0 时裁剪，防爆炸</li>
+<li><strong>Warmup + Cosine</strong>：前 1-2% 步 warmup，之后 cosine 衰减</li>
+<li><strong>学习率</strong>：约 <code>3e-4</code>（7B 级），与 batch 大小相关</li>
+<li><strong>Loss 监控</strong>：训练/验证 loss 曲线分离判断过拟合或数据问题</li>
+</ul>
+<hr>
+<h2 id="7-moe混合专家-大厂的路">7. MoE（混合专家）—— 大厂的路</h2>
+<ul>
+<li>把 FFN 换成多个「专家」，每 token 只激活 top-2 专家</li>
+<li>激活参数少、总参数多 → <strong>同样算力更强</strong>（DeepSeek-V3 671B 激活仅 37B）</li>
+<li>代价：通信复杂、路由不稳定、显存仍按总参数算</li>
+<li><strong>了解即可</strong>，开源的 MoE 模型（DeepSeek-V3、Qwen-MoE）直接可用</li>
+</ul>
+<hr>
+<h2 id="8-上下文长度与外推">8. 上下文长度与外推</h2>
+<ul>
+<li>训练时窗口固定（如 8K），推理时想让模型看 128K → 位置编码需要外推</li>
+<li>方案：<strong>RoPE 频率缩放（NTK 插值）、YaRN、长文本续训（LLM 主流做法）</strong></li>
+<li>商用模型（GPT-4 系列、Gemini）通过「长文本续训 + 长样本采样」做到百万级上下文</li>
+<li>长上下文的代价：KV Cache 显存（见基础篇 6.3）、注意力 O(n²)</li>
+</ul>
+<hr>
+<h2 id="9-开源模型谱系2025-视角">9. 开源模型谱系（2025 视角）</h2>
+<table>
+	<thead>
+			<tr>
+					<th>家族</th>
+					<th>特点</th>
+					<th>中文能力</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>LLaMA 1/2/3</td>
+					<td>开源标杆，生态最全</td>
+					<td>一般，需中文微调</td>
+			</tr>
+			<tr>
+					<td>Mistral / Mixtral</td>
+					<td>高效、MoE</td>
+					<td>一般</td>
+			</tr>
+			<tr>
+					<td><strong>Qwen2.5 系列</strong></td>
+					<td>中文强、指令强、工具调用好</td>
+					<td><strong>中文首选</strong></td>
+			</tr>
+			<tr>
+					<td>DeepSeek（V3/R1）</td>
+					<td>MoE + 强化学习推理（R1 是 o1 级开源）</td>
+					<td>中文强</td>
+			</tr>
+			<tr>
+					<td>GLM-4</td>
+					<td>中文强、Agent 生态好</td>
+					<td>中文强</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>给中文学习者的建议</strong>：原理学习用 LLaMA 系论文，<strong>实战优先 Qwen2.5</strong>（1.5B/7B/14B 都有，单卡可跑）。</p>
+<hr>
+<h2 id="10-动手任务">10. 动手任务</h2>
+<ol>
+<li>用 6ND 公式估算：训练 7B 模型、2T token，需要多少 H100 卡时？</li>
+<li>用 nanoGPT 训练一个 10M 参数模型（TinyShakespeare 或任意中文语料），画 loss 曲线</li>
+<li>把训练数据换成「你公众号/文档库的文本」，观察困惑度变化</li>
+<li>读 LLaMA 论文的 Table（数据配比、训练细节），把关键数字抄进笔记</li>
+</ol>
+<h2 id="11-检查点">11. 检查点</h2>
+<ul>
+<li><input disabled="" type="checkbox"> 能写出并解释 FLOPs = 6ND</li>
+<li><input disabled="" type="checkbox"> 能说出 Chinchilla 最优配比（D ≈ 20N）</li>
+<li><input disabled="" type="checkbox"> 能说出数据管道四大步</li>
+<li><input disabled="" type="checkbox"> 能解释 BF16 为什么比 FP16 稳</li>
+<li><input disabled="" type="checkbox"> 能说出 ZeRO / TP / PP 各自切什么</li>
+</ul>
+<h2 id="12-参考资料">12. 参考资料</h2>
+<ul>
+<li><code>Scaling Laws for Neural Language Models</code> (Kaplan et al., 2020)</li>
+<li><code>Training Compute-Optimal Large Language Models</code> (Chinchilla, Hoffmann et al., 2022)</li>
+<li><code>LLaMA: Open and Efficient Foundation Language Models</code> (Touvron et al., 2023)</li>
+<li><code>DeepSeek-V3 Technical Report</code> (2024) —— MoE + 训练工程细节</li>
+<li>苏剑林科学空间：预训练相关系列解读（中文）</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/02-%E7%9B%91%E7%9D%A3%E5%BE%AE%E8%B0%83%E4%B8%8EPEFT/">← 上一篇：02 · 监督微调（SFT）与 PEFT 高效微调</a>
+    <a class="pager right" href="/llm/03-%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%9C%BA%E5%88%B6%E4%B8%8ETransformer/">下一篇：03 · 注意力机制与 Transformer 架构（核心章） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
