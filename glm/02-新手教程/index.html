@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新手教程：从零构建、预训练并强化一个语言模型 · Jack 的学习笔记</title><meta name="description" content="这是一节 45–60 分钟的入门课。看完后，你应该理解一个完整的闭环：
+架构 → 随机初始化模型 → 预训练 → 可执行环境 → 采样 rollout → 奖励 → 策略更新 → 留出集评估 本节的教学目标不是“我们复现了一个前沿模型”，而是：“我能看清一个小型语言模型实验的每个环节、自己动手跑一遍，并判断模型是否真的 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="新手教程：从零构建、预训练并强化一个语言模型">
+<meta property="og:description" content="这是一节 45–60 分钟的入门课。看完后，你应该理解一个完整的闭环：
+架构 → 随机初始化模型 → 预训练 → 可执行环境 → 采样 rollout → 奖励 → 策略更新 → 留出集评估 本节的教学目标不是“我们复现了一个前沿模型”，而是：“我能看清一个小型语言模型实验的每个环节、自己动手跑一遍，并判断模型是否真的学到了东西。”
+0:00–3:00 —— 先展示结果 打开 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/glm/02-%E6%96%B0%E6%89%8B%E6%95%99%E7%A8%8B/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="active">GLM 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/glm/">🔬 GLM-5.3-Flash 从零实现</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>新手教程：从零构建、预训练并强化一个语言模型</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/TUTORIAL.md" target="_blank" rel="noopener">glm-5.3-flash-from-scratch-zh</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/glm-5.3-flash-from-scratch-zh/">glm-5.3-flash-from-scratch-zh</a><a class="tag" href="/tags/GLM/">GLM</a><a class="tag" href="/tags/%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0/">从零实现</a><a class="tag" href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">强化学习</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#000300--先展示结果">0:00–3:00 —— 先展示结果</a></li>
+    <li><a href="#3001000--搭建架构">3:00–10:00 —— 搭建架构</a></li>
+    <li><a href="#10001500--证明代码是真的">10:00–15:00 —— 证明代码是真的</a></li>
+    <li><a href="#15002200--无需下载数据集即可造数据">15:00–22:00 —— 无需下载数据集即可造数据</a></li>
+    <li><a href="#22003000--从随机权重开始预训练">22:00–30:00 —— 从随机权重开始预训练</a></li>
+    <li><a href="#30003800--把代码执行变成奖励">30:00–38:00 —— 把“代码执行”变成奖励</a></li>
+    <li><a href="#38004700--强化成功的生成">38:00–47:00 —— 强化成功的生成</a></li>
+    <li><a href="#47005400--打开确认集">47:00–54:00 —— 打开确认集</a></li>
+    <li><a href="#54006000--讲清楚哪里失败了">54:00–60:00 —— 讲清楚哪里失败了</a></li>
+    <li><a href="#入门练习">入门练习</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <p>这是一节 45–60 分钟的入门课。看完后，你应该理解一个完整的闭环：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>架构 → 随机初始化模型 → 预训练 → 可执行环境
+</span></span><span style="display:flex;"><span>     → 采样 rollout → 奖励 → 策略更新 → 留出集评估
+</span></span></code></pre></div><p>本节的教学目标不是“我们复现了一个前沿模型”，而是：<strong>“我能看清一个小型语言模型实验的每个环节、自己动手跑一遍，并判断模型是否真的学到了东西。”</strong></p>
+<h2 id="000300--先展示结果">0:00–3:00 —— 先展示结果</h2>
+<p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/charts/before-after-generation.png"><code>artifacts/charts/before-after-generation.png</code></a>。</p>
+<p>可以这样说：</p>
+<blockquote>
+<p>我们从一个随机初始化的 25.7M 参数模型出发。经过一分钟的预训练和两分半的强化学习，同一个从未见过的提示词，从“输出无效 Python 代码”变成了“输出正确函数”。在训练族系的 24 个确认任务上，贪心准确率从 0 提升到了 16。</p>
+</blockquote>
+<p>紧接着就要划清边界：<strong>这个模型借鉴了 GLM-5.3-Flash 的高层架构思想，但它并不是那个 320B 的正式发布模型。</strong></p>
+<h2 id="3001000--搭建架构">3:00–10:00 —— 搭建架构</h2>
+<p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/model.py"><code>glm53_flash/model.py</code></a>。</p>
+<p>讲授四个要点：</p>
+<ol>
+<li><strong>线性注意力</strong>（linear attention）携带一个紧凑的因果前缀状态。</li>
+<li>每第 4 层使用<strong>聚合稀疏注意力</strong>（gathered sparse attention）去检索选定的历史位置。</li>
+<li><strong>MoE 路由器</strong>激活 8 个路由专家中的 2 个，外加 1 个共享专家。</li>
+<li><strong>四条学习到的残差流</strong>（residual streams）让信息在网络中拥有多条通路。</li>
+</ol>
+<p>画出这张图：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>token 字节
+</span></span><span style="display:flex;"><span>    ↓
+</span></span><span style="display:flex;"><span>embedding 复制进四条流
+</span></span><span style="display:flex;"><span>    ↓
+</span></span><span style="display:flex;"><span>linear → linear → linear → sparse
+</span></span><span style="display:flex;"><span>    ↓               每层都带 MoE
+</span></span><span style="display:flex;"><span>重复三次
+</span></span><span style="display:flex;"><span>    ↓
+</span></span><span style="display:flex;"><span>归一化 → 预测下一个字节
+</span></span></code></pre></div><p>然后展示模型的“receipt”（档案）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>25,730,592  总参数量
+</span></span><span style="display:flex;"><span> 9,805,344  每个 token 的估计激活参数量
+</span></span><span style="display:flex;"><span>12 层
+</span></span><span style="display:flex;"><span>8 个路由专家，top-2
+</span></span><span style="display:flex;"><span>4 条残差流
+</span></span></code></pre></div><h2 id="10001500--证明代码是真的">10:00–15:00 —— 证明代码是真的</h2>
+<p>运行：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>./run_gpu.sh -m pytest -q
+</span></span></code></pre></div><p>解释这五项检查：</p>
+<ul>
+<li>tokenizer 的往返（round trip）一致；</li>
+<li>每份可信的参考答案都能通过；</li>
+<li>3:1 的注意力模式真实存在；</li>
+<li>未来 token 不能影响更早位置的 logits；</li>
+<li>激活参数量与总参数量的计数合理。</li>
+</ul>
+<p>要点很简单：<strong>在证明模型与评测器能工作之前，永远不要先花几分钟甚至几小时去训练。</strong></p>
+<h2 id="15002200--无需下载数据集即可造数据">15:00–22:00 —— 无需下载数据集即可造数据</h2>
+<p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/tasks.py"><code>glm53_flash/tasks.py</code></a>。</p>
+<p>一条预训练样本长这样：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># Complete this Python function.</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Return x plus one.</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">increment_abcdxyz</span>(x):
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> x <span style="color:#f92672">+</span> <span style="color:#ae81ff">1</span>
+</span></span></code></pre></div><p>操作类型、措辞和函数名都是<strong>确定性生成</strong>的。各数据集的随机种子不同：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>预训练样本  → 学习“预测下一个字节”
+</span></span><span style="display:flex;"><span>dev 样本    → 用来选择训练时长与超参
+</span></span><span style="display:flex;"><span>RL 样本     → 用来收集可执行奖励
+</span></span><span style="display:flex;"><span>确认集样本  → 最终结果，只打开一次
+</span></span></code></pre></div><p>要强调：<strong>正是因为有一份独立的确认集，我们才不能把“背下训练集”称作“学到了结果”。</strong></p>
+<h2 id="22003000--从随机权重开始预训练">22:00–30:00 —— 从随机权重开始预训练</h2>
+<p>运行 <a href="/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/"><code>README.md</code></a> 里的完整命令。</p>
+<p>用一句话解释因果语言建模：模型看到位置 <code>t</code> 之前的字节，学习去预测字节 <code>t+1</code>。</p>
+<p>展示第一张图表：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>step 0:   0/8 dev 任务
+</span></span><span style="display:flex;"><span>step 100: 2/8
+</span></span><span style="display:flex;"><span>step 200: 7/8
+</span></span><span style="display:flex;"><span>step 400: 8/8
+</span></span></code></pre></div><p>为什么用 checkpoint 100 去做 RL？因为 checkpoint 400 已经能解掉这个极小的 dev 基准，后训练已没有可见的提升空间；而 checkpoint 100 学到了 Python 的结构、但依然很弱，正好留出提升余地。</p>
+<h2 id="30003800--把代码执行变成奖励">30:00–38:00 —— 把“代码执行”变成奖励</h2>
+<p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/glm53_flash/evaluator.py"><code>glm53_flash/evaluator.py</code></a>。</p>
+<p>评测器<strong>不会</strong>再问另一个 LLM“这段代码看起来行不行”，而是在严格语法限制下运行候选代码，并比对精确输出。</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>全部测试通过   → +1.0
+</span></span><span style="display:flex;"><span>语法正确但答错 →  0.0
+</span></span><span style="display:flex;"><span>Python 无效    → -0.1
+</span></span></code></pre></div><p>这是本项目的关键研究机制：<strong>计算机可以无限量地给 rollout 打分，而无须把“参考答案”写进 RL 的目标里。</strong></p>
+<h2 id="38004700--强化成功的生成">38:00–47:00 —— 强化成功的生成</h2>
+<p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/scripts/train_rl.py"><code>scripts/train_rl.py</code></a>。</p>
+<p>对每个提示词：</p>
+<ol>
+<li>采样 16 条补全；</li>
+<li>逐条执行；</li>
+<li>减去其余 15 条样本的平均奖励；</li>
+<li>提高高于基线的样本的概率；</li>
+<li>降低低于基线的样本的概率。</li>
+</ol>
+<p>样本 <code>i</code> 的“留一法优势”（leave-one-out advantage）为：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>A_i = reward_i - mean(其他每一条样本的奖励)
+</span></span></code></pre></div><p>策略目标是 <code>A_i × log probability_i</code> 的负平均。第一节课不需要推导：<strong>只要奖励高于同伴，这条补全下次就更可能被采到。</strong></p>
+<p>运行 <a href="/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/"><code>README.md</code></a> 里的 RL 命令。在实测 GPU 上，1,536 个 rollout 耗时 155.5 秒。</p>
+<p>展示 dev 曲线：策略的精确 rollout 率从 RL 前的 4.2% 单调上升到 group 96 时的 45.8%。这就是选择 checkpoint 96——而不是事后才去确认集上挑“赢家”——的原因。</p>
+<h2 id="47005400--打开确认集">47:00–54:00 —— 打开确认集</h2>
+<p>运行两条贪心评估命令。<strong>在两个 checkpoint 之间不要改变解码设置。</strong></p>
+<p>展示：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>RL 之前：  0/24 贪心任务
+</span></span><span style="display:flex;"><span>RL 之后： 16/24 贪心任务
+</span></span></code></pre></div><p>然后运行采样评估并展示：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>RL 之前：13/192 条精确 rollout，9/24 pass@8
+</span></span><span style="display:flex;"><span>RL 之后：88/192 条精确 rollout，19/24 pass@8
+</span></span></code></pre></div><p>打开 <a href="/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/"><code>EXAMPLES.md</code></a>，大声朗读一条完整的“训练前/训练后”生成对比。</p>
+<h2 id="54006000--讲清楚哪里失败了">54:00–60:00 —— 讲清楚哪里失败了</h2>
+<p>打开 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/charts/family-results.png"><code>artifacts/charts/family-results.png</code></a>。</p>
+<p>诚实的结论包含三部分：</p>
+<ol>
+<li><strong>可执行奖励</strong>让预训练模型里潜在的 <code>increment</code> 和 <code>double</code> 解法，在新的函数名下变得可靠。</li>
+<li>它<strong>没能教会 <code>even</code></strong>，因为成功的探索依然太少。</li>
+<li>它<strong>降低了两个未训练技能的概率</strong>，暴露出灾难性干扰（catastrophic interference）。</li>
+</ol>
+<p>由此自然引出下一步实验：把当前聚焦的 RL 跑法与 <strong>KL 正则化 RL</strong> 或 <strong>把预训练样本混入每次更新的 replay</strong> 做对比，检验能否在保住 <code>square</code> 与 <code>list_sum</code> 的同时保留新学到的提升。</p>
+<h2 id="入门练习">入门练习</h2>
+<ol>
+<li>把 <code>group_size</code> 从 16 改成 4，预测奖励多样性会发生什么变化。</li>
+<li>只训练共享的语言模型头（tied head），比较速度与最终准确率。</li>
+<li>新增第 9 个操作族系，配 3 条隐藏测试。</li>
+<li>相对 checkpoint 100 加 KL 正则化，测量非目标族系的回归幅度。</li>
+<li>把二元奖励换成“通过测试比例”，观察是否出现奖励捷径。</li>
+</ol>
+<p>每道练习都只改变一个变量、有可执行的评测器、有训练前后的指标——这正是可信 AI 研究的基本形态。</p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/glm/03-%E6%96%B9%E6%B3%95%E4%B8%8E%E5%88%86%E6%9E%90%E6%8A%A5%E5%91%8A/">← 上一篇：方法与分析报告：可执行奖励后训练</a>
+    <a class="pager right" href="/glm/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B/">下一篇：项目总览与快速开始 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

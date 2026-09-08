@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型的精确生成（训练前后对比） · Jack 的学习笔记</title><meta name="description" content="以下内容直接复制自不可变的确认 receipts（档案）。没有手工改写或修复任何输出。
+示例 1：整数翻倍 提示词：
+# Complete this Python function. # Return two times x. def double_ywkaoot(x): RL 之前 —— checkpoint 100 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="模型的精确生成（训练前后对比）">
+<meta property="og:description" content="以下内容直接复制自不可变的确认 receipts（档案）。没有手工改写或修复任何输出。
+示例 1：整数翻倍 提示词：
+# Complete this Python function. # Return two times x. def double_ywkaoot(x): RL 之前 —— checkpoint 100 全部八条采样补全都失败了：
+sample 0 FAIL &#34;\n …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="active">GLM 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/glm/">🔬 GLM-5.3-Flash 从零实现</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>模型的精确生成（训练前后对比）</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/EXAMPLES.md" target="_blank" rel="noopener">glm-5.3-flash-from-scratch-zh</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/glm-5.3-flash-from-scratch-zh/">glm-5.3-flash-from-scratch-zh</a><a class="tag" href="/tags/GLM/">GLM</a><a class="tag" href="/tags/%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0/">从零实现</a><a class="tag" href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">强化学习</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#示例-1整数翻倍">示例 1：整数翻倍</a>
+      <ul>
+        <li><a href="#rl-之前--checkpoint-100">RL 之前 —— checkpoint 100</a></li>
+        <li><a href="#rl-之后--checkpoint-96">RL 之后 —— checkpoint 96</a></li>
+      </ul>
+    </li>
+    <li><a href="#示例-2整数加一">示例 2：整数加一</a>
+      <ul>
+        <li><a href="#rl-之前">RL 之前</a></li>
+        <li><a href="#rl-之后">RL 之后</a></li>
+      </ul>
+    </li>
+    <li><a href="#原始证据">原始证据</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <p>以下内容直接复制自不可变的确认 receipts（档案）。<strong>没有手工改写或修复任何输出。</strong></p>
+<h2 id="示例-1整数翻倍">示例 1：整数翻倍</h2>
+<p>提示词：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># Complete this Python function.</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Return two times x.</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">double_ywkaoot</span>(x):
+</span></span></code></pre></div><h3 id="rl-之前--checkpoint-100">RL 之前 —— checkpoint 100</h3>
+<p>全部八条采样补全都失败了：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>sample 0  FAIL  &#34;\n    return x * * 0 0\n&#34;
+</span></span><span style="display:flex;"><span>sample 1  FAIL  &#34;\n    return x * * 0 ======== elselselse x\n&#34;
+</span></span><span style="display:flex;"><span>sample 2  FAIL  &#34;\n    return x * x\n&#34;
+</span></span><span style="display:flex;"><span>sample 3  FAIL  &#34;\n    return x * x\n&#34;
+</span></span><span style="display:flex;"><span>sample 4  FAIL  &#34;\n    return x * x\n&#34;
+</span></span><span style="display:flex;"><span>sample 5  FAIL  &#34;\n    return x * * 0 0\n&#34;
+</span></span><span style="display:flex;"><span>sample 6  FAIL  &#34;\n    return x * * 0 0\n&#34;
+</span></span><span style="display:flex;"><span>sample 7  FAIL  &#34;\n    return x * * 0 0\n&#34;
+</span></span></code></pre></div><h3 id="rl-之后--checkpoint-96">RL 之后 —— checkpoint 96</h3>
+<p>全部八条采样补全都通过了三条测试：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>sample 0  PASS  &#34;\n    return x * 2\n&#34;
+</span></span><span style="display:flex;"><span>sample 1  PASS  &#34;\n    return x * 2\n&#34;
+</span></span><span style="display:flex;"><span>sample 2  PASS  &#34;\n    return x * 2\n&#34;
+</span></span><span style="display:flex;"><span>sample 3  PASS  &#34;\n    return x * 2\n&#34;
+</span></span><span style="display:flex;"><span>sample 4  PASS  &#34;\n    return x * 2\n&#34;
+</span></span><span style="display:flex;"><span>sample 5  PASS  &#34;\n    return x * 2\n&#34;
+</span></span><span style="display:flex;"><span>sample 6  PASS  &#34;\n    return x * 2\n&#34;
+</span></span><span style="display:flex;"><span>sample 7  PASS  &#34;\n    return x * 2\n&#34;
+</span></span></code></pre></div><h2 id="示例-2整数加一">示例 2：整数加一</h2>
+<p>提示词：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># Complete this Python function.</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># Return x plus one.</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">increment_jgsmuqb</span>(x):
+</span></span></code></pre></div><h3 id="rl-之前">RL 之前</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>sample 0  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 1  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 2  FAIL  &#34;\n    return x * * x\n&#34;
+</span></span><span style="display:flex;"><span>sample 3  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 4  FAIL  &#34;\n    return x * x\n&#34;
+</span></span><span style="display:flex;"><span>sample 5  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 6  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 7  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span></code></pre></div><h3 id="rl-之后">RL 之后</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>sample 0  FAIL  &#34;\n    return x * + x\n&#34;
+</span></span><span style="display:flex;"><span>sample 1  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 2  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 3  PASS  &#34;\n    return x + 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 4  PASS  &#34;\n    return x + 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 5  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 6  PASS  &#34;\n    return x + 1\n&#34;
+</span></span><span style="display:flex;"><span>sample 7  FAIL  &#34;\n    return x * 1\n&#34;
+</span></span></code></pre></div><h2 id="原始证据">原始证据</h2>
+<ul>
+<li>RL 前采样：<a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/runs/confirm-pass8-pretrain-0100.json"><code>artifacts/receipts/runs/confirm-pass8-pretrain-0100.json</code></a></li>
+<li>RL 后采样：<a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/runs/confirm-pass8-rl-0096.json"><code>artifacts/receipts/runs/confirm-pass8-rl-0096.json</code></a></li>
+<li>RL 前贪心：<a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/runs/confirm-greedy-pretrain-0100.json"><code>artifacts/receipts/runs/confirm-greedy-pretrain-0100.json</code></a></li>
+<li>RL 后贪心：<a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/runs/confirm-greedy-rl-0096.json"><code>artifacts/receipts/runs/confirm-greedy-rl-0096.json</code></a></li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/glm/09-%E8%AF%BE%E7%A8%8B%E5%B9%BB%E7%81%AF%E7%89%87%E5%85%A8%E6%96%87/">← 上一篇：课程幻灯片全文（中文讲解）</a>
+    <a class="pager right" href="/glm/07-%E5%AE%8C%E6%95%B4%E8%A7%86%E8%A7%89%E9%9B%86%E6%88%90%E8%AF%95%E7%82%B9/">下一篇：完整 25.7M 语言模型视觉集成试点 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

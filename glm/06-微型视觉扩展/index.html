@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微型 GLM-5.3-Flash 视觉通路 · Jack 的学习笔记</title><meta name="description" content="结果 “架构忠实”的教学通路已经实现，并且能在留出的生成 RGB 数字上学会任务。但在这次短时、单种子的运行中，它没有击败更简单的直接 patch 基线。
+模型 参数量 留出前准确率 留出后准确率 之前 loss 之后 loss 训练墙钟时间 忠实微型模型 60,924 0/200 119/200 5.580904 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="微型 GLM-5.3-Flash 视觉通路">
+<meta property="og:description" content="结果 “架构忠实”的教学通路已经实现，并且能在留出的生成 RGB 数字上学会任务。但在这次短时、单种子的运行中，它没有击败更简单的直接 patch 基线。
+模型 参数量 留出前准确率 留出后准确率 之前 loss 之后 loss 训练墙钟时间 忠实微型模型 60,924 0/200 119/200 5.580904 1.161805 2.517 s 直接 patch 基线 42,500 0/200 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/glm/06-%E5%BE%AE%E5%9E%8B%E8%A7%86%E8%A7%89%E6%89%A9%E5%B1%95/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="active">GLM 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/glm/">🔬 GLM-5.3-Flash 从零实现</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>微型 GLM-5.3-Flash 视觉通路</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/VISION_REPORT.md" target="_blank" rel="noopener">glm-5.3-flash-from-scratch-zh</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/glm-5.3-flash-from-scratch-zh/">glm-5.3-flash-from-scratch-zh</a><a class="tag" href="/tags/GLM/">GLM</a><a class="tag" href="/tags/%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0/">从零实现</a><a class="tag" href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">强化学习</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#结果">结果</a></li>
+    <li><a href="#精确命令">精确命令</a></li>
+    <li><a href="#精确微型配置">精确微型配置</a></li>
+    <li><a href="#组件审计">组件审计</a></li>
+    <li><a href="#测试">测试</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <h2 id="结果">结果</h2>
+<p>“架构忠实”的教学通路已经实现，并且能在留出的生成 RGB 数字上学会任务。但在这次短时、单种子的运行中，它<strong>没有击败</strong>更简单的直接 patch 基线。</p>
+<table>
+	<thead>
+			<tr>
+					<th>模型</th>
+					<th style="text-align: right">参数量</th>
+					<th style="text-align: right">留出前准确率</th>
+					<th style="text-align: right">留出后准确率</th>
+					<th style="text-align: right">之前 loss</th>
+					<th style="text-align: right">之后 loss</th>
+					<th style="text-align: right">训练墙钟时间</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>忠实微型模型</td>
+					<td style="text-align: right">60,924</td>
+					<td style="text-align: right">0/200</td>
+					<td style="text-align: right">119/200</td>
+					<td style="text-align: right">5.580904</td>
+					<td style="text-align: right">1.161805</td>
+					<td style="text-align: right">2.517 s</td>
+			</tr>
+			<tr>
+					<td>直接 patch 基线</td>
+					<td style="text-align: right">42,500</td>
+					<td style="text-align: right">0/200</td>
+					<td style="text-align: right">189/200</td>
+					<td style="text-align: right">5.575836</td>
+					<td style="text-align: right">0.960843</td>
+					<td style="text-align: right">1.112 s</td>
+			</tr>
+	</tbody>
+</table>
+<p>两个分支都使用种子 <code>42</code>、120 步优化、batch size 40、学习率 <code>0.002</code>、4,800 条生成的训练示例，以及来自种子 <code>10042</code> 的同一组 200 张留出渲染图。整个命令在 CPU 上耗时 4.285 秒。没有下载数据集，也没有保存模型 checkpoint。机器环境为 macOS arm64、Python 3.12.9、PyTorch 2.5.1。</p>
+<p>在这次运行中，基线强了 70/200 条示例，参数也更少。这是一个<strong>有价值的负面结果</strong>：在极小的维度与 120 步的预算下，额外加入的 Transformer、合并器与投影器结构并没有收回成本。一份合成数据集与一个种子<strong>不能</strong>确立通用的架构排序。</p>
+<h2 id="精确命令">精确命令</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>.venv/bin/python -m pytest -q
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>.venv/bin/python scripts/train_vision.py <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --architecture both <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --device cpu <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --seed <span style="color:#ae81ff">42</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --steps <span style="color:#ae81ff">120</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --batch-size <span style="color:#ae81ff">40</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --eval-examples <span style="color:#ae81ff">200</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --learning-rate 0.002 <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --output artifacts/receipts/vision-miniature-rgb.json
+</span></span></code></pre></div><p>完整的机器可读 receipt 在 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/receipts/vision-miniature-rgb.json"><code>artifacts/receipts/vision-miniature-rgb.json</code></a>。</p>
+<h2 id="精确微型配置">精确微型配置</h2>
+<table>
+	<thead>
+			<tr>
+					<th>设置</th>
+					<th style="text-align: right">值</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>输入</td>
+					<td style="text-align: right">32 x 32 RGB</td>
+			</tr>
+			<tr>
+					<td>Patch 尺寸</td>
+					<td style="text-align: right">4 x 4</td>
+			</tr>
+			<tr>
+					<td>Patch 网格</td>
+					<td style="text-align: right">8 x 8，64 个 token</td>
+			</tr>
+			<tr>
+					<td>视觉宽度</td>
+					<td style="text-align: right">24</td>
+			</tr>
+			<tr>
+					<td>视觉块数</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td>视觉头数</td>
+					<td style="text-align: right">4</td>
+			</tr>
+			<tr>
+					<td>视觉 MLP 宽度</td>
+					<td style="text-align: right">48</td>
+			</tr>
+			<tr>
+					<td>空间合并</td>
+					<td style="text-align: right">2 x 2 重排 + 学习到的线性投影</td>
+			</tr>
+			<tr>
+					<td>合并后网格</td>
+					<td style="text-align: right">4 x 4，16 个 token</td>
+			</tr>
+			<tr>
+					<td>投影器宽度</td>
+					<td style="text-align: right">64</td>
+			</tr>
+			<tr>
+					<td>LM 宽度</td>
+					<td style="text-align: right">32</td>
+			</tr>
+			<tr>
+					<td>LM 层数</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td>LM 词表</td>
+					<td style="text-align: right">263：260 个字节模型 ID + 3 个图像 ID</td>
+			</tr>
+			<tr>
+					<td>多模态顺序</td>
+					<td style="text-align: right"><code>BOS &lt;image_start&gt; &lt;image&gt; x 16 &lt;image_end&gt; prompt</code></td>
+			</tr>
+			<tr>
+					<td>目标</td>
+					<td style="text-align: right">只对答案计算的自回归下一字节交叉熵</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="组件审计">组件审计</h2>
+<p>下面的正式版细节，已对照<a href="https://huggingface.co/zai-org/GLM-5.3-Flash/blob/04c4e9e95c5da8862dced7e5056455116f83a7e0/config.json">官方固定配置</a>与<a href="https://github.com/huggingface/transformers/blob/323f24345ed92f88e68a14aeef7db78ee2b52475/src/transformers/models/glm5_next/modeling_glm5_next.py">固定的 Hugging Face Transformers 实现</a>核对。</p>
+<table>
+	<thead>
+			<tr>
+					<th>官方 GLM 特性</th>
+					<th>微型实现</th>
+					<th>状态</th>
+					<th>原因</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>三通道 RGB 输入</td>
+					<td><code>[batch, 3, 32, 32]</code> 张量</td>
+					<td>忠实</td>
+					<td>输入模态与通道语义一致。</td>
+			</tr>
+			<tr>
+					<td>3D 时空 patch 卷积（时间尺寸 2、空间尺寸 14）</td>
+					<td>仅图像的 2D 卷积（patch 尺寸 4）</td>
+					<td>简化</td>
+					<td>保留了“学习到的非重叠 RGB patch embedding”，但去掉了视频时间维。</td>
+			</tr>
+			<tr>
+					<td>24 个视觉块、宽度 1024、16 头</td>
+					<td>2 个块、宽度 24、4 头</td>
+					<td>缩放</td>
+					<td>为快速 CPU/MPS 教学运行降低深度与维度。</td>
+			</tr>
+			<tr>
+					<td>双向视觉注意力 + query/key RMSNorm</td>
+					<td>全非因果注意力 + 每头 query/key RMSNorm</td>
+					<td>忠实</td>
+					<td>注意力方向与归一化拓扑一致。</td>
+			</tr>
+			<tr>
+					<td>2D 旋转视觉位置编码</td>
+					<td>学习到的 8 x 8 位置表</td>
+					<td>简化</td>
+					<td>表达了空间顺序，但没有用正式版的旋转机制。</td>
+			</tr>
+			<tr>
+					<td>预归一化注意力 + 门控 SwiGLU MLP 残差块</td>
+					<td>RMSNorm → 注意力残差 → RMSNorm → SwiGLU 残差</td>
+					<td>忠实</td>
+					<td>块级计算顺序一致。</td>
+			</tr>
+			<tr>
+					<td>视觉后 RMSNorm</td>
+					<td>栈后 RMSNorm</td>
+					<td>忠实</td>
+					<td>归一化发生在空间降采样之前。</td>
+			</tr>
+			<tr>
+					<td>学习到的 2 x 2 跨步卷积到 LM 输出宽度</td>
+					<td>非重叠 2 x 2 重排 + 从宽度 24 到宽度 32 的线性映射</td>
+					<td>简化</td>
+					<td>与 stride-2 卷积在数学上是同一种局部线性操作，只是没有用 Conv2d 表达，以保证 PyTorch 2.5 的 MPS 反向传播可用。</td>
+			</tr>
+			<tr>
+					<td>投影 + LayerNorm + GELU + 门控投影 MLP</td>
+					<td>相同的投影序列，中间宽度 64</td>
+					<td>缩放</td>
+					<td>保留了多模态投影拓扑，只是维度极小。</td>
+			</tr>
+			<tr>
+					<td>显式图像起始 token、重复占位符与图像结束 token ID</td>
+					<td>围绕 16 个占位符使用 ID 260、261、262</td>
+					<td>忠实</td>
+					<td>边界与占位符角色显式且可独立测试。</td>
+			</tr>
+			<tr>
+					<td>校验占位符数量，再把图像特征散布进 token embedding</td>
+					<td>逐行数量校验 + 掩码 scatter</td>
+					<td>忠实</td>
+					<td>集成语义与正式版通路一致。</td>
+			</tr>
+			<tr>
+					<td>把替换后的 embedding 送入自回归语言模型</td>
+					<td>复用 <code>GLM53FlashFromScratch.forward_embeddings</code></td>
+					<td>忠实</td>
+					<td>图像与字节 embedding 共享同一条因果预测流。</td>
+			</tr>
+			<tr>
+					<td>可变图像网格与打包的注意力长度</td>
+					<td>固定 32 x 32 图像</td>
+					<td>缺失</td>
+					<td>动态分辨率与打包多模态 batch 会干扰这条小型教学通路。</td>
+			</tr>
+			<tr>
+					<td>视频时间 patch 与视频边界</td>
+					<td>仅图像通路</td>
+					<td>缺失</td>
+					<td>任务要求的是微型视觉通路，不是视频支持。</td>
+			</tr>
+			<tr>
+					<td>前沿规模的预训练与广泛多模态评估</td>
+					<td>生成式七段数码管数字与单字节答案</td>
+					<td>缺失</td>
+					<td>这是机制与学习冒烟检查，不是前沿能力声明。</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="测试">测试</h2>
+<p><code>tests/test_vision.py</code> 覆盖：</p>
+<ul>
+<li>RGB patch、Transformer、合并与投影器的形状。</li>
+<li>精确的 token 顺序与占位符替换。</li>
+<li>答案标签对齐。</li>
+<li>穿过 patch embedding、视觉注意力、空间合并器与投影器的非零有限梯度。</li>
+<li>确定性的“两条示例过拟合”检查。</li>
+</ul>
+<p>仓库完整测试套件全部通过：<code>10 passed</code>。</p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/glm/07-%E5%AE%8C%E6%95%B4%E8%A7%86%E8%A7%89%E9%9B%86%E6%88%90%E8%AF%95%E7%82%B9/">← 上一篇：完整 25.7M 语言模型视觉集成试点</a>
+    <a class="pager right" href="/glm/05-%E9%A2%84%E8%AE%AD%E7%BB%83%E5%AE%9E%E9%AA%8C-%E8%AF%BE%E7%A8%8B%E4%B8%8E%E6%8E%92%E5%BA%8F/">下一篇：预训练实验：课程与排序 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

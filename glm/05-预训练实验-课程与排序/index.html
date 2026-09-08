@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预训练实验：课程与排序 · Jack 的学习笔记</title><meta name="description" content="实验 1：示例顺序重要吗？ 分块（blocked）与交错（interleaved）两个条件使用完全相同的 4,800 条生成示例、种子内的模型初始化、优化器、200 次更新、batch size 与留出结构。唯一不同的是呈现顺序。
+分块均值：50.5% 交错均值：60.2% 配对差值：&#43;9.7 个百分点 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="预训练实验：课程与排序">
+<meta property="og:description" content="实验 1：示例顺序重要吗？ 分块（blocked）与交错（interleaved）两个条件使用完全相同的 4,800 条生成示例、种子内的模型初始化、优化器、200 次更新、batch size 与留出结构。唯一不同的是呈现顺序。
+分块均值：50.5% 交错均值：60.2% 配对差值：&#43;9.7 个百分点 Bootstrap 95% 区间：[7.6, 11.7] 个百分点 精确配对置换 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/glm/05-%E9%A2%84%E8%AE%AD%E7%BB%83%E5%AE%9E%E9%AA%8C-%E8%AF%BE%E7%A8%8B%E4%B8%8E%E6%8E%92%E5%BA%8F/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="active">GLM 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/glm/">🔬 GLM-5.3-Flash 从零实现</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>预训练实验：课程与排序</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 1 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/artifacts/experiments/pretraining-curriculum-order-summary/REPORT.md" target="_blank" rel="noopener">glm-5.3-flash-from-scratch-zh</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/glm-5.3-flash-from-scratch-zh/">glm-5.3-flash-from-scratch-zh</a><a class="tag" href="/tags/GLM/">GLM</a><a class="tag" href="/tags/%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0/">从零实现</a><a class="tag" href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">强化学习</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#实验-1示例顺序重要吗">实验 1：示例顺序重要吗？</a></li>
+    <li><a href="#实验-2888-的课程学习有帮助吗">实验 2：8→88 的课程学习有帮助吗？</a></li>
+    <li><a href="#局限">局限</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <h2 id="实验-1示例顺序重要吗">实验 1：示例顺序重要吗？</h2>
+<p>分块（blocked）与交错（interleaved）两个条件使用<strong>完全相同</strong>的 4,800 条生成示例、种子内的模型初始化、优化器、200 次更新、batch size 与留出结构。唯一不同的是呈现顺序。</p>
+<ul>
+<li>分块均值：50.5%</li>
+<li>交错均值：60.2%</li>
+<li>配对差值：+9.7 个百分点</li>
+<li>Bootstrap 95% 区间：[7.6, 11.7] 个百分点</li>
+<li>精确配对置换 p：0.001953</li>
+<li>提升的种子数：10 / 10</li>
+</ul>
+<p><strong>结论</strong>：把同样的多样示例交错呈现，显著提升了留出目标字节准确率。在这样的小模型里，长时间的同质分块很可能会造成更强的近因偏差或遗忘。</p>
+<h2 id="实验-2888-的课程学习有帮助吗">实验 2：8→88 的课程学习有帮助吗？</h2>
+<p>课程学习先花前 100 次更新循环 8 个结构，然后在最后 100 次更新扩展到 88 个。</p>
+<ul>
+<li>重复 8 个结构均值：57.0%</li>
+<li>课程学习均值：59.6%</li>
+<li>一开始就多样的均值：60.2%</li>
+<li>课程学习减多样：-0.6 个百分点</li>
+<li>精确配对置换 p：0.2148</li>
+</ul>
+<p><strong>结论</strong>：课程学习优于只重复 8 个结构，但<strong>没有击败</strong>从一开始就做多样交错。实测 0.6 个百分点的课程劣势在统计上不显著。</p>
+<h2 id="局限">局限</h2>
+<ul>
+<li>每个条件的“精确表达式准确率”仍为 0%。这些实验衡量的是<strong>部分 token 学习</strong>，不是可靠的可执行生成。</li>
+<li>模型只有 248,412 个参数，任务是合成的。在推广到自然代码之前，应当先在自然代码上复现这一效应。</li>
+<li>“遗忘”的解释合理但未被直接测量。要确立该机制，还需要做隐状态或按结构分轨的分析。</li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/glm/06-%E5%BE%AE%E5%9E%8B%E8%A7%86%E8%A7%89%E6%89%A9%E5%B1%95/">← 上一篇：微型 GLM-5.3-Flash 视觉通路</a>
+    <a class="pager right" href="/glm/04-%E9%A2%84%E8%AE%AD%E7%BB%83%E5%AE%9E%E9%AA%8C-%E6%95%B0%E6%8D%AE%E5%A4%9A%E6%A0%B7%E6%80%A7/">下一篇：预训练实验：数据多样性 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

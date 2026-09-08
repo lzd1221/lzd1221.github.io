@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>完整 25.7M 语言模型视觉集成试点 · Jack 的学习笔记</title><meta name="description" content="问题 当现有微型 GLM 风格视觉编码器的 16 个视觉 token 穿过完整的 12 层、25.7M 参数语言模型时，它能否学会一个留出的 RGB 数字任务？
+有边界的设定 语言模型初始化：本地 step-100 编码预训练 checkpoint 加入三个图像控制 token 后的语言模型参数：25,731,168 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="完整 25.7M 语言模型视觉集成试点">
+<meta property="og:description" content="问题 当现有微型 GLM 风格视觉编码器的 16 个视觉 token 穿过完整的 12 层、25.7M 参数语言模型时，它能否学会一个留出的 RGB 数字任务？
+有边界的设定 语言模型初始化：本地 step-100 编码预训练 checkpoint 加入三个图像控制 token 后的语言模型参数：25,731,168 完整多模态模型：25,875,576 个参数 可训练范围：2,335,136 个 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/glm/07-%E5%AE%8C%E6%95%B4%E8%A7%86%E8%A7%89%E9%9B%86%E6%88%90%E8%AF%95%E7%82%B9/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="active">GLM 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/glm/">🔬 GLM-5.3-Flash 从零实现</a> · 
+      <span>2026-08-28</span>
+    </p>
+    <h1>完整 25.7M 语言模型视觉集成试点</h1>
+    <div class="article-meta">
+      <span>📅 2026-08-28</span>
+      <span>⏱ 1 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/glm-5.3-flash-from-scratch-zh/blob/main/experiments/FULL_25M_VISION_DIGIT_PILOT_REPORT.md" target="_blank" rel="noopener">glm-5.3-flash-from-scratch-zh</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/glm-5.3-flash-from-scratch-zh/">glm-5.3-flash-from-scratch-zh</a><a class="tag" href="/tags/GLM/">GLM</a><a class="tag" href="/tags/%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0/">从零实现</a><a class="tag" href="/tags/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/">强化学习</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#问题">问题</a></li>
+    <li><a href="#有边界的设定">有边界的设定</a></li>
+    <li><a href="#结果">结果</a></li>
+    <li><a href="#这个结果不能说明什么">这个结果不能说明什么</a></li>
+    <li><a href="#复现命令">复现命令</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <h2 id="问题">问题</h2>
+<p>当现有微型 GLM 风格视觉编码器的 16 个视觉 token 穿过<strong>完整的 12 层、25.7M 参数语言模型</strong>时，它能否学会一个留出的 RGB 数字任务？</p>
+<h2 id="有边界的设定">有边界的设定</h2>
+<ul>
+<li>语言模型初始化：本地 step-100 编码预训练 checkpoint</li>
+<li>加入三个图像控制 token 后的语言模型参数：25,731,168</li>
+<li>完整多模态模型：25,875,576 个参数</li>
+<li>可训练范围：2,335,136 个参数</li>
+<li>可训练组件：视觉编码器、最后 LM 块、最终 norm、共享 embedding/输出矩阵</li>
+<li>冻结但仍执行前向的组件：LM 块 1 到 11</li>
+<li>设备：Apple Silicon MPS</li>
+<li>训练：40 次更新、batch size 10、学习率 0.001</li>
+<li>训练见过的图像：400 张程序化生成的 32 x 32 RGB 数字</li>
+<li>评估：训练前后使用同一组固定的 100 张留出图像</li>
+<li>留出变化：未见过的位移、颜色、亮度与像素噪声</li>
+<li>是否保存 checkpoint：否</li>
+</ul>
+<h2 id="结果">结果</h2>
+<table>
+	<thead>
+			<tr>
+					<th>指标</th>
+					<th style="text-align: right">之前</th>
+					<th style="text-align: right">之后</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>留出准确率</td>
+					<td style="text-align: right">0/100 (0%)</td>
+					<td style="text-align: right">40/100 (40%)</td>
+			</tr>
+			<tr>
+					<td>留出交叉熵</td>
+					<td style="text-align: right">8.3894</td>
+					<td style="text-align: right">1.5550</td>
+			</tr>
+	</tbody>
+</table>
+<p>训练交叉熵从第 1 次更新的 8.3763 下降到第 40 次更新的 1.5442。有边界的训练循环耗时 37.007 秒（不含模型构建与训练前后评估）。</p>
+<p>这是一个<strong>成功的集成试点</strong>：留出图像准确率提升了，并且学习到的视觉 token 被全部 12 个语言模型层消费。</p>
+<h2 id="这个结果不能说明什么">这个结果不能说明什么</h2>
+<ul>
+<li>它是一份合成任务加一个种子，不是通用视觉能力的证据。</li>
+<li>十个语义数字类别在训练与评估间共享；只有图像渲染是留出的。</li>
+<li>大部分语言模型参数被冻结（虽然整个网络执行了前向，梯度也穿过它传到了视觉编码器）。</li>
+<li>本试点没有匹配的基线、没有多种子的不确定性估计，也不做架构排序的声明。</li>
+<li>没有保留训练后的权重，因此该运行展示的是<strong>可学习性与集成可行性</strong>，而不是交付一个可复用的视觉 checkpoint。</li>
+</ul>
+<h2 id="复现命令">复现命令</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>.venv/bin/python experiments/full_25m_vision_digit_pilot.py <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --device auto <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --steps <span style="color:#ae81ff">40</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --batch-size <span style="color:#ae81ff">10</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --eval-examples <span style="color:#ae81ff">100</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --learning-rate 0.001 <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --max-seconds <span style="color:#ae81ff">540</span> <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --checkpoint runs/mac-pretrain-before-after-001/checkpoint-0100 <span style="color:#ae81ff">\
+</span></span></span><span style="display:flex;"><span>  --output artifacts/receipts/full-25m-vision-digit-pilot-seed73.json
+</span></span></code></pre></div><p>脚本拒绝覆盖已存在的 receipt，并且<strong>不含任何保存 checkpoint 的代码路径</strong>。</p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/glm/08-%E8%AE%AD%E7%BB%83%E5%89%8D%E5%90%8E%E7%94%9F%E6%88%90%E7%A4%BA%E4%BE%8B/">← 上一篇：模型的精确生成（训练前后对比）</a>
+    <a class="pager right" href="/glm/06-%E5%BE%AE%E5%9E%8B%E8%A7%86%E8%A7%89%E6%89%A9%E5%B1%95/">下一篇：微型 GLM-5.3-Flash 视觉通路 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
