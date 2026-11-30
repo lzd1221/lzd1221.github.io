@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · RAG 原理全景 · Jack 的学习笔记</title><meta name="description" content=" 源文档：rag-agent-kb/docs/RAG原理全景.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+本文不是教程复述，而是把 RAG 每一层的设计取舍和失效场景讲清楚。 所有数字都来自本仓库的实际运行结果，对应代码如下：
+主题 代码位置 解析 src/kbrag/ingest.py 分块 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="02 · RAG 原理全景">
+<meta property="og:description" content=" 源文档：rag-agent-kb/docs/RAG原理全景.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+本文不是教程复述，而是把 RAG 每一层的设计取舍和失效场景讲清楚。 所有数字都来自本仓库的实际运行结果，对应代码如下：
+主题 代码位置 解析 src/kbrag/ingest.py 分块 src/kbrag/chunking/strategies.py BM25 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/rag/02-RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="active">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/rag/">🧩 RAG 问答 Agent 实战</a> · 
+      <span>2026-12-01</span>
+    </p>
+    <h1>02 · RAG 原理全景</h1>
+    <div class="article-meta">
+      <span>📅 2026-12-01</span>
+      <span>⏱ 5 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/rag-agent-kb" target="_blank" rel="noopener">rag-agent-kb</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/RAG/">RAG</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E6%A3%80%E7%B4%A2/">检索</a><a class="tag" href="/tags/%E5%8E%9F%E7%90%86/">原理</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#0-先定位rag-解决什么问题不解决什么">0. 先定位：RAG 解决什么问题，不解决什么</a>
+      <ul>
+        <li><a href="#01-它解决的四个问题">0.1 它解决的四个问题</a></li>
+        <li><a href="#02-它不解决的问题">0.2 它不解决的问题</a></li>
+        <li><a href="#03-最危险的失效模式">0.3 最危险的失效模式</a></li>
+      </ul>
+    </li>
+    <li><a href="#1-索引阶段离线">1. 索引阶段（离线）</a>
+      <ul>
+        <li><a href="#11-解析最容易被低估的一层">1.1 解析：最容易被低估的一层</a></li>
+        <li><a href="#12-分块决定召回上限">1.2 分块：决定召回上限</a></li>
+        <li><a href="#13-embedding双塔的本质">1.3 Embedding：双塔的本质</a></li>
+        <li><a href="#14-向量索引ann-而不是暴力搜索">1.4 向量索引：ANN 而不是暴力搜索</a></li>
+        <li><a href="#15-增量更新">1.5 增量更新</a></li>
+      </ul>
+    </li>
+    <li><a href="#2-检索阶段">2. 检索阶段</a>
+      <ul>
+        <li><a href="#21-稀疏检索倒排索引--bm25">2.1 稀疏检索：倒排索引 + BM25</a></li>
+        <li><a href="#22-稠密检索余弦相似度">2.2 稠密检索：余弦相似度</a></li>
+        <li><a href="#23-双塔-vs-交叉编码器整个架构的核心-trade-off">2.3 双塔 vs 交叉编码器：整个架构的核心 trade-off</a></li>
+        <li><a href="#24-混合检索与融合">2.4 混合检索与融合</a></li>
+        <li><a href="#25-query-侧处理">2.5 Query 侧处理</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-生成阶段">3. 生成阶段</a>
+      <ul>
+        <li><a href="#31-上下文组装">3.1 上下文组装</a></li>
+        <li><a href="#32-强制引用">3.2 强制引用</a></li>
+        <li><a href="#33-拒答必须用原始分数">3.3 拒答：必须用原始分数</a></li>
+        <li><a href="#34-拒答判定不能做字符串匹配">3.4 拒答判定不能做字符串匹配</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-评测">4. 评测</a>
+      <ul>
+        <li><a href="#41-必须分层评">4.1 必须分层评</a></li>
+        <li><a href="#42-指标定义与陷阱">4.2 指标定义与陷阱</a></li>
+        <li><a href="#43-指标饱和一个真实的假象">4.3 指标饱和：一个真实的假象</a></li>
+        <li><a href="#44-提升是否真实">4.4 提升是否真实</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-工程化">5. 工程化</a>
+      <ul>
+        <li><a href="#51-延迟构成">5.1 延迟构成</a></li>
+        <li><a href="#52-成本">5.2 成本</a></li>
+        <li><a href="#53-可观测性">5.3 可观测性</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-常见误区清单">6. 常见误区清单</a></li>
+    <li><a href="#7-面试速查">7. 面试速查</a></li>
+    <li><a href="#8-延伸阅读">8. 延伸阅读</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>源文档：<a href="https://github.com/lzd1221/rag-agent-kb/blob/main/docs/RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF.md">rag-agent-kb/docs/RAG原理全景.md</a>
+所有数字都来自该仓库的实际运行结果，不是抄来的结论。</p>
+</blockquote>
+<blockquote>
+<p>本文不是教程复述，而是把 RAG 每一层的<strong>设计取舍和失效场景</strong>讲清楚。
+所有数字都来自本仓库的实际运行结果，对应代码如下：</p>
+<table>
+	<thead>
+			<tr>
+					<th>主题</th>
+					<th>代码位置</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>解析</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/ingest.py"><code>src/kbrag/ingest.py</code></a></td>
+			</tr>
+			<tr>
+					<td>分块</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/chunking/strategies.py"><code>src/kbrag/chunking/strategies.py</code></a></td>
+			</tr>
+			<tr>
+					<td>BM25</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/bm25.py"><code>src/kbrag/retrieval/bm25.py</code></a></td>
+			</tr>
+			<tr>
+					<td>向量索引</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/vector_index.py"><code>src/kbrag/retrieval/vector_index.py</code></a></td>
+			</tr>
+			<tr>
+					<td>融合与重排</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/fusion.py"><code>src/kbrag/retrieval/fusion.py</code></a></td>
+			</tr>
+			<tr>
+					<td>生成</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/generation/"><code>src/kbrag/generation/</code></a></td>
+			</tr>
+			<tr>
+					<td>评测</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/eval/harness.py"><code>src/kbrag/eval/harness.py</code></a></td>
+			</tr>
+	</tbody>
+</table>
+</blockquote>
+<hr>
+<h2 id="0-先定位rag-解决什么问题不解决什么">0. 先定位：RAG 解决什么问题，不解决什么</h2>
+<h3 id="01-它解决的四个问题">0.1 它解决的四个问题</h3>
+<table>
+	<thead>
+			<tr>
+					<th>问题</th>
+					<th>说明</th>
+					<th>商业价值</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>知识时效</strong></td>
+					<td>训练截止之后发生的事，模型不知道</td>
+					<td>高</td>
+			</tr>
+			<tr>
+					<td><strong>私有知识</strong></td>
+					<td>企业内部文档不可能进预训练</td>
+					<td>最高</td>
+			</tr>
+			<tr>
+					<td><strong>可溯源</strong></td>
+					<td>每个结论能给出处，可审计</td>
+					<td>高（B 端刚需）</td>
+			</tr>
+			<tr>
+					<td><strong>幻觉抑制</strong></td>
+					<td>有据可依，比纯生成更可靠</td>
+					<td>中</td>
+			</tr>
+	</tbody>
+</table>
+<p>注意排序：<strong>防幻觉是顺带的好处，不是首要目的</strong>。把它当成 RAG 的核心价值，会在架构决策上跑偏（比如为了&quot;防幻觉&quot;把大量精力放在 prompt 调优上，而忽略检索质量）。</p>
+<h3 id="02-它不解决的问题">0.2 它不解决的问题</h3>
+<p><strong>RAG 不改变模型权重。</strong> 它是推理期的外部增强，和微调是正交的两件事：</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>RAG</th>
+					<th>微调（SFT/LoRA）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>改变什么</td>
+					<td>输入上下文</td>
+					<td>模型参数</td>
+			</tr>
+			<tr>
+					<td>适合</td>
+					<td>事实性知识、频繁更新</td>
+					<td>风格、格式、任务模式、领域语言</td>
+			</tr>
+			<tr>
+					<td>更新成本</td>
+					<td>重建索引，分钟级</td>
+					<td>重训，小时到天级</td>
+			</tr>
+			<tr>
+					<td>可解释性</td>
+					<td>强（能指出出处）</td>
+					<td>弱</td>
+			</tr>
+			<tr>
+					<td>知识容量</td>
+					<td>无上限</td>
+					<td>受参数容量限制</td>
+			</tr>
+	</tbody>
+</table>
+<p>实践中常见组合：<strong>微调教&quot;怎么答&quot;，RAG 提供&quot;答什么&quot;</strong>。</p>
+<h3 id="03-最危险的失效模式">0.3 最危险的失效模式</h3>
+<blockquote>
+<p><strong>检索错了，比没有检索更糟。</strong></p>
+</blockquote>
+<p>模型拿到看似相关但内容错误的资料时，会比没有资料时<strong>更自信地编造</strong>——因为它&quot;有依据&quot;了。这是 RAG 系统里最隐蔽的坑，也是必须做<strong>拒答机制</strong>的根本原因，而不是无脑把 top-k 塞进 prompt。</p>
+<hr>
+<h2 id="1-索引阶段离线">1. 索引阶段（离线）</h2>
+<pre tabindex="0"><code>原始文件 → 解析 → 清洗 → 分块 → Embedding → 向量索引
+                              ↘ BM25 索引
+</code></pre><h3 id="11-解析最容易被低估的一层">1.1 解析：最容易被低估的一层</h3>
+<p><strong>这一层丢的信息，后面无论怎么调检索都救不回来。</strong></p>
+<p>真实难点：</p>
+<table>
+	<thead>
+			<tr>
+					<th>难点</th>
+					<th>处理</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>PDF 表格</td>
+					<td>行列结构会丢失，需要专用解析器或结构化抽取</td>
+			</tr>
+			<tr>
+					<td>多级标题</td>
+					<td>标题是极强的检索先验，必须保留层级关系</td>
+			</tr>
+			<tr>
+					<td>编码混乱</td>
+					<td>UTF-8 / GBK / UTF-8-BOM 混用，需要探测重试</td>
+			</tr>
+			<tr>
+					<td>页边界</td>
+					<td>跨页句子被截断，需要插入分隔标记而不是直接拼接</td>
+			</tr>
+			<tr>
+					<td>扫描件</td>
+					<td>需要 OCR，且 OCR 错误率会直接变成检索噪声</td>
+			</tr>
+	</tbody>
+</table>
+<p><code>ingest.py</code> 里的做法：按 <code>utf-8-sig → utf-8 → gb18030</code> 顺序尝试解码；PDF 每页插入 <code>&lt;!-- page N --&gt;</code> 标记；保留表格与列表结构，只清理行尾空格和多余空行。</p>
+<h3 id="12-分块决定召回上限">1.2 分块：决定召回上限</h3>
+<h4 id="为什么必须分块">为什么必须分块</h4>
+<p>「因为 LLM 上下文有限」这个理由现在已经不成立了（128k 很常见）。真正的理由有三个，优先级从高到低：</p>
+<ol>
+<li><strong>检索粒度</strong>：把 200 页文档作为检索单位，命中了也没法用</li>
+<li><strong>成本与延迟</strong>：全塞进去每次几十万 token，没人付得起</li>
+<li><strong>Embedding 模型输入长度</strong>：很多只有 512 token，超了直接截断</li>
+</ol>
+<h4 id="常见策略">常见策略</h4>
+<table>
+	<thead>
+			<tr>
+					<th>策略</th>
+					<th>做法</th>
+					<th>优点</th>
+					<th>缺点</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>定长切分</strong></td>
+					<td>按字符/token 滑窗</td>
+					<td>简单、块大小均匀</td>
+					<td>切断语义边界</td>
+			</tr>
+			<tr>
+					<td><strong>递归切分</strong></td>
+					<td>按段落 → 句子 → 字符逐级降级</td>
+					<td>尽量贴合自然边界</td>
+					<td>结构信息丢失</td>
+			</tr>
+			<tr>
+					<td><strong>结构化切分</strong></td>
+					<td>按标题层级切，保留标题路径</td>
+					<td>每块自带语义归属</td>
+					<td>依赖文档结构质量</td>
+			</tr>
+	</tbody>
+</table>
+<p>本项目三者都实现了（<code>chunking/strategies.py</code>），可切换做对比实验。</p>
+<h4 id="两个关键参数">两个关键参数</h4>
+<ul>
+<li><strong>块大小</strong>：中文场景经验值 200~500 字。太大混入噪声，太小丢上下文</li>
+<li><strong>overlap</strong>：通常取块长的 15%~20%，缓解边界信息丢失。代价是索引体积和重复召回率上升</li>
+</ul>
+<h4 id="一个真实踩坑标题归属-off-by-one">一个真实踩坑：标题归属 off-by-one</h4>
+<p>结构化切分时，维护标题栈的代码是这样的：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 错误的顺序</span>
+</span></span><span style="display:flex;"><span>current_path <span style="color:#f92672">=</span> [doc<span style="color:#f92672">.</span>title] <span style="color:#f92672">+</span> [t <span style="color:#66d9ef">for</span> _, t <span style="color:#f92672">in</span> stack]   <span style="color:#75715e"># 先更新成新标题</span>
+</span></span><span style="display:flex;"><span>sections<span style="color:#f92672">.</span>append((current_path, current_start, i))    <span style="color:#75715e"># 再把上一段入栈</span>
+</span></span></code></pre></div><p>结果<strong>每一段都被贴上了下一个标题的路径</strong>。</p>
+<p>后果远超&quot;出处显示错误&quot;：因为 <code>context_text()</code> 会把标题路径拼进检索文本，错误标题直接污染了 query-doc 匹配，导致检索到正确内容却排序错误、答案取到错误片段。</p>
+<p>正确顺序是<strong>先用旧路径收尾上一段，再更新路径</strong>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>sections<span style="color:#f92672">.</span>append((current_path, current_start, i))    <span style="color:#75715e"># 先用旧路径收尾</span>
+</span></span><span style="display:flex;"><span>current_path <span style="color:#f92672">=</span> [doc<span style="color:#f92672">.</span>title] <span style="color:#f92672">+</span> [t <span style="color:#66d9ef">for</span> _, t <span style="color:#f92672">in</span> stack]   <span style="color:#75715e"># 再更新</span>
+</span></span></code></pre></div><p><strong>教训</strong>：结构化切分里，状态更新的顺序就是正确性本身。这类 bug 不会报错，只会让效果莫名变差。</p>
+<h3 id="13-embedding双塔的本质">1.3 Embedding：双塔的本质</h3>
+<p>Embedding 模型是一个**双塔（bi-encoder / dual-tower）**结构：</p>
+<pre tabindex="0"><code>query  ──→ [Encoder A] ──→ 向量 q ─┐
+                                   ├→ 余弦相似度
+doc    ──→ [Encoder B] ──→ 向量 d ─┘
+</code></pre><p><strong>关键点：query 和 doc 是各自独立编码的</strong>，互相看不到对方。这带来：</p>
+<ul>
+<li>✅ 好处：doc 向量可以<strong>离线预计算</strong>，线上只需编码 query → 毫秒级响应</li>
+<li>❌ 代价：丢失 query 和 doc 之间的细粒度交互，是一种<strong>近似</strong></li>
+</ul>
+<p>这个 trade-off 直接决定了为什么需要第二阶段的<strong>交叉编码器重排</strong>（见 2.3）。</p>
+<h4 id="训练方式">训练方式</h4>
+<p>Embedding 模型用<strong>对比学习</strong>训练：正样本对（语义相同）拉近，负样本对推远。常用 <strong>in-batch negatives</strong>（同一 batch 内其他样本当负例）和<strong>难负例挖掘</strong>（用当前模型挑出&quot;很像但不对&quot;的样本重点训练）。</p>
+<h4 id="非对称检索">非对称检索</h4>
+<p>query 通常是短问句，doc 是长段落，两者分布不同。所以：</p>
+<ul>
+<li>bge 系列建议 <strong>query 侧加指令前缀</strong>（如「为这个句子生成表示以用于检索相关文章：」），doc 侧不加</li>
+<li>用 <code>symmetric</code> 方式训练出来的模型做非对称检索，效果会下降</li>
+</ul>
+<h4 id="语义漂移稠密检索的固有弱点">语义漂移：稠密检索的固有弱点</h4>
+<p>问&quot;退货期限&quot;可能召回&quot;换货期限&quot;——语义接近但答案完全不同。这是双塔只看&quot;整体语义&quot;的必然结果。解决办法就是引入<strong>稀疏检索</strong>提供精确匹配信号（见 2.1）。</p>
+<h3 id="14-向量索引ann-而不是暴力搜索">1.4 向量索引：ANN 而不是暴力搜索</h3>
+<p>海量向量做全量余弦是 O(N)，不可接受。实际用<strong>近似最近邻（ANN）</strong> 索引，用少量召回率换数量级的速度提升。</p>
+<table>
+	<thead>
+			<tr>
+					<th>索引</th>
+					<th>原理</th>
+					<th>关键参数</th>
+					<th>适用</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>HNSW</strong></td>
+					<td>多层可导航小世界图，从稀疏顶层贪心下降</td>
+					<td><code>M</code>（每节点邻居数）、<code>efConstruction</code>（建图宽度）、<code>efSearch</code>（查询宽度）</td>
+					<td>内存充足、要低延迟</td>
+			</tr>
+			<tr>
+					<td><strong>IVF</strong></td>
+					<td>K-means 聚类，只搜最近的 <code>nprobe</code> 个簇</td>
+					<td><code>nlist</code>（簇数）、<code>nprobe</code>（探测数）</td>
+					<td>数据量大、可接受略低召回</td>
+			</tr>
+			<tr>
+					<td><strong>PQ</strong></td>
+					<td>乘积量化，压缩向量</td>
+					<td>子空间数、每子空间比特数</td>
+					<td>内存受限</td>
+			</tr>
+	</tbody>
+</table>
+<p><code>efSearch</code> 和 <code>nprobe</code> 都是<strong>召回率-延迟旋钮</strong>：调大召回高但慢。</p>
+<p>本项目为保持零依赖，用的是内存暴力检索 + JSON 持久化（<code>vector_index.py</code>）。这是个刻意的简化——<strong>先把链路跑通再说优化</strong>，但要知道生产环境必须换掉。替换点很干净：检索器只依赖 <code>search()</code> 一个方法。</p>
+<h3 id="15-增量更新">1.5 增量更新</h3>
+<p>索引重建期间必须继续提供服务。做法是<strong>双索引切换</strong>：新索引建好后原子切换，而不是原地覆盖。否则重建的几分钟里线上直接不可用。</p>
+<hr>
+<h2 id="2-检索阶段">2. 检索阶段</h2>
+<pre tabindex="0"><code>query ─┬─→ 稀疏检索（BM25）───┐
+       └─→ 稠密检索（向量）────┤
+                              ├─→ 融合 → 重排 → top-k
+                              │
+                        （Query 改写也在这之前）
+</code></pre><h3 id="21-稀疏检索倒排索引--bm25">2.1 稀疏检索：倒排索引 + BM25</h3>
+<p><strong>倒排索引</strong>是数据结构：<code>词 → [文档ID列表]</code>。它解决的是&quot;包含某词的文档有哪些&quot;的快速查找。</p>
+<p><strong>BM25 是打分函数</strong>，在倒排索引之上对候选排序：</p>
+<pre tabindex="0"><code>score(D, Q) = Σ IDF(qi) · f(qi,D)·(k1+1) / ( f(qi,D) + k1·(1 - b + b·|D|/avgdl) )
+
+IDF(qi) = ln( 1 + (N - df + 0.5) / (df + 0.5) )
+</code></pre><p>两个核心参数，也是面试高频点：</p>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>作用</th>
+					<th>典型值</th>
+					<th>直观理解</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>k1</strong></td>
+					<td>控制 <strong>TF 饱和速度</strong></td>
+					<td>1.2 ~ 2.0</td>
+					<td>词出现 10 次不该是 1 次的 10 倍收益，边际递减。k1 越大衰减越慢</td>
+			</tr>
+			<tr>
+					<td><strong>b</strong></td>
+					<td>控制<strong>文档长度归一化</strong>强度</td>
+					<td>0.75</td>
+					<td>长文档天然词多，不惩罚就会霸榜。b=0 完全不归一，b=1 完全归一</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>TF-IDF 和 BM25 的区别就在这里</strong>：TF-IDF 是线性 TF 加 IDF，没有饱和、没有长度归一。BM25 的两个参数解决了这两个实际问题。</p>
+<p><strong>BM25 的真正优势是精确匹配</strong>：编号、型号、金额、人名、专有名词这类字面信号，稀疏检索远好于向量检索。向量检索在&quot;产品型号 X200 和 X200S&quot;这种场景下会彻底失效。</p>
+<p>本项目的实现（<code>bm25.py</code>）用了 <strong>BM25+</strong> 风格的 IDF：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>math<span style="color:#f92672">.</span>log(<span style="color:#ae81ff">1</span> <span style="color:#f92672">+</span> (N <span style="color:#f92672">-</span> df <span style="color:#f92672">+</span> <span style="color:#ae81ff">0.5</span>) <span style="color:#f92672">/</span> (df <span style="color:#f92672">+</span> <span style="color:#ae81ff">0.5</span>))
+</span></span></code></pre></div><p>加 1 的原因：当 <code>df</code> 接近 <code>N</code> 时，原始 IDF 会变成负数，导致含该词的文档反而被惩罚。这是个容易忽略的实现细节。</p>
+<p>另一个中文特有的处理：分词后额外拼<strong>中文二元组</strong>（<code>textutil.index_tokens</code>）。中文按单字切粒度太细，&ldquo;检索&quot;和&quot;检&quot;&ldquo;索&quot;是两回事。</p>
+<h3 id="22-稠密检索余弦相似度">2.2 稠密检索：余弦相似度</h3>
+<p>query 编码成向量，与库里所有向量算余弦相似度。向量已 L2 归一化时，余弦等价于点积，计算更快。</p>
+<p>弱点已在 1.3 说过：<strong>语义漂移</strong>，对精确字面不敏感。</p>
+<h3 id="23-双塔-vs-交叉编码器整个架构的核心-trade-off">2.3 双塔 vs 交叉编码器：整个架构的核心 trade-off</h3>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>双塔（bi-encoder）</th>
+					<th>交叉编码器（cross-encoder）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>输入</td>
+					<td>query 和 doc 分别编码</td>
+					<td><code>[query, doc]</code> 拼在一起</td>
+			</tr>
+			<tr>
+					<td>交互</td>
+					<td>❌ 无</td>
+					<td>✅ 细粒度 token 级交互</td>
+			</tr>
+			<tr>
+					<td>doc 向量</td>
+					<td>可预计算</td>
+					<td>不可预计算</td>
+			</tr>
+			<tr>
+					<td>复杂度</td>
+					<td>O(1) 编码 + O(N) 点积</td>
+					<td>O(N) 次完整前向</td>
+			</tr>
+			<tr>
+					<td>精度</td>
+					<td>中</td>
+					<td>高</td>
+			</tr>
+			<tr>
+					<td>用途</td>
+					<td><strong>第一阶段召回</strong></td>
+					<td><strong>第二阶段重排</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>为什么必须分两阶段</strong>：交叉编码器精度高但太贵，只能作用在少量候选上；双塔便宜但精度有限，可以扫全库。所以：</p>
+<pre tabindex="0"><code>全库 100 万 → [双塔召回] → 200 条 → [交叉编码器重排] → 5 条 → 喂给模型
+</code></pre><p>这个&quot;召回求高上限，重排求高精度&quot;的分工，是 RAG 检索架构的骨架。<strong>说不出这一点，说明只记住了名词。</strong></p>
+<h3 id="24-混合检索与融合">2.4 混合检索与融合</h3>
+<p>混合检索同时走稀疏和稠密两路，再做融合。工业界经验：<strong>混合检索几乎总是优于单一召回</strong>，代价是索引和查询成本翻倍。</p>
+<h4 id="rrfreciprocal-rank-fusion">RRF（Reciprocal Rank Fusion）</h4>
+<pre tabindex="0"><code>score = Σ  1 / (k + rank_i)        k 通常取 60
+</code></pre><p><strong>只使用名次，不使用分数</strong>。所以两路分数量纲不一致（BM25 无上界、余弦在 [-1,1]）时完全不需要归一化，极其鲁棒。</p>
+<h4 id="加权融合">加权融合</h4>
+<p>各路分数 min-max 归一化后加权求和。权重可解释、可调，但<strong>对离群分数敏感</strong>。</p>
+<h4 id="一个真实踩坑min-max-会把单条命中归零">一个真实踩坑：min-max 会把单条命中归零</h4>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 某一路只有一条结果时</span>
+</span></span><span style="display:flex;"><span>norm <span style="color:#f92672">=</span> (x <span style="color:#f92672">-</span> min) <span style="color:#f92672">/</span> (max <span style="color:#f92672">-</span> min) <span style="color:#f92672">=</span> (x <span style="color:#f92672">-</span> x) <span style="color:#f92672">/</span> <span style="color:#ae81ff">0</span> <span style="color:#960050;background-color:#1e0010">→</span> <span style="color:#ae81ff">0</span>
+</span></span></code></pre></div><p><strong>唯一命中的那一路贡献为零</strong>，直接导致排序错乱。这也解释了为什么很多项目里加权融合反而不如 RRF。</p>
+<p>本项目改成保留 0.5 基线 + 相对 top1 归一化，并写了单元测试锁住这个行为。</p>
+<h4 id="rrf-的代价失去绝对相关度">RRF 的代价：失去绝对相关度</h4>
+<p>这是本项目实测出来的重要结论：</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>语料内问题 RRF top1</th>
+					<th>语料外问题 RRF top1</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>实测值</td>
+					<td>≈ 0.0328</td>
+					<td>≈ 0.0328</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>完全不可分。</strong> 因为 RRF 只看名次——只要召回有结果，top1 永远是 <code>1/(60+1)</code>，不管它有多不相关。</p>
+<p><strong>后果</strong>：不能用融合分数判断&quot;有没有相关内容&rdquo;。要做拒答，必须回到原始分数（见 3.3）。</p>
+<p>这是 RRF 的固有取舍，不是实现 bug：抗量纲差异的代价，就是失去绝对相关度。</p>
+<h3 id="25-query-侧处理">2.5 Query 侧处理</h3>
+<p>真实用户的问法和语料措辞往往不匹配，所以 query 侧有很大优化空间：</p>
+<table>
+	<thead>
+			<tr>
+					<th>技术</th>
+					<th>做法</th>
+					<th>收益</th>
+					<th>风险</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>查询改写</strong></td>
+					<td>LLM 把口语问题改写成检索友好形式</td>
+					<td>口语化提问提升明显</td>
+					<td>多一次 LLM 调用，延迟和成本上升</td>
+			</tr>
+			<tr>
+					<td><strong>同义扩展</strong></td>
+					<td>补充同义词/相关词</td>
+					<td>提升召回</td>
+					<td>引入噪声，可能降低精度</td>
+			</tr>
+			<tr>
+					<td><strong>HyDE</strong></td>
+					<td>先让 LLM 编一个&quot;假答案&rdquo;，再用假答案去检索</td>
+					<td>短问题提升明显</td>
+					<td>假答案含错误事实会污染检索</td>
+			</tr>
+			<tr>
+					<td><strong>多查询</strong></td>
+					<td>生成多个变体分别检索再融合</td>
+					<td>稳健</td>
+					<td>成本 ×N</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>纪律</strong>：任何 query 改写技巧都必须用评测证明有正向收益再保留，<strong>负收益的也要记录</strong>。&ldquo;试过但没用、原因是什么&quot;比&quot;我用了 HyDE&quot;更有价值。</p>
+<hr>
+<h2 id="3-生成阶段">3. 生成阶段</h2>
+<h3 id="31-上下文组装">3.1 上下文组装</h3>
+<p>检索到 5 段之后，怎么放进 prompt 决定了&quot;检索对了但答错&quot;的概率。</p>
+<table>
+	<thead>
+			<tr>
+					<th>要点</th>
+					<th>做法</th>
+					<th>原因</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>编号</strong></td>
+					<td>每段加 <code>[1] [2]</code> 前缀</td>
+					<td>让模型能引用，也让后处理能校验</td>
+			</tr>
+			<tr>
+					<td><strong>标题路径</strong></td>
+					<td>块前拼上「文档 &gt; 章节」</td>
+					<td>缓解切分导致的语义断层</td>
+			</tr>
+			<tr>
+					<td><strong>token 预算</strong></td>
+					<td>按排序累加估算，超预算截断</td>
+					<td>成本可控，避免超窗口</td>
+			</tr>
+			<tr>
+					<td><strong>顺序</strong></td>
+					<td>保持相关度排序，最相关的放<strong>首尾</strong></td>
+					<td>「Lost in the Middle」：模型对中间位置信息利用最差</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="32-强制引用">3.2 强制引用</h3>
+<p>Prompt 里要求每个结论后标注来源编号，回答后再<strong>校验引用编号是否落在给定片段范围内</strong>：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>nums <span style="color:#f92672">=</span> {int(n) <span style="color:#66d9ef">for</span> n <span style="color:#f92672">in</span> re<span style="color:#f92672">.</span>findall(<span style="color:#e6db74">r</span><span style="color:#e6db74">&#34;\[(\d+)\]&#34;</span>, answer_text)}
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">return</span> [hits[n<span style="color:#f92672">-</span><span style="color:#ae81ff">1</span>]<span style="color:#f92672">.</span>chunk<span style="color:#f92672">.</span>chunk_id <span style="color:#66d9ef">for</span> n <span style="color:#f92672">in</span> sorted(nums) <span style="color:#66d9ef">if</span> <span style="color:#ae81ff">1</span> <span style="color:#f92672">&lt;=</span> n <span style="color:#f92672">&lt;=</span> len(hits)]
+</span></span></code></pre></div><p>无引用的答案视为不可信。这一步很便宜，但能挡掉相当一部分凭空发挥。</p>
+<h3 id="33-拒答必须用原始分数">3.3 拒答：必须用原始分数</h3>
+<p><strong>核心设计</strong>：两路原始分数都低于阈值 → 直接拒答，不调用模型。</p>
+<p>理由：模型无法可靠判断&quot;检索结果是否真的相关&rdquo;——它倾向于硬答。</p>
+<p>阈值必须标定。本项目在示例语料上的实测分离度：</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>max_dense</th>
+					<th>max_bm25</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>语料内</td>
+					<td>0.20 ~ 0.36</td>
+					<td>17 ~ 50</td>
+			</tr>
+			<tr>
+					<td>语料外</td>
+					<td>0.05 ~ 0.08</td>
+					<td>2 ~ 10</td>
+			</tr>
+	</tbody>
+</table>
+<p>设 <code>dense &lt; 0.13 且 bm25 &lt; 13</code> 拒答（<strong>&ldquo;或&quot;放行、&ldquo;与&quot;拒答</strong>，避免单路失效导致误拒）。</p>
+<p>效果：<code>refusal_ok</code> 0.800 → 0.867。</p>
+<p><strong>门限救不了的情况</strong>：检索到高度相关片段，但答案确实不在语料里。例如问&quot;b 参数取 1 代表什么&rdquo;，语料只写了 <code>b 取 0</code> 的含义。这类需要在生成后做 <strong>claim 级事实验证</strong>，是下一阶段的重点。</p>
+<h3 id="34-拒答判定不能做字符串匹配">3.4 拒答判定不能做字符串匹配</h3>
+<p>一个真实踩坑：</p>
+<blockquote>
+<p>问题「检索结果为空时系统应该怎么回答」，正确答案里<strong>本身就包含</strong>&ldquo;根据已有资料无法回答&quot;这句话。</p>
+</blockquote>
+<p>于是 <code>&quot;无法回答&quot; in text</code> 把正确答案判成了拒答。</p>
+<p>修复：拒答只看<strong>有没有给出可溯源引用</strong>（<code>not citations</code>），不做文本匹配。</p>
+<p><strong>教训</strong>：用字符串匹配推断语义状态，迟早会被&quot;关于该状态的元问题&quot;打回。</p>
+<hr>
+<h2 id="4-评测">4. 评测</h2>
+<h3 id="41-必须分层评">4.1 必须分层评</h3>
+<table>
+	<thead>
+			<tr>
+					<th>层</th>
+					<th>指标</th>
+					<th>特点</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>检索层</strong></td>
+					<td>Recall@K、MRR、nDCG、P@K</td>
+					<td>不调 LLM，快、稳、免费</td>
+			</tr>
+			<tr>
+					<td><strong>生成层</strong></td>
+					<td>答案正确率、引用准确率、拒答准确率</td>
+					<td>需要 LLM 或人工</td>
+			</tr>
+	</tbody>
+</table>
+<p>分开评的原因：<strong>归因</strong>。</p>
+<blockquote>
+<p>模型答错了，先看召回结果里有没有正确片段。有 → 问题在生成层；没有 → 问题在检索层。</p>
+</blockquote>
+<p>这个顺序能把排查范围缩小一半以上。</p>
+<h3 id="42-指标定义与陷阱">4.2 指标定义与陷阱</h3>
+<table>
+	<thead>
+			<tr>
+					<th>指标</th>
+					<th>定义</th>
+					<th>陷阱</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>Recall@K</strong></td>
+					<td>top-K 中是否至少有一条命中金标准</td>
+					<td>多跳题需放宽为&quot;任一&rdquo;</td>
+			</tr>
+			<tr>
+					<td><strong>MRR@K</strong></td>
+					<td>第一个金标准片段出现名次的倒数</td>
+					<td>只看第一个，多跳题不准</td>
+			</tr>
+			<tr>
+					<td><strong>P@K</strong></td>
+					<td>top-K 中金标准占比</td>
+					<td>知识库通常只有少量相关片段，P 天然很低，别拿来和别的系统比</td>
+			</tr>
+			<tr>
+					<td><strong>引用准确率</strong></td>
+					<td>答案引用的片段中真正是金标准的比例</td>
+					<td>无引用时应排除出分母</td>
+			</tr>
+			<tr>
+					<td><strong>拒答准确率</strong></td>
+					<td>无答案时拒答 + 有答案时不误拒</td>
+					<td><strong>无答案题不能计入检索召回的分母</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p>最后一条尤其重要：无答案题的被检索召回指标没有意义，混进去会让&quot;系统学会了拒答&quot;这件事被召回指标污染。</p>
+<h3 id="43-指标饱和一个真实的假象">4.3 指标饱和：一个真实的假象</h3>
+<p>本项目第一次跑消融实验，六组配置结果：</p>
+<table>
+	<thead>
+			<tr>
+					<th>实验</th>
+					<th>Recall@5</th>
+					<th>MRR@5</th>
+					<th>P@5</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>fixed-200</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.231</td>
+			</tr>
+			<tr>
+					<td>recursive-200</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.215</td>
+			</tr>
+			<tr>
+					<td>prefix-120</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.215</td>
+			</tr>
+			<tr>
+					<td>prefix-200-rrf</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.200</td>
+			</tr>
+			<tr>
+					<td>prefix-200-weighted</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.200</td>
+			</tr>
+			<tr>
+					<td>prefix-400-rrf</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.200</td>
+			</tr>
+	</tbody>
+</table>
+<p>初看像&quot;切分策略无所谓&rdquo;，实际是<strong>指标失效</strong>：</p>
+<ul>
+<li>语料只有 23 个切片，太小</li>
+<li>题目措辞与原文高度重合，检索太容易</li>
+<li>13 道有答案题中 12 道第一次命中即第 1 名</li>
+</ul>
+<p><strong>正确做法是加难而非加参</strong>：</p>
+<ol>
+<li>口语化改写（问&quot;那个调长文档惩罚的参数&quot;→ b 参数）</li>
+<li>近义干扰（问&quot;退货期限&quot;，语料里是&quot;换货期限&quot;）</li>
+<li>跨小节多跳（需要拼 2.1 与 3.1 的信息）</li>
+<li>无答案题扩充到 20 题以上</li>
+</ol>
+<p>同时把主指标从 Recall@5 换成 MRR 与 P@3。</p>
+<blockquote>
+<p>发现指标失效 → 诊断原因 → 补难评测题，这条链比任何漂亮数字都值钱。</p>
+</blockquote>
+<h3 id="44-提升是否真实">4.4 提升是否真实</h3>
+<p>固定随机种子重复多次，观察波动范围；<strong>提升幅度小于波动幅度就判定为噪声</strong>。</p>
+<p>单次运行的 0.02 提升，在小评测集上大概率是噪声。</p>
+<hr>
+<h2 id="5-工程化">5. 工程化</h2>
+<h3 id="51-延迟构成">5.1 延迟构成</h3>
+<pre tabindex="0"><code>端到端延迟 = Query 编码 + 检索 + 融合 + (重排) + LLM 生成
+</code></pre><p><strong>生成通常占大头</strong>。所以降低首 token 延迟（流式输出、更小模型、减少上下文）往往比优化检索更有效。</p>
+<h3 id="52-成本">5.2 成本</h3>
+<p>按 prompt + completion token 计费。降本手段：</p>
+<ul>
+<li>减少 top-k（最直接）</li>
+<li>上下文去冗余（MMR 等）</li>
+<li><strong>语义缓存</strong>：相似问题直接返回缓存结果</li>
+<li>小模型做路由/改写，大模型只做最终生成</li>
+</ul>
+<h3 id="53-可观测性">5.3 可观测性</h3>
+<p>服务端统计而不是丢给客户端算：请求数、平均/P95 延迟、错误率、token 消耗。否则线上出了问题是瞎的。</p>
+<hr>
+<h2 id="6-常见误区清单">6. 常见误区清单</h2>
+<table>
+	<thead>
+			<tr>
+					<th>误区</th>
+					<th>正解</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>RAG 能解决幻觉</td>
+					<td>只能降低；<strong>检索错了会更糟</strong></td>
+			</tr>
+			<tr>
+					<td>融合用大模型做</td>
+					<td>融合是 RRF/加权，纯算术；大模型是<strong>重排</strong>用的</td>
+			</tr>
+			<tr>
+					<td>TF-IDF 和 BM25 是并列方法</td>
+					<td>BM25 多了 TF 饱和（k1）和长度归一（b）</td>
+			</tr>
+			<tr>
+					<td>分块是因为 LLM 上下文有限</td>
+					<td>主因是检索粒度、成本、embedding 输入长度</td>
+			</tr>
+			<tr>
+					<td>用融合分数判断相关性</td>
+					<td>RRF 后不可分，必须用原始分数</td>
+			</tr>
+			<tr>
+					<td>评测只需一个总分</td>
+					<td>必须分层，否则无法归因</td>
+			</tr>
+			<tr>
+					<td>指标高就是好</td>
+					<td>可能是评测集太简单导致饱和</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="7-面试速查">7. 面试速查</h2>
+<p><strong>Q：为什么分两阶段检索？</strong>
+双塔可预计算、快但精度有限；交叉编码器有 token 级交互、准但每对都要前向。所以双塔扫全库求高上限，交叉编码器只作用于少量候选求高精度。</p>
+<p><strong>Q：RRF 为什么比加权融合稳？</strong>
+只用名次不用分数，天然规避量纲差异。代价是失去绝对相关度，无法用于拒答判断。</p>
+<p><strong>Q：加权融合有什么坑？</strong>
+单路只有一条结果时 min-max 归一化会归零，导致该路贡献为零。</p>
+<p><strong>Q：BM25 的 k1 和 b？</strong>
+k1 控制 TF 饱和速度（1.2~2.0），b 控制长度归一强度（0.75，b=0 不归一）。</p>
+<p><strong>Q：怎么判断该拒答？</strong>
+用两路原始分数设门限，&ldquo;或&quot;放行&quot;与&quot;拒答&rdquo;。不能用融合分数。</p>
+<p><strong>Q：模型答错了怎么归因？</strong>
+先看召回里有没有正确片段。有 → 生成层；没有 → 检索层。</p>
+<p><strong>Q：指标饱和了怎么办？</strong>
+加难评测题（口语化、近义干扰、多跳、无答案），并把主指标换成 MRR / P@3。</p>
+<p><strong>Q：为什么用 RAG 不用微调？</strong>
+RAG 管&quot;答什么&quot;（事实、时效、私有、可溯源），微调管&quot;怎么答&quot;（风格、格式、任务模式）。两者正交，常组合使用。</p>
+<hr>
+<h2 id="8-延伸阅读">8. 延伸阅读</h2>
+<ul>
+<li><strong>BM25</strong>：Robertson &amp; Zaragoza, <em>The Probabilistic Relevance Framework: BM25 and Beyond</em></li>
+<li><strong>RRF</strong>：Cormack et al., <em>Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods</em></li>
+<li><strong>HyDE</strong>：Gao et al., <em>Precise Zero-Shot Dense Retrieval without Relevance Labels</em></li>
+<li><strong>Lost in the Middle</strong>：Liu et al., <em>Lost in the Middle: How Language Models Use Long Contexts</em></li>
+<li><strong>HNSW</strong>：Malkov &amp; Yashunin, <em>Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs</em></li>
+</ul>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/rag/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E4%BB%A3%E7%A0%81%E9%AA%A8%E6%9E%B6%E8%AE%BE%E8%AE%A1/">下一篇：01 · 项目总览与代码骨架设计 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
