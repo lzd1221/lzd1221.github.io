@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG 问答 Agent 实战 · Jack 的学习笔记</title><meta name="description" content="企业知识库问答 Agent：混合检索 &#43; 融合 &#43; 重排 &#43; 自实现评测闭环">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="RAG 问答 Agent 实战">
+<meta property="og:description" content="企业知识库问答 Agent：混合检索 &#43; 融合 &#43; 重排 &#43; 自实现评测闭环">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lzd1221.github.io/rag/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/rag/index.xml">
+
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="active">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<div class="list-head"><span class="sec-icon">🧩</span>
+  <div>
+    <h1>RAG 问答 Agent 实战</h1><p class="sec-blurb">从零搭一个能讲清楚的 RAG 系统：BM25 &#43; dense 混合召回、RRF 融合、交叉编码器重排、强制引用与拒答，以及不藏在框架里的评测指标。</p>
+  </div>
+</div>
+
+
+<article class="sec-content prose">
+  <blockquote>
+<p>源仓库：<a href="https://github.com/lzd1221/rag-agent-kb">lzd1221/rag-agent-kb</a>（公开，零依赖可离线跑通）</p>
+</blockquote>
+<p>这个分区记录一个完整可交付的 RAG 工程项目的设计与踩坑过程。和&quot;跟着教程跑一遍&quot;的区别在于：<strong>每个设计选择都要有评测证据，没有证据的就说没有证据</strong>。</p>
+<p>项目骨架已就绪（解析 → 切分 → 混合检索 → 融合 → 重排 → 生成 → Agent → 评测 → API），接下来按周补实验：查询改写、拒答阈值标定、QLoRA 微调对比、工程化与压测。</p>
+
+</article>
+
+
+
+<section class="home-block">
+  <div class="block-head"><h2>📄 文章（1）</h2></div>
+  <ul class="post-list">
+    <li>
+      <a class="pl-title" href="/rag/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E4%BB%A3%E7%A0%81%E9%AA%A8%E6%9E%B6%E8%AE%BE%E8%AE%A1/">01 · 项目总览与代码骨架设计</a>
+      <span class="pl-meta">2026-11-30 · 2 分钟 · RAG / LLM / Agent / 项目实战</span>
+    </li>
+  </ul>
+</section>
+
+
+
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

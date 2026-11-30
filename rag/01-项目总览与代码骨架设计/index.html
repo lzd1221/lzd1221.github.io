@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · 项目总览与代码骨架设计 · Jack 的学习笔记</title><meta name="description" content=" 源仓库：rag-agent-kb 本文说明这个项目为什么这样搭，而不是罗列文件清单。
+1. 目标定位 一句话：面向文档的多源知识库问答 Agent，支持混合检索、工具调用，并带有可复现的评测闭环。
+之所以选 RAG 作为主项目，而不是纯 Agent，是因为 RAG 有天然可量化的指标——召回率、MRR、引用准确率、拒 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="01 · 项目总览与代码骨架设计">
+<meta property="og:description" content=" 源仓库：rag-agent-kb 本文说明这个项目为什么这样搭，而不是罗列文件清单。
+1. 目标定位 一句话：面向文档的多源知识库问答 Agent，支持混合检索、工具调用，并带有可复现的评测闭环。
+之所以选 RAG 作为主项目，而不是纯 Agent，是因为 RAG 有天然可量化的指标——召回率、MRR、引用准确率、拒答准确率、延迟、单次成本。简历里最有说服力的是数字，而没有评测的 &ldquo; …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/rag/01-%E9%A1%B9%E7%9B%AE%E6%80%BB%E8%A7%88%E4%B8%8E%E4%BB%A3%E7%A0%81%E9%AA%A8%E6%9E%B6%E8%AE%BE%E8%AE%A1/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="active">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/rag/">🧩 RAG 问答 Agent 实战</a> · 
+      <span>2026-11-30</span>
+    </p>
+    <h1>01 · 项目总览与代码骨架设计</h1>
+    <div class="article-meta">
+      <span>📅 2026-11-30</span>
+      <span>⏱ 2 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/rag-agent-kb" target="_blank" rel="noopener">rag-agent-kb</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/RAG/">RAG</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/Agent/">Agent</a><a class="tag" href="/tags/%E9%A1%B9%E7%9B%AE%E5%AE%9E%E6%88%98/">项目实战</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-目标定位">1. 目标定位</a></li>
+    <li><a href="#2-三个设计原则">2. 三个设计原则</a>
+      <ul>
+        <li><a href="#21-评测先行且指标自己实现">2.1 评测先行，且指标自己实现</a></li>
+        <li><a href="#22-检索层与生成层分开评测">2.2 检索层与生成层分开评测</a></li>
+        <li><a href="#23-默认零依赖真实能力按需接入">2.3 默认零依赖，真实能力按需接入</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-代码结构">3. 代码结构</a></li>
+    <li><a href="#4-已经验证跑通的">4. 已经验证跑通的</a></li>
+    <li><a href="#5-第一个真实发现指标饱和了">5. 第一个真实发现：指标饱和了</a></li>
+    <li><a href="#6-踩到的一个真坑加权融合把唯一命中归零">6. 踩到的一个真坑：加权融合把唯一命中归零</a></li>
+    <li><a href="#7-下一步">7. 下一步</a></li>
+    <li><a href="#8-面试会问什么">8. 面试会问什么</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>源仓库：<a href="https://github.com/lzd1221/rag-agent-kb">rag-agent-kb</a>
+本文说明这个项目<strong>为什么这样搭</strong>，而不是罗列文件清单。</p>
+</blockquote>
+<h2 id="1-目标定位">1. 目标定位</h2>
+<p>一句话：<strong>面向文档的多源知识库问答 Agent，支持混合检索、工具调用，并带有可复现的评测闭环。</strong></p>
+<p>之所以选 RAG 作为主项目，而不是纯 Agent，是因为 RAG 有<strong>天然可量化的指标</strong>——召回率、MRR、引用准确率、拒答准确率、延迟、单次成本。简历里最有说服力的是数字，而没有评测的 &ldquo;我做了个 RAG&rdquo; 只能写形容词。</p>
+<h2 id="2-三个设计原则">2. 三个设计原则</h2>
+<h3 id="21-评测先行且指标自己实现">2.1 评测先行，且指标自己实现</h3>
+<p>多数教程直接 <code>pip install ragas</code> 然后调一个接口得到一堆分数。问题在于面试官一问&quot;你的 Recall@5 具体怎么算的&quot;，就会露怯。</p>
+<p>所以本项目把指标写在 <code>src/kbrag/eval/harness.py</code> 里：</p>
+<ul>
+<li><strong>Recall@K</strong>：top-K 中是否存在金标准片段。判定要求「文件名匹配 <strong>且</strong> 片段文本包含金标准句子」，双重条件防止跨文档误判</li>
+<li><strong>MRR@K</strong>：第一个金标准片段出现名次的倒数</li>
+<li><strong>引用准确率</strong>：答案引用的片段里真正是金标准的比例</li>
+<li><strong>拒答准确率</strong>：无答案题正确拒答 + 有答案题不误拒</li>
+</ul>
+<p>有一个容易忽略的细节：<strong>无答案题不能计入检索召回的分母</strong>，否则&quot;系统学会拒答&quot;这件事会被召回指标污染。</p>
+<h3 id="22-检索层与生成层分开评测">2.2 检索层与生成层分开评测</h3>
+<p>答案错了，是检索没找到，还是找到了但生成错了？</p>
+<p>这两种情况的修法完全不同。本项目的做法是：</p>
+<ol>
+<li>单独评测检索层（不调 LLM，快、稳、免费）</li>
+<li>单独评测生成层（固定检索结果，只看回答质量）</li>
+<li>保留 <code>last_retrieval_debug</code>（各路召回数量、融合方式）</li>
+</ol>
+<p>归因顺序是：<strong>先看召回结果里有没有正确片段。有则问题在生成层，没有则在检索层。</strong> 这个顺序能把排查范围缩小一半以上。</p>
+<h3 id="23-默认零依赖真实能力按需接入">2.3 默认零依赖，真实能力按需接入</h3>
+<p><code>hash</code> embedding 用 hashing trick 做随机投影，<code>stub</code> LLM 做抽取式回答。两者都不是&quot;假装智能&quot;，而是<strong>可控的基线</strong>：</p>
+<ul>
+<li>链路能跑、能测、能进 CI，不需要 API key 和 GPU</li>
+<li>任何真实模型的效果提升，都能对着这个基线说清&quot;模型的贡献有多大&quot;</li>
+</ul>
+<p>切换到生产配置只改环境变量，不动代码：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-bash" data-lang="bash"><span style="display:flex;"><span>export KB_LLM<span style="color:#f92672">=</span>openai KB_EMBEDDER<span style="color:#f92672">=</span>bge KB_RERANK<span style="color:#f92672">=</span><span style="color:#ae81ff">1</span>
+</span></span></code></pre></div><h2 id="3-代码结构">3. 代码结构</h2>
+<pre tabindex="0"><code>src/kbrag/
+├── ingest.py            解析：编码探测、PDF 页边界、表格不破坏
+├── chunking/
+│   └── strategies.py    fixed | recursive | prefix（保留标题路径）
+├── retrieval/
+│   ├── bm25.py          自实现 BM25（BM25+ 风格 idf）
+│   ├── embedders.py     hash（离线）/ bge（生产），同一协议
+│   ├── fusion.py        RRF / 加权融合 / 交叉编码器重排
+│   ├── vector_index.py  内存索引 + JSON 持久化
+│   └── retriever.py     可配置的检索器（对外只暴露 retrieve）
+├── generation/
+│   ├── llm.py           StubLLM / OpenAI 兼容客户端
+│   ├── prompts.py       上下文预算裁剪 + 引用编号
+│   └── answerer.py      检索 → 生成 → 引用解析
+├── agent/react.py       手写 ReAct 循环 + 工具注册 + 降级
+├── eval/harness.py      自实现指标
+├── api.py               FastAPI：/ask /agent /metrics
+└── pipeline.py          端到端管线（Agent 与 API 复用）
+</code></pre><p>关键抽象是<strong>检索器只对外暴露 <code>retrieve(query, top_k)</code></strong>。这样换向量库、换 reranker、换 embedding 都不影响 Agent 和评测代码——所有架构对比实验都是靠这一点做起来的。</p>
+<h2 id="4-已经验证跑通的">4. 已经验证跑通的</h2>
+<ul>
+<li>✅ 17 个单元测试通过（切分、BM25、融合、评测指标、Agent 循环）</li>
+<li>✅ 全链路：解析 → 23 个切片 → 混合检索 → 引用回答</li>
+<li>✅ 消融对比脚本输出六组配置的表格</li>
+<li>✅ FastAPI 三个接口联调通过</li>
+</ul>
+<h2 id="5-第一个真实发现指标饱和了">5. 第一个真实发现：指标饱和了</h2>
+<p>第一次跑消融，六组配置的 Recall@5 <strong>全部是 1.000</strong>：</p>
+<table>
+	<thead>
+			<tr>
+					<th>实验</th>
+					<th>Recall@5</th>
+					<th>MRR@5</th>
+					<th>P@5</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>fixed-200</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.231</td>
+			</tr>
+			<tr>
+					<td>recursive-200</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.215</td>
+			</tr>
+			<tr>
+					<td>prefix-120</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.215</td>
+			</tr>
+			<tr>
+					<td>prefix-200-rrf</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.200</td>
+			</tr>
+			<tr>
+					<td>prefix-200-weighted</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.200</td>
+			</tr>
+			<tr>
+					<td>prefix-400-rrf</td>
+					<td>1.000</td>
+					<td>0.962</td>
+					<td>0.200</td>
+			</tr>
+	</tbody>
+</table>
+<p>初看像是&quot;切分策略无所谓&quot;，但<strong>这是指标失效，不是方法等价</strong>。诊断原因：</p>
+<ul>
+<li>语料只有 23 个切片，太小</li>
+<li>题目措辞与原文高度重合，检索&quot;太容易了&quot;</li>
+<li>13 道有答案题中 12 道第一次命中即第 1 名</li>
+</ul>
+<p>正确做法是<strong>加难而非加参</strong>：</p>
+<ol>
+<li>口语化改写（问&quot;那个调长文档惩罚的参数&quot;→ b 参数）</li>
+<li>近义干扰（问&quot;退货期限&quot;，语料里是&quot;换货期限&quot;）</li>
+<li>跨小节多跳（需要拼 2.1 与 3.1 的信息）</li>
+<li>无答案题扩充到 20 题以上</li>
+</ol>
+<p>同时主指标从 Recall@5 换成 MRR 与 P@3。</p>
+<blockquote>
+<p>这个&quot;发现指标失效 → 诊断原因 → 补难评测题&quot;的过程，比任何漂亮的数字都更有说服力。它说明评测是真的在指导决策，而不是拿来装点门面的。</p>
+</blockquote>
+<h2 id="6-踩到的一个真坑加权融合把唯一命中归零">6. 踩到的一个真坑：加权融合把唯一命中归零</h2>
+<p>写加权融合时遇到一个经典陷阱：<strong>如果某一路只有一条结果，min-max 归一化会把它变成 0</strong>——唯一命中的那一路反而贡献为零。</p>
+<pre tabindex="0"><code>dense 只有 1 条 → min=max → (x-min)/(max-min) = 0
+</code></pre><p>这也解释了为什么很多同类项目里加权融合反而不如 RRF。修正方式是保留 0.5 基线 + 相对 top1 归一化。这个修正被写进了单元测试。</p>
+<h2 id="7-下一步">7. 下一步</h2>
+<table>
+	<thead>
+			<tr>
+					<th>周</th>
+					<th>内容</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Week 2</td>
+					<td>补难评测题、查询改写 / HyDE 对比（负收益也记录）、拒答阈值标定</td>
+			</tr>
+			<tr>
+					<td>Week 3</td>
+					<td>LangGraph 重构并对比手写控制流、QLoRA 微调领域模型</td>
+			</tr>
+			<tr>
+					<td>Week 4</td>
+					<td>Docker Compose、P95 延迟与单次成本、压测、演示视频</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="8-面试会问什么">8. 面试会问什么</h2>
+<p>项目里已经预置了一份 <a href="https://github.com/lzd1221/rag-agent-kb/blob/main/docs/%E9%9D%A2%E8%AF%95%E9%97%AE%E7%AD%94.md">面试问答</a>，覆盖：</p>
+<ul>
+<li>切分粒度怎么定？overlap 的代价？</li>
+<li>标题路径拼进正文会有什么副作用？</li>
+<li>RRF 为什么比加权融合稳？</li>
+<li>Recall@K 具体怎么算？</li>
+<li>指标饱和了怎么办？</li>
+<li>上下文超预算怎么裁？</li>
+<li>为什么手写 Agent 不用 LangGraph？</li>
+<li>工具调用失败、死循环怎么防？</li>
+</ul>
+<p>每条都基于本项目的实际代码作答，不是通用背稿。</p>
+
+  </div>
+
+  <footer class="article-foot">
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
