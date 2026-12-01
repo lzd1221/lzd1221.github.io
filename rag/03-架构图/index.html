@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · 架构地图（一页纸） · Jack 的学习笔记</title><meta name="description" content=" 源文档：docs/架构图.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+本页是快速回顾用的图集，细节与取舍见 RAG 原理全景。 所有图在 GitHub 上直接渲染；本地用支持 Mermaid 的编辑器查看。
+1. 端到端总览 上半部分是离线一次性的建库，下半部分是每请求一次的在线链路。 两者之间只通过 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="03 · 架构地图（一页纸）">
+<meta property="og:description" content=" 源文档：docs/架构图.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+本页是快速回顾用的图集，细节与取舍见 RAG 原理全景。 所有图在 GitHub 上直接渲染；本地用支持 Mermaid 的编辑器查看。
+1. 端到端总览 上半部分是离线一次性的建库，下半部分是每请求一次的在线链路。 两者之间只通过两个索引耦合——这是 RAG 最重要的解耦点：重建索引不影响在线代码，反之亦然。 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/rag/03-%E6%9E%B6%E6%9E%84%E5%9B%BE/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="active">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/rag/">🧩 RAG 问答 Agent 实战</a> · 
+      <span>2026-12-01</span>
+    </p>
+    <h1>03 · 架构地图（一页纸）</h1>
+    <div class="article-meta">
+      <span>📅 2026-12-01</span>
+      <span>⏱ 3 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/rag-agent-kb" target="_blank" rel="noopener">rag-agent-kb</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/RAG/">RAG</a><a class="tag" href="/tags/%E6%9E%B6%E6%9E%84/">架构</a><a class="tag" href="/tags/%E5%9B%BE%E8%A7%A3/">图解</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-端到端总览">1. 端到端总览</a></li>
+    <li><a href="#2-一次请求的时序">2. 一次请求的时序</a></li>
+    <li><a href="#3-评测归因">3. 评测归因</a></li>
+    <li><a href="#4-组件职责表">4. 组件职责表</a></li>
+    <li><a href="#5-数据流上的三个关键分界">5. 数据流上的三个关键分界</a></li>
+    <li><a href="#6-对应到代码目录">6. 对应到代码目录</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>源文档：<a href="https://github.com/lzd1221/rag-agent-kb/blob/main/docs/%E6%9E%B6%E6%9E%84%E5%9B%BE.md">docs/架构图.md</a>
+所有数字都来自该仓库的实际运行结果，不是抄来的结论。</p>
+</blockquote>
+<blockquote>
+<p>本页是快速回顾用的图集，细节与取舍见 <a href="/rag/02-RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF/">RAG 原理全景</a>。
+所有图在 GitHub 上直接渲染；本地用支持 Mermaid 的编辑器查看。</p>
+</blockquote>
+<hr>
+<h2 id="1-端到端总览">1. 端到端总览</h2>
+<p>上半部分是<strong>离线一次性</strong>的建库，下半部分是<strong>每请求一次</strong>的在线链路。
+两者之间只通过两个索引耦合——这是 RAG 最重要的解耦点：重建索引不影响在线代码，反之亦然。</p>
+<div class="mermaid">flowchart TB
+    subgraph OFF[&#34;① 索引阶段 · 离线 · 一次性&#34;]
+        direction LR
+        A[&#34;原始文档&lt;br/&gt;PDF / Word / MD&#34;] --&gt; B[&#34;解析&lt;br/&gt;编码探测·表格·标题&#34;]
+        B --&gt; C[&#34;清洗&lt;br/&gt;去噪声·保结构&#34;]
+        C --&gt; D[&#34;分块&lt;br/&gt;标题路径 + overlap&#34;]
+        D --&gt; E[&#34;Embedding&lt;br/&gt;双塔编码&#34;]
+        D --&gt; F[&#34;分词&lt;br/&gt;中文单字 + 二元组&#34;]
+        E --&gt; G[(&#34;向量索引&lt;br/&gt;ANN: HNSW / IVF&#34;)]
+        F --&gt; H[(&#34;倒排索引&lt;br/&gt;BM25&#34;)]
+    end
+
+    subgraph ON[&#34;② 检索与生成 · 在线 · 每请求&#34;]
+        direction LR
+        Q[&#34;用户问题&#34;] --&gt; RW[&#34;Query 处理&lt;br/&gt;改写 / 扩展&#34;]
+        RW --&gt; D1[&#34;稠密召回&#34;]
+        RW --&gt; S1[&#34;稀疏召回&#34;]
+        D1 --&gt; FU[&#34;融合&lt;br/&gt;RRF / 加权&#34;]
+        S1 --&gt; FU
+        FU --&gt; RR[&#34;重排&lt;br/&gt;交叉编码器&#34;]
+        RR --&gt; CTX[&#34;上下文组装&lt;br/&gt;预算·编号·排序&#34;]
+        CTX --&gt; LLM[&#34;LLM 生成&lt;br/&gt;强制引用&#34;]
+        LLM --&gt; CK[&#34;引用校验&#34;]
+        CK --&gt; AN[&#34;带出处的答案&#34;]
+    end
+
+    G -.-&gt;|&#34;离线写入&#34;| D1
+    H -.-&gt;|&#34;离线写入&#34;| S1
+
+    style G fill:#ddf4ff,stroke:#0969da
+    style H fill:#e6ffec,stroke:#1a7f37
+    style OFF fill:#f6f8fa,stroke:#d0d7de
+    style ON fill:#ffffff,stroke:#d0d7de</div>
+<p><strong>读图要点</strong>：向量索引和倒排索引是两个黑盒，离线写、在线读。这条边界决定了系统怎么扩展（加一路召回只是多接一个索引）。</p>
+<hr>
+<h2 id="2-一次请求的时序">2. 一次请求的时序</h2>
+<p>看清哪些是<strong>并行</strong>的、哪些是<strong>串行</strong>的，以及拒答发生在哪一步。</p>
+<div class="mermaid">sequenceDiagram
+    autonumber
+    participant U as 用户
+    participant API
+    participant R as 检索器
+    participant V as 向量索引
+    participant B as BM25
+    participant L as LLM
+
+    U-&gt;&gt;API: 提问
+    API-&gt;&gt;R: retrieve(query)
+
+    par 双路并行召回
+        R-&gt;&gt;V: 稠密检索（余弦 / ANN）
+        R-&gt;&gt;B: 稀疏检索（BM25）
+    end
+    V--&gt;&gt;R: top-20
+    B--&gt;&gt;R: top-20
+
+    R-&gt;&gt;R: RRF 融合 → 重排 → top-5
+    R--&gt;&gt;API: top-5 片段 + 两路原始最高分
+
+    alt 两路原始分都低于阈值
+        API--&gt;&gt;U: 拒答「根据已有资料无法回答」
+    else 至少一路够相关
+        API-&gt;&gt;L: 组装上下文 + 问题
+        L--&gt;&gt;API: 答案 + 引用编号
+        API-&gt;&gt;API: 校验引用编号是否越界
+        API--&gt;&gt;U: 答案 + 出处
+    end</div>
+<p><strong>两个容易忽略的设计</strong>：</p>
+<ul>
+<li>融合/重排发生在检索器<strong>内部</strong>，对外只暴露 <code>retrieve()</code>。换向量库或换 reranker 不影响上层</li>
+<li>拒答判断<strong>必须在调 LLM 之前</strong>。调完再判断，钱已经花了</li>
+</ul>
+<hr>
+<h2 id="3-评测归因">3. 评测归因</h2>
+<p>这是排查问题时的<strong>第一张图</strong>。答案错了，先跑这个决策树，能把范围砍掉一半。</p>
+<div class="mermaid">flowchart TD
+    A[&#34;答案错误&#34;] --&gt; B{&#34;召回结果里&lt;br/&gt;有正确片段吗?&#34;}
+    B --&gt;|有| C[&#34;问题在生成层&#34;]
+    B --&gt;|没有| D[&#34;问题在检索层&#34;]
+
+    C --&gt; C1[&#34;上下文组装&lt;br/&gt;预算裁剪过度?&#34;]
+    C --&gt; C2[&#34;位置顺序&lt;br/&gt;lost in the middle?&#34;]
+    C --&gt; C3[&#34;Prompt&lt;br/&gt;引用约束够强?&#34;]
+    C --&gt; C4[&#34;模型&lt;br/&gt;能力不足?&#34;]
+
+    D --&gt; D1[&#34;解析&lt;br/&gt;表格/标题丢失?&#34;]
+    D --&gt; D2[&#34;分块&lt;br/&gt;答案被切断?&#34;]
+    D --&gt; D3[&#34;召回&lt;br/&gt;分词/embedding 不匹配?&#34;]
+    D --&gt; D4[&#34;融合&lt;br/&gt;名次被搞乱?&#34;]
+
+    C1 --&gt; FIX[&#34;定位后单点修&#34;]
+    C2 --&gt; FIX
+    C3 --&gt; FIX
+    C4 --&gt; FIX
+    D1 --&gt; FIX
+    D2 --&gt; FIX
+    D3 --&gt; FIX
+    D4 --&gt; FIX
+
+    style C fill:#fff1e5,stroke:#bc4c00
+    style D fill:#ddf4ff,stroke:#0969da</div>
+<hr>
+<h2 id="4-组件职责表">4. 组件职责表</h2>
+<table>
+	<thead>
+			<tr>
+					<th>组件</th>
+					<th>职责</th>
+					<th>不该做什么</th>
+					<th>代码</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>解析器</td>
+					<td>文件 → 纯文本，尽量不丢结构</td>
+					<td>不要在这里做语义理解</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/ingest.py"><code>ingest.py</code></a></td>
+			</tr>
+			<tr>
+					<td>分块器</td>
+					<td>文本 → 带标题路径的块</td>
+					<td>不要做 embedding</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/chunking/strategies.py"><code>chunking/strategies.py</code></a></td>
+			</tr>
+			<tr>
+					<td>Embedder</td>
+					<td>文本 → 向量</td>
+					<td>不要做业务判断</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/embedders.py"><code>retrieval/embedders.py</code></a></td>
+			</tr>
+			<tr>
+					<td>向量索引</td>
+					<td>向量 → top-k</td>
+					<td>不要做融合</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/vector_index.py"><code>retrieval/vector_index.py</code></a></td>
+			</tr>
+			<tr>
+					<td>BM25</td>
+					<td>词 → top-k</td>
+					<td>不要做语义匹配</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/bm25.py"><code>retrieval/bm25.py</code></a></td>
+			</tr>
+			<tr>
+					<td>融合/重排</td>
+					<td>多路 → 一个排序</td>
+					<td>不要在这里判相关性</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/fusion.py"><code>retrieval/fusion.py</code></a></td>
+			</tr>
+			<tr>
+					<td>检索器</td>
+					<td>编排上述组件，对外 <code>retrieve()</code></td>
+					<td>不要直接调 LLM</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/retriever.py"><code>retrieval/retriever.py</code></a></td>
+			</tr>
+			<tr>
+					<td>生成器</td>
+					<td>上下文 + 问题 → 带引用答案</td>
+					<td>不要自己重新检索</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/generation/answerer.py"><code>generation/answerer.py</code></a></td>
+			</tr>
+			<tr>
+					<td>评测</td>
+					<td>分层打分</td>
+					<td>不要把两层混成一个总指标</td>
+					<td><a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/eval/harness.py"><code>eval/harness.py</code></a></td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>这张表的用处</strong>：加新功能时先问&quot;这属于谁的职责&quot;。最典型的架构腐化是往生成器里塞检索逻辑。</p>
+<hr>
+<h2 id="5-数据流上的三个关键分界">5. 数据流上的三个关键分界</h2>
+<div class="mermaid">flowchart LR
+    subgraph P1[&#34;离线 / 在线&#34;]
+        I1[&#34;索引构建&#34;] -.-&gt;|&#34;只有索引是共享的&#34;| I2[&#34;在线查询&#34;]
+    end
+    subgraph P2[&#34;召回 / 精度&#34;]
+        R1[&#34;双塔召回&lt;br/&gt;低成本·高上限&#34;] --&gt; R2[&#34;交叉编码器重排&lt;br/&gt;高成本·高精度&#34;]
+    end
+    subgraph P3[&#34;相关性 / 生成&#34;]
+        G1[&#34;原始分数判相关&#34;] --&gt; G2[&#34;LLM 判是否可答&#34;]
+    end
+
+    style P1 fill:#f6f8fa
+    style P2 fill:#f6f8fa
+    style P3 fill:#f6f8fa</div>
+<ul>
+<li><strong>离线 / 在线</strong>：唯一耦合点是索引。所以索引格式要稳定、可版本化</li>
+<li><strong>召回 / 精度</strong>：成本差两个数量级，所以必须分两阶段</li>
+<li><strong>相关性 / 生成</strong>：相关性是<strong>数值判断</strong>（原始分数门限），不是让模型自己判断</li>
+</ul>
+<hr>
+<h2 id="6-对应到代码目录">6. 对应到代码目录</h2>
+<pre tabindex="0"><code>src/kbrag/
+├── ingest.py              ① 解析
+├── chunking/strategies.py ① 分块
+├── retrieval/
+│   ├── embedders.py       ① Embedding
+│   ├── bm25.py            ② 稀疏检索
+│   ├── vector_index.py    ② 稠密检索
+│   ├── fusion.py          ② 融合 + 重排
+│   └── retriever.py       ② 编排（对外 retrieve）
+├── generation/
+│   ├── prompts.py         ③ 上下文组装
+│   └── answerer.py        ③ 生成 + 拒答门禁
+├── eval/harness.py        ④ 分层评测
+└── pipeline.py            端到端
+</code></pre>
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/rag/02-RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF/">下一篇：02 · RAG 原理全景 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+  <script src="/js/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+        fontSize: '14px',
+        primaryColor: '#ddf4ff',
+        primaryTextColor: '#1f2328',
+        primaryBorderColor: '#0969da',
+        lineColor: '#57606a',
+        secondaryColor: '#f6f8fa',
+        tertiaryColor: '#ffffff'
+      },
+      flowchart: { curve: 'basis', useMaxWidth: true, htmlLabels: true },
+      sequence: { useMaxWidth: true },
+      securityLevel: 'loose'
+    });
+  </script>
+</body>
+</html>
