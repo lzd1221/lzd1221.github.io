@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · BM25 详解 · Jack 的学习笔记</title><meta name="description" content=" 源文档：docs/BM25详解.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+参数不是&quot;调大调小都好&quot;的旋钮——它们会改变排序结果本身。 本文所有数字由 scripts/demo_bm25.py 与 scripts/demo_bm25_real.py 实际计算得到，可复跑。
+1. 名 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="05 · BM25 详解">
+<meta property="og:description" content=" 源文档：docs/BM25详解.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+参数不是&quot;调大调小都好&quot;的旋钮——它们会改变排序结果本身。 本文所有数字由 scripts/demo_bm25.py 与 scripts/demo_bm25_real.py 实际计算得到，可复跑。
+1. 名字与定位 BM25 = Best Matching 25。它是 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/rag/05-BM25%E8%AF%A6%E8%A7%A3/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="active">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/rag/">🧩 RAG 问答 Agent 实战</a> · 
+      <span>2026-12-02</span>
+    </p>
+    <h1>05 · BM25 详解</h1>
+    <div class="article-meta">
+      <span>📅 2026-12-02</span>
+      <span>⏱ 6 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/rag-agent-kb" target="_blank" rel="noopener">rag-agent-kb</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/RAG/">RAG</a><a class="tag" href="/tags/BM25/">BM25</a><a class="tag" href="/tags/%E6%A3%80%E7%B4%A2/">检索</a><a class="tag" href="/tags/%E5%8E%9F%E7%90%86/">原理</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-名字与定位">1. 名字与定位</a></li>
+    <li><a href="#2-为什么需要-bm25tf-idf-的三个缺陷">2. 为什么需要 BM25：TF-IDF 的三个缺陷</a>
+      <ul>
+        <li><a href="#缺陷一词频是线性的">缺陷一：词频是线性的</a></li>
+        <li><a href="#缺陷二长文档天然占优">缺陷二：长文档天然占优</a></li>
+        <li><a href="#缺陷三常用词干扰">缺陷三：常用词干扰</a></li>
+      </ul>
+    </li>
+    <li><a href="#3-公式全貌">3. 公式全貌</a>
+      <ul>
+        <li><a href="#分母里的-k">分母里的 K</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-逐项拆解">4. 逐项拆解</a>
+      <ul>
+        <li><a href="#41-idf一个词有多稀有">4.1 IDF：一个词有多稀有</a></li>
+        <li><a href="#42-tf-饱和k1-在做什么">4.2 TF 饱和：k1 在做什么</a></li>
+        <li><a href="#43-长度归一b-在做什么">4.3 长度归一：b 在做什么</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-完整手算为什么短文档能赢过长文档">5. 完整手算：为什么短文档能赢过长文档</a>
+      <ul>
+        <li><a href="#语料">语料</a></li>
+        <li><a href="#第-1-步基本统计">第 1 步：基本统计</a></li>
+        <li><a href="#第-2-步idf">第 2 步：IDF</a></li>
+        <li><a href="#第-3-步算-d1短文档len4">第 3 步：算 D1（短文档，len=4）</a></li>
+        <li><a href="#第-4-步算-d2长文档len26">第 4 步：算 D2（长文档，len=26）</a></li>
+        <li><a href="#第-5-步对比">第 5 步：对比</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-参数扫描b-和-k1-会改变排序">6. 参数扫描：b 和 k1 会改变排序</a>
+      <ul>
+        <li><a href="#b-的影响固定-k115">b 的影响（固定 k1=1.5）</a></li>
+        <li><a href="#k1-的影响固定-b075">k1 的影响（固定 b=0.75）</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-四个变体">7. 四个变体</a>
+      <ul>
+        <li><a href="#bm25解决长文档欠惩罚">BM25+（解决长文档欠惩罚）</a></li>
+        <li><a href="#bm25l另一种长文档修正">BM25L（另一种长文档修正）</a></li>
+        <li><a href="#bm25f多字段">BM25F（多字段）</a></li>
+        <li><a href="#变体选择建议">变体选择建议</a></li>
+      </ul>
+    </li>
+    <li><a href="#8-中文场景的三个适配">8. 中文场景的三个适配</a>
+      <ul>
+        <li><a href="#81-分词单字--二元组">8.1 分词：单字 + 二元组</a></li>
+        <li><a href="#82-停用词交给-idf-自动处理">8.2 停用词：交给 IDF 自动处理</a></li>
+        <li><a href="#83-中文的-token-长度不等于字符数">8.3 中文的 token 长度不等于字符数</a></li>
+      </ul>
+    </li>
+    <li><a href="#9-bm25-vs-稠密检索为什么两个都要">9. BM25 vs 稠密检索：为什么两个都要</a>
+      <ul>
+        <li><a href="#bm25-的经典失效场景">BM25 的经典失效场景</a></li>
+        <li><a href="#稠密检索的经典失效场景">稠密检索的经典失效场景</a></li>
+      </ul>
+    </li>
+    <li><a href="#10-调参方法论">10. 调参方法论</a>
+      <ul>
+        <li><a href="#不要拍脑袋">不要拍脑袋</a></li>
+        <li><a href="#怎么扫">怎么扫</a></li>
+        <li><a href="#必须有评测集">必须有评测集</a></li>
+      </ul>
+    </li>
+    <li><a href="#11-面试高频题">11. 面试高频题</a></li>
+    <li><a href="#12-在项目里跑">12. 在项目里跑</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>源文档：<a href="https://github.com/lzd1221/rag-agent-kb/blob/main/docs/BM25%E8%AF%A6%E8%A7%A3.md">docs/BM25详解.md</a>
+所有数字都来自该仓库的实际运行结果，不是抄来的结论。</p>
+</blockquote>
+<blockquote>
+<p>参数不是&quot;调大调小都好&quot;的旋钮——它们会改变排序结果本身。
+本文所有数字由 <a href="https://github.com/lzd1221/rag-agent-kb/blob/main/scripts/demo_bm25.py"><code>scripts/demo_bm25.py</code></a> 与
+<a href="https://github.com/lzd1221/rag-agent-kb/blob/main/scripts/demo_bm25_real.py"><code>scripts/demo_bm25_real.py</code></a> 实际计算得到，可复跑。</p>
+</blockquote>
+<hr>
+<h2 id="1-名字与定位">1. 名字与定位</h2>
+<p><strong>BM25 = Best Matching 25</strong>。它是 Robertson、Spärck Jones、Walker 等人在 TREC 评测中迭代出来的检索函数，&ldquo;25&quot;指他们实验中的第 25 个版本。</p>
+<p>一句话：<strong>给定一个查询，给文档打一个相关性分数。</strong></p>
+<p>它的本质是<strong>词袋模型</strong>——不关心词序、不理解语义，只看四件事：</p>
+<table>
+	<thead>
+			<tr>
+					<th>看什么</th>
+					<th>对应机制</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>词在不在文档里</td>
+					<td>候选筛选</td>
+			</tr>
+			<tr>
+					<td>出现了几次</td>
+					<td>TF 饱和（k1）</td>
+			</tr>
+			<tr>
+					<td>这个词在全库有多稀有</td>
+					<td>IDF</td>
+			</tr>
+			<tr>
+					<td>文档有多长</td>
+					<td>长度归一（b）</td>
+			</tr>
+	</tbody>
+</table>
+<p>这四点决定了它的强项和短板：<strong>精确字面匹配极强，语义理解为零</strong>。</p>
+<hr>
+<h2 id="2-为什么需要-bm25tf-idf-的三个缺陷">2. 为什么需要 BM25：TF-IDF 的三个缺陷</h2>
+<p>最朴素的相关性定义是 TF-IDF：</p>
+<pre tabindex="0"><code>score = TF × IDF
+</code></pre><p>它有三个致命问题，BM25 的每一项设计都对应解决其中一个。</p>
+<h3 id="缺陷一词频是线性的">缺陷一：词频是线性的</h3>
+<p>TF-IDF 里，词出现 10 次就是出现 1 次的 10 倍相关。但现实不是这样——<strong>一篇文章把&quot;退货&quot;写 10 遍，不会比写 1 遍相关 10 倍</strong>。</p>
+<p>连续出现往往意味着堆砌、模板化、或者只是行文习惯。</p>
+<h3 id="缺陷二长文档天然占优">缺陷二：长文档天然占优</h3>
+<p>一篇 10000 字的文档，任何词的出现次数都更容易比 100 字的文档多。如果不做归一化，检索结果会系统性偏向长文档。</p>
+<h3 id="缺陷三常用词干扰">缺陷三：常用词干扰</h3>
+<p>&ldquo;的&quot;&ldquo;是&quot;&ldquo;我们&quot;每篇都有，不该有任何区分度。TF-IDF 靠 IDF 削弱它们，但公式形式会导致一个问题（见第 4 节：<strong>IDF 会变负</strong>）。</p>
+<hr>
+<h2 id="3-公式全貌">3. 公式全貌</h2>
+<div class="mermaid">flowchart LR
+    Q[&#34;查询词 q&#34;] --&gt; IDF[&#34;IDF(q)&lt;br/&gt;有多稀有&#34;]
+    D[&#34;文档 D&#34;] --&gt; TF[&#34;TF 饱和&lt;br/&gt;出现几次&#34;]
+    D --&gt; LN[&#34;长度归一&lt;br/&gt;文档多长&#34;]
+    IDF --&gt; SUM[&#34;加权求和&#34;]
+    TF --&gt; SUM
+    LN --&gt; SUM
+    SUM --&gt; S[&#34;score(D,Q)&#34;]
+
+    style IDF fill:#ddf4ff,stroke:#0969da
+    style TF fill:#e6ffec,stroke:#1a7f37
+    style LN fill:#fff1e5,stroke:#bc4c00</div>
+<p>完整式子：</p>
+<pre tabindex="0"><code>                    f(q,D) · (k1 + 1)
+score(D,Q) = Σ  IDF(q) · ─────────────────────────────
+               q∈Q       f(q,D) + k1 · (1 - b + b·|D|/avgdl)
+</code></pre><table>
+	<thead>
+			<tr>
+					<th>符号</th>
+					<th>含义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>Q</code></td>
+					<td>查询，被拆成若干词 <code>q</code></td>
+			</tr>
+			<tr>
+					<td><code>f(q,D)</code></td>
+					<td>词 q 在文档 D 中出现的次数（TF）</td>
+			</tr>
+			<tr>
+					<td><code>|D|</code></td>
+					<td>文档 D 的长度（token 数）</td>
+			</tr>
+			<tr>
+					<td><code>avgdl</code></td>
+					<td>全库平均文档长度</td>
+			</tr>
+			<tr>
+					<td><code>k1</code></td>
+					<td>词频饱和速度，常取 1.2 ~ 2.0</td>
+			</tr>
+			<tr>
+					<td><code>b</code></td>
+					<td>长度归一强度，常取 0.75</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="分母里的-k">分母里的 K</h3>
+<p>把分母中间那坨单独提出来：</p>
+<pre tabindex="0"><code>K = k1 · (1 - b + b · |D| / avgdl)
+</code></pre><ul>
+<li>当 <code>|D| = avgdl</code>（文档正好平均长）：<code>K = k1 · (1 - b + b) = k1</code></li>
+<li>当 <code>|D| &gt;&gt; avgdl</code>（长文档）：<code>K</code> 变大 → 分母变大 → <strong>得分被压低</strong></li>
+<li>当 <code>|D| &lt;&lt; avgdl</code>（短文档）：<code>K</code> 变小 → 分母变小 → <strong>得分被抬高</strong></li>
+</ul>
+<p><strong>整个长度归一化，就是围绕着这个 K 展开的。</strong></p>
+<hr>
+<h2 id="4-逐项拆解">4. 逐项拆解</h2>
+<h3 id="41-idf一个词有多稀有">4.1 IDF：一个词有多稀有</h3>
+<pre tabindex="0"><code>IDF(q) = ln( (N - df + 0.5) / (df + 0.5) )
+</code></pre><p><code>N</code> 是文档总数，<code>df</code> 是包含该词的文档数。</p>
+<p><strong>直觉</strong>：含这个词的文档越少，它越有区分度，权重越高。</p>
+<h4 id="陷阱idf-会变成负数">陷阱：IDF 会变成负数</h4>
+<p>取 <code>N=3</code>，某个词出现在 2 篇文档里（<code>df=2</code>）：</p>
+<pre tabindex="0"><code>IDF = ln( (3 - 2 + 0.5) / (2 + 0.5) ) = ln(0.6) = -0.5108
+</code></pre><p><strong>负的。</strong> 意味着包含这个词的文档反而被扣分。</p>
+<p>什么时候发生？当 <code>df &gt; N/2</code>，也就是<strong>超过一半文档都含这个词</strong>的时候。</p>
+<p>在真实语料里这很常见——领域术语、&ldquo;公司&quot;&ldquo;产品&quot;这种词，很可能大半文档都有。</p>
+<h4 id="三种修法">三种修法</h4>
+<table>
+	<thead>
+			<tr>
+					<th>名称</th>
+					<th>公式</th>
+					<th>特点</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>Robertson-Spärck Jones</strong>（原始）</td>
+					<td><code>ln((N-df+0.5)/(df+0.5))</code></td>
+					<td>会变负</td>
+			</tr>
+			<tr>
+					<td><strong>Lucene / BM25+</strong></td>
+					<td><code>ln(1 + (N-df+0.5)/(df+0.5))</code></td>
+					<td>外层加 1，恒正</td>
+			</tr>
+			<tr>
+					<td><strong>最大似然估计</strong></td>
+					<td><code>ln(N/df)</code></td>
+					<td>简单，但 df=N 时为 0</td>
+			</tr>
+	</tbody>
+</table>
+<p>本项目用的是第二种（<a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/bm25.py"><code>src/kbrag/retrieval/bm25.py</code></a>）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>math<span style="color:#f92672">.</span>log(<span style="color:#ae81ff">1</span> <span style="color:#f92672">+</span> (self<span style="color:#f92672">.</span>_n <span style="color:#f92672">-</span> df <span style="color:#f92672">+</span> <span style="color:#ae81ff">0.5</span>) <span style="color:#f92672">/</span> (df <span style="color:#f92672">+</span> <span style="color:#ae81ff">0.5</span>))
+</span></span></code></pre></div><p>对比：</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>原始 IDF</th>
+					<th>BM25+ IDF</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>df=2, N=3</td>
+					<td><strong>-0.5108</strong></td>
+					<td>0.4700</td>
+			</tr>
+			<tr>
+					<td>df=1, N=23</td>
+					<td>+2.7081</td>
+					<td>2.7726</td>
+			</tr>
+			<tr>
+					<td>df=16, N=23</td>
+					<td><strong>-0.7885</strong></td>
+					<td>0.3747</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>注意 df=16/N=23 那一行：原始 IDF 是 -0.7885，负得更多。</strong>
+「的」这种词在 23 个切片里出现在 16 个，用原始公式的话，<strong>含「的」越多的文档反而排名越靠后</strong>——这显然是荒谬的。</p>
+<p>本项目用 BM25+ 写法后变成 +0.3747，虽然权重很低（只有 <code>bm25</code> 的 1/7），但至少方向是对的。</p>
+<p><strong>这是很多教程不会提的细节，但实现时一定会撞上。</strong></p>
+<h3 id="42-tf-饱和k1-在做什么">4.2 TF 饱和：k1 在做什么</h3>
+<p>看分子的部分：</p>
+<pre tabindex="0"><code>f · (k1 + 1)
+────────────
+f + K
+</code></pre><p>固定文档长度（<code>K</code> 不变），把它画成关于 <code>f</code> 的函数：这是一条<strong>从 0 出发、逐渐逼近水平线</strong>的曲线。</p>
+<p><strong>上界是 <code>k1 + 1</code></strong>——因为：</p>
+<pre tabindex="0"><code>      f·(k1+1)                k1+1
+lim  ───────────  =  ────────────── = k1 + 1
+f→∞    f + K           1 + K/f→1
+</code></pre><p>实测（<code>k1=1.5</code>，<code>K=0.7841</code>，取自 D1 的长度）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>词频 f</th>
+					<th>TF 得分</th>
+					<th>相对 f=1 的倍数</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td>1.4013</td>
+					<td>1.00x</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td>1.7959</td>
+					<td>1.28x</td>
+			</tr>
+			<tr>
+					<td>3</td>
+					<td>1.9820</td>
+					<td>1.41x</td>
+			</tr>
+			<tr>
+					<td>5</td>
+					<td>2.1611</td>
+					<td>1.54x</td>
+			</tr>
+			<tr>
+					<td>10</td>
+					<td>2.3182</td>
+					<td><strong>1.65x</strong></td>
+			</tr>
+			<tr>
+					<td>50</td>
+					<td>2.4614</td>
+					<td>1.76x</td>
+			</tr>
+			<tr>
+					<td>∞</td>
+					<td>2.5000</td>
+					<td>1.78x</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>词频涨 10 倍（1→10），得分只涨 1.65 倍。</strong> 这就是&quot;饱和&quot;的量化含义。</p>
+<p><code>k1</code> 控制曲线爬升的快慢：</p>
+<table>
+	<thead>
+			<tr>
+					<th>k1</th>
+					<th>含义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>小（0.3）</td>
+					<td>很快饱和，出现一次就够，重复几乎无收益</td>
+			</tr>
+			<tr>
+					<td>中（1.5）</td>
+					<td>默认值，前几次出现有明显增益</td>
+			</tr>
+			<tr>
+					<td>大（3.0+）</td>
+					<td>越奖励高词频，长文里反复出现开始起作用</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="43-长度归一b-在做什么">4.3 长度归一：b 在做什么</h3>
+<p><code>b</code> 控制&quot;要多狠地惩罚长文档&rdquo;：</p>
+<ul>
+<li><code>b = 0</code>：完全不归一，长文档靠词多霸榜</li>
+<li><code>b = 1</code>：完全归一，长文档被压得最狠</li>
+<li><code>b = 0.75</code>：经验折中值</li>
+</ul>
+<p><strong>关键：b 不只是缩放分数，它会改变排序结果。</strong></p>
+<hr>
+<h2 id="5-完整手算为什么短文档能赢过长文档">5. 完整手算：为什么短文档能赢过长文档</h2>
+<h3 id="语料">语料</h3>
+<pre tabindex="0"><code>D1  len=4   refund deadline seven days
+D2  len=26  refund refund refund policy description our store supports
+            many kinds of after sales services including exchange repair
+            and consultation please contact customer service for the deadline
+D3  len=3   invoice process steps
+</code></pre><p>查询：<code>refund deadline</code>，参数 <code>k1=1.5</code>，<code>b=0.75</code></p>
+<h3 id="第-1-步基本统计">第 1 步：基本统计</h3>
+<pre tabindex="0"><code>N = 3
+avgdl = (4 + 26 + 3) / 3 = 11.00
+</code></pre><h3 id="第-2-步idf">第 2 步：IDF</h3>
+<p>两个查询词都出现在 D1 和 D2 里，<code>df = 2</code>：</p>
+<pre tabindex="0"><code>IDF(refund)   = ln(1 + (3-2+0.5)/(2+0.5)) = ln(1.6) = 0.4700
+IDF(deadline) = 0.4700
+</code></pre><h3 id="第-3-步算-d1短文档len4">第 3 步：算 D1（短文档，len=4）</h3>
+<pre tabindex="0"><code>K = 1.5 × (1 - 0.75 + 0.75 × 4 / 11.00)
+  = 1.5 × (0.25 + 0.2727)
+  = 1.5 × 0.5227
+  = 0.7841
+</code></pre><p>refund 出现 1 次：</p>
+<pre tabindex="0"><code>TF项 = 1 × (1.5+1) / (1 + 0.7841) = 2.5 / 1.7841 = 1.4013
+贡献 = 0.4700 × 1.4013 = 0.6586
+</code></pre><p>deadline 出现 1 次，同理 <code>0.6586</code></p>
+<pre tabindex="0"><code>score(D1) = 0.6586 + 0.6586 = 1.3172
+</code></pre><h3 id="第-4-步算-d2长文档len26">第 4 步：算 D2（长文档，len=26）</h3>
+<pre tabindex="0"><code>K = 1.5 × (1 - 0.75 + 0.75 × 26 / 11.00)
+  = 1.5 × (0.25 + 1.7727)
+  = 1.5 × 2.0227
+  = 3.0341
+</code></pre><p><strong>注意 K 从 0.7841 涨到了 3.0341，接近 4 倍</strong>——这就是长文档的代价。</p>
+<p>refund 出现 <strong>3 次</strong>：</p>
+<pre tabindex="0"><code>TF项 = 3 × 2.5 / (3 + 3.0341) = 7.5 / 6.0341 = 1.2429
+贡献 = 0.4700 × 1.2429 = 0.5842
+</code></pre><p>deadline 出现 1 次：</p>
+<pre tabindex="0"><code>TF项 = 1 × 2.5 / (1 + 3.0341) = 2.5 / 4.0341 = 0.6197
+贡献 = 0.4700 × 0.6197 = 0.2913
+</code></pre><pre tabindex="0"><code>score(D2) = 0.5842 + 0.2913 = 0.8755
+</code></pre><h3 id="第-5-步对比">第 5 步：对比</h3>
+<table>
+	<thead>
+			<tr>
+					<th>文档</th>
+					<th>长度</th>
+					<th>refund 次数</th>
+					<th>得分</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>D1</strong></td>
+					<td>4</td>
+					<td><strong>1</strong></td>
+					<td><strong>1.3172</strong></td>
+			</tr>
+			<tr>
+					<td>D2</td>
+					<td>26</td>
+					<td><strong>3</strong></td>
+					<td>0.8755</td>
+			</tr>
+			<tr>
+					<td>D3</td>
+					<td>3</td>
+					<td>0</td>
+					<td>0.0000</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>D2 的 refund 出现 3 次，是 D1 的 3 倍，却输了。</strong></p>
+<p>原因清晰可见：</p>
+<ul>
+<li>D2 的 K 是 0.7841 的 3.9 倍</li>
+<li>refund 的 TF 项只从 1.4013 涨到 1.2429（3 次出现反而更低，因为分母涨得更快）</li>
+</ul>
+<blockquote>
+<p><strong>一句话：长度惩罚的强度压过了词频带来的收益。</strong>
+这就是&quot;在一篇满是废话的长文里提到 3 次&quot;不如&quot;在一篇专门讲这件事的短文里提到 1 次&quot;的数学表达。</p>
+</blockquote>
+<hr>
+<h2 id="6-参数扫描b-和-k1-会改变排序">6. 参数扫描：b 和 k1 会改变排序</h2>
+<h3 id="b-的影响固定-k115">b 的影响（固定 k1=1.5）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>b</th>
+					<th>D1（短）</th>
+					<th>D2（长）</th>
+					<th>谁第一</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>0.00</td>
+					<td>0.9400</td>
+					<td><strong>1.2533</strong></td>
+					<td><strong>D2</strong> ← 长文档反超</td>
+			</tr>
+			<tr>
+					<td>0.25</td>
+					<td>1.0392</td>
+					<td><strong>1.0936</strong></td>
+					<td>D2</td>
+			</tr>
+			<tr>
+					<td>0.50</td>
+					<td><strong>1.1618</strong></td>
+					<td>0.9718</td>
+					<td>D1 ← <strong>反转点</strong></td>
+			</tr>
+			<tr>
+					<td>0.75</td>
+					<td>1.3172</td>
+					<td>0.8755</td>
+					<td>D1</td>
+			</tr>
+			<tr>
+					<td>0.90</td>
+					<td>1.4321</td>
+					<td>0.8266</td>
+					<td>D1</td>
+			</tr>
+			<tr>
+					<td>1.00</td>
+					<td>1.5206</td>
+					<td>0.7970</td>
+					<td>D1</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>b=0.5 附近排序发生反转。</strong> 这说明 b 不是一个&quot;调高调低都只是程度变化&quot;的参数——<strong>它决定谁赢</strong>。</p>
+<h3 id="k1-的影响固定-b075">k1 的影响（固定 b=0.75）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>k1</th>
+					<th>D1</th>
+					<th>D2</th>
+					<th>谁第一</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>0.3</td>
+					<td>1.0564</td>
+					<td>0.8885</td>
+					<td>D1</td>
+			</tr>
+			<tr>
+					<td>0.8</td>
+					<td>1.1931</td>
+					<td>0.8727</td>
+					<td>D1</td>
+			</tr>
+			<tr>
+					<td>1.5</td>
+					<td>1.3172</td>
+					<td>0.8755</td>
+					<td>D1</td>
+			</tr>
+			<tr>
+					<td>3.0</td>
+					<td>1.4641</td>
+					<td>0.8879</td>
+					<td>D1</td>
+			</tr>
+			<tr>
+					<td>10.0</td>
+					<td>1.6605</td>
+					<td>0.9113</td>
+					<td>D1</td>
+			</tr>
+	</tbody>
+</table>
+<p>这里 D1 一直赢——因为 <code>b=0.75</code> 的长度惩罚太强，压过了 k1 带来的词频收益。</p>
+<blockquote>
+<p><strong>这正说明参数之间会互相影响。</strong> 孤立地&quot;把 k1 调到 3&quot;没有意义，必须和 b 一起看。</p>
+</blockquote>
+<hr>
+<h2 id="7-四个变体">7. 四个变体</h2>
+<p>BM25 不是只有一条公式，实际工程里有几个常用变体。</p>
+<h3 id="bm25解决长文档欠惩罚">BM25+（解决长文档欠惩罚）</h3>
+<p>问题：原始 BM25 里，当一个长文档中词频很低（比如只出现 1 次）时，得分会被压到接近 0——<strong>即使它确实相关</strong>。</p>
+<p>修复：给 TF 项加一个下界常数 δ（通常取 1.0）：</p>
+<pre tabindex="0"><code>TF项 = f·(k1+1)/(f+K) + δ
+</code></pre><p>这样单次出现也能得到基础分。</p>
+<h3 id="bm25l另一种长文档修正">BM25L（另一种长文档修正）</h3>
+<p>思路类似但作用于分母，把文档长度做&quot;向上取整&rdquo;，避免短文档过度占优。</p>
+<h3 id="bm25f多字段">BM25F（多字段）</h3>
+<p>文档通常有标题、正文、锚文本等多个字段。BM25F 的做法是：</p>
+<ol>
+<li>每个字段内部先算加权词频</li>
+<li>合并成一个&quot;虚拟词频&rdquo;</li>
+<li>再套 BM25 公式</li>
+</ol>
+<p>标题里出现的词权重通常更高——这符合直觉，标题是作者对内容的概括。</p>
+<h3 id="变体选择建议">变体选择建议</h3>
+<table>
+	<thead>
+			<tr>
+					<th>场景</th>
+					<th>建议</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>通用、有现成实现</td>
+					<td>直接用 Lucene 的 BM25（IDF 已修正）</td>
+			</tr>
+			<tr>
+					<td>长文档多、短查询</td>
+					<td>BM25+</td>
+			</tr>
+			<tr>
+					<td>多字段（标题/正文/标签）</td>
+					<td>BM25F</td>
+			</tr>
+			<tr>
+					<td>自己实现</td>
+					<td>至少修正 IDF，别用会变负的原始公式</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="8-中文场景的三个适配">8. 中文场景的三个适配</h2>
+<p>中文用 BM25 不能直接照搬英文做法。</p>
+<h3 id="81-分词单字--二元组">8.1 分词：单字 + 二元组</h3>
+<p>英文天然有空格分词，中文没有。分错了就全错。</p>
+<p>本项目的策略（<a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/textutil.py"><code>src/kbrag/textutil.py</code></a>）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 单字：保证召回（&#34;参&#34;能匹配&#34;参数&#34;，也能匹配&#34;参考&#34;）</span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 二元组：保证区分度（&#34;参数&#34;比&#34;参&#34;精确得多）</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">def</span> <span style="color:#a6e22e">index_tokens</span>(text):
+</span></span><span style="display:flex;"><span>    toks <span style="color:#f92672">=</span> tokenize(text)          <span style="color:#75715e"># 单字 + 英文词</span>
+</span></span><span style="display:flex;"><span>    <span style="color:#66d9ef">return</span> toks <span style="color:#f92672">+</span> bigrams(toks)    <span style="color:#75715e"># 再加中文二元组</span>
+</span></span></code></pre></div><p>实测分词结果：</p>
+<pre tabindex="0"><code>查询 &#34;BM25 k1 参数&#34;
+→ [&#39;bm25&#39;, &#39;k1&#39;, &#39;参&#39;, &#39;参数&#39;, &#39;数&#39;]
+</code></pre><p><code>BM25</code> 作为完整 token（英文数字串按词切），<code>参数</code> 拆成两个字加一个二元组。</p>
+<p><strong>为什么要两者都要</strong>：只用单字，&ldquo;参数&quot;和&quot;参考&quot;高度混淆；只用二元组，切分粒度粗、召回下降。两者叠加，单字负责召回、二元组负责区分。</p>
+<h3 id="82-停用词交给-idf-自动处理">8.2 停用词：交给 IDF 自动处理</h3>
+<p>不需要手工维护停用词表。看真实语料（23 个切片）的统计：</p>
+<table>
+	<thead>
+			<tr>
+					<th>词</th>
+					<th>df</th>
+					<th>IDF</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>bm25</code></td>
+					<td>1/23</td>
+					<td><strong>2.773</strong></td>
+			</tr>
+			<tr>
+					<td><code>k1</code></td>
+					<td>1/23</td>
+					<td>2.773</td>
+			</tr>
+			<tr>
+					<td><code>参数</code></td>
+					<td>2/23</td>
+					<td>2.262</td>
+			</tr>
+			<tr>
+					<td><code>参</code></td>
+					<td>3/23</td>
+					<td>1.925</td>
+			</tr>
+			<tr>
+					<td><code>数</code></td>
+					<td>10/23</td>
+					<td>0.827</td>
+			</tr>
+			<tr>
+					<td><code>的</code></td>
+					<td>16/23</td>
+					<td><strong>0.375</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p>「的」的权重只有「bm25」的 <strong>1/7</strong>——IDF 自动完成了降权。</p>
+<h3 id="83-中文的-token-长度不等于字符数">8.3 中文的 token 长度不等于字符数</h3>
+<p>英文一个 token 约 4 个字符，中文一个 token 约 1 个字。所以：</p>
+<ul>
+<li><code>avgdl</code> 的计算必须用<strong>同一套分词</strong>，不能一半用字一半用词</li>
+<li>长度归一化在中文里&quot;一个字&quot;和英文&quot;一个词&quot;权重不同，参数 b 的取值可能和英文经验值有偏差</li>
+</ul>
+<hr>
+<h2 id="9-bm25-vs-稠密检索为什么两个都要">9. BM25 vs 稠密检索：为什么两个都要</h2>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>BM25（稀疏）</th>
+					<th>稠密检索（双塔）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>匹配方式</td>
+					<td>精确字面</td>
+					<td>语义相似</td>
+			</tr>
+			<tr>
+					<td>优点</td>
+					<td>编号/型号/金额/人名稳</td>
+					<td>同义、改写、跨语言</td>
+			</tr>
+			<tr>
+					<td>缺点</td>
+					<td>同义词不同词形全部失效</td>
+					<td>语义漂移，精确串会翻车</td>
+			</tr>
+			<tr>
+					<td>速度</td>
+					<td>极快（倒排索引）</td>
+					<td>需 ANN 索引</td>
+			</tr>
+			<tr>
+					<td>可解释性</td>
+					<td>强（能说出哪个词贡献多少）</td>
+					<td>弱</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="bm25-的经典失效场景">BM25 的经典失效场景</h3>
+<p>用项目语料里的原话：</p>
+<blockquote>
+<p>稠密检索的弱点是语义漂移：问&quot;退货期限&quot;可能召回&quot;换货期限&rdquo;，两者语义接近但答案不同。</p>
+</blockquote>
+<h3 id="稠密检索的经典失效场景">稠密检索的经典失效场景</h3>
+<ul>
+<li>问「X200 和 X200S 的区别」，向量几乎一样，分不出</li>
+<li>问「订单号 20241201 的状态」，语义空间里所有订单号都差不多</li>
+<li>问一个训练时没见过的新型号</li>
+</ul>
+<p><strong>所以工业界标配是混合检索</strong>：两路并行召回，再用 RRF 融合。这正是 <a href="https://github.com/lzd1221/rag-agent-kb/blob/main/src/kbrag/retrieval/fusion.py"><code>src/kbrag/retrieval/fusion.py</code></a> 做的事。</p>
+<hr>
+<h2 id="10-调参方法论">10. 调参方法论</h2>
+<h3 id="不要拍脑袋">不要拍脑袋</h3>
+<p><code>k1=1.5</code>、<code>b=0.75</code> 是通用起点，但<strong>你的语料未必适用</strong>：</p>
+<ul>
+<li>文档长度分布很集中 → b 可以调小</li>
+<li>查询很短（2~3 个词）→ k1 调小一点</li>
+<li>文档很长且噪声多 → b 调大</li>
+</ul>
+<h3 id="怎么扫">怎么扫</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#75715e"># 固定 b 扫 k1</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> k1 <span style="color:#f92672">in</span> (<span style="color:#ae81ff">0.8</span>, <span style="color:#ae81ff">1.2</span>, <span style="color:#ae81ff">1.5</span>, <span style="color:#ae81ff">2.0</span>, <span style="color:#ae81ff">3.0</span>):
+</span></span><span style="display:flex;"><span>    build_retriever(k1<span style="color:#f92672">=</span>k1, b<span style="color:#f92672">=</span><span style="color:#ae81ff">0.75</span>)
+</span></span><span style="display:flex;"><span>    evaluate()
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 再固定最优 k1 扫 b</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">for</span> b <span style="color:#f92672">in</span> (<span style="color:#ae81ff">0.0</span>, <span style="color:#ae81ff">0.25</span>, <span style="color:#ae81ff">0.5</span>, <span style="color:#ae81ff">0.75</span>, <span style="color:#ae81ff">0.9</span>):
+</span></span><span style="display:flex;"><span>    build_retriever(k1<span style="color:#f92672">=</span>best_k1, b<span style="color:#f92672">=</span>b)
+</span></span><span style="display:flex;"><span>    evaluate()
+</span></span></code></pre></div><p><strong>必须交替扫，不能同时扫</strong>——否则无法归因是哪个参数起的作用。</p>
+<h3 id="必须有评测集">必须有评测集</h3>
+<p>没有 Recall/MRR，扫参就是玄学。而且要注意<strong>指标饱和</strong>问题：如果 Recall@5 全是 1.000，说明评测太简单，根本分不出差异。</p>
+<hr>
+<h2 id="11-面试高频题">11. 面试高频题</h2>
+<p><strong>Q：BM25 和 TF-IDF 的关系？</strong>
+TF-IDF 是权重方案（线性 TF × IDF），BM25 是排序函数，多了 TF 饱和（k1）、长度归一（b），IDF 形式也更严谨。</p>
+<p><strong>Q：k1 和 b 分别控制什么？</strong>
+k1 控制词频饱和速度，小则出现一次就够，大则奖励高词频。b 控制长度归一强度，0 不归一、1 完全归一、0.75 是经验值。</p>
+<p><strong>Q：IDF 为什么会变负？怎么处理？</strong>
+当 df &gt; N/2 时，<code>ln((N-df+0.5)/(df+0.5)) &lt; 0</code>。处理方式是外层加 1（Lucene/BM25+ 的写法），保证恒正。</p>
+<p><strong>Q：BM25 的 TF 项上界是多少？</strong>
+<code>k1+1</code>。因为 <code>f → ∞</code> 时 <code>f(k1+1)/(f+K) → k1+1</code>。</p>
+<p><strong>Q：长文档为什么会被惩罚？</strong>
+分母里的 <code>K = k1(1-b+b·|D|/avgdl)</code> 随文档长度线性增大，分母变大则得分变小。</p>
+<p><strong>Q：BM25 有什么做不到的？</strong>
+不理解语义（同义词失效）、不分词序（&ldquo;A 大于 B&quot;和&quot;B 大于 A&quot;等价）、完全依赖分词质量。</p>
+<p><strong>Q：现在都用向量检索了，BM25 还有用吗？</strong>
+有。精确匹配（编号、型号、金额、人名）向量检索会翻车，所以工业界用混合检索。</p>
+<hr>
+<h2 id="12-在项目里跑">12. 在项目里跑</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-powershell" data-lang="powershell"><span style="display:flex;"><span><span style="color:#75715e"># 手算版：可改 DOCS / QUERY / 参数，观察排序变化</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/demo_bm25.py
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 真实语料版：打印 top-3 的逐词贡献分解</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/demo_bm25_real.py
+</span></span></code></pre></div><p>建议试这几个改动，能最快建立体感：</p>
+<ol>
+<li>把 D2 里的 <code>refund</code> 再复制 20 份，看能不能反超 D1</li>
+<li>把 <code>b</code> 改成 0，再跑一次——D2 会反超</li>
+<li>把 <code>b</code> 改成 0.25，找到反转的临界点</li>
+<li>改 <code>QUERY</code> 为一个不存在的词，观察所有分数归零</li>
+</ol>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/rag/04-20261202-rag-day1%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BD%95/">下一篇：20261202 rag day1学习记录 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+  <script src="/js/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+        fontSize: '14px',
+        primaryColor: '#ddf4ff',
+        primaryTextColor: '#1f2328',
+        primaryBorderColor: '#0969da',
+        lineColor: '#57606a',
+        secondaryColor: '#f6f8fa',
+        tertiaryColor: '#ffffff'
+      },
+      flowchart: { curve: 'basis', useMaxWidth: true, htmlLabels: true },
+      sequence: { useMaxWidth: true },
+      securityLevel: 'loose'
+    });
+  </script>
+</body>
+</html>

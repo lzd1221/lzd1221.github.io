@@ -92,6 +92,9 @@
     <loc>https://lzd1221.github.io/quant/miniqmt_roadmap/</loc>
     <lastmod>2026-08-19T00:00:00+08:00</lastmod>
   </url><url>
+    <loc>https://lzd1221.github.io/rag/05-BM25%E8%AF%A6%E8%A7%A3/</loc>
+    <lastmod>2026-12-02T00:00:00+08:00</lastmod>
+  </url><url>
     <loc>https://lzd1221.github.io/causal/04_%E5%85%83%E5%AD%A6%E4%B9%A0%E5%99%A8_S%E4%B8%8ET/</loc>
     <lastmod>2026-09-02T00:00:00+08:00</lastmod>
   </url><url>
@@ -246,7 +249,13 @@
     <loc>https://lzd1221.github.io/tags/</loc>
     <lastmod>2026-12-02T00:00:00+08:00</lastmod>
   </url><url>
+    <loc>https://lzd1221.github.io/tags/%E5%8E%9F%E7%90%86/</loc>
+    <lastmod>2026-12-02T00:00:00+08:00</lastmod>
+  </url><url>
     <loc>https://lzd1221.github.io/tags/%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BD%95/</loc>
+    <lastmod>2026-12-02T00:00:00+08:00</lastmod>
+  </url><url>
+    <loc>https://lzd1221.github.io/tags/%E6%A3%80%E7%B4%A2/</loc>
     <lastmod>2026-12-02T00:00:00+08:00</lastmod>
   </url><url>
     <loc>https://lzd1221.github.io/tags/%E8%B0%83%E8%AF%95/</loc>
@@ -255,16 +264,10 @@
     <loc>https://lzd1221.github.io/tags/LLM/</loc>
     <lastmod>2026-12-01T00:00:00+08:00</lastmod>
   </url><url>
-    <loc>https://lzd1221.github.io/tags/%E5%8E%9F%E7%90%86/</loc>
-    <lastmod>2026-12-01T00:00:00+08:00</lastmod>
-  </url><url>
     <loc>https://lzd1221.github.io/tags/%E5%9B%BE%E8%A7%A3/</loc>
     <lastmod>2026-12-01T00:00:00+08:00</lastmod>
   </url><url>
     <loc>https://lzd1221.github.io/tags/%E6%9E%B6%E6%9E%84/</loc>
-    <lastmod>2026-12-01T00:00:00+08:00</lastmod>
-  </url><url>
-    <loc>https://lzd1221.github.io/tags/%E6%A3%80%E7%B4%A2/</loc>
     <lastmod>2026-12-01T00:00:00+08:00</lastmod>
   </url><url>
     <loc>https://lzd1221.github.io/tags/Agent/</loc>
