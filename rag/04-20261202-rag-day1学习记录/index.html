@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>20261202 rag day1学习记录 · Jack 的学习笔记</title><meta name="description" content=" 本文是学习日志，不是教程。记录的是今天哪里卡住、怎么想通的、还剩什么没解决。 系统性的原理讲解见 RAG 原理全景，架构图见 架构地图。 所有代码在 rag-agent-kb。
+0. 今天的时间线 时间 干了什么 结果 21:30 环境自检、跑测试 25 个测试通过 21:40 看两张架构图 &#43; 打断点 搞懂标题栈 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="20261202 rag day1学习记录">
+<meta property="og:description" content=" 本文是学习日志，不是教程。记录的是今天哪里卡住、怎么想通的、还剩什么没解决。 系统性的原理讲解见 RAG 原理全景，架构图见 架构地图。 所有代码在 rag-agent-kb。
+0. 今天的时间线 时间 干了什么 结果 21:30 环境自检、跑测试 25 个测试通过 21:40 看两张架构图 &#43; 打断点 搞懂标题栈 22:00 补评测题 15 → 18 题 22:30 排查标注错误 修正「错误前 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/rag/04-20261202-rag-day1%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BD%95/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="active">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/rag/">🧩 RAG 问答 Agent 实战</a> · 
+      <span>2026-12-02</span>
+    </p>
+    <h1>20261202 rag day1学习记录</h1>
+    <div class="article-meta">
+      <span>📅 2026-12-02</span>
+      <span>⏱ 4 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/rag-agent-kb" target="_blank" rel="noopener">rag-agent-kb</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/RAG/">RAG</a><a class="tag" href="/tags/%E5%AD%A6%E4%B9%A0%E8%AE%B0%E5%BD%95/">学习记录</a><a class="tag" href="/tags/%E8%B0%83%E8%AF%95/">调试</a><a class="tag" href="/tags/BM25/">BM25</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#0-今天的时间线">0. 今天的时间线</a></li>
+    <li><a href="#1-断点调试标题栈到底怎么配合的">1. 断点调试：标题栈到底怎么配合的</a></li>
+    <li><a href="#2-顺手发现一个潜伏-bugn">2. 顺手发现一个潜伏 bug：<code>\n。</code></a></li>
+    <li><a href="#3-扩充评测集结果发现指标还是饱和">3. 扩充评测集，结果发现指标还是饱和</a></li>
+    <li><a href="#4-一个标注语义错误拒答--纠正">4. 一个标注语义错误：拒答 ≠ 纠正</a></li>
+    <li><a href="#5-人工抽查回答连抓两个-bug">5. 人工抽查回答，连抓两个 bug</a>
+      <ul>
+        <li><a href="#bug-1问题抽取把指令句也吞了">bug 1：问题抽取把指令句也吞了</a></li>
+        <li><a href="#bug-2标题行被当成答案">bug 2：标题行被当成答案</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-追问错误前提为什么不拒答">6. 追问：错误前提为什么不拒答</a>
+      <ul>
+        <li><a href="#最危险的情况">最危险的情况</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-把-bm25-手算了一遍">7. 把 BM25 手算了一遍</a>
+      <ul>
+        <li><a href="#b-的作用会改变排序">b 的作用：会改变排序</a></li>
+        <li><a href="#k1-的作用词频收益有硬上界">k1 的作用：词频收益有硬上界</a></li>
+        <li><a href="#一个差点写错的细节idf-会变负">一个差点写错的细节：IDF 会变负</a></li>
+        <li><a href="#真实语料上的-idf-效果">真实语料上的 IDF 效果</a></li>
+      </ul>
+    </li>
+    <li><a href="#8-今天修掉的东西">8. 今天修掉的东西</a></li>
+    <li><a href="#9-还没解决的">9. 还没解决的</a></li>
+    <li><a href="#10-明天想做的">10. 明天想做的</a></li>
+    <li><a href="#一句话总结今天">一句话总结今天</a></li>
+    <li><a href="#附今天的命令">附：今天的命令</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>本文是学习日志，不是教程。记录的是<strong>今天哪里卡住、怎么想通的、还剩什么没解决</strong>。
+系统性的原理讲解见 <a href="/rag/02-RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF/">RAG 原理全景</a>，架构图见 <a href="/rag/03-%E6%9E%B6%E6%9E%84%E5%9B%BE/">架构地图</a>。
+所有代码在 <a href="https://github.com/lzd1221/rag-agent-kb">rag-agent-kb</a>。</p>
+</blockquote>
+<hr>
+<h2 id="0-今天的时间线">0. 今天的时间线</h2>
+<table>
+	<thead>
+			<tr>
+					<th>时间</th>
+					<th>干了什么</th>
+					<th>结果</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>21:30</td>
+					<td>环境自检、跑测试</td>
+					<td>25 个测试通过</td>
+			</tr>
+			<tr>
+					<td>21:40</td>
+					<td>看两张架构图 + 打断点</td>
+					<td>搞懂标题栈</td>
+			</tr>
+			<tr>
+					<td>22:00</td>
+					<td>补评测题</td>
+					<td>15 → 18 题</td>
+			</tr>
+			<tr>
+					<td>22:30</td>
+					<td>排查标注错误</td>
+					<td>修正「错误前提」语义</td>
+			</tr>
+			<tr>
+					<td>23:00</td>
+					<td>人工抽查回答质量</td>
+					<td><strong>连抓 3 个 bug</strong></td>
+			</tr>
+			<tr>
+					<td>23:40</td>
+					<td>读 BM25 源码 + 手算</td>
+					<td>搞懂 k1 / b / IDF</td>
+			</tr>
+			<tr>
+					<td>00:20</td>
+					<td>追问「错误前提为什么不拒答」</td>
+					<td>理解 RAG 的能力边界</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="1-断点调试标题栈到底怎么配合的">1. 断点调试：标题栈到底怎么配合的</h2>
+<p>之前在 <code>chunk_prefix</code> 的 <code>sections.append(...)</code> 打断点，一直没想明白这行在干什么。今天用真实轨迹跑了一遍才通。</p>
+<p>这一行不是&quot;创建&quot;这一节，而是**&ldquo;封口&quot;上一节**：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>sections<span style="color:#f92672">.</span>append((current_path, current_start, i))
+</span></span><span style="display:flex;"><span><span style="color:#75715e">#                  ↑ 旧路径      ↑ 旧起点      ↑ 新标题所在行</span>
+</span></span></code></pre></div><p>为什么是旧路径？因为<strong>只有遇到下一个标题，才知道上一节到哪结束</strong>。</p>
+<p>三个变量的分工：</p>
+<table>
+	<thead>
+			<tr>
+					<th>变量</th>
+					<th>含义</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>stack</code></td>
+					<td>当前打开着的标题，从粗到细</td>
+			</tr>
+			<tr>
+					<td><code>current_path</code></td>
+					<td>由 stack 拼出的完整标题链</td>
+			</tr>
+			<tr>
+					<td><code>current_start</code></td>
+					<td>当前这一节的起始行号</td>
+			</tr>
+	</tbody>
+</table>
+<p>关键顺序是：<strong>先用旧路径收尾，再更新路径</strong>。反过来写，每一段都会被贴上下一节的标题。</p>
+<p>我拿同一份文档把两种顺序都跑了一遍，正文一字不差，只有标签整体滞后一格：</p>
+<table>
+	<thead>
+			<tr>
+					<th>正文</th>
+					<th>正确标签</th>
+					<th>错误标签</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>切分粒度决定召回上限。</td>
+					<td><code>1. 切分</code></td>
+					<td><code>1. 切分 &gt; 1.1 粒度</code></td>
+			</tr>
+			<tr>
+					<td>推荐 200 到 500 字。</td>
+					<td><code>1. 切分 &gt; 1.1 粒度</code></td>
+					<td><code>2. 检索</code></td>
+			</tr>
+			<tr>
+					<td>BM25 负责字面匹配。</td>
+					<td><code>2. 检索</code></td>
+					<td><code>2. 检索 &gt; 2.1 稀疏检索</code></td>
+			</tr>
+	</tbody>
+</table>
+<p>复现脚本：<code>scripts/demo_chunk_trace.py</code></p>
+<blockquote>
+<p><strong>想通的一点</strong>：这类&quot;状态顺序敏感&quot;的代码（栈、游标、状态机），读代码永远读不懂，必须单步看状态流转。</p>
+</blockquote>
+<hr>
+<h2 id="2-顺手发现一个潜伏-bugn">2. 顺手发现一个潜伏 bug：<code>\n。</code></h2>
+<p>为了看清&quot;一个标题对应多个切片&quot;是什么样，我把 <code>size</code> 调到 80，输出变成了这样：</p>
+<pre tabindex="0"><code>[...] | 间；k1 越大，词频的边际收益衰减越慢。… b 参数控制文档长度归一化强度
+[...] | ，b 取 0 表示完全不做长度归一。 。… BM25 的优势是精确匹配
+</code></pre><p>第一反应是&quot;切得太碎了&rdquo;。但仔细看，<code>归一化。 。…</code> 里有<strong>两个连续的句号</strong>，中间夹着换行——这不是切碎，是<strong>产物有噪声</strong>。</p>
+<p>追到 <code>_split_recursive</code>：按「。」切完之后，最后剩一个只含换行的碎片 <code>&quot;\n&quot;</code>，代码把它当成一个 piece，还给它补上了分隔符：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>piece <span style="color:#f92672">=</span> p <span style="color:#f92672">+</span> sep        <span style="color:#75715e"># p = &#34;\n&#34;, sep = &#34;。&#34;  →  &#34;\n。&#34;</span>
+</span></span></code></pre></div><p>修法是纯空白碎片不补分隔符、也不单独成块。</p>
+<p><strong>为什么之前没发现</strong>：<code>size=200</code>（默认值）时这个递归分支根本不会触发——真实语料 23 个切片，0 条路径产生多个切片。它是个<strong>潜伏缺陷</strong>，只有把参数调到 120 以下才会现形。</p>
+<blockquote>
+<p><strong>想通的一点</strong>：参数不只是性能旋钮，它决定了哪些代码路径被走到。<strong>测试没覆盖到的分支，可能一直是坏的。</strong></p>
+</blockquote>
+<hr>
+<h2 id="3-扩充评测集结果发现指标还是饱和">3. 扩充评测集，结果发现指标还是饱和</h2>
+<p>加了 3 道题：1 道无答案（ANN 原理）、1 道错误前提（&ldquo;单块是 20 字，对吗&rdquo;）、1 道口语化改写。</p>
+<p>指标变化：</p>
+<table>
+	<thead>
+			<tr>
+					<th>指标</th>
+					<th>15 题</th>
+					<th>18 题</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>recall@5</td>
+					<td>1.000</td>
+					<td><strong>1.000</strong></td>
+			</tr>
+			<tr>
+					<td>mrr@5</td>
+					<td>0.962</td>
+					<td>0.967</td>
+			</tr>
+			<tr>
+					<td>refusal_ok</td>
+					<td>0.867</td>
+					<td>0.889</td>
+			</tr>
+			<tr>
+					<td>citation_acc</td>
+					<td>0.800</td>
+					<td>0.824</td>
+			</tr>
+			<tr>
+					<td>keyword_cov</td>
+					<td>0.673</td>
+					<td>0.717</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>recall@5 纹丝不动。</strong> 原因很明确，但当时没想到：</p>
+<ul>
+<li>3 道新题里有 <strong>2 道是无答案题</strong>，压根不参与召回计算（分母都没进）</li>
+<li>唯一参与召回的口语化题又轻松命中了</li>
+</ul>
+<blockquote>
+<p><strong>想通的一点</strong>：要打破 recall 饱和，必须加**&ldquo;有答案但难召回&rdquo;**的题。光加无答案题，只会让 <code>refusal_ok</code> 动，不会让 <code>recall</code> 动。</p>
+</blockquote>
+<hr>
+<h2 id="4-一个标注语义错误拒答--纠正">4. 一个标注语义错误：拒答 ≠ 纠正</h2>
+<p>那道「文档里说中文场景下推荐单块是20字，对吗？」我标了 <code>expects_refusal: true</code>，判为失败。</p>
+<p>但系统实际回答：</p>
+<blockquote>
+<p>中文场景下推荐单块 <strong>200 至 500 字</strong>。[1]</p>
+</blockquote>
+<p>它<strong>纠正了错误前提</strong>。这是正确行为，却被判成失败。</p>
+<table>
+	<thead>
+			<tr>
+					<th>题型</th>
+					<th>该做什么</th>
+					<th>怎么标</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>无答案</strong>（语料没这个事实）</td>
+					<td>拒答</td>
+					<td><code>expects_refusal: true</code></td>
+			</tr>
+			<tr>
+					<td><strong>错误前提</strong>（语料有事实，问法错了）</td>
+					<td><strong>纠正并给出来源</strong></td>
+					<td>有答案题 + <code>keywords</code></td>
+			</tr>
+	</tbody>
+</table>
+<blockquote>
+<p><strong>想通的一点</strong>：拒答和纠正是两种不同能力。评测集里用同一个字段表达，等于把两种能力混成一种。</p>
+</blockquote>
+<hr>
+<h2 id="5-人工抽查回答连抓两个-bug">5. 人工抽查回答，连抓两个 bug</h2>
+<p>跑 <code>ask.py</code> 问「BM25 的 k1 参数作用是什么」，它答：</p>
+<blockquote>
+<p>BM25 的优势是精确匹配：编号、型号、金额、专有名词这类字面信号……[1]</p>
+</blockquote>
+<p><strong>完全答非所问。</strong> 查下来是两个 bug 叠加。</p>
+<h3 id="bug-1问题抽取把指令句也吞了">bug 1：问题抽取把指令句也吞了</h3>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>m <span style="color:#f92672">=</span> re<span style="color:#f92672">.</span>search(<span style="color:#e6db74">r</span><span style="color:#e6db74">&#34;问题[:：]\s*(.+)$&#34;</span>, user, re<span style="color:#f92672">.</span>S)
+</span></span></code></pre></div><p><code>$</code> 配合 <code>re.S</code> 会匹配到<strong>文本末尾</strong>，所以&quot;问题&quot;变量其实是：</p>
+<pre tabindex="0"><code>BM25 的 k1 参数作用是什么\n\n请依据参考资料作答，并标注引用编号。
+</code></pre><p>问题 token 里混进了「编号」「引用」「标注」——于是含「编号/型号」的错误句子拿了最高分。</p>
+<h3 id="bug-2标题行被当成答案">bug 2：标题行被当成答案</h3>
+<p>上下文格式是 <code>[1] 文档 &gt; 章节\n正文</code>。标题「3.2 加权融合」和问题措辞高度重合，经常直接胜出：</p>
+<pre tabindex="0"><code>[1] 检索系统设计手册 &gt; 3.2 加权融合。[1]     ← 只有标题，没有内容
+</code></pre><p>修完之后（q07 甚至完全答对）：</p>
+<table>
+	<thead>
+			<tr>
+					<th>题</th>
+					<th>修复前</th>
+					<th>修复后</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>答案错误时先检查什么</td>
+					<td>输出标题行</td>
+					<td>先看召回结果里有没有正确片段 ✓</td>
+			</tr>
+			<tr>
+					<td>交叉编码器为什么只能少量候选</td>
+					<td>输出标题行</td>
+					<td>交叉编码器把问题和文档拼在一起…</td>
+			</tr>
+			<tr>
+					<td>加权融合的缺点</td>
+					<td>输出标题行</td>
+					<td>加权融合先对各路分数做 min-max 归一化…</td>
+			</tr>
+	</tbody>
+</table>
+<blockquote>
+<p><strong>想通的一点</strong>：<code>stub</code> 看起来&quot;只是个占位实现&quot;，但它同样会把管线里的 bug 放大成&quot;模型能力不足&quot;的假象。<strong>先排除基线自身的缺陷，再谈效果。</strong></p>
+</blockquote>
+<hr>
+<h2 id="6-追问错误前提为什么不拒答">6. 追问：错误前提为什么不拒答</h2>
+<p>这道题最值得记。问「文档里说单块是 20 字，对吗？」，系统正常回答了，还带引用。</p>
+<p>真实的分数：</p>
+<pre tabindex="0"><code>max_dense=0.3407   max_bm25=45.973   门限判定=放行
+</code></pre><p>这是所有测试问题里<strong>最高</strong>的一组分数（语料内正常范围 dense 0.20<del>0.36、BM25 17</del>50）。</p>
+<p>原因很反直觉：<strong>你的问题几乎逐字引用了原文</strong>，只差一个数字。分词后 <code>中文/场景/单块/推荐</code> 全部命中，BM25 自然爆表。</p>
+<p>管线里没有任何一步在回答「<strong>这句话里断言的事是真的还是假的</strong>」：</p>
+<pre tabindex="0"><code>你的问题
+  ├─ 检索：语料里有相关内容吗？   → 有，而且高度相关 ✓
+  ├─ 门限：分数够高吗？           → 够 ✓
+  └─ 生成：从片段里组织答案       → 输出原文句子
+        ↑
+     这里本该有一步「前提验证」，但没有
+</code></pre><p>至于&quot;为什么还有引用&quot;——看代码就明白了：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span><span style="color:#66d9ef">return</span> LLMResponse(text<span style="color:#f92672">=</span><span style="color:#e6db74">f</span><span style="color:#e6db74">&#34;</span><span style="color:#e6db74">{</span>best_sent<span style="color:#f92672">.</span>rstrip(<span style="color:#e6db74">&#39;。&#39;</span>)<span style="color:#e6db74">}</span><span style="color:#e6db74">。[</span><span style="color:#e6db74">{</span>best_idx<span style="color:#e6db74">}</span><span style="color:#e6db74">]&#34;</span>, model<span style="color:#f92672">=</span>self<span style="color:#f92672">.</span>name)
+</span></span></code></pre></div><p><strong>只要挑中一句，就无条件拼上编号。</strong> 引用只能证明&quot;这句话来自第几段&quot;，不能证明&quot;这段支持这个结论&quot;。</p>
+<h3 id="最危险的情况">最危险的情况</h3>
+<p>设想真实 LLM 的两种输出：</p>
+<p><strong>A（正确）</strong>：不对，文档推荐的是单块 <strong>200 至 500 字</strong>，不是 20 字。[1]</p>
+<p><strong>B（危险）</strong>：是的，文档建议单块 20 字左右。[1]</p>
+<p>两者的 <code>[1]</code> <strong>都真实存在且指向正确片段</strong>。但 B 的结论和它自己的引用直接矛盾。</p>
+<p>现有指标能不能抓住 B？</p>
+<table>
+	<thead>
+			<tr>
+					<th>指标</th>
+					<th>对 B 的判断</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>citation_acc</code></td>
+					<td><strong>1.0</strong>（引用的确实是金标准）← 抓不住</td>
+			</tr>
+			<tr>
+					<td><code>keyword_cov</code></td>
+					<td><strong>0.0</strong>（keywords 是「200 至 500」）← <strong>能抓住</strong></td>
+			</tr>
+	</tbody>
+</table>
+<blockquote>
+<p><strong>想通的一点</strong>：引用存在 ≠ 引用支持结论。<code>keyword_cov</code> 这种&quot;土办法&quot;存在的意义，就是它检验的不是&quot;引用了谁&quot;，而是&quot;答案里到底出现了正确的数字没有&quot;。</p>
+</blockquote>
+<hr>
+<h2 id="7-把-bm25-手算了一遍">7. 把 BM25 手算了一遍</h2>
+<p>之前只会说&quot;BM25 考虑词频和稀有度&quot;，今天用可手算的小语料把三项拆开了。</p>
+<p>三篇文档：</p>
+<pre tabindex="0"><code>D1  len=4   refund deadline seven days
+D2  len=26  refund refund refund policy ... deadline
+D3  len=3   invoice process steps
+</code></pre><p>查 <code>refund deadline</code>，k1=1.5、b=0.75：</p>
+<table>
+	<thead>
+			<tr>
+					<th>排名</th>
+					<th>文档</th>
+					<th>得分</th>
+					<th>长度</th>
+					<th>refund 次数</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td>D1</td>
+					<td><strong>1.3172</strong></td>
+					<td>4</td>
+					<td>1</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td>D2</td>
+					<td>0.8755</td>
+					<td>26</td>
+					<td><strong>3</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>D2 的 refund 出现 3 次，却输给了只出现 1 次的 D1。</strong> 因为 D2 是平均长度的 2.4 倍，被长度归一化惩罚了。</p>
+<h3 id="b-的作用会改变排序">b 的作用：会改变排序</h3>
+<table>
+	<thead>
+			<tr>
+					<th>b</th>
+					<th>D1</th>
+					<th>D2</th>
+					<th>谁第一</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>0.00</td>
+					<td>0.9400</td>
+					<td><strong>1.2533</strong></td>
+					<td><strong>D2</strong> ← 反转</td>
+			</tr>
+			<tr>
+					<td>0.50</td>
+					<td><strong>1.1618</strong></td>
+					<td>0.9718</td>
+					<td>D1</td>
+			</tr>
+			<tr>
+					<td>0.75</td>
+					<td>1.3172</td>
+					<td>0.8755</td>
+					<td>D1</td>
+			</tr>
+	</tbody>
+</table>
+<p><code>b=0</code> 时完全不惩罚长度，长文档靠词多反超。<strong>b=0.5 附近是反转点。</strong></p>
+<h3 id="k1-的作用词频收益有硬上界">k1 的作用：词频收益有硬上界</h3>
+<table>
+	<thead>
+			<tr>
+					<th>词频 f</th>
+					<th>得分</th>
+					<th>相对 f=1</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td>1.4013</td>
+					<td>1.00x</td>
+			</tr>
+			<tr>
+					<td>10</td>
+					<td>2.3182</td>
+					<td><strong>1.65x</strong></td>
+			</tr>
+			<tr>
+					<td>50</td>
+					<td>2.4614</td>
+					<td>1.76x</td>
+			</tr>
+	</tbody>
+</table>
+<p>词频涨 10 倍，得分只涨 1.65 倍。上界是 <code>k1+1 = 2.5</code>。</p>
+<h3 id="一个差点写错的细节idf-会变负">一个差点写错的细节：IDF 会变负</h3>
+<p><code>N=3, df=2</code> 时，标准 IDF 算出来是 <strong>-0.5108</strong>。含该词的文档反而被扣分。</p>
+<p>项目里用的是 BM25+ 写法，外层加 1 保证永不为正：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-python" data-lang="python"><span style="display:flex;"><span>math<span style="color:#f92672">.</span>log(<span style="color:#ae81ff">1</span> <span style="color:#f92672">+</span> (N <span style="color:#f92672">-</span> df <span style="color:#f92672">+</span> <span style="color:#ae81ff">0.5</span>) <span style="color:#f92672">/</span> (df <span style="color:#f92672">+</span> <span style="color:#ae81ff">0.5</span>))
+</span></span></code></pre></div><h3 id="真实语料上的-idf-效果">真实语料上的 IDF 效果</h3>
+<p>查 <code>BM25 k1 参数</code>，23 个切片：</p>
+<table>
+	<thead>
+			<tr>
+					<th>词</th>
+					<th>df</th>
+					<th>IDF</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>bm25</code></td>
+					<td>1/23</td>
+					<td>2.773</td>
+			</tr>
+			<tr>
+					<td><code>参数</code></td>
+					<td>2/23</td>
+					<td>2.262</td>
+			</tr>
+			<tr>
+					<td><code>数</code></td>
+					<td>10/23</td>
+					<td>0.827</td>
+			</tr>
+			<tr>
+					<td><code>的</code></td>
+					<td>16/23</td>
+					<td><strong>0.375</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p>「的」的权重只有「bm25」的 1/7——<strong>IDF 自动完成降权，不用维护停用词表</strong>。</p>
+<blockquote>
+<p><strong>想通的一点</strong>：BM25 的每个参数都不是&quot;调大调小都好&quot;，它们会互相影响，也会改变排序结果本身。孤立理解参数没有意义。</p>
+</blockquote>
+<hr>
+<h2 id="8-今天修掉的东西">8. 今天修掉的东西</h2>
+<table>
+	<thead>
+			<tr>
+					<th>#</th>
+					<th>问题</th>
+					<th>类型</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td><code>_split_recursive</code> 产生 <code>。\n。</code> 噪声</td>
+					<td>潜伏 bug（size&lt;120 才触发）</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td>q17 把&quot;错误前提&quot;标成&quot;拒答&quot;</td>
+					<td>标注语义错误</td>
+			</tr>
+			<tr>
+					<td>3</td>
+					<td>stub 问题抽取吞掉指令句</td>
+					<td>真 bug</td>
+			</tr>
+			<tr>
+					<td>4</td>
+					<td>stub 把标题行当答案</td>
+					<td>真 bug</td>
+			</tr>
+			<tr>
+					<td>5</td>
+					<td>q10/q11 的 tag 命名混淆</td>
+					<td>数据问题</td>
+			</tr>
+	</tbody>
+</table>
+<p>测试从 22 个增加到 <strong>25 个</strong>，每个 bug 都补了回归测试。</p>
+<hr>
+<h2 id="9-还没解决的">9. 还没解决的</h2>
+<p>跑完评测还有 3 道失败，我暂时没动：</p>
+<table>
+	<thead>
+			<tr>
+					<th>题</th>
+					<th>现象</th>
+					<th>归属</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>混合检索每路召回多少条</td>
+					<td>检索对了，答案取错片段</td>
+					<td>生成层（stub 弱）</td>
+			</tr>
+			<tr>
+					<td>BM25 的 b 参数取 1 代表什么</td>
+					<td>检索到相关片段，但答案确实不在语料里</td>
+					<td><strong>相关但无答案</strong></td>
+			</tr>
+			<tr>
+					<td>HNSW 索引参数怎么调</td>
+					<td>字面命中&quot;索引/参数&quot;，分数过了门限</td>
+					<td>同上</td>
+			</tr>
+	</tbody>
+</table>
+<p>第 2、3 类是最难的：<strong>相关性门限救不了&quot;检索相关但答案不存在&quot;</strong>。需要在生成后做 <strong>claim 级事实验证</strong>。</p>
+<p>这也正好接上第 6 节的结论——如果做了前提验证，这类问题会一起被解决。</p>
+<hr>
+<h2 id="10-明天想做的">10. 明天想做的</h2>
+<ol>
+<li><strong>补 4~5 道「有答案但难召回」的题</strong>（跨节多跳 / 近义干扰），把 recall 从 1.000 拉下来</li>
+<li>加一步 <strong>claim 验证</strong>：先判断证据是&quot;支持 / 反驳 / 没提&quot;，再决定怎么说</li>
+<li>用真实 LLM 跑一遍，对比 stub 的效果差距</li>
+</ol>
+<hr>
+<h2 id="一句话总结今天">一句话总结今天</h2>
+<blockquote>
+<p>最值钱的不是&quot;又跑了几个指标&quot;，而是发现<strong>三个看起来很正常的输出背后各有一个 bug</strong>。
+而且这三个 bug 都不报错、不改变切片数量、甚至不改变指标——
+只有人肉看回答才能发现。</p>
+</blockquote>
+<hr>
+<h2 id="附今天的命令">附：今天的命令</h2>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-powershell" data-lang="powershell"><span style="display:flex;"><span><span style="color:#75715e"># 环境</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe -m pytest -q
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 交互问答</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/ask.py
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 评测</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/check_eval_set.py
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/run_eval.py --full
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 调试与演示</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/demo_chunk_trace.py    <span style="color:#75715e"># 标题栈对错对比</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/demo_bm25.py           <span style="color:#75715e"># BM25 手算</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/demo_bm25_real.py      <span style="color:#75715e"># 真实语料分解</span>
+</span></span><span style="display:flex;"><span>.\.venv\Scripts\python.exe scripts/show_corpus_outline.py <span style="color:#75715e"># 语料大纲</span>
+</span></span></code></pre></div>
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/rag/03-%E6%9E%B6%E6%9E%84%E5%9B%BE/">下一篇：03 · 架构地图（一页纸） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
