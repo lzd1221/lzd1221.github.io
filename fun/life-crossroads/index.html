@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d0e10">
+<title>人生岔路口 · 大结果模拟器</title>
+<link rel="stylesheet" href="/fun/_embed.css">
+<script>(function(){try{if(decodeURIComponent(location.hash.replace("#",""))!=="play"){location.replace("/fun/#life-crossroads");}}catch(e){}})();</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="fun-back" href="/fun/#life-crossroads" title="返回小玩意列表"><span class="fun-back-arrow">←</span>小玩意</a>
+
+<div id="app">
+
+  <!-- ============ 开始界面 ============ -->
+  <section class="screen active" id="screen-start">
+    <div class="inner start-inner"></div>
+  </section>
+
+  <!-- ============ 游玩界面 ============ -->
+  <section class="screen" id="screen-play">
+    <div class="inner"></div>
+  </section>
+
+  <!-- ============ 结算报告 ============ -->
+  <section class="screen" id="screen-report">
+    <div class="inner report-inner"></div>
+  </section>
+
+  <footer class="app-foot">
+    <span>大结果评估所 · 人生岔路口模拟 — 本评估所不提供鸡汤，只提供估值。真正的大结果是每个人都会死，所以你玩点别的。</span>
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

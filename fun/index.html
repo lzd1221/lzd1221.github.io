@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小玩意 · Jack 的学习笔记</title><meta name="description" content="平时做的小游戏和小工具：像素叙事、模拟养成的文字游戏，还有顺手写的无后端小工具。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="小玩意">
+<meta property="og:description" content="平时做的小游戏和小工具：像素叙事、模拟养成的文字游戏，还有顺手写的无后端小工具。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lzd1221.github.io/fun/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/fun/index.xml">
+
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="active">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap"><div class="fun-head">
+  <div class="list-head">
+    <span class="sec-icon">🎮</span>
+    <div>
+      <h1>小玩意</h1><p class="sec-blurb">下班之后做给自己玩的东西：一个海边小镇的像素叙事游戏、两个模拟养成向的文字游戏、一个抢票日历。全部纯前端，双击/点开就能玩。</p>
+    </div>
+  </div>
+</div>
+
+
+<div class="fun-stage" id="funStage" hidden>
+  <div class="stage-bar">
+    <div class="stage-title">
+      
+      <strong id="stageName">—</strong>
+      <span class="stage-sub" id="stageSub"></span>
+    </div>
+    <div class="stage-actions">
+      <button type="button" class="fun-btn" id="stageFull">全屏</button>
+      <a class="fun-btn ghost" id="stageOpen" href="#" target="_blank" rel="noopener">新标签页打开 ↗</a>
+      <button type="button" class="fun-btn ghost" id="stageClose">收起 ✕</button>
+    </div>
+  </div>
+  <div class="stage-body" id="stageBody">
+    <div class="stage-loading" id="stageLoading">正在准备画布……</div>
+  </div>
+  <p class="stage-tip" id="stageTip"></p>
+</div>
+
+
+
+
+<div class="fun-grid" id="funGrid">
+  <article class="fun-card" id="jiuzhi-zhaotou" data-slug="jiuzhi-zhaotou" data-path="/fun/jiuzhi-zhaotou/" data-title="旧址照投" data-tip="方向键 / WASD 走路，E 或空格交互；鼠标可以拖动台灯和量尺。建议全屏或按 F11 玩。" data-icon="%e2%9c%89%ef%b8%8f">
+    <div class="fun-art art-jiuzhi" aria-hidden="true">
+        <span class="art-sky"></span><span class="art-sea"></span>
+        <span class="art-house art-house-1"></span><span class="art-house art-house-2"></span>
+        <span class="art-lamp"></span><span class="art-door"></span>
+        <span class="art-sign">白沙滩街 · 21</span><span class="fun-new">新</span>
+    </div>
+    <div class="fun-body">
+      <h3><span class="fun-emoji">✉️</span>旧址照投</h3>
+      <p class="fun-tagline">一座正在重编门牌的海边小镇。你替逝者找回了那道锯歪的刻痕，也替她量了一次身高。</p>
+      <div class="fun-tags"><span class="fun-tag">像素叙事</span><span class="fun-tag">解谜</span><span class="fun-tag">约 5–10 分钟</span>
+      </div>
+      <div class="fun-actions">
+        <button type="button" class="fun-btn primary js-play">在这里玩 ▸</button>
+        <a class="fun-btn ghost" href="/fun/jiuzhi-zhaotou/" target="_blank" rel="noopener">新标签页 ↗</a>
+        <button type="button" class="fun-btn ghost js-more" aria-expanded="false">玩法</button>
+      </div>
+      <ul class="fun-details" hidden><li>白天给活人送信，退潮后旧投信口会落下逝者的来信</li><li>调灯照出木纹里的铅笔刻痕，旧投信口才肯把话说完</li><li>替你写的那一句由你决定，阿绣的反应也会不同</li><li>「照出刻痕 → 亲手代笔 → 量身高 → 完成回邮」一条完整闭环</li>
+      </ul><p class="fun-tip">⌨ 方向键 / WASD 走路，E 或空格交互；鼠标可以拖动台灯和量尺。建议全屏或按 F11 玩。</p>
+    </div>
+  </article>
+  <article class="fun-card" id="engineer-simulator" data-slug="engineer-simulator" data-path="/fun/engineer-simulator/" data-title="理工男模拟器" data-tip="按页面内提示点击选项；想清空存档就在浏览器里清除本站 localStorage。" data-icon="%f0%9f%9b%a0%ef%b8%8f">
+    <div class="fun-art art-engineer" aria-hidden="true">
+        <span class="art-grid"></span>
+        <span class="art-bar b1"></span><span class="art-bar b2"></span><span class="art-bar b3"></span>
+        <span class="art-code">{ } ; [ ]</span>
+    </div>
+    <div class="fun-body">
+      <h3><span class="fun-emoji">🛠️</span>理工男模拟器</h3>
+      <p class="fun-tagline">从学生到工程师的一生：刷题、搬砖、跳槽、房贷、健康值……像素画风的人生压力测试。</p>
+      <div class="fun-tags"><span class="fun-tag">模拟经营</span><span class="fun-tag">像素</span><span class="fun-tag">多结局</span>
+      </div>
+      <div class="fun-actions">
+        <button type="button" class="fun-btn primary js-play">在这里玩 ▸</button>
+        <a class="fun-btn ghost" href="/fun/engineer-simulator/" target="_blank" rel="noopener">新标签页 ↗</a>
+        <button type="button" class="fun-btn ghost js-more" aria-expanded="false">玩法</button>
+      </div>
+      <ul class="fun-details" hidden><li>数值一路变化：技能、存款、健康、关系</li><li>每年的选择会堆出完全不同的人生走向</li><li>进度存在你当前浏览器里，换设备不会带过去</li>
+      </ul><p class="fun-tip">⌨ 按页面内提示点击选项；想清空存档就在浏览器里清除本站 localStorage。</p>
+    </div>
+  </article>
+  <article class="fun-card" id="life-crossroads" data-slug="life-crossroads" data-path="/fun/life-crossroads/" data-title="人生岔路口" data-tip="点击选项推进年份；结算页可以查看完整评估报告。" data-icon="%f0%9f%a7%ad">
+    <div class="fun-art art-crossroads" aria-hidden="true">
+        <span class="art-road r1"></span><span class="art-road r2"></span><span class="art-road r3"></span>
+        <span class="art-pin">27 → 42</span>
+    </div>
+    <div class="fun-body">
+      <h3><span class="fun-emoji">🧭</span>人生岔路口</h3>
+      <p class="fun-tagline">27 岁到 42 岁，每年一个岔路口。大结果评估所不提供鸡汤，只出具一份冷静的估值报告。</p>
+      <div class="fun-tags"><span class="fun-tag">文字模拟</span><span class="fun-tag">数值养成</span><span class="fun-tag">多结局</span>
+      </div>
+      <div class="fun-actions">
+        <button type="button" class="fun-btn primary js-play">在这里玩 ▸</button>
+        <a class="fun-btn ghost" href="/fun/life-crossroads/" target="_blank" rel="noopener">新标签页 ↗</a>
+        <button type="button" class="fun-btn ghost js-more" aria-expanded="false">玩法</button>
+      </div>
+      <ul class="fun-details" hidden><li>先选初始档案与城市，再一年一年做选择</li><li>选择有连锁反应：短期收益可能埋下长期隐患</li><li>结局带资产估值表、代价清单、平行世界反事实推演</li>
+      </ul><p class="fun-tip">⌨ 点击选项推进年份；结算页可以查看完整评估报告。</p>
+    </div>
+  </article>
+  <article class="fun-card" id="musical-calendar" data-slug="musical-calendar" data-path="/fun/musical-calendar/" data-title="音乐剧排期 &amp; 抢票日历" data-tip="在页面里手动添加剧目和场次，日历会实时更新。" data-icon="%f0%9f%8e%ad">
+    <div class="fun-art art-calendar" aria-hidden="true">
+        <span class="art-cal"></span>
+        <span class="art-day d1"></span><span class="art-day d2"></span><span class="art-day d3"></span>
+        <span class="art-ticket">🎫</span>
+    </div>
+    <div class="fun-body">
+      <h3><span class="fun-emoji">🎭</span>音乐剧排期 &amp; 抢票日历</h3>
+      <p class="fun-tagline">把想看的剧目排期、开票时间和上班时间放在同一张日历上，抢票前先看看那天要不要上班。</p>
+      <div class="fun-tags"><span class="fun-tag">小工具</span><span class="fun-tag">日历</span><span class="fun-tag">无后端</span><span class="fun-tag local" title="数据只存在你自己的浏览器里">本地存储</span>
+      </div>
+      <div class="fun-actions">
+        <button type="button" class="fun-btn primary js-play">在这里玩 ▸</button>
+        <a class="fun-btn ghost" href="/fun/musical-calendar/" target="_blank" rel="noopener">新标签页 ↗</a>
+        <button type="button" class="fun-btn ghost js-more" aria-expanded="false">玩法</button>
+      </div>
+      <ul class="fun-details" hidden><li>纯前端：数据只写进你自己的浏览器 localStorage</li><li>会标出和上班时段冲突的场次，提醒你别买错时间</li><li>无账号、无服务器、无上报</li>
+      </ul><p class="fun-tip">⌨ 在页面里手动添加剧目和场次，日历会实时更新。</p>
+    </div>
+  </article>
+</div>
+
+<p class="fun-foot-note">
+  全部游戏 / 工具都是纯前端静态页面，数据只写在本机浏览器里，没有账号也没有后端。
+  发现卡关或者想加一个想法，去 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">GitHub</a> 找我。
+</p>
+
+<script>
+(function () {
+  var stage = document.getElementById("funStage");
+  var body = document.getElementById("stageBody");
+  var loading = document.getElementById("stageLoading");
+  var stageName = document.getElementById("stageName");
+  var stageSub = document.getElementById("stageSub");
+  var stageOpen = document.getElementById("stageOpen");
+  var stageTip = document.getElementById("stageTip");
+  var stageFull = document.getElementById("stageFull");
+  var stageClose = document.getElementById("stageClose");
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".fun-card"));
+  var current = null;
+
+  function cardBySlug(slug) {
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].getAttribute("data-slug") === slug) return cards[i];
+    }
+    return null;
+  }
+
+  function play(slug, pushHash) {
+    var card = cardBySlug(slug);
+    if (!card) return false;
+    var path = card.getAttribute("data-path");
+    if (current === slug && body.querySelector("iframe")) {
+      if (pushHash) history.replaceState(null, "", "#" + slug);
+      stage.scrollIntoView({ behavior: "smooth", block: "start" });
+      return true;
+    }
+    cards.forEach(function (c) { c.classList.toggle("playing", c === card); });
+    current = slug;
+    stage.hidden = false;
+    stageName.textContent = card.getAttribute("data-title");
+    stageSub.textContent = path;
+    stageOpen.setAttribute("href", path);
+    stageTip.textContent = card.getAttribute("data-tip") || "";
+    body.innerHTML = "";
+    var iframe = document.createElement("iframe");
+    iframe.src = path + "#play";
+    iframe.title = card.getAttribute("data-title");
+    iframe.setAttribute("allow", "fullscreen");
+    iframe.setAttribute("allowfullscreen", "");
+    iframe.addEventListener("load", function () { if (loading && loading.parentNode) loading.parentNode.removeChild(loading); });
+    body.appendChild(iframe);
+    if (pushHash !== false) history.replaceState(null, "", "#" + slug);
+    stage.scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
+  }
+
+  function stop() {
+    body.innerHTML = "";
+    stage.hidden = true;
+    current = null;
+    cards.forEach(function (c) { c.classList.remove("playing"); });
+    history.replaceState(null, "", location.pathname + location.search);
+    var grid = document.getElementById("funGrid");
+    if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  cards.forEach(function (card) {
+    var playBtn = card.querySelector(".js-play");
+    if (playBtn) playBtn.addEventListener("click", function () { play(card.getAttribute("data-slug")); });
+    var more = card.querySelector(".js-more");
+    if (more) more.addEventListener("click", function () {
+      var list = card.querySelector(".fun-details");
+      var open = list.hasAttribute("hidden");
+      if (open) list.removeAttribute("hidden"); else list.setAttribute("hidden", "");
+      more.setAttribute("aria-expanded", open ? "true" : "false");
+      more.textContent = open ? "收起" : "玩法";
+    });
+  });
+
+  if (stageClose) stageClose.addEventListener("click", stop);
+  function toggleFull() {
+    var doc = document;
+    var el = stage;
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc);
+      return;
+    }
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (fn) fn.call(el).catch(function () {});
+  }
+  if (stageFull) stageFull.addEventListener("click", toggleFull);
+  document.addEventListener("fullscreenchange", function () {
+    var on = !!document.fullscreenElement;
+    if (stageFull) stageFull.textContent = on ? "退出全屏" : "全屏";
+  });
+
+  function fromHash() {
+    var slug = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (slug) play(slug, false);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+</script>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

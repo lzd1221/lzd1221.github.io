@@ -330,3 +330,179 @@ details.toc li { margin: 2px 0; }
   white-space: pre;
   color: var(--text-soft);
 }
+
+/* ============================================================
+   「小玩意」页：游戏卡片 + iframe 舞台
+   ============================================================ */
+.fun-head { margin: 8px 0 2px; }
+.fun-intro { font-size: 14.5px; }
+.fun-intro > p:first-child { margin-top: 0; }
+
+.fun-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 18px;
+  margin: 18px 0 8px;
+}
+.fun-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: box-shadow .16s, transform .16s, border-color .16s;
+}
+.fun-card:hover { box-shadow: 0 10px 26px rgba(31,35,40,.09); transform: translateY(-2px); }
+.fun-card.playing { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* ---------- 封面：纯 CSS 像素画 ---------- */
+.fun-art { position: relative; height: 132px; overflow: hidden; image-rendering: pixelated; }
+.fun-art > * { position: absolute; }
+.fun-new {
+  position: absolute; right: 10px; top: 10px; z-index: 3;
+  font-size: 11px; font-weight: 700; color: #fff;
+  background: #d1242f; border-radius: 999px; padding: 1px 9px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.25);
+}
+
+/* 旧址照投：傍晚的海、两排小房子、绿罩台灯、旧投信口 */
+.art-jiuzhi { background: linear-gradient(180deg, #7fb9d8 0%, #c7d9d6 55%, #f6d8a6 100%); }
+.art-jiuzhi .art-sea { left: 0; right: 0; bottom: 0; height: 46px; background: repeating-linear-gradient(0deg, #4f93ad 0 4px, #5b9db4 4px 8px); }
+.art-jiuzhi .art-sea::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+  background: repeating-linear-gradient(90deg, #e8d2a2 0 8px, #cdb07c 8px 16px);
+}
+.art-jiuzhi .art-house { bottom: 46px; width: 54px; height: 44px; background: #e4d6bc; box-shadow: inset 0 -10px 0 #a39d94; }
+.art-jiuzhi .art-house::before {
+  content: ""; position: absolute; left: -6px; right: -6px; top: -10px; height: 12px;
+  background: #5b5058; box-shadow: 0 2px 0 #463d44;
+}
+.art-jiuzhi .art-house::after {
+  content: ""; position: absolute; left: 20px; bottom: 0; width: 14px; height: 24px; background: #2f5759;
+}
+.art-jiuzhi .art-house-1 { left: 26px; }
+.art-jiuzhi .art-house-2 { left: 92px; width: 44px; background: #9fb8a6; }
+.art-jiuzhi .art-house-2::after { background: #7a5236; left: 15px; }
+.art-jiuzhi .art-lamp {
+  right: 86px; bottom: 60px; width: 18px; height: 12px;
+  background: #4f9159;
+  clip-path: polygon(0 100%, 22% 0, 78% 0, 100% 100%);
+  box-shadow: 0 0 18px 6px rgba(255,214,120,.55);
+}
+.art-jiuzhi .art-door {
+  right: 22px; bottom: 46px; width: 40px; height: 30px; background: #6b4a2e;
+  box-shadow: inset 0 0 0 3px #c39464;
+}
+.art-jiuzhi .art-door::after { content: ""; position: absolute; left: 9px; top: 10px; width: 22px; height: 7px; background: #120c09; }
+.art-jiuzhi .art-sign {
+  left: 26px; top: 14px; font-size: 11px; letter-spacing: 1px; color: #2b2521;
+  background: #f6eedb; border-radius: 3px; padding: 1px 7px; box-shadow: 0 1px 0 #b8a98a;
+}
+
+/* 理工男模拟器：深色终端 + 进度条 */
+.art-engineer { background: #0d1117; }
+.art-engineer .art-grid {
+  left: 0; top: 0; right: 0; bottom: 0;
+  background-image: linear-gradient(rgba(88,166,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(88,166,255,.07) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.art-engineer .art-bar { left: 22px; height: 8px; border-radius: 2px; }
+.art-engineer .b1 { top: 34px; width: 120px; background: #3fb950; }
+.art-engineer .b2 { top: 54px; width: 86px; background: #d29922; }
+.art-engineer .b3 { top: 74px; width: 150px; background: #f85149; }
+.art-engineer .art-code {
+  right: 20px; bottom: 16px; font-family: var(--mono); font-size: 26px; color: #58a6ff; opacity: .85; letter-spacing: 4px;
+}
+
+/* 人生岔路口：三条路 */
+.art-crossroads { background: linear-gradient(160deg, #1b1730, #12101e); }
+.art-crossroads .art-road {
+  bottom: -10px; width: 10px; height: 120px; border-radius: 4px;
+  background: repeating-linear-gradient(180deg, #f2b24c 0 8px, transparent 8px 18px);
+  transform-origin: bottom center;
+}
+.art-crossroads .r1 { left: 60px; transform: rotate(-16deg); }
+.art-crossroads .r2 { left: 50%; transform: translateX(-50%); background: repeating-linear-gradient(180deg, #6c9eff 0 8px, transparent 8px 18px); }
+.art-crossroads .r3 { right: 60px; transform: rotate(16deg); background: repeating-linear-gradient(180deg, #f2b24c 0 8px, transparent 8px 18px); }
+.art-crossroads .art-pin {
+  left: 50%; bottom: 16px; transform: translateX(-50%);
+  font-size: 12px; letter-spacing: 2px; color: #ece9f7; background: rgba(255,255,255,.08);
+  border: 1px solid #332c55; border-radius: 999px; padding: 2px 12px;
+}
+
+/* 音乐剧日历：一张日历 */
+.art-calendar { background: linear-gradient(160deg, #fff7e6, #ffe9c7); }
+.art-calendar .art-cal {
+  left: 34px; top: 20px; width: 112px; height: 92px; background: #fff;
+  border: 2px solid #f2b24c; border-radius: 6px;
+  box-shadow: inset 0 22px 0 #f2b24c;
+}
+.art-calendar .art-day { width: 18px; height: 18px; border-radius: 3px; top: 54px; }
+.art-calendar .d1 { left: 46px; background: #ffd8a8; }
+.art-calendar .d2 { left: 72px; background: #ff6b6b; }
+.art-calendar .d3 { left: 98px; background: #ffd8a8; }
+.art-calendar .art-ticket { right: 40px; top: 40px; font-size: 40px; transform: rotate(-12deg); }
+
+/* ---------- 卡片文字 ---------- */
+.fun-body { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+.fun-body h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 7px; }
+.fun-emoji { font-size: 18px; }
+.fun-tagline { margin: 0; font-size: 13.5px; color: var(--text-soft); line-height: 1.7; flex: 1; }
+.fun-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.fun-tag {
+  font-size: 11.5px; color: var(--text-soft); background: var(--bg);
+  border: 1px solid var(--border-soft); border-radius: 999px; padding: 1px 9px;
+}
+.fun-tag.local { color: var(--green); background: var(--green-soft); border-color: #a5e3b9; }
+.fun-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fun-btn {
+  font: inherit; font-size: 13.5px; line-height: 1.2;
+  padding: 7px 13px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+  text-decoration: none; white-space: nowrap;
+}
+.fun-btn:hover { background: #eef1f4; text-decoration: none; }
+.fun-btn.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.fun-btn.primary:hover { background: #116329; color: #fff; }
+.fun-btn.ghost { background: transparent; color: var(--text-soft); }
+.fun-details { margin: 2px 0 0; padding-left: 20px; font-size: 13px; color: var(--text-soft); }
+.fun-details li { margin: 3px 0; }
+.fun-tip { margin: 0; font-size: 12px; color: var(--text-faint); }
+
+/* ---------- 舞台 ---------- */
+.fun-stage {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 18px 0 6px;
+  scroll-margin-top: 74px;
+}
+.stage-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; background: var(--dark); color: #f0f6fc; border-bottom: 1px solid #30363d;
+}
+.stage-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.stage-icon { font-size: 16px; position: static; }
+.stage-sub { font-size: 12px; color: #8b949e; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; }
+.stage-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.stage-bar .fun-btn { background: rgba(255,255,255,.08); color: #f0f6fc; border-color: #30363d; }
+.stage-bar .fun-btn:hover { background: rgba(255,255,255,.16); color: #fff; }
+.stage-bar .fun-btn.ghost { background: transparent; color: #c9d1d9; }
+.stage-body { position: relative; background: #060708; height: min(78vh, 760px); min-height: 420px; }
+.stage-body iframe { display: block; width: 100%; height: 100%; border: 0; }
+.stage-loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: #8b949e; font-size: 14px; letter-spacing: 1px;
+}
+.stage-tip { margin: 0; padding: 9px 14px; font-size: 12.5px; color: var(--text-soft); background: var(--bg); border-top: 1px solid var(--border-soft); }
+.stage-tip:empty { display: none; }
+
+.fun-foot-note { margin: 18px 0 0; font-size: 13px; color: var(--text-faint); }
+
+@media (max-width: 720px) {
+  .fun-grid { grid-template-columns: 1fr; }
+  .stage-body { height: 70vh; min-height: 340px; }
+  .fun-art { height: 112px; }
+}

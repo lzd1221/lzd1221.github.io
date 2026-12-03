@@ -1,0 +1,4194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旧址照投 · 第一章「还是我高」</title>
+<link rel="stylesheet" href="/fun/_embed.css">
+<meta name="theme-color" content="#060708">
+<script>(function(){try{var h=location.hash.replace('#','');var k=decodeURIComponent(h||'');if(k!=='play'&&k!=='title'&&k!=='restart'){location.replace('/fun/#jiuzhi-zhaotou');}}catch(e){}})();</script>
+<style>
+  html,body{margin:0;height:100%;background:#060708;overflow:hidden;font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC",sans-serif;color:#f0e8d6}
+  #wrap{position:fixed;inset:0}
+  #game{display:block;width:100%;height:100%;outline:none;cursor:default;touch-action:none}
+  #paper-ui{position:fixed;inset:0;display:none;pointer-events:none;z-index:5}
+  #paper-ui.on{display:block}
+  .dim{position:absolute;inset:0;background:radial-gradient(circle at 63% 44%,rgba(30,22,12,.35),rgba(5,5,6,.8) 72%)}
+  .letter{position:absolute;left:66%;top:5%;transform:translateX(-50%) rotate(-.4deg);width:540px;max-height:90vh;padding:20px 26px 16px;
+    background:linear-gradient(180deg,#fbf6e8,#efe4c9);color:#3b3026;border-radius:2px;pointer-events:auto;display:none;
+    box-shadow:0 20px 44px rgba(0,0,0,.6),0 0 0 1px rgba(120,96,60,.25);font-size:15px;line-height:1.7;overflow:auto}
+  .letter::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 29px,rgba(90,70,40,.07) 29px 30px);pointer-events:none}
+  .addr{position:relative;font-size:18px;font-weight:700;color:#4a3a2a;letter-spacing:1px;border-bottom:1px solid rgba(120,96,60,.3);padding-bottom:8px;margin-bottom:10px}
+  .addr small{display:block;font-weight:400;font-size:12px;color:#8a7558;letter-spacing:0;margin-top:2px}
+  .msg{position:relative;font-size:18px;line-height:30px;color:#463c31;min-height:90px;max-height:26vh;overflow:auto;font-family:"KaiTi","STKaiti","Kaiti SC","Microsoft YaHei",serif}
+  .seg{white-space:pre-wrap;opacity:0;transform:translateY(2px);animation:ink .5s ease forwards}
+  @keyframes ink{to{opacity:1;transform:none}}
+  .seg.late{color:#6a6258;font-size:17px;letter-spacing:2px}
+  .seg.big{font-size:24px;color:#2f2a25}
+  .seg.narrow{font-size:16px;color:#5d5448}
+  .sig{position:relative;margin-top:8px;font-family:"KaiTi","STKaiti";color:#5d5248;font-size:15px}
+  .btns{position:relative;margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .pbtn{font:inherit;font-size:15px;padding:7px 16px;border-radius:4px;border:1px solid #a8906a;background:#efe3c6;color:#4a3a26;cursor:pointer;pointer-events:auto}
+  .pbtn:hover{background:#f7edd4}
+  .pbtn:disabled{opacity:.35;cursor:default}
+  .pbtn.primary{background:#3b4f70;color:#f2ebd9;border-color:#2c3b55}
+  .pbtn.primary:hover{background:#48608a}
+  .choices{position:relative;display:flex;flex-direction:column;gap:8px;margin:6px 0 2px}
+  .vchoice{position:relative;text-align:left;font:inherit;font-size:15px;padding:8px 12px 8px 14px;border-radius:4px;border:1px dashed #b49b74;background:rgba(255,250,238,.55);color:#3d342a;cursor:pointer;line-height:1.55}
+  .vchoice b{font-weight:400;font-family:"KaiTi","STKaiti";font-size:18px;color:#2f2a25}
+  .vchoice em{display:block;font-style:normal;font-size:12px;color:#8a7558}
+  .vchoice:hover{border-color:#8a6a3a;background:#fffaf0}
+  .vchoice.picked{border:1px solid #4a6a9a;background:#eef2fa;box-shadow:0 0 0 2px rgba(74,106,154,.15)}
+  .scratchrow{position:relative;display:flex;align-items:center;gap:10px;margin:6px 0 4px;font-size:13px;color:#7a6a58}
+  .scratchrow button{font:inherit;font-size:13px;border:1px solid #b8a07a;background:transparent;color:#7a5a3a;border-radius:3px;padding:2px 8px;cursor:pointer}
+  .scratchrow button:hover{background:#f0e2c2}
+  .paper-line{position:relative;margin:4px 0 6px;min-height:48px;padding:2px 0}
+  .ghost{position:absolute;left:2px;top:2px;font-family:"KaiTi","STKaiti";font-size:21px;color:#b9ab92;opacity:.45;pointer-events:none;white-space:pre-wrap}
+  #writing{position:relative;width:100%;box-sizing:border-box;resize:none;border:none;outline:none;background:transparent;font-family:"KaiTi","STKaiti","Microsoft YaHei";font-size:21px;line-height:32px;color:#2f2a25;caret-color:#8a2a20;padding:0;min-height:64px;pointer-events:auto}
+  #writing::placeholder{color:#b9ab92}
+  .finalink{position:relative;font-family:"KaiTi","STKaiti";font-size:20px;color:#2f2a25;min-height:26px;opacity:0;transition:opacity .3s}
+  .hint{position:relative;font-size:12px;color:#8a7558;margin-top:2px}
+  .slot{margin:14px auto 0;width:200px;height:54px;border-radius:4px;background:#16110c;box-shadow:inset 0 0 0 5px #2a1f14,0 0 0 1px rgba(120,96,60,.5);position:relative;overflow:hidden}
+  .slot::before{content:"";position:absolute;left:0;top:0;right:0;height:16px;background:linear-gradient(180deg,#3a3d3a,#222522);transition:transform .6s ease}
+  .slot.go::before{transform:translateY(-16px)}
+  .env{position:absolute;left:50%;top:26px;width:56px;height:36px;margin-left:-28px;background:#efe6cf;border:1px solid #c9b894;transform:rotate(-6deg);transition:transform .7s ease,opacity .7s ease}
+  .env::after{content:"";position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(135deg,transparent 48%,#c9b894 49%,#c9b894 51%,transparent 52%)}
+  .env.slip{transform:translateY(-44px) rotate(2deg);opacity:0}
+  .ending-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-46%) scale(.98);width:400px;padding:26px;background:rgba(12,13,16,.93);border:1px solid rgba(200,180,140,.28);border-radius:6px;pointer-events:auto;opacity:0;transition:opacity .7s,transform .7s;text-align:center}
+  .ending-card.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .ending-card .rline{font-size:22px;letter-spacing:2px}
+  .ending-card .rline b{color:#f2d27a;font-weight:400}
+  .ending-card .sub{font-size:13px;color:#9d927c;margin:10px 0 18px}
+  #endline{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:16px;color:#c9bda6;letter-spacing:1px;transition:opacity .8s;opacity:0;pointer-events:none}
+  #rot{display:none;position:fixed;inset:0;background:#11141a;color:#e8dcc2;align-items:center;justify-content:center;font-size:15px;z-index:9;text-align:center;line-height:2}
+  @media (orientation:portrait) and (max-width:760px){ #wrap{display:none} #rot{display:flex} }
+</style>
+</head>
+<body>
+<a class="fun-back" href="/fun/#jiuzhi-zhaotou" title="返回小玩意列表"><span class="fun-back-arrow">←</span>小玩意</a>
+<div id="wrap"><canvas id="game" tabindex="0" aria-label="旧址照投 游戏画面"></canvas></div>
+<div id="rot">请把手机横过来玩。<br>电脑上请用键盘：方向键 / WASD 移动，E 交互。</div>
+
+<div id="paper-ui">
+  <div class="dim"></div>
+
+  <div class="letter" data-p="read">
+    <div class="addr"><span id="rd-addr">给那个量身高要踮脚的人</span><small>信封没有封口。字是铅笔写的，浅浅的。</small></div>
+    <div class="msg"></div>
+    <div class="btns"><button class="pbtn primary" id="rt-open" style="display:none">翻开信封</button></div>
+  </div>
+
+  <div class="letter" data-p="draft0">
+    <div class="addr">给那个量身高要踮脚的人<small>信纸摊在柜台上。铅笔在你手里。</small></div>
+    <div class="msg"></div>
+    <div class="paper-line">
+      <div class="ghost" id="ghost-ink"></div>
+      <textarea id="writing" rows="2" placeholder="在这里写一句……" spellcheck="false"></textarea>
+    </div>
+    <div class="finalink" id="final-ink"></div>
+    <div class="scratchrow"><span>也可以照着旧日的话写：</span><button id="scratch">划掉，重写</button></div>
+    <div class="choices">
+      <button class="vchoice" data-key="plain">把原话写直白<br><b>你现在多高了？</b><em>原话是「你问她，现在多高了？」</em></button>
+      <button class="vchoice" data-key="joke">保留旧日玩笑<br><b>这回量的时候，你别踮脚。</b><em>还是小时候量身高时的那句话</em></button>
+    </div>
+    <div class="hint" id="draft-hint">不选也行，自己写一句。</div>
+    <div class="btns">
+      <button class="pbtn" id="df-back">先回去看看</button>
+      <button class="pbtn primary" id="df-done" disabled>封口</button>
+    </div>
+  </div>
+
+  <div class="letter" data-p="draft0done">
+    <div class="addr">给那个量身高要踮脚的人<small>信写完了，还没封口。</small></div>
+    <div class="msg"></div>
+    <div class="finalink" id="df0done-ink" style="opacity:1"></div>
+    <div class="btns"><button class="pbtn primary" id="df2-done" disabled>把信投进旧投信口</button></div>
+  </div>
+
+  <div class="letter" data-p="mailsend">
+    <div class="addr">旧投信口<small>夜里 · 邮局柜台</small></div>
+    <div class="msg"></div>
+    <div class="slot" id="ms-slot"><div class="env" id="ms-env"></div></div>
+    <div class="btns"><button class="pbtn primary" id="ms-go" style="display:none">把信推上去</button></div>
+  </div>
+
+  <div class="letter" data-p="mailsend2">
+    <div class="addr">旧投信口<small>次日夜里 · 邮局柜台</small></div>
+    <div class="msg"></div>
+    <div class="slot" id="ms-slot2"><div class="env" id="ms-env2"></div></div>
+    <div class="btns"><button class="pbtn primary" id="ms-go2" style="display:none">把回信投进去</button></div>
+  </div>
+
+  <div class="letter" data-p="ending">
+    <div class="addr">旧投信口的另一头<small>纸上浮出三个像是新鲜的铅笔字，一笔一笔，很用力</small></div>
+    <div class="msg"></div>
+    <div class="btns"><button class="pbtn primary" id="em-next" style="display:none">……</button></div>
+  </div>
+
+  <div class="ending-card" id="ending-card">
+    <div class="rline">第一封信 · <b>已回邮</b></div>
+    <div class="sub">八号台风过后，白沙滩街的门牌重编了一半。<br>旧投信口还在那儿。</div>
+    <button class="pbtn primary" id="restart">重新开始</button>
+  </div>
+  <div id="endline"></div>
+</div>
+
+<script>
+"use strict";
+
+/* ==== js_1_core.js ==== */
+/* ==========================================================================
+   旧址照投 · 第一章「还是我高」
+   单文件离线像素叙事游戏。原生 Canvas 2D + JavaScript，无任何外部资源。
+   ========================================================================== */
+
+/* ============================ 1. 基础工具 ============================ */
+const W = 960, H = 540;
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+const FONT = '"Microsoft YaHei","PingFang SC","Noto Sans SC","Source Han Sans SC","WenQuanYi Micro Hei",sans-serif';
+const F = (px, w = "") => w + " " + px + "px " + FONT;
+
+function mulberry32(a) {
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function rrect(c, x, y, w, h, r) {
+  if (r > w / 2) r = w / 2;
+  if (r > h / 2) r = h / 2;
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+function seedRnd(seed) {
+  let a = seed;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function easeOut(t) { return 1 - Math.pow(1 - clamp(t, 0, 1), 3); }
+function easeInOut(t) { t = clamp(t, 0, 1); return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+/* ============================ 2. 色板 ============================ */
+const C = {
+  skyTop: "#7fb9d8", skyBot: "#f3d4a2", seaFar: "#6aaec4", seaNear: "#4f93ad", seaFoam: "#eaf6f3",
+  sand: "#e8d2a2", sandDark: "#cdb07c", pathSand: "#d8bd8c",
+  stone: "#a39d94", stoneDark: "#89837b", stoneHi: "#bdb7ad",
+  wall: "#e4d6bc", wall2: "#d6c5a6", wallDark: "#b09d7e",
+  wood: "#8b5a36", woodDark: "#5e3c24", woodHi: "#a8734a", woodLine: "#6d442b", woodPale: "#c8a274",
+  rust: "#9a4a2c", rustDark: "#6e3320",
+  teal: "#4a7d80", tealDark: "#2f5759",
+  roof: "#5b5058", roofHi: "#756a73", roofDark: "#463d44",
+  ink: "#2b2521", inkSoft: "#5a4f45", paper: "#f6eedb", paper2: "#ece0c4", paper3: "#dccca6",
+  pencil: "#5d5a58", pencilLight: "#8d8a86",
+  green: "#3f6a45", greenDark: "#2c4a31",
+  red: "#b4392f", redDark: "#7d2b22",
+  glass: "#6d8f94", glassDark: "#3e5d61",
+};
+
+/* ============================ 3. 角色像素精灵 ============================ */
+/* 字符串网格逐像素绘制。O 描边，. 透明；其他字母查调色板。 */
+function makeSprite(rows, pal, ox = 0, oy = 0) {
+  const h = rows.length;
+  const w = Math.max(...rows.map(r => r.length));
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const cx = cv.getContext("2d");
+  const img = cx.createImageData(w, h);
+  const ink = [24, 20, 18, 255];
+  const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16), 255];
+  const cache = {};
+  const col = (ch) => {
+    if (ch === ".") return null;
+    if (ch === "O") return ink;
+    if (!cache[ch]) cache[ch] = hex(pal[ch] || "#ff00ff");
+    return cache[ch];
+  };
+  for (let y = 0; y < h; y++) {
+    const row = rows[y];
+    for (let x = 0; x < w; x++) {
+      const ch = row[x] || ".";
+      const c = col(ch);
+      if (!c) continue;
+      const i = (y * w + x) * 4;
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = c[3];
+    }
+  }
+  cx.putImageData(img, 0, 0);
+  return { img: cv, w, h, ox, oy };
+}
+function spriteAt(s, x, y, flip) {
+  x = Math.round(x); y = Math.round(y);
+  if (flip) {
+    ctx.save();
+    ctx.translate(x + s.ox + s.w, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(s.img, x + s.ox, y + s.oy);
+    ctx.restore();
+  } else {
+    ctx.drawImage(s.img, x + s.ox, y + s.oy);
+  }
+}
+
+/* --- 邮递员（玩家）。主体 11×22，脚部独立，便于走路。 --- */
+const M_HEAD = [
+  "....OOOO...",
+  "...OCCCCCO.",
+  "..OCbhCCCCO",
+  "..OCIbCCCCO",
+  "..OCCCCCCCO",
+  "..OCCCCCCCO",
+  "...OCCCCCO.",
+  "....OmmCO..",
+];
+const M_BODY = [
+  "..OggggggO.",
+  "OggGGGGGGgg",
+  "OgGGGbGGGgg",
+  "OppGGGbbGpp",
+  "OppGyyyyGpp",
+  "Opppppppppp",
+  "ObbpGGGGpbb",
+  "OOOOGGGGOOO.",
+];
+const FEET_MAIN = [
+  "..ObbbbO...",
+  "..OllllO...",
+];
+const FEET_STD = [
+  "..ObbbbO...",
+  "..OlllllO..",
+];
+const M_PAL = { O: "#211912", C: "#f3cba6", h: "#2d3b5e", b: "#3d5a80", I: "#241c16", m: "#a8634a", g: "#566f4b", G: "#f1e8d2", p: "#3e5d7a", y: "#d7b46a", l: "#2a2019" };
+
+// 侧向时脸朝右侧：把眼睛挪到右边
+const M_HEAD_SIDE = [
+  "....OOOO...",
+  "...OCCCCCO.",
+  "..OCCCCbhCO",
+  "..OCCCCbICO",
+  "..OCCCCCCCO",
+  "..OCCCCCCCO",
+  "...OCnmCCO.",
+  "....OmmCO..",
+];
+const M_BODY_SIDE = [
+  "..OggggggO.",
+  ".OggGGGGggO",
+  ".OggbGGGggO",
+  ".OppGGGgGpp",
+  ".OppGyyyygp",
+  ".Oppppppppp",
+  ".ObbpGGGpbb",
+  ".OOOGGGGGOO",
+];
+
+/* 三种朝向的完整身体（头+上身），描不描边都已内置 */
+const M_HEAD_U = [
+  "....OOOO...",
+  "...OCCCCCO.",
+  "..OCCCCCCOO",
+  "..OCCCCCCCO",
+  "..OhCCCCCCO",
+  "..OhCCCCCCO",
+  "...OCCCCCO.",
+  "....OccCO..",
+];
+const BOD = M_HEAD.concat(M_BODY);
+const BODU = M_HEAD_U.concat(M_BODY);
+const BODS = M_HEAD_SIDE.concat(M_BODY_SIDE);
+const PLAYER_SPR = {
+  up: [makeSprite(BODU, M_PAL), makeSprite(FEET_STD, M_PAL)],
+  down: [makeSprite(BOD, M_PAL), makeSprite(FEET_MAIN, M_PAL)],
+  side: [makeSprite(BODS, M_PAL), makeSprite(["..ObbbbO...", "..OlllllO.."], M_PAL)],
+  right: [makeSprite(BOD, M_PAL), makeSprite(FEET_STD.map(r => "." + r), M_PAL)],
+  left: [makeSprite(BODS, M_PAL), makeSprite(FEET_STD.map(r => "." + r), M_PAL)],
+};
+
+/* --- 阿绣：裁缝，碎花围裙，粉笔别在耳后，卷尺挂颈。11×23 --- */
+const AXIU_HEAD = [
+  "....OOOO...",
+  "...OLLLLHO.",
+  "..OLLLLLLHO",
+  "..OLLLLLLLO",
+  "..OLCCCCCLO",
+  "..OhCCCCCLO",
+  "..OhCCbCCO.",
+  "....OmmCO..",
+];
+const A_TOP = [
+  "..OpppppHO.",
+  ".Oppppppppo",
+  ".Oppkkkkppo",
+  ".Oppkkkkppo",
+  ".OcyyyyyycO",
+  ".OcyyyyyycO",
+  ".OcyykyyycO",
+  ".Obrrrrrrbo",
+];
+const A_SKIRT = [
+  "..OssssssO.",
+  "..OssssssoO",
+  "..OssssssO.",
+  "..OssOOsso.",
+  "..OssssssO.",
+  "...OssssO..",
+];
+const A_PAL = { O: "#211912", L: "#7a5236", H: "#f2e6cf", C: "#f3cba6", h: "#5e3d28", I: "#241c16", b: "#241c16", m: "#b05f6d", p: "#d9949f", k: "#f6ead8", y: "#e0b23c", c: "#b3435c", r: "#4a5f86", s: "#4c5851", o: "#c9cfc4" };
+const AXIUSPR = {
+  id: makeSprite(AXIU_HEAD.concat(A_TOP, A_SKIRT), A_PAL),
+  sew: makeSprite([
+    "....OOOO...", "...OLLLLHO.", "..OLLLLLLHO", "..OLLLLLLLO", "..OLCCCCCLO", "..OhCCCCCLO",
+    "..OhCCbCCO.", "....OmmCO..", ".OpppppHO..", "Oppppppppo.", "Oppkkkkppo.", "Oppkkkkppo.",
+    "OcyyyyyycO.", "OcyyyyyycO.", "OcyykyyycO.", "Obrrrrrrbo.", "OssssssoO..", "OssssssO...",
+    "OssOOsso...", "OssssssO...", "OsOssssO...", "..OOssO...."
+  ], A_PAL),
+  up: makeSprite([
+    "....OOOO...", "...OLLLLLO.", "..OLLLLLLLO", "..OLLLLLLLL", "..OLLLLLLLO", "..OLLLLLLLO",
+    "..OLLLLLLO.", "....OHOO...", "..OpppppHO.", ".Oppppppppo", ".Oppkkkkppo", ".Oppkkkkppo",
+    ".OcyyyyyycO", ".OcyyyyyycO", ".OykyyyykyO", ".Obrrrrrrbo", "..OssssssO.", "..OssssssoO",
+    "..OssssssO.", "..OssOOsso.", "..OssssssO.", "...OssssO.."
+  ], A_PAL),
+};
+
+/* --- 修船人：渔夫帽、络腮胡、背带裤 --- */
+const XC_HEAD = [
+  "...OOOOOO..",
+  "..OHHHHHHO.",
+  ".OHHHHHHHHO",
+  ".OCCCCCCCCO",
+  "..OCCCCbCO.",
+  "..OBkkBBCO.",
+  "..OBBBBBBO.",
+  "...OBBBBO..",
+];
+const XC_BODY = [
+  ".OjjjjjjjjO",
+  "OjjJJJJjjjO",
+  "OJJJJJJJJJO",
+  "OJJJjJJJJJO",
+  "OJJjjjjjJJO",
+  "OqqqqqqqqqO",
+  "OKKqJJJJJqO",
+  "OBBBBBBBBBO",
+];
+const XC_PAL = { O: "#1f1a14", H: "#e9d9a8", C: "#d9a679", b: "#2a1f18", k: "#8b8578", B: "#6e5943", j: "#b74f3a", J: "#5c6f7d", q: "#3d4a52", K: "#d9c69a" };
+const XC_SPR = {
+  id: makeSprite(XC_HEAD.concat(XC_BODY), XC_PAL),
+  up: makeSprite([
+    "...OOOOOO..", "..OHHHHHHO.", ".OHHHHHHHHO", "..OHHHHHHO.", "..OHHHHHHO.", "..OHHHHHHO.",
+    ".OHHHHHHHHO", "...OOOOOO..", ".OjJJJJJjO.", "OjJJJJJJjJO", "OJJJJJJJJJO", "OJJjJJjJJJO",
+    "OJJjjjjjJJO", "OqqqqqqqqqO", "OKKqJJJJJqO", "OBBBBBBBBBO"
+  ], XC_PAL),
+};
+
+/* --- 小男孩（信纸上的铅笔小人，翻转即侧脸，兼作影子） --- */
+const BOY_HEAD = [
+  "....OOOO...",
+  "...OLLLLO..",
+  "..OLLLLLLO.",
+  "..OLCCCCLO.",
+  "..OLCIcCLO.",
+  "..OLCCnCLO.",
+  "...OCCmCO..",
+  "....OOOO...",
+];
+const BOY_PAL = { O: "#5e5248", L: "#3b3027", C: "#d7d0c2", I: "#4a423b", c: "#4a423b", n: "#8d857a", m: "#8d857a" };
+const BOY_SPR = makeSprite([...BOY_HEAD,
+  "..OsssssO..", ".OsssssssO.", ".OcccccccO.", ".OsccccccsO", ".OscccccSss", ".OscccccssO",
+  ".OsccccccsO", "..OssssssO.", "..OtttttO..", "..OttOOttO.", "..Ott..Ott.", "..OTO..OTO."], BOY_PAL);
+
+/* ============================ 4. 世界状态 ============================ */
+const G = {};
+function newGame() {
+  G.phase = "P1_SEND";       // P1_SEND → P2_READ → P3_ASK → P4_TOWNHALL → P5_HUT → P6_IMPRINT → P7_DRAFT → P8_WAIT → P9_MEASURE → P10_BELATED → P11_FINAL → DONE
+  G.seen = {};               // 一次性演出标记
+  G.hasParcel = false;       // 包裹与"去过裁缝铺"分开记录：中途离开不会丢东西
+  G.parcelSent = false;
+  G.letterRead = false;      // 旧投信口的信
+  G.askedXu = false;
+  G.imprint = false;         // 拓纸
+  G.draft = "";              // 信纸上那一句
+  G.finalDraft = "";
+  G.choice = "";             // plain | joke
+  G.draftCount = 0;
+  G.mailed = false;
+  G.readReply = false;
+  G.measured = false;
+  G.mailedBack = false;
+  G.play = 0;                // 全局秒数（只用于动画）
+  G.lampLive = false;        // 夜里那盏灯
+  G.nightFade = 0;
+  G.lampAngle = 55;          // 船棚台灯的角度（0 = 正对木纹）
+  G.rubbing = 0;             // 拓印进度 0..1
+  G.axiuHere = false;        // 阿绣是否先到了船棚
+  G.axLetter = false;        // 阿绣是否在看信
+  G.readAgain = false;
+  G.hint = "";               // 谜题里的即时提示
+  G.timer = null;            // 剧情过场计时
+  G.epoch = 0;               // 过场代号，防止旧计时器串戏
+  G.fade = 1;               // 场景淡入
+
+  G.toast = null;
+  G.hintAxisHinted = false;
+}
+newGame();
+
+const player = { x: 960, y: 572, vx: 0, vy: 0, dir: "down", walk: 0, moving: false, speed: 96, frozen: false, lock: 0, alpha: 1 };
+const cam = { x: 960, y: 572, scene: "street" };
+const keys = Object.create(null);
+const justDown = new Set();
+let inputEEnabled = true;
+
+function placePlayer(x, y, dir) {
+  player.x = x; player.y = y; player.dir = dir || "up";
+  player.vx = 0; player.vy = 0; player.lock = 0; player.frozen = false;
+  cam.x = x; cam.y = y;
+}
+placePlayer(985, 720, "down");
+
+function toast(text, sec = 2.2) { G.toast = { text, t: 0, sec }; }
+function mark(k) { G.seen[k] = true; }
+function seen(k) { return !!G.seen[k]; }
+
+const SCENE_FADE_KEYS = { street: { x: 948, y: 586 }, interior: { x: 430, y: 640 } };
+const scenePlayers = refu();
+
+let prevScene = "street";
+function setScene(name, playerPos, opts = {}) {
+  scene = name;
+  if (name === "tailor" && G.phase === "P1_SEND" && !G.parcelSent) { /* 仍可进 */ }
+  G.epoch++;
+  G.timer = null;
+  UI.reset();
+  if (name === "street") { timeOfDay = opts.time || "dusk"; }
+  const p = playerPos || (typeof PB !== "undefined" ? PB[name] : null);
+  if (p) {
+    player.x = p.x; player.y = p.y; player.dir = p.dir || player.dir;
+    if (!opts.keepCam) { cam.x = p.x; cam.y = p.y; }
+  }
+  if (opts.fade) G.fade = 1;
+  if (name !== prevScene) { G.fade = Math.max(G.fade, 0.85); }
+  prevScene = name;
+  cam.scene = name;
+  if (name === "tailor") ensureSewing();
+  setupSceneLayout();
+  if (name !== "street" && !opts.keepCam) { cam.x = player.x; cam.y = player.y + 6; }
+  camSnap();
+  player.lock = Math.max(player.lock, 0.12);
+  if (G.toast && opts.clearToast !== false) G.toast = null;
+}
+function ensureLampLive() { if (!G.lampLive && G.phase === "P2_READ" && !G.letterRead) G.lampLive = true; }
+function ensureSewing() { if (!G.sewingT) G.sewingT = 1; }
+
+/* 场景切换包装：淡入淡出 */
+let scene = "street";
+
+
+
+
+
+/* ==== js_2_ui.js ==== */
+/* ============================ 5. 画布 / 字体 ============================ */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+let VIEW = { ox: 0, oy: 0, sc: 1 };
+function resize() {
+  const dw = window.innerWidth, dh = window.innerHeight;
+  canvas.width = Math.round(dw * DPR);
+  canvas.height = Math.round(dh * DPR);
+  canvas.style.width = dw + "px";
+  canvas.style.height = dh + "px";
+  const sc = dh / H;   // 逻辑 960×540 等比铺满高度，两侧留边
+  VIEW.sc = sc;
+  VIEW.ox = (dw - W * sc) / 2;
+  VIEW.oy = (dh - H * sc) / 2;
+}
+window.addEventListener("resize", resize);
+function beginFrame() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#060708";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(DPR * VIEW.sc, 0, 0, DPR * VIEW.sc, DPR * VIEW.ox, DPR * VIEW.oy);
+  ctx.imageSmoothingEnabled = false;
+}
+function toLogical(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / VIEW.sc, y: (e.clientY - r.top) / VIEW.sc };
+}
+let simId = 0;
+
+/* ============================ 6. 对话系统 ============================ */
+function cnChunk(font, s, w, cont) {
+  if (ctx.measureText(s).width <= w) return s;
+  let a = 0, b = s.length;
+  while (a < b) {
+    const m = (a + b + 1) >> 1;
+    if (ctx.measureText(s.slice(0, m)).width <= w) a = m; else b = m - 1;
+  }
+  if (a === 0) a = 1;
+  const out = s.slice(0, a);
+  const ch = s[a];
+  if (ch === "，" || ch === "。") a++;
+  if (!cont && "，。、；：！？".includes(s[a])) out += s[a++];
+  return s.slice(0, a);
+}
+function wrapText(text, font, maxW, cont) {
+  ctx.font = font;
+  const out = [];
+  for (const para of String(text).split("\n")) {
+    let line = "";
+    for (const ch of para) {
+      if (ch === "\r") continue;
+      if (ctx.measureText(line + ch).width > maxW && line) {
+        const keep = cnChunk(font, line + ch, maxW, cont);
+        out.push(line);
+        line = (line + ch).slice(keep.length);
+      } else line += ch;
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+const UI = {
+  st: "free",            // free | dialogue | choice | paper | zoom | measure | ending
+  onResolve: null,
+  reset() { this.st = "free"; this.onResolve = null; this.dialogue = null; this.choice = null; this.paper = null; },
+  isBusy() { return this.st === "dialogue" || this.st === "choice"; },
+  isFrozen() { return this.st !== "free" && this.st !== "zoom"; },
+  say(text, o) {
+    if (UI.dialogue) { UI.dialogue.queue.push({ text, o: o || {}, speaker: null }); return; }
+    const lines = wrapText(text, F(19), 600);
+    UI.st = "dialogue";
+    UI.dialogue = { lines, n: 0, shown: 0, speaker: o.speaker || "", text, o: o || {}, arrow: 0, queue: [] };
+  },
+  narrate(text) {
+    UI.say(text, { narr: true, instant: true });
+  },
+  choice(opts, cb) {
+    UI.st = "choice";
+    UI.choice = { opts, cb, sel: 0, t: 0 };
+  },
+  close() {
+    UI.st = "free";
+    const r = UI.onResolve; UI.onResolve = null;
+    UI.dialogue = null; UI.choice = null;
+    if (r) r();
+  },
+};
+function isWeird(ch) {
+  const c = ch.charCodeAt(0);
+  return (c >= 0x4e00 && c <= 0x9fff) || (c >= 0x3001 && c <= 0x303f) || (c >= 0xff00 && c <= 0xffef) || c === 0x2026 || c === 0x2014 || c === 0x201c || c === 0x201d || c === 0x2018 || c === 0x2019 || c === 0x00b7;
+}
+function drawDialogue(dt) {
+  const d = UI.dialogue;
+  if (!d) return;
+  const total = d.lines.reduce((a, s) => a + s.length, 0);
+  if (d.shown < total) d.shown = Math.min(total, d.shown + dt * (d.o.instant ? 999 : 42));
+  d.arrow += dt;
+  // 记下"已显示"的字符，给谜题里的怪字留位置
+  if (!d.weird) {
+    d.weird = [];
+    let idx = 0;
+    for (let li = 0; li < d.lines.length; li++) {
+      const ln = d.lines[li];
+      for (let ci = 0; ci < ln.length; ci++) {
+        if (isWeird(ln[ci]) && (idx + ci) < d.shown) d.weird.push({ line: li, ci, ci2: ci + 1, x: 0, y: 0 });
+      }
+      idx += ln.length;
+    }
+    d.weirdIdx = d.shown;
+  } else {
+    let base = d.weirdIdx || 0;
+    for (let li = 0; li < d.lines.length; li++) {
+      const ln = d.lines[li];
+      for (let ci = 0; ci < ln.length; ci++) {
+        const abs = base + ci;
+        if (isWeird(ln[ci]) && abs < d.shown) {
+          const hit = d.weird.find(w => w.line === li && w.ci === ci);
+          if (!hit) d.weird.push({ line: li, ci, ci2: ci + 1, x: 0, y: 0, born: d.arrow });
+        }
+      }
+      base += ln.length;
+    }
+    d.weirdIdx = d.shown;
+  }
+
+  const bh = d.o.h ? d.o.h : 128;
+  const by = H - bh - 14;
+  ctx.save();
+  // 底板
+  ctx.fillStyle = "rgba(18,16,15,0.9)";
+  rrect(ctx, 22, by, W - 44, bh, 8); ctx.fill();
+  ctx.strokeStyle = "rgba(232,220,196,0.22)"; ctx.lineWidth = 1;
+  ctx.stroke();
+  // 说话人签
+  const f19 = F(19);
+  ctx.font = f19;
+  if (d.speaker && !d.o.narr) {
+    const tw = ctx.measureText(d.speaker).width + 26;
+    ctx.fillStyle = d.o.speakerBg || "#3e5d7a";
+    rrect(ctx, 42, by - 15, tw, 30, 4); ctx.fill();
+    ctx.fillStyle = "#f6f1e4";
+    ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    ctx.fillText(d.speaker, 55, by + 1);
+  }
+  ctx.textBaseline = "top";
+  ctx.fillStyle = d.o.color || (d.o.narr ? "#ddd2ba" : "#f3ecdc");
+  const lh = 30, x0 = 52, y0 = by + 20;
+  let idx = 0;
+  let visual = 0;
+  for (let li = 0; li < d.lines.length; li++) {
+    const ln = d.lines[li];
+    const n = clamp(d.shown - idx, 0, ln.length);
+    // 谜题里的怪字：单独画，带一点错位的灰影
+    for (let ci = 0; ci < n; ci++) {
+      const ch = ln[ci];
+      const px = x0 + ctx.measureText(ln.slice(0, ci)).width;
+      if (isWeird(ch)) {
+        const t = (d.arrow * 2 + ci * 0.7) % 1;
+        ctx.globalAlpha = 0.45 + 0.35 * Math.sin(d.arrow * 6 + ci);
+        ctx.fillStyle = "#c9b48a";
+        ctx.fillText(ch, px + 1, y0 + li * lh - 1);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = d.o.color || "#f3ecdc";
+      }
+      ctx.fillText(ch, px, y0 + li * lh);
+      visual++;
+    }
+    ctx.fillStyle = d.o.color || (d.o.narr ? "#ddd2ba" : "#f3ecdc");
+    idx += ln.length;
+  }
+  // 继续箭头
+  if (d.shown >= total) {
+    const ax = W - 62, ay = by + bh - 28 + Math.sin(d.arrow * 5) * 2;
+    ctx.fillStyle = "#e8dcc2";
+    ctx.beginPath(); ctx.moveTo(ax - 6, ay); ctx.lineTo(ax + 6, ay); ctx.lineTo(ax, ay + 7); ctx.closePath(); ctx.fill();
+    ctx.font = F(12); ctx.fillStyle = "rgba(232,220,196,0.55)";
+    ctx.fillText(d.queue.length ? "按 E / 空格 继续" : "按 E / 空格 结束", ax - 96, ay - 3);
+  }
+  ctx.restore();
+  UI._dLineInfo = { lh, x0, y0 };
+}
+function advanceDialogue() {
+  const d = UI.dialogue;
+  if (!d) return;
+  const total = d.lines.reduce((a, s) => a + s.length, 0);
+  if (d.shown < total) { d.shown = total; return; }
+  if (d.queue.length) {
+    const nx = d.queue.shift();
+    d.text = nx.text;
+    d.lines = wrapText(nx.text, F(19), 600);
+    d.shown = 0; d.weird = null; d.weirdIdx = 0;
+    d.speaker = nx.o.speaker || "";
+    d.o = nx.o;
+    return;
+  }
+  UI.close();
+}
+
+/* ============================ 7. 目标 / 提示 ============================ */
+function objectiveNow() {
+  switch (G.phase) {
+    case "P1_SEND": return "把一包纽扣送到街对面的裁缝铺";
+    case "P1_SEND2": return "回邮局，把签收单放进柜台边的篮子";
+    case "P2_READ": return "柜台那边，好像有东西";
+    case "P3_ASK": return "去街尾问问修船的老徐";
+    case "P4_TOWNHALL": return "去船棚看看那些旧木料";
+    case "P5_HUT": return "在船棚里找找旧门框";
+    case "P6_IMPRINT": return "靠近工作台，照一照桌腿上的口子";
+    case "P7_DRAFT":
+      if (scene === "tailor") return G.paperPage === "draft0" ? "把这一句写在柜台上的信纸上" : "去街对面的裁缝铺，把信写完";
+      return "回邮局，把这一句写进旧投信口那封回信里";
+    case "P8_WAIT": return "把信投进旧投信口";
+    case "P9_MEASURE": return "去裁缝铺，听阿绣说话";
+    case "P10_BELATED": return "把回信送去裁缝铺";
+    case "P11_FINAL": return "把回信投回旧投信口";
+    case "DONE": return "";
+  }
+  return "";
+}
+function locationName() {
+  if (scene === "street") return "白沙滩街";
+  if (scene === "post") return "白头岬邮局";
+  if (scene === "tailor") return "阿绣裁缝铺";
+  if (scene === "shed") return "旧船棚";
+  return "";
+}
+function drawObjective(dt) {
+  const txt = objectiveNow();
+  if (!txt) return;
+  ctx.save();
+  const f = F(15);
+  ctx.font = f;
+  const tw = ctx.measureText(txt).width;
+  const w = tw + 58, h = 34, x = W - w - 16, y = 12;
+  ctx.fillStyle = "rgba(20,20,22,0.54)";
+  rrect(ctx, x, y, w, h, 6); ctx.fill();
+  ctx.strokeStyle = "rgba(232,220,196,0.18)"; ctx.stroke();
+  // 信封小图标
+  ctx.fillStyle = "#e8dcc2";
+  ctx.fillRect(x + 14, y + 12, 14, 11);
+  ctx.fillStyle = "#b9ab8c";
+  ctx.beginPath(); ctx.moveTo(x + 14, y + 12); ctx.lineTo(x + 21, y + 18); ctx.lineTo(x + 28, y + 12); ctx.strokeStyle = "#9a8c70"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = "#f3ecdc";
+  ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  ctx.fillText(txt, x + 38, y + h / 2 + 1);
+  // 地点
+  ctx.font = F(12);
+  ctx.fillStyle = "rgba(255,250,235,0.78)";
+  ctx.textAlign = "right";
+  ctx.fillText(locationName(), W - 22, y + h + 16);
+  ctx.restore();
+}
+function drawToast(dt) {
+  if (!G.toast) return;
+  G.toast.t += dt;
+  if (G.toast.t > G.toast.sec) { G.toast = null; return; }
+  const a = clamp(Math.min(G.toast.t * 5, (G.toast.sec - G.toast.t) * 3), 0, 1);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = F(15);
+  const tw = ctx.measureText(G.toast.text).width;
+  const w = tw + 36, h = 32, x = W / 2 - w / 2, y = H - 150;
+  ctx.fillStyle = "rgba(20,20,22,0.78)";
+  rrect(ctx, x, y, w, h, 6); ctx.fill();
+  ctx.fillStyle = "#f0e7d2";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(G.toast.text, W / 2, y + h / 2 + 1);
+  ctx.restore();
+}
+
+/* ============================ 8. 输入 ============================ */
+const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", KeyE: "e", Space: "e", Enter: "e" };
+window.addEventListener("keydown", (e) => {
+  const k = KEYMAP[e.code];
+  if (k) {
+    if (!keys[k]) justDown.add(k);
+    keys[k] = true;
+    e.preventDefault();
+  }
+  if (e.code === "Tab") e.preventDefault();
+});
+window.addEventListener("keyup", (e) => {
+  const k = KEYMAP[e.code];
+  if (k) { keys[k] = false; e.preventDefault(); }
+});
+window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+function pressed(k) { return justDown.has(k); }
+function consume() { justDown.clear(); }
+
+
+
+
+
+
+
+
+
+
+
+/* ==== js_3_world.js ==== */
+/* ============================ 10. 碰撞 / 移动 / 交互 ============================ */
+let COLL = [];
+let DOORS = [];
+let TARGETS = [];
+let entering = null;
+const enterMode = { t: 0 };
+const gameMode = () => (G.phase === "P10_BELATED" || G.phase === "P11_FINAL") ? "belated" : "normal";
+
+function solidAt(x, y) {
+  for (const r of COLL) if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) return true;
+  return false;
+}
+function movePlayer(dx, dy) {
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 3));
+  for (let i = 0; i < steps; i++) {
+    const sx = dx / steps, sy = dy / steps;
+    if (sx) {
+      const nx = player.x + sx;
+      const ex = sx > 0 ? nx + 6 : nx - 6;
+      if (!solidAt(ex, player.y - 4) && !solidAt(ex, player.y + 2)) player.x = nx;
+    }
+    if (sy) {
+      const ny = player.y + sy;
+      const ey = sy > 0 ? ny + 2 : ny - 4;
+      if (!solidAt(player.x - 6, ey) && !solidAt(player.x + 6, ey)) player.y = ny;
+    }
+    for (const d of DOORS) {
+      if (d.scene === scene && player.x > d.door[0] && player.x < d.door[1] && player.y >= d.y - 2 && player.y <= d.y + 6) {
+        triggerDoor(d);
+        return;
+      }
+    }
+  }
+}
+function triggerDoor(d) {
+  if (d.cond && !d.cond()) {
+    if (d.blockMsg) UI.narrate(d.blockMsg);
+    return;
+  }
+  player.lock = 0.25;
+  entering = { name: d.to, x: d.toX, y: d.toY, dir: d.toDir, t: 0 };
+}
+function updateEntering(dt) {
+  if (!entering) return;
+  entering.t += dt;
+  player.y -= 80 * dt;
+  player.moving = true;
+  player.walk += dt * 8;
+  if (entering.t > 0.18) {
+    const e = entering; entering = null;
+    setScene(e.name, { x: e.x, y: e.y, dir: e.dir });
+  }
+  updateCam(dt);
+}
+
+
+
+function findInteraction() {
+  let best = null, bd = 1e9, bs = -1;
+  for (const t of TARGETS) {
+    if (t.when && !t.when()) continue;
+    if (t.hidden) continue;
+    const tx = t.tx !== undefined ? t.tx : (t.x1 + t.x2) / 2;
+    const ty = t.ty !== undefined ? t.ty : (t.y1 + t.y2) / 2;
+    const inRange = (t.x1 - 0 === undefined) ? false : (player.x >= t.x1 && player.x <= t.x2 && player.y >= t.y1 && player.y <= t.y2);
+    const r = t.radius || 0;
+    let d = Math.hypot(tx - player.x, (ty - player.y) * 1.2);
+    if (!isFinite(d)) d = 0;
+    const okBox = inRange; if (!okBox) continue;
+    const sc = t.score !== undefined ? t.score : 0;
+    if (sc > bs || (sc === bs && d < bd)) { bd = d; bs = sc; best = t; }
+  }
+  return best;
+}
+/* ---------- 自动走向：独立于 G.timer，不会被别的剧情脚本顶掉 ---------- */
+let walker = null;
+function moveToThen(x, y, cb, speed = 118) {
+  walkToThen([[x, y, speed]], cb);
+}
+function walkToThen(waypoints, cb, face) {
+  walker = { wps: waypoints.slice(), i: 0, cb: cb || null, face: face || null, epoch: G.epoch };
+  player.lock = 0; player.moving = true;
+}
+function clearWalker() { walker = null; player.moving = false; }
+function updateWalker(dt) {
+  if (!walker) return false;
+  if (walker.epoch !== G.epoch) { walker = null; return false; }
+  const wp = walker.wps[walker.i];
+  if (!wp) { const c = walker; walker = null; player.moving = false; if (c.face) player.dir = c.face; if (c.cb) c.cb(); return true; }
+  const dx = wp[0] - player.x, dy = wp[1] - player.y;
+  const d = Math.hypot(dx, dy);
+  const speed = wp[2] || 118;
+  if (d < 2.5) { walker.i++; return true; }
+  const s = Math.min(d, speed * dt);
+  player.x += dx / d * s; player.y += dy / d * s;
+  if (Math.abs(dx) > 1.5) player.dir = dx > 0 ? "right" : "left";
+  else if (Math.abs(dy) > 1.5) player.dir = dy > 0 ? "down" : "up";
+  player.moving = true;
+  player.walk += dt * 9;
+  updateCam(dt);
+  return true;
+}
+
+/* ============================ 11. 交互入口 ============================ */
+function interact(t) {
+  const id = t.id;
+  if (G.timer || entering) return;
+  player.lock = 0;
+  interactNoWalk(id);
+}
+
+function narrate(text, cb) { UI.narrate(text); if (cb) UI.onResolve = cb; }
+/* ---------- 量身高：阿绣放下活，把卷尺递过来 ---------- */
+function startMeasure() {
+  if (G.phase !== "P9_MEASURE") { UI.say("阿绣：量什么？", { speaker: "阿绣", speakerBg: "#b3435c" }); return; }
+  walkToThen([[612, 668]], () => {
+    UI.say("阿绣：回来了？……信呢？\n她把信纸展平，读了第一行。", { narr: true });
+    UI.onResolve = () => {
+      UI.say("阿绣：……", { speaker: "阿绣", speakerBg: "#b3435c" });
+      UI.onResolve = () => {
+        UI.say("我看看。", { speaker: "阿绣", speakerBg: "#b3435c" });
+        UI.onResolve = () => {
+          UI.say("她把信纸接过去，手指捏着纸边。", { narr: true });
+          UI.onResolve = () => {
+            UI.say("他倒是记得。", { speaker: "阿绣", speakerBg: "#b3435c" });
+            UI.onResolve = () => {
+              UI.say("她把缝纫机的线头剪了，手里那件活儿放下，搭在椅背上，没搭稳，滑下来一半。", { narr: true });
+              UI.onResolve = () => {
+                UI.say("卷尺在那儿。帮我量一下。", { speaker: "阿绣", speakerBg: "#b3435c" });
+                UI.onResolve = () => openMeasure();
+              };
+            };
+          };
+        };
+      };
+    };
+  }, 118);
+}
+function interactNoWalk(id) {
+  const nearXu = t => t.id === "xu";
+  switch (id) {
+    /* ---------- 街 ---------- */
+    case "postDoor":
+      walkToThen([[807, 818, 70]], () => { if (scene === "street") enterBuilding("post"); });
+      break;
+    case "tailorDoor":
+      walkToThen([[1267, 818, 70]], () => { if (scene === "street") enterBuilding("tailor"); });
+      break;
+    case "shedDoor":
+      walkToThen([[1372, 818, 70]], () => { if (scene === "street") enterBuilding("shed"); });
+      break;
+    case "sign_post": narrate("门牌是新的：白沙滩街 21 号。钉子上还没上锈。"); break;
+    case "tarp": narrate("一条旧船帆搭在舷边上，补丁摞着补丁。帆布上有一块褪成浅色的地方，形状像个坐过的小凳子。"); break;
+    case "crate17": narrate("箱角用粉笔写着「17」。这像是旧屋的门牌号。\n里面的旧料倒出来一半，门框那种长料子已经不见了。"); break;
+    case "sign_tailor": narrate("木招牌：「阿绣裁缝」。底下用粉笔添了一行小字：改裤脚，两小时取。"); break;
+    case "sign_gov": narrate("门前立着告示牌：「白沙滩街门牌重编，旧牌由邮递员回收。号数有变，以新牌为准。」\n落款是海边镇政府，日期被海风吹得发白。"); break;
+    case "sign_shed": narrate("「旧船棚」。门缝里吹出来的风，带着海草晒干以后的咸味。"); break;
+    case "poster": narrate("电线杆上贴着告示：第八号台风已过境，今日上午十时起退潮。\n潮水一退，旧街底下露出来的石头就又是一副样子。"); break;
+    case "buoys": narrate("浮标挤在一起，磕来碰去，闷闷地响。\n远处礁石露出来了，栈桥只剩一截。"); break;
+    case "sand": narrate("沙子还湿着，脚踩上去陷下去一点。远处有人在收网，吆喝声断断续续。"); break;
+    case "rules": narrate("邮局门口钉着一块小黑板：\n「一、信投旧口，人不入旧屋。\n二、代笔只写寄信人要写的话。\n三、回邮投旧口，当夜毕。」"); break;
+    case "xl_shop":
+      if (anyFinding()) UI.say("阿绣：门开着呢，进来吧。", { speaker: "阿绣", speakerBg: "#b3435c" });
+      else narrate("门上贴着纸条：「现在不在，量尺寸改天」。");
+      break;
+    case "xl_gov": narrate("镇政府兼邮政代办点。玻璃门里贴着值班表，今天的格子写了个「外」。"); break;
+    case "xu": talkXu(); break;
+    case "postDoorCheck": break;
+    case "roofA": startIntro(); break;
+
+    /* ---------- 邮局 ---------- */
+    case "postOut": walkToThen([[958, 616, 60], [958, 640, 80]], () => { setScene("street", { x: 870, y: 826, dir: "down" }); G.fade = 1; }); break;
+    case "hat": narrate("柜台上立着一顶旧大檐帽，帽檐上一层细灰。\n帽里贴着胶布，写着前任邮递员的名字：老周。"); break;
+    case "map": narrate("墙上钉着一张白沙滩街的手绘图。整条街笔直，号数连成一条线。"); break;
+    case "b_ledger": narrate("签收簿翻开在最后一页，最新的几行空着，等人添名字。"); break;
+    case "b_parcels": narrate("牛皮纸包摞成一小堆，绳结都打得规规矩矩。最上面那包写着「阿绣裁缝」。"); break;
+    case "poster_gov": narrate("抄录的门牌对照表：\n旧号 02 → 新号 02\n旧号 04 → 新号 04\n旧号 12 → 新号 23\n旧号 13 → 新号 29\n旁边补了一句：旧门窗木料由住户自行处理。"); break;
+    case "hatstand": narrate("木头帽架上挂着一件雨衣，肩头磨得发亮。不知道是谁的。"); break;
+    case "window_post": narrate("窗外的电线杆上落着两只海鸥，一起一落地点头。"); break;
+    case "window2": narrate("玻璃上有人用手指画过一只小船，又被谁擦掉了一半。"); break;
+    case "lamp2": narrate("绿罩台灯亮着。灯下最好写字。"); break;
+    case "cal_small": narrate("门边挂着一把木尺，底下钉着一行小字：「身高，请站平量」。\n尺子下头磨得发亮，不知道被谁的手扶着量过多少回。"); break;
+    case "slot": interactSlot(); break;
+    case "desk_slot": {
+      if (G.phase === "P1_SEND2") narrate("签收单还捏在手里呢。");
+      else narrate("柜台边上的小篮子，平时放签收单。");
+      break;
+    }
+    case "basket":
+      if (G.phase === "P1_SEND2") {
+        G.phase = "P2_READ";
+        G.hasParcel = false;
+        G.sceneLeaveAt = { post: false };
+        UI.narrate("签收单收好了，夹进篮子。刚把篮子挂回柜台——");
+        UI.onResolve = () => nightfallBeat();
+      } else narrate("篮子挂回了柜台边上。");
+      break;
+    case "lamp":
+      if (!G.lampLive) narrate("一盏绿罩子台灯，灯还灭着。窗外的日头还高。");
+      else if (G.phase === "P2_READ" && !G.letterRead) UI.say("绿罩台灯自己亮起来了。", { narr: true });
+      else narrate("绿罩台灯亮着。灯下摊着账本和一支削好的铅笔。");
+      break;
+    case "ledger":
+      if (G.phase === "P1_SEND" || G.phase === "P1_SEND2") narrate("账本摊开着。今天这一格写着：「送：裁缝铺，一包纽扣。」");
+      else narrate("账本摊开着。今天这一格写着：「送：裁缝铺，一包纽扣。」");
+      break;
+    case "drawer": narrate("抽屉里是铅笔、橡皮，和一沓空信封。橡皮用得只剩一小块了。"); break;
+
+    /* ---------- 柜台的近景（夜里） ---------- */
+    case "desk_letter":
+      if (G.phase === "P2_READ" && !G.letterRead) { G.letterRead = true; openPageRead(); }
+      else if (G.phase === "P7_DRAFT" || G.phase === "P7_DRAFT_DONE" || G.phase === "P8_WAIT") { G.paperPage = "mailsend"; openMailLetterPage(); }
+      else narrate("信纸摊在柜台上。");
+      break;
+    case "desk_lamp": narrate("台灯的光落在信纸上，纸边压着一块镇纸，凉凉的。"); break;
+    case "desk_ledger": narrate("账本摊在另一边。今天的字还只有一行。"); break;
+    case "desk_drawer": narrate("抽屉里是一沓空信封。"); break;
+    case "desk_out": case "ready": deskOut(); break;
+
+    /* ---------- 裁缝铺 ---------- */
+    case "tailorOut": walkToThen([[436, 620], [436, 604, 60]], () => { setScene("street", { x: 1267, y: 816, dir: "down" }); G.fade = 1; }); break;
+    case "axiu": talkAxiu(); break;
+    case "letter_after": narrate("信纸已经收回信封。她的字还留在纸上：「还是我高。」"); break;
+    case "sew": narrate("缝纫机是黑铁的，漆掉了好几块，机头伸得老长。针脚密得像雨点。"); break;
+    case "table_cut":
+      if (G.phase === "P9_MEASURE") narrate("台面上一横一竖全是粉笔记号。剪刀压着一块布，还没剪完。");
+      else narrate("裁布台上摊着一件还没锁边的衬衫，边角钉着小纸签：「阿绣改」。");
+      break;
+    case "cloth": narrate("晒褪色的条纹布挂在杆上。风从门里进来，布条一摆一摆。"); break;
+    case "dress": narrate("一件等着取的旗袍，肩线还别着针。纸签上写着：「新娘，下月」。"); break;
+    case "shelf": narrate("线轴按颜色码得整整齐齐。红的、蓝的、灰的，没有一寸是乱的。"); break;
+    case "calendar": narrate("日历还停在十几年前那一页，纸角被太阳晒成了浅黄。"); break;
+    case "ruler_wall": narrate("门框边贴着一把木尺，从地上立到胸口。旁边有几个很淡的铅笔印，像是被人拿橡皮擦过又擦不净。"); break;
+    case "window_tailor": narrate("街对面是邮局。再过去一点，就是船棚。"); break;
+    case "mirror": narrate("一面立镜。镜框上贴着纸条：「照一照，站平。」"); break;
+    case "basket_t": narrate("一个竹篮，里头是别针、纽扣，和一截粉笔。"); break;
+    case "shoes": narrate("她的布鞋搭扣磨损了，鞋跟磨得一边高一边低。"); break;
+
+    /* ---------- 船棚 ---------- */
+    case "shedOut": walkToThen([[1210, 620], [1210, 604, 60]], () => { setScene("street", { x: 1372, y: 816, dir: "down" }); G.fade = 1; }); break;
+    case "workbench": lookWorkbench(); break;
+    case "crates":
+      if (G.phase === "P5_HUT" || G.phase === "P6_IMPRINT") narrate("木箱里塞着瓦片和碎砖。箱角用粉笔写着「17」。");
+      else narrate("木箱印着「白沙滩街旧料」，箱角用粉笔写着「17」。里面塞着瓦片和碎砖。");
+      break;
+    case "crate17": narrate("箱角用粉笔写着「17」。这大概是旧屋的门牌号。"); break;
+    case "paddles": narrate("两把船桨靠在墙上，桨叶晒得发白。其中一把的握柄上，刻了一排歪歪扭扭的「正」字。"); break;
+    case "kelp": narrate("干海草一捆捆垂下来，一动就窸窸窣窣，像有人在翻纸。"); break;
+    case "clawboat": narrate("一条旧舢板半埋着，船身上补过三块板。"); break;
+    case "net": narrate("渔网摊在地上，浮子一颗一颗，磨得圆润。"); break;
+    case "lamp_shed": narrate("一盏带电池的旧台灯，钳在工作台边上。灯罩朝着桌面，桌面底下黑着呢。"); break;
+    case "window_shed": narrate("窗外就是退潮的滩。远处的礁石湿漉漉的，像刚被谁擦过一遍。"); break;
+    case "axiu_hut": talkInHut(); break;
+    case "measure": startMeasure(); break;
+    default: break;
+  }
+}
+function refu() { return {
+  post: { x: 958, y: 620, dir: "up" },
+  tailor: { x: 470, y: 655, dir: "right" },
+  shed: { x: 470, y: 655, dir: "right" },
+  street: { x: 985, y: 720, dir: "down" },
+}; }
+const PB = {
+  post: { x: 958, y: 620, dir: "up" },
+  tailor: { x: 470, y: 662, dir: "right" },
+  shed: { x: 470, y: 662, dir: "right" },
+  street: { x: 985, y: 720, dir: "down" },
+};
+function enterBuilding(name) {
+  setScene(name, PB[name]);
+  void ({ x: name === "tailor" ? 470 : (name === "post" ? 958 : 470), y: name === "tailor" ? 655 : (name === "post" ? 620 : 655), dir: name === "tailor" ? "right" : (name === "post" ? "up" : "right") });
+  G.fade = 1;
+  if (name === "post" && !seen("roofIntro")) startIntro();
+}
+function deskOut() {
+  if (scene !== "post") return;
+  walkToThen([[860, 572], [958, 610]], () => {
+    setScene("post", { x: 958, y: 610, dir: "up", clearToast: false });
+  });
+}
+function interactSlot() {
+  switch (G.phase) {
+    case "P1_SEND2": narrate("签收单还捏在手里呢。"); break;
+    case "P2_READ":
+      if (!G.letterRead) {
+        walkToThen([[768, 540]], () => {
+          UI.say("旧投信口落下来一个信封。\n信封没有封口。正面写着：\n\n「给那个量身高要踮脚的人」", { narr: true });
+          UI.onResolve = () => {
+            UI.say("我把信封捡起来，倒出信纸。纸是干净的——上头一个字也没有。", { narr: true });
+            UI.onResolve = () => { G.letterRead = true; openPageRead(); };
+          };
+        });
+      } else narrate("旧投信口底下积了薄薄一层灰。");
+      break;
+    case "P7_DRAFT":
+    case "P7_DRAFT_DONE":
+    case "P8_WAIT":
+      G.paperPage = "mailsend";
+      openMailLetterPage();
+      break;
+    case "P11_FINAL":
+      if (!G.mailedBack) mailBack();
+      else narrate("旧投信口安安静静的。");
+      break;
+    case "P10_BELATED": narrate("旧投信口安安静静的。手里这封不是给它的。"); break;
+    default: narrate("旧投信口被一块铁皮封死了。铁皮轻轻一按，有一点松动。");
+  }
+}
+function goDesk() { deskOut(); }
+function openDeskFromStreet() { openAfterDawn(); }
+function openAfterDawn() {
+  deskOut();
+  UI.onResolve = () => nightfallBeat();
+}function nightfallBeat() {
+  G.lampLive = true;
+  timeOfDay = "dusk";
+  G.nightFade = 0;
+  const b0 = seedRnd(77);
+  UI.narrate("窗外的大钟敲了一下。日头斜得厉害，街面已经暗下来了。\n不知道谁在远处喊了一声：「退潮啰——」");
+  UI.onResolve = () => {
+    UI.narrate("……当。\n一声很轻的金属碰撞，从身后传来，像有人用指节敲了敲铁皮。");
+    UI.onResolve = () => {
+      UI.narrate("柜台那头，绿罩台灯自己亮了。");
+      UI.onResolve = () => toast("旧投信口那边，好像有东西落下。");
+    };
+  };
+}
+
+/* ---------- 开场：从街上走进邮局 ---------- */
+function startIntro() {
+  if (seen("roofIntro")) return;
+  mark("roofIntro");
+  setScene("post", PB.post);
+  G.fade = 1;
+  const a = G.epoch;
+  let t = 0;
+  G.timer = (dt) => {
+    if (G.epoch !== a) { G.timer = null; return; }
+    t += dt;
+    if (t > 0.45) {
+      G.timer = null;
+      G.hasParcel = true;
+      UI.say("我走进白头岬邮局。柜台后面，绿罩子台灯还灭着。", { narr: true });
+      UI.onResolve = () => {
+        UI.say("邮包里只有一样东西：一包纽扣，用牛皮纸裹着，绳上别着签收单。\n收件人是街对面的「阿绣裁缝」。", { narr: true });
+        UI.onResolve = () => toast("把纽扣送到街对面的裁缝铺");
+      };
+    }
+  };
+}
+function spawnParcel() { /* 开场时包裹已在邮包里 */ }
+function applyLampAfterPanel() { nightfallBeat(); }
+
+/* ---------- 投信：两次投递 ---------- */
+function mailLetter() {
+  if (G.mailed) { deskOut(); return; }
+  G.mailed = true;
+  walkToThen([[640, 470]], () => {
+    UI.say("走到旧投信口底下，把信封往上推。\n铁皮底下是空的。", { narr: true });
+    UI.onResolve = () => {
+      UI.say("信封卡了一下，然后滑了进去。\n里面很安静。", { narr: true });
+      UI.onResolve = () => { nextDay(); };
+    };
+  });
+}
+function mailBack() {
+  G.phase = "DONE";
+  G.mailedBack = true;
+  startEnding();
+}
+function nextDay() {
+  G.phase = "P9_MEASURE";
+  timeOfDay = "night";
+  G.fade = 1;
+  setScene("post", { x: 600, y: 560, dir: "up" });
+  mark("deskMode");
+  UI.say("窗外的路灯一盏一盏灭下去。", { narr: true });
+  UI.onResolve = () => {
+    UI.say("我回到柜台后坐下，把灯拧小，等天亮。", { narr: true });
+    UI.onResolve = () => {
+      setScene("street", { x: 807, y: 816, dir: "down" });
+      timeOfDay = "dusk";
+      setupSceneLayout();
+      G.fade = 1;
+      UI.say("天亮了。潮水又涨了回去，街面上没留下什么痕迹。\n裁缝铺那边，能听见缝纫机的踏板声。", { narr: true });
+      UI.onResolve = () => toast("去裁缝铺，还有一句话要问她");
+    };
+  };
+}
+
+/* ---------- 老徐 ---------- */
+function talkXu() {
+  const sp = { speaker: "老徐", speakerBg: "#6e5943" };
+  if (gameMode() === "belated") {
+    UI.say("老徐：绣姨今儿在门口等信呢。邮局那口，投完就算数了。", sp);
+    return;
+  }
+  if (anyFinding()) { UI.say("老徐：绣姨，早啊。门口有客。", sp); return; }
+  if (G.phase === "P1_SEND" || G.phase === "P1_SEND2" || G.phase === "P2_READ") {
+    UI.say("老徐：海退了。一会儿要是谁半夜敲门，别开——那是浪。", sp);
+    return;
+  }
+  if (G.phase === "P3_ASK") {
+    UI.say("老徐：旧屋？街尾那几间啊，今年开春就拆了。", sp);
+    UI.say("老徐：拆下来的旧木料没舍得扔。镇政府说扔了可惜，我就拖进了船棚，垫案子、垫箱子，剩下的当柴。", sp);
+    UI.say("老徐：你要找门框那种长料子，去船棚看看。进门进门，自己翻。", sp);
+    G.phase = "P4_TOWNHALL";
+    mark("askedXu");
+    UI.onResolve = () => { toast("新线索：旧木料拖进了船棚"); };
+    return;
+  }
+  if (G.phase === "P4_TOWNHALL") {
+    UI.say("老徐：船棚里你慢慢翻。桌腿多是旧门框拆的，锯口都留在上头。", sp);
+    return;
+  }
+  if (G.phase === "P5_HUT" || G.phase === "P6_IMPRINT") {
+    UI.say("老徐：桌腿找到了？……那就是了。那锯口，我记得，是小孩锯的，锯到一半下不去手。", sp);
+    UI.say("老徐：别问我锯歪了怪谁。反正当年挨说的不是我。", sp);
+    return;
+  }
+  UI.say("老徐：信写好了？写得慢点，不丢人。", sp);
+}
+
+/* ---------- 船棚 ---------- */
+function lookWorkbench() {
+  if (G.phase === "P4_TOWNHALL") {
+    UI.onResolve = null;
+    UI.say("工作台的桌面是两块旧门板拼的，裂缝里还嵌着旧漆。\n四条桌腿里，有两条颜色深、钉眼密，像是从墙上拆下来的。", { narr: true });
+    UI.say("靠窗那条桌腿，内侧有一道斜斜的旧锯口，锯到一半就停了。\n口子下头，好像还有别的痕迹。", { narr: true });
+    G.phase = "P5_HUT";
+    mark("sawBench");
+    setupShedTargets();
+    G.near = findInteraction();
+    return;
+  }
+  if (G.phase === "P5_HUT" || G.phase === "P6_IMPRINT") {
+    G.phase = "P6_IMPRINT";
+    UI.say("桌腿在灯罩底下，黑得看不清。把台灯拧过去试试。", { narr: true });
+    UI.onResolve = () => openZoom();
+    return;
+  }
+  if (G.phase === "P8_WAIT" || G.phase === "P7_DRAFT") {
+    narrate("刻痕的拓子已经在口袋里了。");
+    return;
+  }
+  narrate("工作台的桌面是两块旧门板拼的。\n靠窗的桌腿内侧有一道锯歪了口子，下头是两排很淡的铅笔道。");
+}
+function talkInHut() {
+  const sp = { speaker: "阿绣", speakerBg: "#b3435c" };
+  if (G.axiuHere) {
+    UI.say("阿绣：你先忙。我在这儿翻翻旧钉子，船棚里钉子最好用。", sp);
+    UI.say("阿绣：这船棚的墙，也不知道是哪年哪月的了。", sp);
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ==== js_4a_art.js ==== */
+/* ============================ 12. 世界渲染 ============================ */
+let timeOfDay = "dusk";
+function timeNow() { return scene === "street" ? timeOfDay : timeOfDay; }
+const timeBlend = { label: "下午", num: 0 };
+function updateTimeLabel() {
+  if (scene !== "street") return;
+  const t = timeOfDay;
+  if (t === "afternoon") { timeBlend.label = "午后"; timeBlend.num = 0; }
+  else if (t === "dusk") { timeBlend.label = "傍晚 · 退潮"; timeBlend.num = 1; }
+  else { timeBlend.label = "夜"; timeBlend.num = 2; }
+}
+function applyLampAfterPanel() {
+  // 签收单收好后：先响一声，再亮灯
+  const a = G.epoch;
+  G.timer = (dt) => {
+    G.timerT = (G.timerT || 0) + dt;
+    if (G.timerT > 0.9) { G.timer = null; G.timerT = 0; G.lampLive = true; timeOfDay = "dusk"; G.fade = 0; G.nightFade = 1; }
+  };
+}
+
+window.drawWorld = function (dt) {
+  ctx.save();
+  switch (scene) {
+    case "street": drawStreet(dt); break;
+    case "post": drawPost(dt); break;
+    case "tailor": drawTailor(dt); break;
+    case "shed": drawShed(dt); break;
+  }
+  if (G.nightFade > 0) G.nightFade = Math.max(0, G.nightFade - dt * 0.7);
+  ctx.restore();
+};
+
+/* -------- 世界变换：逻辑屏幕坐标 <-> 世界坐标 -------- */
+const WORLD_SCALE = 1.7;
+function worldTransform() {
+  ctx.save();
+  const cx = Math.round(cam.x), cy = Math.round(cam.y);
+  ctx.setTransform(DPR * VIEW.sc, 0, 0, DPR * VIEW.sc, DPR * VIEW.ox, DPR * VIEW.oy);
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(WORLD_SCALE, WORLD_SCALE);
+  ctx.translate(-cx, -cy);
+}
+function px(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+/* -------- 天空 / 海 -------- */
+function drawSky(band, dark) {
+  const g = ctx.createLinearGradient(0, 0, 0, band);
+  if (timeOfDay === "afternoon" || timeOfDay === "dusk") {
+    g.addColorStop(0, "#78b6d6"); g.addColorStop(0.55, "#c7d9d6"); g.addColorStop(1, "#f6d8a6");
+  } else {
+    g.addColorStop(0, "#0d1526"); g.addColorStop(1, "#1c2a3e");
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, band);
+  if (timeOfDay !== "night") {
+    // 云
+    const t = G.play * 6;
+    ctx.fillStyle = "rgba(255,250,240,0.55)";
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 260 + t * (0.3 + i * 0.1)) % 1400) - 220;
+      const cy = 28 + (i * 37) % 76;
+      const s = 0.7 + (i % 3) * 0.35;
+      ctx.fillRect(cx, cy, 70 * s, 8);
+      ctx.fillRect(cx + 10 * s, cy - 6, 46 * s, 8);
+      ctx.fillRect(cx + 22 * s, cy + 6, 60 * s, 6);
+    }
+  } else {
+    const r = seedRnd(7);
+    for (let i = 0; i < 70; i++) {
+      const x = r() * 1400 - 200, y = r() * 120;
+      ctx.fillStyle = `rgba(220,230,250,${0.25 + r() * 0.55 * (0.6 + 0.4 * Math.sin(G.play * 2 + i))})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }
+  if (dark) { ctx.fillStyle = `rgba(8,12,24,${dark})`; ctx.fillRect(0, 0, W, band); }
+}
+function drawSea(top, dark) {
+  const wind = timeOfDay === "night";
+  ctx.fillStyle = wind ? "#24384d" : "#5b9db4";
+  ctx.fillRect(0, top, W, 240);
+  const r = seedRnd(33);
+  for (let y = top; y < top + 210; y += 6) {
+    const k = (y - top) / 210;
+    ctx.fillStyle = wind ? `rgba(120,150,170,${0.16 + k * 0.14})` : `rgba(220,240,240,${0.22 + k * 0.16})`;
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 1400 - 100;
+      const w = 6 + r() * 22;
+      const bob = Math.sin(G.play * 1.2 + i + y) * 2;
+      ctx.fillRect(x, y + bob, w, 2);
+    }
+  }
+  // 远处礁石
+  px(60, top + 92, 50, 22, wind ? "#1c2836" : "#6b7c80");
+  px(96, top + 84, 30, 30, wind ? "#1c2836" : "#6b7c80");
+  px(-120, top + 100, 70, 18, wind ? "#1c2836" : "#6b7c80");
+  // 栈桥
+  xbridge(-40, top + 70, 150);
+  ctx.fillStyle = wind ? "#9ab4bd" : "#e0f0ee";
+  for (let i = 0; i < 9; i++) {
+    const x = (i * 160 + G.play * 12) % 1400;
+    ctx.fillRect(x, top + 40 + (i % 3) * 18, 16, 2);
+  }
+  if (dark) { ctx.fillStyle = `rgba(10,16,30,${dark})`; ctx.fillRect(0, top, W, 240); }
+}
+function xbridge(x, y, len) {
+  px(x, y, len, 4, "#6b5a48");
+  for (let i = 0; i < len; i += 30) px(x + i, y + 4, 5, 22, "#4c3f33");
+}
+
+/* -------- 建筑：邮局 -------- */
+function drawPostOffice(e) {
+  const g = ctx.createLinearGradient(0, e.y - 240, 0, e.y);
+  g.addColorStop(0, "#e8dbc2"); g.addColorStop(1, "#d2c2a2");
+  ctx.fillStyle = g;
+  ctx.fillRect(e.x, e.y - 222, e.w, 222);
+  // 砖缝
+  for (let i = 0; i < 240; i++) {
+    const bx = e.x + 6 + ((i * 37) % (e.w - 12));
+    const by = e.y - 216 + ((i * 53) % 210);
+    px(bx, by, 10, 2, "rgba(150,130,100,0.16)");
+  }
+  // 勒脚
+  px(e.x, e.y - 36, e.w, 36, "#9d958a");
+  px(e.x, e.y - 36, e.w, 3, "#b5ada0");
+  for (let i = 0; i < e.w; i += 26) px(e.x + i, e.y - 33, 2, 33, "#8b8379");
+  // 屋顶
+  px(e.x - 10, e.y - 238, e.w + 20, 10, "#5b5058");
+  px(e.x - 8, e.y - 228, e.w + 16, 14, "#4a4149");
+  for (let i = 0; i < e.w + 16; i += 12) px(e.x - 8 + i, e.y - 228, 1, 14, "#3b343b");
+  px(e.x - 10, e.y - 240, e.w + 20, 4, "#756a73");
+  // 瓦
+  for (let r = 0; r < 5; r++) {
+    const yy = e.y - 270 - r * 9;
+    const off = r % 2 ? 6 : 0;
+    for (let i = 0; i < e.w / 12; i++) px(e.x + off + i * 12, yy, 10, 7, r % 2 ? "#5a4f58" : "#655963");
+  }
+  px(e.x - 4, e.y - 300, e.w + 8, 12, "#3b343b");
+  // 烟囱
+  px(e.x + 40, e.y - 330, 18, 40, "#8a7470");
+  px(e.x + 37, e.y - 336, 24, 7, "#5e4c49");
+  // 窗
+  for (const wx of [e.x + 48, e.x + e.w - 76]) {
+    windowFrame(wx, e.y - 126, 28, 34, true);
+  }
+  // 门
+  door(e.door0, e.y - 104, 38, 104, "#2f5759", "#4a7d80");
+  // 招牌
+  px(e.x + 26, e.y - 196, e.w - 52, 32, "#f4eedf");
+  px(e.x + 26, e.y - 196, e.w - 52, 2, "#ffffff");
+  px(e.x + 29, e.y - 166, e.w - 58, 2, "#c9baa0");
+  ctx.fillStyle = C.ink;
+  ctx.font = F(17, "bold");
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("白 头 岬 邮 局", e.x + e.w / 2, e.y - 179);
+  // 绿色信筒旗
+  px(e.x + e.w - 30, e.y - 222, 4, 26, "#4c3f33");
+  ctx.fillStyle = "#3f6a45";
+  ctx.beginPath(); ctx.moveTo(e.x + e.w - 26, e.y - 222); ctx.lineTo(e.x + e.w - 4, e.y - 218); ctx.lineTo(e.x + e.w - 26, e.y - 210); ctx.closePath(); ctx.fill();
+  // 走廊
+  px(e.x + 18, e.y - 4, e.w - 36, 4, "#b5ada0");
+}
+function windowFrame(x, y, w, h, lit) {
+  px(x - 2, y - 2, w + 4, h + 4, "#f1eadb");
+  px(x, y, w, h, timeOfDay === "night" ? (lit ? "#f2c76a" : "#26343f") : "#5f7d86");
+  if (timeOfDay === "night" && lit) {
+    px(x + 3, y + 3, w - 6, h - 6, "#f7d98a");
+    px(x + 3, y + h - 10, w - 6, 7, "#e2b356");
+  } else {
+    ctx.fillStyle = "rgba(255,255,240,0.18)";
+    ctx.beginPath(); ctx.moveTo(x + 2, y + h - 4); ctx.lineTo(x + w * 0.5, y + 2); ctx.lineTo(x + w * 0.5 + 5, y + 2); ctx.lineTo(x + 7, y + h - 4); ctx.fill();
+  }
+  px(x + w / 2 - 1, y, 2, h, "#f1eadb");
+  px(x, y + h / 2 - 1, w, 2, "#f1eadb");
+  px(x - 3, y + h + 2, w + 6, 3, "#e9e2d2");
+}
+function door(x, y, w, h, c, c2) {
+  px(x - 3, y - 3, w + 6, h + 3, "#f1eadb");
+  px(x, y, w, h, c);
+  px(x + 3, y + 3, w - 6, h * 0.45, c2);
+  px(x + 3, y + h * 0.5, w - 6, h * 0.46, c2);
+  px(x + w - 8, y + h * 0.52, 3, 6, "#d8b45a");
+  // 台阶
+  px(x - 5, y + h - 2, w + 10, 4, "#c4bbac");
+}
+
+/* -------- 建筑：裁缝铺 -------- */
+function drawTailorShop(e) {
+  const g = ctx.createLinearGradient(0, e.y - 200, 0, e.y);
+  g.addColorStop(0, "#9fb8a6"); g.addColorStop(1, "#87a091");
+  ctx.fillStyle = g; ctx.fillRect(e.x, e.y - 196, e.w, 196);
+  for (let i = 0; i < e.w; i += 13) px(e.x + i, e.y - 196, 1, 196, "rgba(60,90,70,0.18)");
+  for (let i = 0; i < 200; i++) {
+    const r = seedRnd(i * 31);
+    px(e.x + 5 + r() * (e.w - 10), e.y - 190 + r() * 190, 10, 2, "rgba(70,100,80,0.12)");
+  }
+  // 屋顶
+  px(e.x - 10, e.y - 214, e.w + 20, 8, "#6b5a48");
+  for (let r = 0; r < 6; r++) {
+    const yy = e.y - 246 - r * 8;
+    const off = r % 2 ? 7 : 0;
+    for (let i = 0; i < e.w / 14; i++) px(e.x + off + i * 14, yy, 12, 7, r % 2 ? "#8a5a3c" : "#9a6845");
+  }
+  px(e.x - 6, e.y - 262, e.w + 12, 10, "#5e3c24");
+  // 砖烟囱
+  px(e.x + e.w - 46, e.y - 300, 20, 46, "#a0634a");
+  px(e.x + e.w - 49, e.y - 304, 26, 6, "#6e3320");
+  // 招牌
+  const sx = e.x + 24, sy = e.y - 186, sw = e.w - 48;
+  px(sx, sy, sw, 30, "#4a3120");
+  px(sx + 2, sy + 2, sw - 4, 26, "#6b4a2e");
+  px(sx + 4, sy + 4, sw - 8, 22, "#7d5734");
+  ctx.fillStyle = "#f6e7c8";
+  ctx.font = F(17, "bold");
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("阿 绣 裁 缝", e.x + e.w / 2 + 2, sy + 16);
+  // 窗里的条纹布
+  px(e.x + 22, e.y - 140, 54, 62, "#e9e0ce");
+  const clothCols = ["#cf7b74", "#e8b9a3"];
+  for (let i = 0; i < 54; i += 9) px(e.x + 24 + i, e.y - 138, 5, 58, clothCols[(i / 9) % 2 | 0]);
+  ctx.fillStyle = "rgba(255,255,240,0.16)";
+  ctx.beginPath(); ctx.moveTo(e.x + 24, e.y - 80); ctx.lineTo(e.x + 46, e.y - 138); ctx.lineTo(e.x + 52, e.y - 138); ctx.lineTo(e.x + 32, e.y - 80); ctx.fill();
+  px(e.x + 20, e.y - 142, 58, 3, "#ffffff");
+  px(e.x + 48, e.y - 140, 2, 62, "#ffffff");
+  // 门
+  door(e.door0, e.y - 92, 34, 92, "#7a5236", "#8b5a36");
+  // 门边挂着的布条（晒褪色的条纹布）
+  ctx.save();
+  for (let k = 0; k < 4; k++) {
+    const bx = e.x + e.w - 46 + k * 8;
+    const sw2 = Math.sin(G.play * 1.4 + k) * 2;
+    const cols = k % 2 ? "#e7c4ad" : "#cf8f86";
+    for (let yy = e.y - 150; yy < e.y - 40; yy += 8) {
+      px(bx + sw2 * ((yy + 150) / 110), yy, 7, 8, cols);
+      px(bx + 2 + sw2 * ((yy + 150) / 110), yy, 2, 8, "rgba(255,255,255,0.35)");
+    }
+  }
+  ctx.restore();
+  // 晾衣绳上的布条
+  const cl = ["#d8a0a0", "#a9c4c9", "#e8d7b0"];
+  ctx.strokeStyle = "#6d5a4a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(e.x + 60, e.y - 150); ctx.quadraticCurveTo(e.x + e.w * 0.45, e.y - 136, e.x + e.w - 10, e.y - 158); ctx.stroke();
+  for (let i = 0; i < 5; i++) {
+    const t = 0.12 + i * 0.18;
+    const bx = lerp(e.x + 60, e.x + e.w - 10, t);
+    const byy = lerp(e.y - 150, e.y - 158, t) - Math.sin(t * Math.PI) * -14 + 6;
+    const sway = Math.sin(G.play * 1.6 + i) * 1.5;
+    for (let y2 = 0; y2 < 20; y2 += 2) px(bx + sway * y2 / 20, byy + y2, 9, 2, cl[i % 3]);
+    px(bx + 3, byy - 2, 2, 3, "#8a7a66");
+  }
+}
+/* -------- 建筑：船棚 -------- */
+function drawBoatShed(e) {
+  const g = ctx.createLinearGradient(0, e.y - 200, 0, e.y);
+  g.addColorStop(0, "#7d9094"); g.addColorStop(1, "#66797c");
+  ctx.fillStyle = g; ctx.fillRect(e.x, e.y - 196, e.w, 196);
+  // 木板墙
+  for (let i = 0; i < e.w; i += 16) {
+    px(e.x + i, e.y - 196, 1, 196, "rgba(40,60,60,0.25)");
+    px(e.x + i + 1, e.y - 194, 3, 190, "rgba(255,255,255,0.04)");
+  }
+  // 屋顶
+  px(e.x - 10, e.y - 200, e.w + 20, 10, "#4a5a5c");
+  for (let r = 0; r < 4; r++) {
+    const yy = e.y - 226 - r * 9;
+    for (let i = 0; i < e.w / 11; i++) px(e.x - 6 + (r % 2) * 5 + i * 11, yy, 9, 8, r % 2 ? "#7a4a30" : "#8a5434");
+  }
+  px(e.x - 8, e.y - 266, e.w + 16, 10, "#54402f");
+  px(e.x - 8, e.y - 268, e.w + 16, 3, "#6a5240");
+  // 烟囱
+  px(e.x + 30, e.y - 300, 16, 34, "#5e7a7a");
+  px(e.x + 27, e.y - 304, 22, 5, "#3d5555");
+  // 锈招牌
+  px(e.x + 26, e.y - 180, e.w - 52, 26, "#6e3320");
+  ctx.fillStyle = "#d8b48a";
+  ctx.font = F(15, "bold");
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("旧 船 棚", e.x + e.w / 2, e.y - 167);
+  // 大船门
+  const dx = e.x + 20, dy = e.y - 150, dw = 66, dh = 126;
+  px(dx - 3, dy - 3, dw + 6, dh + 3, "#3f4d4f");
+  px(dx, dy, dw, dh, "#8a5a36");
+  for (let i = 0; i < dw; i += 9) px(dx + i, dy, 1, dh, "#5e3c24");
+  // 斜撑
+  ctx.save(); ctx.strokeStyle = "#6d442b"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(dx + 2, dy + 2); ctx.lineTo(dx + dw - 2, dy + dh - 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(dx + dw - 2, dy + 2); ctx.lineTo(dx + 2, dy + dh - 2); ctx.stroke();
+  ctx.restore();
+  // 小门
+  px(dx + dw - 4, dy + dh - 80, 3, 2, "#3f4d4f");
+  // 门缝的光
+  if (anyFinding()) {
+    px(dx + dw - 2, dy + 40, 2, 50, "rgba(255,230,170,0.5)");
+  }
+  // 挂着的干海草
+  for (let k = 0; k < 4; k++) {
+    const hx = e.x + 120 + k * 22;
+    for (let y = e.y - 150; y < e.y - 100 + (k * 7) % 20; y += 3) {
+      px(hx + Math.sin(y * 0.3 + G.play) * 2, y, 3, 3, k % 2 ? "#6b7a3f" : "#7a8a46");
+    }
+  }
+  // 挂在墙上的旧救生圈 & 长椅
+  ctx.strokeStyle = "#d9d2c2"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(e.x + e.w - 34, e.y - 110, 13, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(e.x + e.w - 34, e.y - 110, 13, 0.6, 1.4); ctx.stroke();
+  px(e.x + e.w - 60, e.y - 30, 46, 5, "#6d442b");
+  px(e.x + e.w - 58, e.y - 25, 4, 25, "#5e3c24");
+  px(e.x + e.w - 20, e.y - 25, 4, 25, "#5e3c24");
+  // 长椅边的木箱
+  px(dx + dw + 8, e.y - 30, 28, 30, "#a8734a");
+  px(dx + dw + 8, e.y - 30, 28, 3, "#c8a274");
+  px(dx + dw + 20, e.y - 30, 2, 30, "#5e3c24");
+  px(dx + dw + 8, e.y - 18, 28, 2, "#5e3c24");
+}
+/* -------- 街尾：脚手架与半拆的旧屋 -------- */
+function drawRuins(x0, x1, y) {
+  px(x0, y - 210, x1 - x0, 210, "#cbc2b4");
+  for (let i = 0; i < (x1 - x0); i += 14) px(x0 + i, y - 210, 1, 210, "rgba(120,110,100,0.18)");
+  // 拆过的地方露出砖
+  px(x0 + 40, y - 150, 44, 80, "#a08a7c");
+  for (let yy = y - 150; yy < y - 70; yy += 8) for (let xx = x0 + 40 + ((yy / 8) % 2 ? 0 : 7); xx < x0 + 84; xx += 14) px(xx, yy, 13, 7, "#9a6a58");
+  // 门窗洞
+  px(x0 + 100, y - 120, 30, 40, "#3a3a3a");
+  px(x0 + 160, y - 95, 30, 95, "#4a3a30");
+  px(x1 - 40, y - 90, 26, 26, "#3a3a3a");
+  // 脚手架
+  for (let i = x0 + 8; i < x1; i += 44) {
+    px(i, y - 236, 4, 236, "#c9a06a");
+    px(i, y - 236, 1, 236, "#e0bb86");
+  }
+  for (let yy = y - 236; yy < y - 20; yy += 50) {
+    px(x0, yy, x1 - x0, 4, "#c9a06a");
+    px(x0, yy, x1 - x0, 1, "#e0bb86");
+  }
+  ctx.save(); ctx.strokeStyle = "#b08c58"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x0 + 8, y - 186); ctx.lineTo(x0 + 52, y - 236); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0 + 140, y - 186); ctx.lineTo(x0 + 96, y - 236); ctx.stroke();
+  ctx.restore();
+  // 网布
+  ctx.fillStyle = "rgba(230,200,120,0.28)";
+  ctx.fillRect(x0 + 90, y - 120, 70, 60);
+  // 告示
+  px(x0 + 18, y - 120, 46, 30, "#f2ead8");
+  ctx.fillStyle = C.red; ctx.font = F(10, "bold"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("拆", x0 + 30, y - 105);
+  ctx.fillStyle = C.ink; ctx.font = F(8);
+  ctx.fillText("旧料已运", x0 + 46, y - 105);
+  // 拆了一半的旧屋骨架
+  px(x0 - 30, y - 150, 30, 6, "#8a6a4a");
+  px(x0 - 6, y - 150, 4, 150, "#8a6a4a");
+}
+/* -------- 海边沙地、电线杆、信号灯、路牌 -------- */
+function drawStreetFurniture() {
+  // 电线杆 + 电线
+  const poles = [[760, 700], [1320, 700]];
+  ctx.strokeStyle = "rgba(40,36,34,0.75)"; ctx.lineWidth = 1.5;
+  for (const p of poles) {
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1] - 186);
+    ctx.quadraticCurveTo(p[0] + 280, p[1] - 160, p[0] + 560, p[1] - 186);
+    ctx.stroke();
+  }
+  for (const p of poles) {
+    px(p[0] - 2, p[1] - 186, 5, 186, "#5a5148");
+    px(p[0] - 9, p[1] - 176, 19, 3, "#4a423b");
+    px(p[0] - 6, p[1] - 182, 3, 3, "#9bb6c8");
+    px(p[0] + 4, p[1] - 182, 3, 3, "#9bb6c8");
+    px(p[0] - 2, p[1] - 186, 1, 186, "#6d6358");
+  }
+  // 信号灯（红 / 绿）
+  drawSignal(1105, 760);
+  // 路牌
+  ctx.fillStyle = "#f2ead8"; ctx.fillRect(1410, 720, 34, 72);
+  px(1412, 724, 30, 2, C.red);
+  ctx.fillStyle = C.ink; ctx.font = F(11, "bold"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("白", 1427, 748); ctx.fillText("沙", 1427, 766); ctx.fillText("滩", 1427, 784);
+  px(1426, 792, 2, 26, "#5a5148");
+  // 邮筒
+  drawMailBox(880, 800);
+}
+function drawSignal(x, y) {
+  px(x - 2, y, 4, 70, "#5a5148");
+  px(x - 9, y - 26, 18, 30, "#3a3a3a");
+  px(x - 9, y - 26, 18, 2, "#555");
+  ctx.fillStyle = anyFinding() ? "#3f6a45" : "#b4392f";
+  ctx.beginPath(); ctx.arc(x, y - 18, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.4)"; ctx.beginPath(); ctx.arc(x - 1.5, y - 19.5, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = anyFinding() ? "#2a2a2a" : "#2f3a2f";
+  ctx.beginPath(); ctx.arc(x, y - 8, 4.5, 0, Math.PI * 2); ctx.fill();
+  if (anyFinding()) { ctx.fillStyle = "rgba(90,220,120,0.25)"; ctx.beginPath(); ctx.arc(x, y - 8, 9, 0, Math.PI * 2); ctx.fill(); }
+}
+function drawMailBox(x, y) {
+  px(x - 9, y - 30, 18, 30, "#3f6a45");
+  px(x - 9, y - 30, 3, 30, "#4f8557");
+  rrect(ctx, x - 8, y - 34, 16, 8, 3); ctx.fillStyle = "#3f6a45"; ctx.fill();
+  px(x - 4, y - 26, 8, 2, "#1d2a1f");
+  px(x - 3, y - 14, 6, 8, "#d9cfb5");
+  px(x - 2, y, 4, 4, "#2a2a2a");
+}
+
+
+
+/* ==== js_4b_scene1.js ==== */
+/* ============================ 13. 街道场景 ============================ */
+const ENT = {
+  post: { x: 700, y: 830, w: 260, door0: 787 },
+  tailor: { x: 1180, y: 830, w: 220, door0: 1250 },
+  shed: { x: 1690, y: 830, w: 230, door0: 1372, door: [1358, 1386] },
+  gov: { x: 400, y: 830, w: 260, door0: 500 },
+  ruins: { x: 1440, y: 830, w: 150 },
+  xl: { x: 1710, y: 830, w: 170, door0: 1760 },
+};
+function anyFinding() { return ["P3_ASK", "P4_TOWNHALL", "P5_HUT", "P6_IMPRINT", "P7_DRAFT", "P8_WAIT", "P9_MEASURE", "P10_BELATED", "P11_FINAL"].includes(G.phase); }
+function setupStreetTargets() {
+  const T = [];
+  if (!seen("seenFirst")) T.push({ id: "postDoor", label: "进 白头岬邮局", x1: 786, x2: 830, y1: 804, y2: 828, tx: 807, ty: 818 });
+  else T.push({ id: "postDoor", label: "进 白头岬邮局", x1: 786, x2: 828, y1: 806, y2: 826, tx: 807, ty: 818 });
+  T.push({ id: "tailorDoor", label: "进 阿绣裁缝", x1: 1250, x2: 1284, y1: 806, y2: 826, tx: 1267, ty: 818 });
+  T.push({ id: "shedDoor", label: "进 旧船棚", x1: 1352, x2: 1392, y1: 806, y2: 826, tx: 1372, ty: 818 });
+  T.push({ id: "xl_shop", label: "敲杂货铺的门", x1: 1750, x2: 1792, y1: 806, y2: 826, tx: 1771, ty: 818 });
+  T.push({ id: "xl_gov", label: "看镇政府", x1: 490, x2: 536, y1: 806, y2: 826, tx: 513, ty: 818 });
+  T.push({ id: "sign_post", label: "看门牌", x1: 700, x2: 736, y1: 838, y2: 856, tx: 718, ty: 847 });
+  T.push({ id: "sign_tailor", label: "看招牌", x1: 1182, x2: 1216, y1: 838, y2: 856, tx: 1199, ty: 847 });
+  T.push({ id: "sign_shed", label: "看招牌", x1: 1700, x2: 1726, y1: 838, y2: 858, tx: 1713, ty: 848 });
+  T.push({ id: "sign_gov", label: "看告示牌", x1: 520, x2: 552, y1: 742, y2: 762, tx: 536, ty: 752 });
+  T.push({ id: "poster", label: "看告示", x1: 744, x2: 774, y1: 744, y2: 764, tx: 759, ty: 754 });
+  T.push({ id: "buoys", label: "看海", x1: 1000, x2: 1300, y1: 710, y2: 716 });
+  T.push({ id: "sand", label: "看海滩", x1: 1000, x2: 1300, y1: 812, y2: 818 });
+  T.push({ id: "rules", label: "看墙上的规矩", x1: 756, x2: 790, y1: 830, y2: 846, tx: 773, ty: 838 });
+  const mode = gameMode();
+  if (mode === "normal") T.push({ id: "xu", label: "和老徐说话", x1: 1132, x2: 1204, y1: 706, y2: 740, tx: 1168, ty: 700 });
+  else T.push({ id: "xu", label: "和老徐说话", x1: 1140, x2: 1200, y1: 822, y2: 846, tx: 1170, ty: 828 });
+  if (mode === "belated") T.push({ id: "axiu", label: "和阿绣说话", x1: 1246, x2: 1290, y1: 826, y2: 846, tx: 1268, ty: 830 });
+
+  TARGETS = T;
+}
+
+function drawStreet(dt) {
+  worldTransform();
+  const dark = timeOfDay === "night" ? 0.55 : (timeOfDay === "dusk" ? 0.06 : 0);
+  const px0 = cam.x - W / 2 / WORLD_SCALE - 60, px1 = cam.x + W / 2 / WORLD_SCALE + 60;
+  drawSky(404, 0);
+  drawSea(404, dark);
+  // 远景渔村
+  for (let x = Math.floor(px0 / 120) * 120; x < px1 + 200; x += 120) {
+    const k = (Math.abs(x / 120) | 0) % 3;
+    px(x, 520 - k * 14, 84, 60, "rgba(108,96,104,0.62)");
+    ctx.fillStyle = "rgba(82,70,82,0.8)";
+    ctx.beginPath(); ctx.moveTo(x - 6, 520 - k * 14); ctx.lineTo(x + 44, 496 - k * 14); ctx.lineTo(x + 94, 520 - k * 14); ctx.fill();
+    if (timeOfDay === "night") { px(x + 18, 530 - k * 14, 8, 8, "rgba(255,200,110,0.55)"); px(x + 54, 536 - k * 14, 8, 8, "rgba(255,200,110,0.45)"); }
+  }
+  // 远堤
+  px(px0 - 100, 578, px1 - px0 + 300, 20, dark ? "#4e4a44" : "#8d8577");
+  px(px0 - 100, 578, px1 - px0 + 300, 3, dark ? "#5e5a52" : "#a39a8a");
+
+  // 沙地
+  ctx.fillStyle = C.sand;
+  ctx.fillRect(px0 - 100, 598, px1 - px0 + 300, 400);
+  const r = seedRnd(91);
+  for (let i = 0; i < 220; i++) {
+    const x = px0 - 50 + r() * (px1 - px0 + 200), y = 600 + r() * 250;
+    px(x, y, 2 + r() * 3, 1, r() > 0.5 ? C.sandDark : "#d4bb8c");
+  }
+  // 人行道
+  ctx.fillStyle = C.sandDark;
+  ctx.fillRect(px0 - 100, 818, px1 - px0 + 300, 60);
+  px(px0 - 100, 818, px1 - px0 + 300, 3, "#dcc69a");
+  for (let x = Math.floor(px0 / 44) * 44; x < px1; x += 44) px(x, 821, 1, 57, "rgba(140,110,70,0.28)");
+  // 路面
+  ctx.fillStyle = C.pathSand;
+  ctx.fillRect(px0 - 100, 846, px1 - px0 + 300, 300);
+  for (let i = 0; i < 140; i++) {
+    const x = px0 - 40 + r() * (px1 - px0 + 120), y = 850 + r() * 190;
+    px(x, y, 2, 1, "#c8ad7e");
+    if (r() > 0.85) px(x, y, 1, 2, "#b89c6c");
+  }
+  px(px0 - 100, 872, px1 - px0 + 300, 2, "rgba(160,135,95,0.3)");
+  px(px0 - 100, 900, px1 - px0 + 300, 2, "rgba(160,135,95,0.22)");
+
+  drawRuins(ENT.ruins.x, ENT.ruins.x + ENT.ruins.w, 830);
+  drawGov(ENT.gov);
+  drawPostOffice(ENT.post);
+  drawTailorShop(ENT.tailor);
+  drawBoatShed(ENT.shed);
+  drawXl(ENT.xl);
+  drawBeachProps();
+  drawStreetFurniture();
+  drawStreetSigns();
+  // 角色（按 y 排序）
+  const actors = [];
+  actors.push({ y: player.y, draw: () => drawPlayer() });
+  const xp = xuPos();
+  actors.push({ y: xp.y, draw: () => drawXu(xp.x, xp.y, xp.dir) });
+  if (gameMode() === "belated") actors.push({ y: 832, draw: () => drawAxiuStand(1268, 832, "left") });
+  actors.sort((a, b) => a.y - b.y);
+  for (const a of actors) a.draw();
+  if (UI.st === "free" && G.near && !G.timer) drawPrompt(G.near);
+  // 夜色
+  if (timeOfDay === "night") {
+    ctx.fillStyle = "rgba(14,20,40,0.4)";
+    ctx.fillRect(px0 - 100, 400, px1 - px0 + 300, 600);
+  }
+  ctx.restore();
+  endPrompt();
+}
+
+function drawGov(e) {
+  px(e.x, e.y - 180, e.w, 180, "#cfc6b4");
+  for (let i = 0; i < e.w; i += 12) px(e.x + i, e.y - 180, 1, 180, "rgba(120,110,95,0.15)");
+  px(e.x - 8, e.y - 196, e.w + 16, 16, "#6a6660");
+  px(e.x - 8, e.y - 196, e.w + 16, 3, "#85807a");
+  px(e.x + 20, e.y - 160, 56, 3, "#a8a08f");
+  ctx.fillStyle = C.ink; ctx.font = F(14, "bold"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("镇政府", e.x + e.w / 2, e.y - 172);
+  // 旗杆
+  px(e.x + 40, e.y - 260, 3, 66, "#8a857d");
+  px(e.x + 43, e.y - 258, 26, 16, "#c0392f");
+  ctx.fillStyle = "#f3d36a"; ctx.font = F(9, "bold");
+  ctx.fillText("政", e.x + 56, e.y - 249);
+  door(e.door0, e.y - 86, 32, 86, "#6d6a64", "#7a776f");
+  px(e.door0 + 4, e.y - 80, 24, 40, "rgba(160,190,200,0.45)");
+  px(e.door0 + 4, e.y - 34, 24, 30, "rgba(160,190,200,0.35)");
+  // 告示牌
+  ctx.fillStyle = "#f2ead8"; ctx.fillRect(522, 718, 28, 44);
+  px(522, 718, 28, 3, C.red);
+  ctx.fillStyle = C.ink; ctx.font = F(9, "bold");
+  ctx.fillText("门牌", 536, 734); ctx.fillText("重编", 536, 750);
+  px(535, 762, 2, 60, "#5a5148");
+  windowFrame(e.x + e.w - 70, e.y - 130, 26, 30, false);
+  windowFrame(e.x + 86, e.y - 150, 26, 30, false);
+  // 值班表
+  px(e.x + 86, e.y - 70, 26, 34, "#f2ead8");
+  ctx.fillStyle = C.ink; ctx.font = F(8);
+  ctx.fillText("值班", e.x + 99, e.y - 60);
+  ctx.fillStyle = C.red; ctx.fillText("外", e.x + 99, e.y - 46);
+  for (let i = 0; i < 30; i++) { const rr = seedRnd(i); px(e.x - 4 + rr() * 20, e.y - 40 + rr() * 40, 2, 1, "rgba(80,110,70,0.5)"); }
+}
+function drawXl(e) {
+  const g = ctx.createLinearGradient(0, e.y - 140, 0, e.y);
+  g.addColorStop(0, "#b9b39f"); g.addColorStop(1, "#a29c88");
+  ctx.fillStyle = g; ctx.fillRect(e.x, e.y - 140, e.w, 140);
+  px(e.x - 6, e.y - 152, e.w + 12, 12, "#6e6558");
+  px(e.x + 14, e.y - 92, 24, 24, "#5f7d86");
+  px(e.x + 56, e.y - 92, 24, 24, "#5f7d86");
+  door(e.door0, e.y - 80, 28, 80, "#7a5236", "#8b5a36");
+  ctx.fillStyle = "#f2ead8"; ctx.fillRect(e.x + e.w - 44, e.y - 62, 22, 14);
+  ctx.fillStyle = C.ink; ctx.font = F(8); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("不在", e.x + e.w - 33, e.y - 55);
+}
+function drawBeachProps() {
+  for (let i = 0; i < 7; i++) {
+    const x = 1010 + i * 36, y = 704 + Math.sin(i * 1.7) * 2;
+    ctx.fillStyle = i % 2 ? "#c8653f" : "#e0dcc8";
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    px(x - 1, y - 4, 2, 8, "#e0dcc8");
+  }
+  ctx.strokeStyle = "rgba(60,70,60,0.5)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i <= 10; i++) { ctx.moveTo(1040 + i * 7, 800 - Math.sin(i * 0.6) * 6); ctx.lineTo(1040 + i * 7, 808 - Math.sin(i * 0.6) * 6); }
+  ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const x = 1080 + i * 62, y = 752 + (i % 2) * 12;
+    px(x, y, 3, 6, "#f4f2ea"); px(x + 3, y - 2, 2, 3, "#d8a24a");
+    px(x - 1, y + 1, 1, 4, "#c8c4b8");
+  }
+  if (timeOfDay !== "night") { px(878, 764, 3, 6, "#f4f2ea"); px(877, 762, 2, 3, "#d8a24a"); }
+}
+function drawStreetSigns() {
+  const plates = [[712, 845, "21"], [1190, 845, "19"], [1706, 845, "23"]];
+  for (const p of plates) {
+    px(p[0], p[1], 16, 16, "#2f5d7f");
+    ctx.fillStyle = "#f2ead8"; ctx.font = F(10, "bold"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(p[2], p[0] + 8, p[1] + 9);
+  }
+  // 邮局门口的黑板（邮局老规矩）
+  ctx.fillStyle = "#2f3a33"; ctx.fillRect(758, 812, 30, 20);
+  px(758, 812, 30, 2, "#8a6a4a");
+  ctx.fillStyle = "#e8e0c8"; ctx.font = F(6);
+  ctx.fillText("规矩", 773, 822);
+  // 电线杆上的告示
+  ctx.fillStyle = "#f2ead8"; ctx.fillRect(748, 714, 22, 30);
+  px(750, 717, 18, 2, C.red);
+  ctx.fillStyle = C.ink; ctx.font = F(8);
+  ctx.fillText("退潮", 759, 730);
+  ctx.fillText("十时", 759, 740);
+  // 「旧投信口」的小木牌
+}
+function xuPos() {
+  if (gameMode() === "belated") return { x: 1176, y: 834, dir: "right" };
+  return { x: 1170, y: 690, dir: "down" };
+}
+function drawXu(x, y, dir) {
+  ctx.save();
+  ctx.font = F(10); ctx.fillStyle = "rgba(30,24,20,0.35)";
+  ctx.beginPath(); ctx.ellipse(x, y + 1, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+  const bob = Math.sin(G.play * 2) * 0.6;
+  spriteAt(XC_SPR.id, x, y - 22 + bob, dir === "left");
+  if (dir === "down" || dir === "right") {
+    px(x + 8, y - 14 + bob, 6, 2, "#8b5a36");
+    px(x + 12, y - 16 + bob, 3, 5, "#5e3c24");
+  }
+  ctx.restore();
+}
+function drawAxiuStand(x, y, dir) {
+  ctx.save();
+  ctx.fillStyle = "rgba(30,24,20,0.35)";
+  ctx.beginPath(); ctx.ellipse(x, y + 1, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+  spriteAt(AXIUSPR.id, x, y - 23, dir === "right");
+  ctx.restore();
+}
+function drawPrompt(t) {
+  if (!t) return;
+  const tx = t.tx !== undefined ? t.tx : (t.x1 + t.x2) / 2;
+  const ty = t.ty !== undefined ? t.ty : (t.y1 + t.y2) / 2;
+  const sx = (tx - cam.x) * WORLD_SCALE + W / 2;
+  const sy = (ty - cam.y) * WORLD_SCALE + H / 2;
+  paintPrompt(sx, sy - 26 * WORLD_SCALE, t.label);
+}
+let promptInfo = null;
+function paintPrompt(sx, sy, label) { promptInfo = { sx, sy, label }; }
+function endPrompt() {
+  if (UI.st !== "free" || !promptInfo) { promptInfo = null; return; }
+  ctx.save();
+  ctx.setTransform(DPR * VIEW.sc, 0, 0, DPR * VIEW.sc, DPR * VIEW.ox, DPR * VIEW.oy);
+  drawPromptChip(promptInfo.sx, promptInfo.sy, promptInfo.label);
+  ctx.restore();
+  promptInfo = null;
+}
+function drawPromptChip(sx, sy, label) {
+  const f = F(14);
+  ctx.font = f;
+  const tw = ctx.measureText(label).width;
+  const w = tw + 54, h = 28;
+  const x = clamp(sx - w / 2, 8, W - w - 8);
+  const y = clamp(sy - h / 2, 62, H - h - 8);
+  const bob = Math.sin(G.play * 3) * 1;
+  ctx.fillStyle = "rgba(18,16,15,0.86)";
+  rrect(ctx, x, y + bob, w, h, 6); ctx.fill();
+  ctx.strokeStyle = "rgba(232,220,196,0.45)"; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = "#f3ecdc";
+  rrect(ctx, x + 7, y + 5 + bob, 18, 18, 3); ctx.fill();
+  ctx.fillStyle = "#2b2521"; ctx.font = F(12, "bold"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("E", x + 16, y + 15 + bob);
+  ctx.fillStyle = "#f3ecdc"; ctx.font = f; ctx.textAlign = "left";
+  ctx.fillText(label, x + 32, y + h / 2 + 1 + bob);
+}
+
+/* -------- 玩家 -------- */
+function drawPlayer() {
+  const flip = player.dir === "left";
+  const set = (player.dir === "left" || player.dir === "right") ? PLAYER_SPR.side : (player.dir === "up" ? PLAYER_SPR.up : PLAYER_SPR.down);
+  const x = player.x, y = player.y - 4;
+  ctx.fillStyle = "rgba(30,24,20,0.3)";
+  ctx.beginPath(); ctx.ellipse(x, y + 1, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+  const bob = player.moving ? Math.round(Math.abs(Math.sin(player.walk)) * -1) : 0;
+  const step = player.moving ? Math.floor(player.walk / 2) % 2 : 0;
+  // 身体精灵的 oy=-24：先加回 24，再往上一格身长
+  spriteAt(set[0], x, y + 24 - 24 + bob, flip);
+  const feet = set[1];
+  if (player.moving) {
+    const f1 = { img: feet.img, w: feet.w, h: feet.h, ox: 0, oy: 0 };
+    spriteAt(f1, x, y - 2 + bob, flip);
+    const f2 = { img: feet.img, w: feet.w, h: feet.h, ox: 4, oy: 0 };
+    spriteAt(f2, x, y + (step ? 2 : 0) + bob, flip);
+  } else {
+    spriteAt(feet, x, y - 2, flip);
+  }
+  px(x - (flip ? -2 : 2), y - 23 + bob, 2, 2, "#c0392f");
+}
+
+/* ============================ 14. 邮局内部 ============================ */
+function setupPostTargets() {
+  const T = [];
+  T.push({ id: "postOut", label: "出门", x1: 924, x2: 1010, y1: 590, y2: 650, tx: 958, ty: 660 });
+  T.push({ id: "slot", label: (G.phase === "P2_READ" && !G.letterRead) ? "看旧投信口落下的信" : "看旧投信口", x1: 600, x2: 690, y1: 528, y2: 552, tx: 645, ty: 540 });
+  T.push({ id: "lamp", label: "看台灯", x1: 790, x2: 846, y1: 512, y2: 530, tx: 820, ty: 522 });
+  T.push({ id: "ledger", label: "看账本", x1: 852, x2: 906, y1: 512, y2: 528, tx: 878, ty: 520 });
+  T.push({ id: "drawer", label: "看抽屉", x1: 692, x2: 722, y1: 548, y2: 560, tx: 706, ty: 552 });
+  T.push({ id: "hat", label: "看大檐帽", x1: 588, x2: 636, y1: 548, y2: 556, tx: 612, ty: 552 });
+  T.push({ id: "map", label: "看墙上的图", x1: 596, x2: 654, y1: 486, y2: 498, tx: 625, ty: 492 });
+  T.push({ id: "cal_small", label: "看门边的小尺", x1: 990, x2: 1016, y1: 540, y2: 566, tx: 1006, ty: 552 });
+  T.push({ id: "b_ledger", label: "翻签收簿", x1: 822, x2: 876, y1: 496, y2: 510, tx: 850, ty: 504 });
+  T.push({ id: "b_parcels", label: "看包裹堆", x1: 884, x2: 944, y1: 492, y2: 506, tx: 914, ty: 498 });
+  T.push({ id: "poster_gov", label: "看门牌对照表", x1: 896, x2: 936, y1: 446, y2: 462, tx: 916, ty: 454 });
+  T.push({ id: "hatstand", label: "看帽架", x1: 694, x2: 716, y1: 520, y2: 552, tx: 705, ty: 536 });
+  T.push({ id: "window2", label: "看窗外", x1: 964, x2: 992, y1: 500, y2: 556, tx: 978, ty: 528 });
+  if (G.phase === "P1_SEND2") {
+    T.push({ id: "basket", label: "把签收单放进篮子", x1: 700, x2: 870, y1: 540, y2: 580, tx: 767, ty: 560 });
+  }
+  TARGETS = T;
+}
+function drawPost(dt) {
+  worldTransform();
+  drawPostRoom();
+  if (G.deskView) {
+    drawDeskNight();
+    drawPlayer();
+    if (UI.st === "free" && G.near && !G.timer) drawPrompt(G.near);
+    ctx.restore();
+    return;
+  }
+  drawPlayer();
+  if (UI.st === "free" && G.near && !G.timer) drawPrompt(G.near);
+  ctx.restore();
+  endPrompt();
+}function nighty() { return G.lampLive || timeOfDay === "dusk" || timeOfDay === "night"; }
+function drawPostWindow(x, y, w, h) {
+  px(x - 3, y - 3, w + 6, h + 6, "#f1eadb");
+  px(x, y, w, h, nighty() ? "#1b2836" : "#9ec3cc");
+  if (nighty()) {
+    px(x + 8, y + h - 22, 10, 10, "#f2c76a");
+    px(x + 44, y + h - 34, 8, 8, "#e2b356");
+  } else {
+    ctx.fillStyle = "rgba(255,255,240,0.25)";
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w * 0.6, y); ctx.lineTo(x + w * 0.8, y); ctx.lineTo(x + w * 0.2, y + h); ctx.fill();
+  }
+  px(x + w / 2 - 1, y, 2, h, "#f1eadb");
+  px(x, y + h / 2 - 1, w, 2, "#f1eadb");
+  px(x - 5, y + h + 3, w + 10, 4, "#b09d7e");
+}
+function drawPostShelf() {
+  px(524, 414, 68, 56, "#6b4a2e");
+  for (let c = 0; c < 3; c++) for (let r = 0; r < 2; r++) {
+    px(528 + c * 21, 418 + r * 26, 19, 23, "#8b5a36");
+    px(530 + c * 21, 424 + r * 26, 15, 3, r % 2 ? "#e8dcc0" : "#d8b48a");
+  }
+  px(556, 474, 22, 4, "#d9cfb5");
+  px(558, 466, 18, 8, "#e9e0ce");
+  px(558, 468, 18, 2, "#2f5d7f");
+}
+function drawCounter() {
+  const cx0 = 532, cy0 = 532, cw = 424, ch = 18;
+  px(cx0, cy0 + 18, cw, 100, "#6b4429");
+  for (let x = cx0; x < cx0 + cw; x += 40) {
+    px(x, cy0 + 18, 39, 100, "#6b4429");
+    px(x, cy0 + 18, 39, 2, "#7d5333");
+    px(x + 39, cy0 + 18, 1, 100, "#4a2f1c");
+  }
+  for (let i = 0; i < 3; i++) {
+    px(cx0 + 30 + i * 130, cy0 + 36, 96, 56, "#7d5333");
+    px(cx0 + 33 + i * 130, cy0 + 39, 90, 50, "#6b4429");
+  }
+  px(cx0, cy0, cw, ch, "#c39464");
+  px(cx0, cy0, cw, 4, "#d8a978");
+  px(cx0, cy0 + ch - 2, cw, 2, "#9a6d44");
+  for (let x = cx0 + 18; x < cx0 + cw; x += 52) px(x, cy0 + 4, 1, ch - 6, "rgba(120,80,50,0.4)");
+}
+function drawCounterItems() {
+  // 大檐帽
+  px(600, 524, 26, 4, "#e9e0ce");
+  px(603, 514, 20, 10, "#e9e0ce");
+  px(603, 517, 20, 3, "#2f5d7f");
+  // 账本
+  px(862, 508, 44, 24, "#3f6a45");
+  px(864, 510, 40, 20, "#e8dcc0");
+  px(884, 510, 1, 20, "#b8a98a");
+  // 铅笔
+  px(830, 520, 22, 2, "#d8b45a");
+  // 篮子（签收单）
+  ctx.fillStyle = "#b08a62";
+  ctx.beginPath(); ctx.moveTo(748, 524); ctx.lineTo(786, 524); ctx.lineTo(781, 538); ctx.lineTo(753, 538); ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 5; i++) px(750 + i * 7, 526, 1, 11, "rgba(90,60,38,0.5)");
+  px(748, 522, 38, 3, "#c8a274");
+  // 包裹堆
+  px(890, 512, 18, 14, "#c8a274"); px(890, 512, 18, 3, "#dcc092");
+  px(912, 516, 16, 10, "#c8a274");
+  // 镇纸
+  px(566, 522, 12, 4, "#4a4f52");
+}
+function drawSlot() {
+  const x = 610, y = 470, w = 42, h = 26;
+  px(x - 6, y - 6, w + 12, h + 12, "#3d2a1a");
+  px(x - 3, y - 3, w + 6, h + 6, "#6b4a2e");
+  px(x, y, w, h, "#1b1410");
+  if (!slotOpen()) {
+    px(x - 4, y + 6, w + 8, 12, "#8a8f8c");
+    px(x - 4, y + 6, w + 8, 2, "#a8ada9");
+    px(x - 4, y + 17, w + 8, 1, "#5e6360");
+    for (let i = 0; i < 4; i++) px(x + 4 + i * 10, y + 9, 2, 2, "#5e6360");
+  } else {
+    px(x, y + 4, w, 16, "#120c09");
+    px(x + 2, y + 6, w - 4, 12, "#0a0706");
+  }
+  px(x - 2, y + h + 10, 46, 12, "#d9cfb5");
+  ctx.fillStyle = C.ink; ctx.font = F(8); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("旧投信口", x + 21, y + h + 16.5);
+  const letterDown = (G.phase === "P2_READ" && !G.letterRead) || (G.phase === "P7_DRAFT" || G.phase === "P8_WAIT") || (G.phase === "P11_FINAL" && !G.mailedBack);
+  if (letterDown) {
+    const bob = Math.sin(G.play * 2) * 0.6;
+    drawEnvelope(x + 8, y + h + 1 + bob, 0.18);
+  }
+}
+function slotOpen() {
+  return ["P2_READ", "P7_DRAFT", "P8_WAIT", "P9_MEASURE", "P10_BELATED", "P11_FINAL"].includes(G.phase);
+}
+function drawEnvelope(cx, cy, rot) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  px(-14, -9, 28, 18, "#efe6cf");
+  px(-14, -9, 28, 1, "#ffffff");
+  ctx.strokeStyle = "#b8a98a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-14, -9); ctx.lineTo(0, 1); ctx.lineTo(14, -9); ctx.stroke();
+  px(-7, 2, 14, 1, "#8d8a86");
+  ctx.restore();
+}
+function drawPostLamp(x, y) {
+  px(x - 2, y + 22, 4, 18, "#c9a06a");
+  px(x - 10, y + 40, 20, 4, "#8a6a4a");
+  if (G.lampLive) {
+    const g = ctx.createRadialGradient(x, y + 16, 4, x, y + 16, 120);
+    g.addColorStop(0, "rgba(255,214,120,0.30)"); g.addColorStop(1, "rgba(255,214,120,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y + 16, 120, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = G.lampLive ? "#5aa06a" : "#3f6a45";
+  ctx.beginPath(); ctx.moveTo(x - 14, y + 24); ctx.lineTo(x - 5, y + 14); ctx.lineTo(x + 5, y + 14); ctx.lineTo(x + 14, y + 24); ctx.fill();
+  px(x - 14, y + 24, 28, 2, G.lampLive ? "#8fd6a0" : "#2c4a31");
+  px(x - 4, y + 22, 8, 2, G.lampLive ? "#ffe3a2" : "#e8dcc0");
+}
+function drawPaperAt(x, y, w, h, rot) {
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(rot);
+  px(-w / 2 + 2, -h / 2 + 3, w, h, "rgba(0,0,0,0.25)");
+  px(-w / 2, -h / 2, w, h, "#f6eedb");
+  ctx.strokeStyle = "#d6c8a8"; ctx.lineWidth = 1; ctx.strokeRect(-w / 2 + .5, -h / 2 + .5, w - 1, h - 1);
+  ctx.restore();
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ==== js_4c_scene2.js ==== */
+/* ============================ 15. 裁缝铺内部 ============================ */
+function setupTailorTargets() {
+  const T = [];
+  T.push({ id: "tailorOut", label: "出门", x1: 408, x2: 452, y1: 630, y2: 694, tx: 430, ty: 660 });
+  T.push({ id: "axiu", label: gameMode() === "normal" ? "和阿绣说话" : "跟阿绣说一声", x1: 612, x2: 700, y1: 664, y2: 700, tx: 656, ty: 672 });
+  T.push({ id: "sew", label: "看缝纫机", x1: 600, x2: 706, y1: 540, y2: 560, tx: 653, ty: 548 });
+  T.push({ id: "table_cut", label: "看裁布台", x1: 724, x2: 900, y1: 494, y2: 512, tx: 812, ty: 502 });
+  T.push({ id: "mirror", label: "看立镜", x1: 866, x2: 934, y1: 486, y2: 496, tx: 900, ty: 490 });
+  T.push({ id: "cloth", label: "看布", x1: 612, x2: 838, y1: 452, y2: 462, tx: 725, ty: 456 });
+  T.push({ id: "dress", label: "看旗袍", x1: 938, x2: 1012, y1: 470, y2: 480, tx: 975, ty: 474 });
+  T.push({ id: "shelf", label: "看线轴", x1: 538, x2: 596, y1: 470, y2: 480, tx: 567, ty: 474 });
+  T.push({ id: "calendar", label: "看日历", x1: 500, x2: 526, y1: 462, y2: 474, tx: 513, ty: 468 });
+  T.push({ id: "ruler_wall", label: "看门边的木尺", x1: 408, x2: 452, y1: 470, y2: 624, tx: 430, ty: 560 });
+  T.push({ id: "window_tailor", label: "看窗外", x1: 888, x2: 932, y1: 560, y2: 604, tx: 910, ty: 580 });
+  T.push({ id: "basket_t", label: "看篮子", x1: 640, x2: 690, y1: 494, y2: 504, tx: 665, ty: 498 });
+  T.push({ id: "shoes", label: "看鞋", x1: 690, x2: 800, y1: 676, y2: 694, tx: 745, ty: 684 });
+  T.push({ id: "shelf2", label: "看架子", x1: 950, x2: 990, y1: 540, y2: 570, tx: 970, ty: 554 });
+  TARGETS = T;
+}
+function axiuVisible() {
+  if (!seen("metAxiu") && G.phase !== "P9_MEASURE") return false;
+  if (G.axLetter) return false;
+  if (G.phase === "P4_TOWNHALL" || G.phase === "P5_HUT" || G.phase === "P6_IMPRINT" || G.phase === "P7_DRAFT") return false;
+  if (G.phase === "P10_BELATED" || G.phase === "P11_FINAL") return false;
+  return true;
+}
+function drawTailor(dt) {
+  worldTransform();
+  // 墙
+  ctx.fillStyle = "#cfdccb";
+  ctx.fillRect(-300, 380, 2400, 340);
+  for (let x = Math.floor((cam.x - 400) / 12) * 12; x < cam.x + 400; x += 12) px(x, 380, 1, 340, "rgba(120,150,120,0.16)");
+  // 天花
+  px(-300, 372, 2400, 10, "#a9b8a5");
+  px(-300, 382, 2400, 4, "#8e9f8b");
+  // 地板
+  for (let y = 650; y < 840; y += 12) {
+    px(-300, y, 2400, 11, y % 24 ? "#a67b52" : "#9c724b");
+    px(-300, y + 11, 2400, 1, "#7a5436");
+  }
+  for (let i = 0; i < 60; i++) { const r = seedRnd(i * 13); px(cam.x - 400 + r() * 800, 652 + r() * 180, 4, 1, "rgba(90,60,38,0.35)"); }
+  px(-300, 640, 2400, 10, "#7d5a3c");
+  px(-300, 640, 2400, 2, "#96714c");
+  // 门（左）
+  px(396, 430, 68, 212, "#3d5a4a");
+  px(400, 434, 60, 208, "#8b5a36");
+  px(403, 437, 54, 96, "#9c6a42");
+  px(403, 537, 54, 102, "#9c6a42");
+  px(427, 438, 6, 200, "rgba(200,225,225,0.7)");
+  if (timeOfDay === "dusk") px(427, 438, 6, 200, "rgba(255,180,110,0.55)");
+  // 门边木尺
+  px(470, 452, 10, 190, "#e6d6b2");
+  for (let i = 0; i < 28; i++) px(470, 456 + i * 6.6, i % 5 ? 5 : 10, 1, "#8a7a66");
+  // 后窗
+  drawTailorWindow(884, 540, 52, 70);
+  // 日历
+  ctx.fillStyle = "#f6efe0"; ctx.fillRect(498, 430, 28, 32);
+  px(498, 430, 28, 7, C.red);
+  ctx.fillStyle = C.ink; ctx.font = F(8); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("日", 512, 446);
+  // 线轴架
+  drawFabricShelf(536, 432);
+  // 条纹布
+  drawStripedCloth(610, 400, 236);
+  // 立镜
+  drawMirror(898, 470);
+  // 旗袍
+  drawDress(974, 400);
+  // 裁布台
+  drawCutTable(720, 486);
+  // 缝纫机
+  drawSewing(656, 546);
+  // 篮子
+  px(646, 472, 40, 20, "#b08a62");
+  for (let i = 0; i < 6; i++) px(648 + i * 6, 474, 1, 16, "rgba(90,60,38,0.5)");
+  px(646, 470, 40, 3, "#c8a274");
+  // 阿绣（坐在缝纫机前）
+  if (axiuVisible()) drawAxiuSitting(640, 650);
+  // 玩家
+  drawPlayer();
+  if (UI.st === "free" && G.near && !G.timer) drawPrompt(G.near);
+  ctx.restore();
+  endPrompt();
+}
+function drawTailorWindow(x, y, w, h) {
+  px(x - 4, y - 4, w + 8, h + 8, "#f6efe0");
+  px(x, y, w, h, timeOfDay === "dusk" ? "#f0b57a" : "#a9cdd2");
+  if (timeOfDay === "dusk") {
+    px(x + 4, y + 26, 28, 44, "rgba(110,80,70,0.55)");
+    px(x + 2, y + 22, 34, 5, "rgba(90,64,58,0.6)");
+  }
+  px(x + w / 2 - 1, y, 2, h, "#f6efe0");
+  px(x, y + h / 2 - 1, w, 2, "#f6efe0");
+  px(x - 8, y + h + 3, w + 16, 5, "#d6c5a6");
+}
+function drawFabricShelf(x, y) {
+  px(x, y, 60, 8, "#8b5a36");
+  px(x, y + 30, 60, 6, "#8b5a36");
+  px(x, y + 60, 60, 6, "#8b5a36");
+  px(x, y, 4, 200, "#8b5a36");
+  px(x + 56, y, 4, 200, "#8b5a36");
+  const cols = ["#b4392f", "#3e5d7a", "#e0b23c", "#3f6a45", "#b3435c", "#6d8f94"];
+  for (let i = 0; i < 7; i++) {
+    const bx = x + 6 + i * 7.4;
+    px(bx, y + 10, 6, 14, cols[i % 6]);
+    px(bx, y + 12, 6, 1, "rgba(0,0,0,0.2)");
+    if (i < 6) { px(bx, y + 36, 6, 18, cols[(i + 2) % 6]); px(bx, y + 40, 6, 1, "rgba(0,0,0,0.2)"); }
+  }
+  for (let i = 0; i < 3; i++) {
+    px(x + 8 + i * 16, y + 68, 12, 40, ["#a9c4c9", "#d8a0a0", "#e8d7b0"][i]);
+    px(x + 8 + i * 16, y + 68, 2, 40, "rgba(255,255,255,0.4)");
+  }
+}
+function drawStripedCloth(x, y, w) {
+  px(x - 4, y - 2, w + 8, 4, "#8a6a4a");
+  const rr = seedRnd(5);
+  for (let k = 0; k < 12; k++) {
+    const len = 56 + Math.floor(rr() * 40);
+    const sway = Math.sin(G.play * 1.3 + k * 1.1) * 1.8;
+    const cols = k % 2 ? ["#cf7b74", "#e8b9a3"] : ["#8fb0b6", "#c9d8d8"];
+    for (let s = 0; s < len; s += 3) {
+      const off = sway * (s / len);
+      for (let c = 0; c < 3; c++) px(x + 4 + k * 18 + c * 5 + off, y + 2 + s, 5, 3, cols[c % 2]);
+      px(x + 4 + k * 18 + off, y + 2 + s, 1, 3, "rgba(255,255,255,0.3)");
+    }
+  }
+}
+function drawMirror(x, y) {
+  ctx.save();
+  ctx.fillStyle = "#6b4a2e";
+  rrect(ctx, x - 20, y - 6, 42, 130, 14); ctx.fill();
+  ctx.fillStyle = "#c9d8d8";
+  rrect(ctx, x - 16, y - 2, 34, 122, 12); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.beginPath(); ctx.moveTo(x - 12, y + 104); ctx.lineTo(x + 2, y + 3); ctx.lineTo(x + 9, y + 3); ctx.lineTo(x - 5, y + 104); ctx.fill();
+  ctx.restore();
+  px(x - 14, y + 118, 30, 11, "#f6efe0");
+  ctx.fillStyle = C.ink; ctx.font = F(7); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("站平", x + 1, y + 124);
+  px(x, y + 130, 2, 20, "#8a6a4a");
+}
+function drawDress(x, y) {
+  px(x - 14, y - 4, 30, 2, "#8a6a4a");
+  px(x, y - 4, 1, 8, "#8a6a4a");
+  const c1 = "#b3435c";
+  px(x - 8, y + 4, 16, 8, c1);
+  px(x - 11, y + 12, 22, 14, c1);
+  px(x - 9, y + 26, 18, 14, c1);
+  px(x - 8, y + 40, 16, 18, c1);
+  px(x - 5, y + 58, 10, 76, c1);
+  px(x - 5, y + 58, 10, 2, "#8d2d42");
+  ctx.strokeStyle = "#e8d7b0"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x + 5, y + 6); ctx.lineTo(x - 2, y + 54); ctx.stroke();
+  px(x + 9, y + 78, 18, 11, "#f6efe0");
+  ctx.fillStyle = C.ink; ctx.font = F(6); ctx.fillText("新娘", x + 18, y + 84);
+}
+function drawCutTable(x, y) {
+  px(x - 4, y, 184, 10, "#d8b48a");
+  px(x - 4, y + 10, 184, 6, "#b08a62");
+  px(x + 4, y + 16, 8, 76, "#8b5a36");
+  px(x + 170, y + 16, 8, 76, "#8b5a36");
+  px(x + 86, y + 16, 8, 76, "#8b5a36");
+  // 布
+  for (let i = 0; i < 30; i++) px(x + 10 + i * 5, y - 14, 5, 16, i % 2 ? "#d8c7b0" : "#cfb89c");
+  px(x + 10, y - 16, 150, 3, "#efe2cc");
+  // 剪刀
+  ctx.strokeStyle = "#9aa0a0"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x + 120, y - 12); ctx.lineTo(x + 140, y - 2); ctx.moveTo(x + 120, y - 2); ctx.lineTo(x + 140, y - 12); ctx.stroke();
+  px(x + 108, y - 9, 14, 4, "#3a3a3a");
+  // 粉笔 / 尺
+  px(x + 60, y - 17, 8, 3, "#f2ead8");
+  px(x + 150, y - 20, 40, 3, "#c9a06a");
+  // 纸样
+  px(x + 20, y - 24, 22, 10, "#f2ead8");
+}
+function drawSewing(x, y) {
+  px(x - 44, y + 22, 94, 10, "#8b5a36");
+  px(x - 44, y + 32, 94, 12, "#3a2a1e");
+  px(x - 40, y + 30, 8, 64, "#6b4a2e");
+  px(x + 36, y + 30, 8, 64, "#6b4a2e");
+  px(x - 22, y + 4, 46, 18, "#26221f");
+  px(x - 22, y + 4, 46, 2, "#4a4540");
+  px(x - 30, y + 12, 26, 4, "#26221f");
+  px(x - 22, y - 6, 12, 12, "#34302c");
+  px(x + 16, y + 2, 1, 10, "#d8d8d8");
+  ctx.fillStyle = "#4a4540"; ctx.beginPath(); ctx.arc(x + 20, y + 10, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#26221f"; ctx.beginPath(); ctx.arc(x + 20, y + 10, 3, 0, Math.PI * 2); ctx.fill();
+  px(x + 6, y + 20, 28, 6, "#e8dcc0");
+  px(x - 16, y + 80, 22, 4, "#3a3a3a");
+  px(x - 14, y + 76, 4, 6, "#4a4540");
+}
+function drawAxiuSitting(x, y) {
+  ctx.save();
+  ctx.fillStyle = "rgba(30,24,20,0.3)";
+  ctx.beginPath(); ctx.ellipse(x, y + 1, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+  px(x - 10, y - 10, 4, 11, "#5e3c24");
+  px(x + 6, y - 10, 4, 11, "#5e3c24");
+  const sp = (G.phase === "P9_MEASURE" || G.axLetter) ? AXIUSPR.id : (Math.sin(G.play * 7) > 0.35 ? AXIUSPR.sew : AXIUSPR.id);
+  spriteAt(sp, x, y - 25, false);
+  ctx.restore();
+}
+
+/* ============================ 16. 船棚内部 ============================ */
+function setupShedTargets() {
+  const T = [];
+  T.push({ id: "shedOut", label: "出门", x1: 408, x2: 452, y1: 630, y2: 694, tx: 430, ty: 660 });
+  T.push({ id: "workbench", label: G.phase === "P6_IMPRINT" ? "把台灯照向桌腿" : "看工作台", x1: 1080, x2: 1260, y1: 560, y2: 606, tx: 1170, ty: 578 });
+  T.push({ id: "crates", label: "看木箱", x1: 486, x2: 600, y1: 600, y2: 630, tx: 530, ty: 612 });
+  T.push({ id: "paddles", label: "看船桨", x1: 588, x2: 650, y1: 500, y2: 530, tx: 618, ty: 512 });
+  T.push({ id: "kelp", label: "看干海草", x1: 592, x2: 770, y1: 470, y2: 496, tx: 676, ty: 482 });
+  T.push({ id: "clawboat", label: "看舢板", x1: 720, x2: 900, y1: 520, y2: 546, tx: 800, ty: 536 });
+  T.push({ id: "net", label: "看渔网", x1: 760, x2: 910, y1: 620, y2: 640, tx: 835, ty: 630 });
+  T.push({ id: "lamp_shed", label: "看台灯", x1: 1080, x2: 1260, y1: 544, y2: 560, tx: 1170, ty: 552 });
+  T.push({ id: "window_shed", label: "看窗外", x1: 990, x2: 1120, y1: 556, y2: 576, tx: 1055, ty: 566 });
+  T.push({ id: "tarp", label: "看船帆", x1: 600, x2: 700, y1: 520, y2: 546, tx: 650, ty: 536 });
+  T.push({ id: "crate17", label: "看木箱", x1: 1190, x2: 1300, y1: 560, y2: 580, tx: 1245, ty: 570 });
+  T.push({ id: "axiu_hut", label: "阿绣", x1: 880, x2: 940, y1: 600, y2: 640, tx: 910, ty: 620 });
+  TARGETS = T;
+}
+function drawShed(dt) {
+  worldTransform();
+  // 木条墙
+  for (let x = Math.floor((cam.x - 500) / 18) * 18; x < cam.x + 500; x += 18) {
+    px(x, 420, 17, 230, (x / 18) % 2 ? "#7c7a69" : "#848270");
+    px(x + 17, 420, 1, 230, "#5c5a4c");
+    px(x, 420, 1, 230, "rgba(255,255,255,0.06)");
+  }
+  for (let i = 0; i < 120; i++) { const r = seedRnd(i * 7); px(cam.x - 500 + r() * 1000, 430 + r() * 200, 4, 1, "rgba(60,58,48,0.3)"); }
+  // 横梁
+  px(-400, 452, 2600, 7, "#5a5040");
+  px(-400, 600, 2600, 6, "#5a5040");
+  for (let x = Math.floor((cam.x - 500) / 230) * 230; x < cam.x + 500; x += 230) px(x, 420, 9, 230, "#5e5848");
+  // 地板
+  for (let y = 648; y < 860; y += 11) {
+    px(-400, y, 2600, 10, y % 22 ? "#6d5a44" : "#66543f");
+    px(-400, y + 10, 2600, 1, "#4a3e2f");
+  }
+  px(-400, 644, 2600, 6, "#3f3527");
+  // 门
+  px(394, 470, 72, 178, "#3f4d4f");
+  px(398, 474, 64, 174, "#8a5a36");
+  for (let i = 0; i < 64; i += 9) px(398 + i, 474, 1, 174, "#5e3c24");
+  ctx.save(); ctx.strokeStyle = "#6d442b"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(400, 476); ctx.lineTo(460, 646); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(460, 476); ctx.lineTo(400, 646); ctx.stroke();
+  ctx.restore();
+  if (G.phase !== "P1_SEND") px(460, 520, 2, 60, "rgba(255,230,170,0.35)");
+  // 干海草
+  for (let k = 0; k < 16; k++) {
+    const hx = 560 + k * 11;
+    const len = 40 + (k * 17) % 60;
+    for (let s = 0; s < len; s += 3) {
+      const sway = Math.sin(G.play * 1.1 + k + s * 0.2) * (s / len) * 3;
+      px(hx + sway, 424 + s, 4, 3, k % 2 ? "#6f7a3e" : "#85904a");
+      if (s % 9 === 0) px(hx + sway + 1, 424 + s, 1, 3, "#5b6332");
+    }
+  }
+  // 船桨（靠在墙上）
+  for (let i = 0; i < 2; i++) {
+    const x = 596 + i * 26;
+    px(x, 474, 6, 100, "#b08a62");
+    px(x - 4, 580, 14, 24, "#c8a274");
+    px(x - 4, 580, 14, 2, "#dcc092");
+    for (let z = 0; z < 4; z++) {
+      px(x + 1, 500 + z * 12, 4, 1, "#5e4a36");
+      px(x + 2, 498 + z * 12, 1, 5, "#5e4a36");
+    }
+  }
+  // 舢板
+  ctx.save();
+  ctx.fillStyle = "#4a6f7a";
+  ctx.beginPath(); ctx.moveTo(720, 540); ctx.quadraticCurveTo(810, 578, 900, 532); ctx.lineTo(886, 548); ctx.quadraticCurveTo(810, 588, 734, 554); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#35535c"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(730, 546); ctx.quadraticCurveTo(810, 578, 892, 538); ctx.stroke();
+  ctx.restore();
+  // 旧船帆搭在舢板上
+  ctx.fillStyle = "rgba(226,220,200,0.85)";
+  ctx.beginPath(); ctx.moveTo(760, 556); ctx.quadraticCurveTo(820, 570, 876, 548); ctx.lineTo(872, 562); ctx.quadraticCurveTo(812, 584, 758, 568); ctx.closePath(); ctx.fill();
+  px(800, 566, 12, 8, "#c8c2ae");
+  // 木箱
+  drawCrates();
+  // 旧木料
+  for (let i = 0; i < 6; i++) px(1200 + (i % 3) * 34, 600 - Math.floor(i / 3) * 24, 78, 20, i % 2 ? "#a8734a" : "#96704a");
+  // 工作台
+  drawWorkbench();
+  // 灯
+  drawShedLamp();
+  // 渔网
+  ctx.strokeStyle = "rgba(50,60,58,0.55)"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 12; i++) { ctx.beginPath(); ctx.moveTo(770 + i * 10, 632); ctx.lineTo(774 + i * 10, 644 + Math.sin(i) * 2); ctx.stroke(); }
+  for (let i = 0; i < 6; i++) px(776 + i * 20, 632, 5, 5, i % 2 ? "#d9cfb5" : "#c8653f");
+  // 阿绣
+  if (G.axiuHere) spriteAt(AXIUSPR.id, 910, 640, true);
+  drawPlayer();
+  if (UI.st === "free" && G.near && !G.timer) drawPrompt(G.near);
+  ctx.restore();
+  endPrompt();
+}
+function drawCrates() {
+  const boxes = [[490, 600, 76, 46], [540, 558, 54, 42]];
+  for (const b of boxes) {
+    px(b[0], b[1] - b[3], b[2], b[3], "#b08a62");
+    px(b[0], b[1] - b[3], b[2], 4, "#d0a87a");
+    px(b[0] + 3, b[1] - b[3] + 10, b[2] - 6, 3, "#8b5a36");
+    ctx.strokeStyle = "#6b4a2e"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(b[0] + 3, b[1] - b[3] + 3); ctx.lineTo(b[0] + b[2] - 3, b[1] - 3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(b[0] + b[2] - 3, b[1] - b[3] + 3); ctx.lineTo(b[0] + 3, b[1] - 3); ctx.stroke();
+  }
+  ctx.fillStyle = "rgba(240,236,220,0.85)"; ctx.font = F(14); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("旧料 · 17", 526, 584);
+  ctx.fillStyle = "rgba(240,236,220,0.6)"; ctx.font = F(10);
+  ctx.fillText("白沙滩街", 566, 548);
+}
+function drawWorkbench() {
+  px(1090, 564, 156, 12, "#c0905e");
+  px(1090, 564, 156, 3, "#d8ae7c");
+  for (let i = 0; i < 14; i++) px(1098 + i * 10, 570, 2, 1, "rgba(70,50,36,0.5)");
+  px(1096, 576, 9, 92, "#4a3426");
+  px(1096, 576, 2, 68, "#5e4632");
+  px(1232, 576, 9, 92, "#4a3426");
+  px(1096, 636, 146, 6, "#5e3c24");
+  px(1104, 664, 4, 4, "#1b120c");
+  // 锯口
+  ctx.fillStyle = "#120c07";
+  ctx.beginPath(); ctx.moveTo(1101, 590); ctx.lineTo(1101, 600); ctx.lineTo(1106, 610); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#e8d8b8";
+  ctx.beginPath(); ctx.moveTo(1104, 590); ctx.lineTo(1109, 602); ctx.lineTo(1112, 603); ctx.lineTo(1105, 591); ctx.fill();
+  // 桌面：刨子、锯、黄铜卷尺
+  px(1126, 552, 20, 8, "#6b4a2e"); px(1130, 549, 10, 3, "#9aa0a0");
+  ctx.strokeStyle = "#9aa0a0"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(1174, 558); ctx.lineTo(1214, 552); ctx.stroke();
+  px(1168, 554, 8, 5, "#5e3c24");
+  // 边上一根旧门框料（只是搭着）
+  px(1210, 540, 50, 8, "#7a5a40");
+  // 光斑
+  if (G.phase === "P4_TOWNHALL" || G.phase === "P5_HUT" || G.phase === "P6_IMPRINT") {
+    const a = 0.13 + 0.07 * Math.sin(G.play * 2);
+    ctx.fillStyle = `rgba(255,240,200,${a})`;
+    ctx.beginPath(); ctx.ellipse(1104, 606, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawShedLamp() {
+  const x = 1080, y = 548;
+  px(x, y + 6, 4, 28, "#3a3a3a");
+  px(x - 6, y + 30, 26, 4, "#3a3a3a");
+  ctx.fillStyle = "#4d5c5e";
+  ctx.beginPath(); ctx.moveTo(x - 10, y + 6); ctx.lineTo(x - 4, y - 8); ctx.lineTo(x + 12, y - 8); ctx.lineTo(x + 18, y + 6); ctx.fill();
+  px(x + 1, y + 2, 6, 3, "#ffe3a2");
+  const g = ctx.createRadialGradient(x + 2, y + 10, 3, x + 2, y + 10, 70);
+  g.addColorStop(0, "rgba(255,220,150,0.24)"); g.addColorStop(1, "rgba(255,220,150,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x + 2, y + 10, 70, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#2a2a2a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x + 4, y - 8); ctx.lineTo(x + 4, 530); ctx.lineTo(1090, 516); ctx.stroke();
+  // 窗
+  ctx.fillStyle = "#2a3138"; ctx.fillRect(1000, 486, 80, 64);
+  px(1004, 490, 72, 56, timeOfDay === "night" ? "#1b2836" : "#f2b174");
+  px(1004, 522, 72, 24, "rgba(140,90,70,0.6)");
+  px(1039, 490, 2, 56, "#5a5040"); px(1004, 516, 72, 2, "#5a5040");
+}
+
+
+
+
+
+/* ==== js_4d_layout.js ==== */
+/* ============================ 17. 各场景的布置 ============================ */
+/* 脚点碰撞盒：x±6, y-4..y+2。家具的 y 值 = 脚可以站到的最近处。 */
+function setupSceneLayout() {
+  COLL = [];
+  if (scene === "street") {
+    COLL.push({ x: 690, y: 420, w: 260, h: 384 });   // 邮局
+    COLL.push({ x: 1170, y: 488, w: 240, h: 316 });  // 裁缝铺
+    COLL.push({ x: 1690, y: 440, w: 250, h: 364 });  // 船棚
+    COLL.push({ x: 390, y: 470, w: 280, h: 334 });   // 镇政府
+    COLL.push({ x: 1430, y: 520, w: 170, h: 284 });  // 脚手架
+    COLL.push({ x: 1710, y: 570, w: 170, h: 234 });  // 阿明家的杂货
+    COLL.push({ x: 1132, y: 660, w: 80, h: 46 });    // 老徐的凳子
+    // 门洞：门口一圈留空，其它地方是墙
+    for (const h of [[792, 822], [1252, 1282], [1360, 1378]]) COLL.push({ x: h[0], y: 804, w: h[1] - h[0], h: 26 });
+    DOORS = [];
+  } else if (scene === "post") {
+    pushSafe(958, 576, { x: 938, y: 560, w: 40, h: 50 });
+    pushSafe(860, 590, { x: 860, y: 580, w: 100, h: 20 });
+    DOORS = [{ scene: "post", door: [948, 968], y: 596, to: "street", toX: 949, toY: 617, toDir: "down" }];
+    COLL.push({ x: 526, y: 492, w: 450, h: 150 });   // 柜台
+    COLL.push({ x: 932, y: 450, w: 52, h: 146 });    // 门右侧墙
+  } else if (scene === "tailor") {
+    pushSafe(446, 632, { x: 436, y: 618, w: 26, h: 28 });
+    pushSafe(480, 600, { x: 470, y: 586, w: 30, h: 28 });
+    DOORS = [{ scene: "tailor", door: [420, 446], y: 598, to: "street", toX: 1266, toY: 617, toDir: "down" }];
+    COLL.push({ x: 494, y: 540, w: 128, h: 62 });    // 裁布台
+    COLL.push({ x: 530, y: 572, w: 66, h: 34 });     // 缝纫机桌
+    COLL.push({ x: 494, y: 640, w: 372, h: 40 });    // 台面前沿
+    COLL.push({ x: 600, y: 636, w: 96, h: 26 });    // 阿绣的凳子
+  } else if (scene === "shed") {
+    pushSafe(1210, 630, { x: 1198, y: 616, w: 26, h: 26 });
+    pushSafe(1280, 600, { x: 1250, y: 586, w: 60, h: 28 });
+    DOORS = [{ scene: "shed", door: [1198, 1222], y: 600, to: "street", toX: 1372, toY: 617, toDir: "down" }];
+    COLL.push({ x: 664, y: 500, w: 84, h: 100 });    // 木箱堆
+    COLL.push({ x: 742, y: 466, w: 56, h: 138 });    // 船桨
+    COLL.push({ x: 1196, y: 520, w: 200, h: 80 });   // 旧木料
+    COLL.push({ x: 1086, y: 576, w: 160, h: 70 });   // 工作台
+  }
+  if (scene === "street") setupStreetTargets();
+  if (scene === "post") setupPostTargets();
+  if (scene === "tailor") setupTailorTargets();
+  if (scene === "shed") setupShedTargets();
+}
+function canStand(x, y) {
+  return !(solidAt(x - 6, y - 4) || solidAt(x + 6, y - 4) || solidAt(x - 6, y + 2) || solidAt(x + 6, y + 2));
+}
+function pushSafe(x, y, r) {
+  // 出生/落点若被家具压住，就推开到最近的空处
+  if (canStand(x, y)) return;
+  for (let d = 8; d < 120; d += 8) {
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1]]) {
+      if (canStand(x + dx * d, y + dy * d)) { player.x = x + dx * d; player.y = y + dy * d; return; }
+    }
+  }
+  player.x = x; player.y = y;
+}
+
+/* ============================ 18. 世界状态切换 ============================ */
+function applyMode() {
+  if (gameMode() === "belated" && scene === "street") timeOfDay = "dusk";
+  if (scene === "street") setupStreetTargets();
+}
+
+
+
+
+
+
+
+
+
+
+/* ==== js_4e_post_room.js ==== */
+/* ============================ 14b. 邮局内部（放大场景） ============================ */
+/* 室内“屏幕坐标”：相机定在 (750, 575)，世界缩放 1.7，可见世界 x∈[467,1033], y∈[417,733] */
+function postNight() { return G.lampLive || timeOfDay === "dusk" || timeOfDay === "night"; }
+function drawPostRoom() {
+  const night = postNight();
+  // 墙
+  ctx.fillStyle = "#e0cfae";
+  ctx.fillRect(-300, 380, 2400, 280);
+  for (let yy = 470; yy < 660; yy += 16) px(-300, yy, 2400, 1, "rgba(150,126,92,0.16)");
+  const r = seedRnd(12);
+  for (let i = 0; i < 260; i++) {
+    const x = cam.x - 400 + r() * 800, y = 400 + r() * 190;
+    px(x, y, 6, 1, "rgba(150,130,100,0.13)");
+  }
+  // 护墙板
+  px(-300, 520, 2400, 80, "#9c7b55");
+  for (let x = Math.floor((cam.x - 400) / 34) * 34; x < cam.x + 400; x += 34) {
+    px(x, 480, 30, 76, "#a8855d");
+    px(x + 30, 480, 1, 76, "#7d6244");
+    px(x + 6, 490, 18, 52, "#b4906a");
+  }
+  px(-300, 474, 2400, 6, "#7d6244");
+  px(-300, 552, 2400, 6, "#7d6244");
+  // 货架上的小杂物
+  px(480, 530, 18, 18, "#d8b48a"); px(482, 532, 14, 3, "#e8cc a0".replace(" ",""));
+  px(512, 536, 14, 12, "#8b5a36");
+  // 墙裙之上的灯带
+  px(-300, 380, 2400, 10, "#8a6a4a");
+  // 地板
+  for (let y = 640; y < 860; y += 14) {
+    px(-300, y, 2400, 13, (y / 14) % 2 ? "#7a5436" : "#83593a");
+    px(-300, y + 13, 2400, 1, "#5a3c26");
+  }
+  px(-300, 636, 2400, 6, "#5a3c26");
+  for (let i = 0; i < 40; i++) { const rr = seedRnd(i * 3); px(cam.x - 400 + rr() * 800, 648 + rr() * 80, 6, 1, "rgba(60,40,26,0.35)"); }
+
+  // 分拣架（左后）
+  px(470, 430, 150, 120, "#6b4a2e");
+  for (let c = 0; c < 4; c++) for (let rr = 0; rr < 3; rr++) {
+    px(478 + c * 36, 438 + rr * 38, 32, 33, "#8b5a36");
+    px(482 + c * 36, 450 + rr * 38, 24, 5, (c + rr) % 2 ? "#e8dcc0" : "#d8b48a");
+  }
+  // 墙上的图
+  px(660, 430, 64, 42, "#f2ead8");
+  px(662, 432, 60, 3, C.red);
+  ctx.strokeStyle = "#8a6a4a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(668, 486); ctx.lineTo(668, 444); ctx.lineTo(716, 444); ctx.lineTo(716, 482); ctx.stroke();
+  ctx.fillStyle = C.ink; ctx.font = F(9); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("白头岬街", 692, 448);
+  px(700, 462, 3, 3, C.red);
+  // 挂钟
+  ctx.fillStyle = "#f2ead8"; ctx.beginPath(); ctx.arc(640, 438, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#8a6a4a"; ctx.stroke();
+  ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(640, 438); ctx.lineTo(640, 429); ctx.moveTo(640, 438); ctx.lineTo(646, 440); ctx.stroke();
+  // 窗
+  drawPostWindowBig(868, 420, 92, 92);
+  // 门牌对照表
+  px(820, 438, 40, 52, "#f2ead8");
+  px(822, 440, 36, 2, C.red);
+  ctx.fillStyle = C.ink; ctx.font = F(8);
+  ctx.fillText("门牌", 840, 452); ctx.fillText("重编", 840, 464);
+  ctx.fillStyle = C.red; ctx.fillText("对照", 840, 478);
+  // 门
+  drawDoorBig(960, 420, 60, 216);
+  // 门边小尺
+  px(1044, 404, 10, 210, "#e6d6b2");
+  for (let i = 0; i < 30; i++) px(1044, 410 + i * 6.8, i % 5 ? 5 : 10, 1, "#8a7a66");
+  // 柜台
+  drawCounterBig();
+  // 旧投信口
+  drawSlotBig();
+  // 台灯
+  drawDeskLamp(700, 478);
+  // 柜台上的物件
+  drawCounterStuff();
+  // 夜色
+  if (night) {
+    const lum = G.lampLive ? 0.32 : 0.16;
+    ctx.fillStyle = `rgba(14,22,40,${lum})`;
+    ctx.fillRect(-300, 380, 2400, 460);
+    if (G.lampLive) {
+      const g = ctx.createRadialGradient(700, 476, 10, 700, 476, 170);
+      g.addColorStop(0, "rgba(255,206,120,0.34)"); g.addColorStop(1, "rgba(255,206,120,0)");
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(700, 476, 170, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    }
+  }
+}
+function drawPostWindowBig(x, y, w, h) {
+  px(x - 5, y - 5, w + 10, h + 10, "#f1eadb");
+  px(x, y, w, h, postNight() ? "#1b2836" : "#9ec3cc");
+  if (postNight()) {
+    px(x + 10, y + h - 26, 14, 14, "#f2c76a");
+    px(x + 54, y + h - 40, 10, 10, "#e2b356");
+    px(x + 30, y + 8, 2, 10, "#d9d2c2");
+  } else {
+    ctx.fillStyle = "rgba(255,255,240,0.25)";
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x + w * 0.6, y); ctx.lineTo(x + w * 0.8, y); ctx.lineTo(x + w * 0.2, y + h); ctx.fill();
+    px(x + 62, y + 14, 4, 2, "#3a3a3a");
+  }
+  px(x + w / 2 - 1, y, 2, h, "#f1eadb");
+  px(x, y + h / 2 - 1, w, 2, "#f1eadb");
+  px(x - 8, y + h + 4, w + 16, 5, "#b09d7e");
+  // 窗台上的花盆
+  px(x + 10, y + h - 12, 20, 12, "#b0603f");
+  px(x + 12, y + h - 12, 16, 3, "#7a4030");
+  for (let i = 0; i < 3; i++) px(x + 14 + i * 6, y + h - 20 - (i % 2) * 4, 4, 8, "#4f7a4a");
+}
+function drawDoorBig(x, y, w, h) {
+  px(x - 5, y - 5, w + 10, h + 5, "#8a6a4a");
+  px(x, y, w, h, "#2f5759");
+  px(x + 4, y + 8, w - 8, h * 0.44, "#4a7d80");
+  px(x + 4, y + h * 0.5, w - 8, h * 0.46, "#4a7d80");
+  px(x + 8, y + 12, w - 16, 30, postNight() ? "#1d2a3a" : "#86a9b0");
+  if (postNight()) px(x + 8, y + h * 0.5 + 8, w - 16, 40, "#3d6472");
+  px(x + w - 11, y + h * 0.52, 5, 12, "#d8b45a");
+  // 推门牌
+  ctx.fillStyle = "#f2ead8"; ctx.fillRect(x + 6, y + 6, 22, 10);
+  ctx.fillStyle = C.ink; ctx.font = F(7); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("推", x + 17, y + 11);
+  px(x - 10, y + h - 2, w + 20, 6, "#c4bbac");
+}
+function drawCounterBig() {
+  const x0 = -300, x1 = 3000, top = 540;
+  // 柜台立面
+  px(x0, top + 20, x1 - x0, 130, "#6b4429");
+  for (let x = Math.floor((cam.x - 500) / 56) * 56; x < cam.x + 500; x += 56) {
+    px(x, top + 20, 55, 130, "#6b4429");
+    px(x, top + 20, 55, 3, "#7d5333");
+    px(x + 55, top + 20, 1, 110, "#4a2f1c");
+    px(x + 9, top + 36, 38, 96, "#744b2e");
+    px(x + 9, top + 36, 38, 2, "#8a5c3a");
+  }
+  // 台面
+  px(x0, top, x1 - x0, 22, "#c39464");
+  px(x0, top, x1 - x0, 5, "#d8a978");
+  px(x0, top + 19, x1 - x0, 3, "#9a6d44");
+  for (let x = Math.floor((cam.x - 500) / 70) * 70; x < cam.x + 500; x += 70) px(x, top + 5, 1, 14, "rgba(120,80,50,0.35)");
+}
+function drawSlotBig() {
+  // 旧投信口：柜台背板高处
+  const x = 560, y = 404, w = 74, h = 40;
+  px(x - 9, y - 9, w + 18, h + 18, "#3d2a1a");
+  px(x - 5, y - 5, w + 10, h + 10, "#6b4a2e");
+  px(x, y, w, h, "#120c09");
+  if (!slotOpen()) {
+    px(x - 5, y + 9, w + 10, 18, "#8a8f8c");
+    px(x - 5, y + 9, w + 10, 3, "#a8ada9");
+    px(x - 5, y + 25, w + 10, 2, "#5e6360");
+    for (let i = 0; i < 6; i++) px(x + 4 + i * 12, y + 14, 3, 3, "#5e6360");
+    // 锁孔
+    ctx.fillStyle = "#3a3a3a"; ctx.beginPath(); ctx.arc(x + w / 2, y + 29, 2, 0, Math.PI * 2); ctx.fill();
+  } else {
+    px(x + 2, y + 8, w - 4, 24, "#050303");
+    px(x - 5, y + 4, 8, 28, "#2a2a28");
+    px(x + w - 3, y + 4, 8, 26, "#2a2a28");
+  }
+  // 木牌
+  px(x - 8, y + h + 12, w + 16, 18, "#d9cfb5");
+  px(x - 8, y + h + 12, w + 16, 2, "#efe8d6");
+  ctx.fillStyle = C.ink; ctx.font = F(12); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("旧投信口", x + w / 2, y + h + 22);
+  // 落下的信
+  const letterDown = (G.phase === "P2_READ" && !G.letterRead) || (G.phase === "P7_DRAFT") || (G.phase === "P8_WAIT") || (G.phase === "P11_FINAL" && !G.mailedBack);
+  if (letterDown) {
+    const bob = Math.sin(G.play * 2) * 0.7;
+    drawEnvelope(x + 14, y + 64 + bob, 0.16);
+    // 一点点光
+    const a = 0.10 + 0.05 * Math.sin(G.play * 2.4);
+    ctx.fillStyle = `rgba(255,240,200,${a})`;
+    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h + 14, 70, 40, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawDeskLamp(x, y) {
+  const on = G.lampLive;
+  px(x - 3, y + 30, 6, 24, "#c9a06a");
+  px(x - 16, y + 52, 32, 7, "#8a6a4a");
+  ctx.fillStyle = on ? "#4f9159" : "#3f6a45";
+  ctx.beginPath(); ctx.moveTo(x - 22, y + 30); ctx.lineTo(x - 8, y + 12); ctx.lineTo(x + 8, y + 12); ctx.lineTo(x + 22, y + 30); ctx.fill();
+  px(x - 22, y + 30, 44, 3, on ? "#8fd6a0" : "#2c4a31");
+  px(x - 6, y + 27, 12, 3, on ? "#ffe3a2" : "#e8dcc0");
+  if (on) {
+    ctx.fillStyle = "rgba(255,230,160,0.9)";
+    ctx.beginPath(); ctx.ellipse(x, y + 31, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function drawCounterStuff() {
+  // 大檐帽
+  px(630, 498, 40, 6, "#e9e0ce");
+  px(634, 482, 32, 16, "#e9e0ce");
+  px(634, 488, 32, 5, "#2f5d7f");
+  px(616, 502, 62, 5, "#e9e0ce");
+  // 账本
+  px(760, 484, 66, 34, "#3f6a45");
+  px(763, 487, 60, 28, "#e8dcc0");
+  px(793, 487, 1, 28, "#b8a98a");
+  // 铅笔
+  px(742, 504, 32, 3, "#d8b45a");
+  // 篮子
+  ctx.fillStyle = "#b08a62";
+  ctx.beginPath(); ctx.moveTo(846, 492); ctx.lineTo(892, 492); ctx.lineTo(885, 514); ctx.lineTo(853, 514); ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 6; i++) px(849 + i * 8, 494, 1, 18, "rgba(90,60,38,0.5)");
+  px(846, 488, 46, 5, "#c8a274");
+  // 包裹堆
+  px(904, 482, 26, 20, "#c8a274"); px(904, 482, 26, 4, "#dcc092");
+  px(934, 488, 22, 14, "#c8a274");
+  px(908, 492, 26, 2, "#8b6a48");
+}
+
+/* ---------- 夜间柜台近景（重新上色） ---------- */
+function drawDeskNight() {
+  worldTransform();
+  ctx.fillStyle = "#2d2018";
+  ctx.fillRect(-300, 380, 2400, 460);
+  // 墙
+  px(-300, 380, 2400, 120, "#4a3626");
+  for (let x = Math.floor((cam.x - 400) / 40) * 40; x < cam.x + 400; x += 40) px(x, 380, 1, 120, "rgba(0,0,0,0.25)");
+  // 桌面
+  px(-300, 470, 2400, 280, "#5a3b25");
+  px(-300, 470, 2400, 6, "#c39464");
+  px(-300, 476, 2400, 3, "#9a6d44");
+  for (let x = Math.floor((cam.x - 400) / 60) * 60; x < cam.x + 400; x += 60) px(x, 480, 1, 270, "rgba(30,18,10,0.35)");
+  // 灯的光池
+  const lx = 790, ly = 520;
+  const g = ctx.createRadialGradient(lx, ly, 20, lx, ly, 230);
+  g.addColorStop(0, "rgba(255,206,120,0.30)"); g.addColorStop(1, "rgba(255,206,120,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, 230, 0, Math.PI * 2); ctx.fill();
+  // 信纸
+  ctx.save();
+  ctx.translate(660, 548);
+  ctx.rotate(-0.03);
+  px(-52, -66, 104, 132, "rgba(0,0,0,0.3)");
+  px(-54, -68, 104, 132, "#f6eedb");
+  for (let i = 0; i < 5; i++) px(-42, -40 + i * 20, 80, 1, "rgba(120,96,60,0.18)");
+  if (G.letterRead || G.phase !== "P2_READ") {
+    ctx.fillStyle = "#8a8682"; ctx.font = F(8); ctx.textBaseline = "top"; ctx.textAlign = "left";
+    for (let i = 0; i < 5; i++) px(-44, -52 + i * 20, 40 + (i * 13) % 36, 1, "#9a9692");
+  }
+  ctx.restore();
+  // 台灯
+  px(lx - 3, ly - 24, 6, 24, "#c9a06a");
+  px(lx - 18, ly, 36, 6, "#8a6a4a");
+  ctx.fillStyle = "#4f9159";
+  ctx.beginPath(); ctx.moveTo(lx - 30, ly - 14); ctx.lineTo(lx - 12, ly - 38); ctx.lineTo(lx + 12, ly - 38); ctx.lineTo(lx + 30, ly - 14); ctx.fill();
+  px(lx - 30, ly - 14, 60, 4, "#77b887");
+  px(lx - 14, ly - 34, 28, 4, "#ffe3a2");
+  ctx.fillStyle = "rgba(255,235,170,0.85)";
+  ctx.beginPath(); ctx.ellipse(lx, ly - 12, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
+  // 账本、铅笔
+  px(860, 500, 56, 30, "#3f6a45"); px(863, 503, 50, 24, "#e8dcc0");
+  px(720, 600, 40, 4, "#d8b45a"); px(758, 600, 5, 4, "#c05f4a");
+  // 抽屉
+  ctx.restore();
+}
+
+/* ============================ 17. 船棚：照见刻痕 ============================ */
+
+
+
+
+
+
+
+/* ==== js_5_story.js ==== */
+/* ============================ 20. 剧情对白 ============================ */
+const SP_A = { speaker: "阿绣", speakerBg: "#b3435c" };
+const SP_P = { speaker: "邮递员", speakerBg: "#3e5d7a" };
+
+function sayChain(list, done) {
+  let i = 0;
+  const step = () => {
+    if (i >= list.length) { if (done) done(); return; }
+    const it = list[i++];
+    if (Array.isArray(it)) UI.say(it[0], it[1]);
+    else UI.say(it, { narr: true });
+    UI.onResolve = step;
+  };
+  step();
+}
+
+/* ---------- 阿绣：按任务阶段分流 ---------- */
+function talkAxiu() {
+  const m = gameMode();
+  if (m === "belated") {
+    UI.say("阿绣：信呢？", SP_A);
+    UI.say("阿绣：快去吧。我在这儿等。", SP_A);
+    return;
+  }
+  switch (G.phase) {
+    case "P1_SEND":
+      G.phase = "P1_SEND2";
+      G.parcelSent = true;
+      G.hasParcel = false;
+      mark("metAxiu");
+      sayChain([
+        ["阿绣：来啦——门别关，风好。——纽扣给我吧。", SP_A],
+        "我把牛皮纸包递过去。她接过，指甲利落地一挑，线头就散开了。",
+        ["阿绣：青的、灰的，还掺了两粒红的。镇上就你一家卖纽扣，还卖得这么花。", SP_A],
+        "她拿在手里掂了掂，又抬眼看我，往下看了看。",
+        ["阿绣：等一下。", SP_A],
+        "她蹲下去，捏着我一边的裤脚，往靴筒里掖了掖。",
+        ["阿绣：一长一短。", SP_A],
+        "她回身从针盘里抽出一根别针，三下两下把短的那只别住了。",
+        ["阿绣：别着，今晚洗了明天还能穿。补一道也就两分钟的事，你自己找块布就行。", SP_A],
+        "她顺手拿起案上的木尺，轻轻敲了敲我的鞋尖。",
+        ["阿绣：站平。裤脚量短了——可别来找我。", SP_A],
+        "她写完签收单，撕下那一联，折齐了塞进我胸前的口袋。",
+        ["阿绣：单子拿好，回邮局挂到篮子上就行。", SP_A],
+      ], () => toast("把签收单放回邮局的篮子"));
+      break;
+    case "P1_SEND2":
+      UI.say("阿绣：单子挂好再回来。不急。", SP_A);
+      break;
+    case "P2_READ":
+      UI.say("阿绣：天都快黑透了，你这人还不回去吃饭？", SP_A);
+      UI.say("阿绣：……又让什么绊住了？", SP_A);
+      break;
+    case "P3_ASK":
+      UI.say("阿绣（手上没停）：怎么了，站门口半天。", SP_A);
+      getHintFromAxiu();
+      break;
+    case "P4_TOWNHALL":
+      UI.say("阿绣：船棚的灯头能拧，往桌面上照。", SP_A);
+      break;
+    case "P5_HUT":
+    case "P6_IMPRINT":
+      UI.say("阿绣：别把船棚拆了就行。", SP_A);
+      break;
+    case "P7_DRAFT":
+      startGather();
+      break;
+    case "P8_WAIT":
+      UI.say("阿绣（在铺子里探出头）：我这儿还有活儿，你先去吧。", SP_A);
+      break;
+    case "P9_MEASURE":
+      startMeasure();
+      break;
+    case "P10_BELATED":
+      UI.say("阿绣：信呢？快去吧，我在这儿等。", SP_A);
+      break;
+    case "P7_DRAFT_DONE":
+      UI.say("阿绣：写完了就去邮局吧。", SP_A);
+      break;
+    default:
+      UI.say("阿绣：还有事？", SP_A);
+  }
+}
+
+/* ---------- 写不下去的时候，可以问阿绣 ---------- */
+function getHintFromAxiu() {
+  if (seen("axiuHint")) { UI.say("阿绣：我刚说了。旧屋、旧木料，去问老徐。", SP_A); return; }
+  mark("axiuHint");
+  sayChain([
+    ["阿绣（手上没停）：怎么了，站门口半天。", SP_A],
+    ["阿绣：旧屋、旧木料的事，你去问老徐。这条街上谁家的钉子、谁家的门板在哪儿，他比政府清楚。", SP_A],
+    ["阿绣：问完就回来，别在船棚里过夜。", SP_A],
+  ], () => toast("去街尾问问修船的老徐"));
+}
+/* ---------- 阿绣也走到船棚（玩家从柜台出去时可能撞见） ---------- */
+function gatherXuToShed() {}
+function startGather() {}
+/* ---------- 拿着拓纸回到街上：阿绣也出来了 ---------- */
+function startGather() {
+  if (G.gathering) return;
+  G.gathering = true;
+  const sp = SP_A;
+  // 走向街对面的裁缝铺门口
+  walkToThen([[1250, 700], [1244, 640]], () => {
+    UI.say("阿绣（在门口洗一把裁缝剪，抬头看见我）：站门口半天，进来坐。", sp);
+    UI.onResolve = () => {
+      UI.say("我没坐。我把那张拓纸展开。", { narr: true });
+      UI.onResolve = () => {
+        UI.say("两排铅笔道。旁边一道锯歪了的口子。", { narr: true });
+        UI.onResolve = () => {
+          UI.say("她手里的剪刀停了一下。", { narr: true });
+          UI.onResolve = () => {
+            UI.say("……哪儿来的？", sp);
+            UI.onResolve = () => {
+              UI.say("旧屋门框。老徐把木料拖进船棚了。这根给垫成了工作台的腿。", { narr: true });
+              UI.onResolve = () => {
+                UI.say("她把剪刀放下，用围裙擦了擦手。水没擦干，留了一道印子。", { narr: true });
+                UI.onResolve = () => {
+                  UI.say("行吧。……那小子。", sp);
+                  UI.onResolve = () => {
+                    UI.say("你也进来坐。台上有得坐。", sp);
+                    UI.onResolve = () => openDraftPageNear();
+                  };
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+  });
+  UI.say("我看着手里的拓纸。……这个，得有人告诉她。", { narr: true });
+}
+
+/* ---------- 打开代笔页（站在铺子桌前） ---------- */
+function openDraftPageNear() {
+  UI.st = "paper";
+  setPage("draft0", { addr: "给那个量身高要踮脚的人" });
+  G.phase = "P7_DRAFT";
+  script([
+    { at: 0.35, html: "信纸又浮出几个字：" },
+    { at: 0.45, html: "我坚持。我比她高。" },
+    { at: 0.40, html: "你帮我写。" },
+    { at: 0.95, html: "……" },
+    { at: 0.70, html: "喂。" },
+    { at: 0.45, html: "你还在吗。" },
+    { at: 0.55, html: "（信纸安静了一会儿）" },
+  ], () => onDraftPageReady(0));
+  G.draftCtx = "tailor";
+}
+
+const VARIANT = {
+  plain: { text: "你现在多高了？", tag: "plain" },
+  joke: { text: "这回量的时候，你别踮脚。", tag: "joke" },
+};
+
+function afterChooseText() { /* 预留 */ }
+
+/* ---------- 第一次代笔写完之后 ---------- */
+function afterDraftFirst(txt) {
+  G.draftCount = 1;
+  G.phase = "P7_DRAFT_DONE";
+  setPage("draft0done", {});
+  script([
+    { at: 0.35, html: "柜台上的信纸又浮出几个字：" },
+    { at: 0.45, html: "嗯。" },
+    { at: 0.70, html: "就这一句？" },
+    { at: 0.70, html: "……行。" },
+    { at: 0.80, html: "那就这样。" },
+    { at: 0.70, html: "（信纸安静下来了）" },
+  ], () => {
+    const b = document.getElementById("df2-done");
+    if (b) { b.disabled = false; b.style.display = "inline-block"; }
+  });
+}
+function afterDraftFirstDone() {
+  UI.st = "free";
+  document.getElementById("paper-ui").classList.remove("on");
+  G.phase = "P8_WAIT";
+  G.mailFromStreet = true;
+  setScene("street", { x: 1244, y: 640, dir: "left" });
+  timeOfDay = "dusk";
+  G.axLetter = true;
+  player.lock = 0.2;
+  UI.say("「" + G.draft + "」——铅笔在信纸上留下这一行。", { narr: true });
+  UI.onResolve = () => {
+    UI.say("阿绣看了一眼纸，又把头低下去踩她的缝纫机。\n没有说什么。", { narr: true });
+    UI.onResolve = () => toast("把信投进邮局的旧投信口");
+  };
+}
+
+/* ---------- 投递 ---------- */
+function mailLetter() {
+  if (G.mailed) { goDesk(); return; }
+  G.mailed = true;
+  G.phase = "P8_WAIT";
+  focusDesk();
+  walkToThen([[642, 476]], () => {
+    UI.say("我站到旧投信口底下，把信封往上推。\n铁皮底下是空的。", { narr: true });
+    UI.onResolve = () => {
+      UI.say("信封卡了一下，然后滑了进去。\n里面很安静。", { narr: true });
+      UI.onResolve = () => {
+        G.mailed = true;
+        G.fade = 0;
+        UI.say("……过了一会儿，纸那边，铅笔又动了。", { narr: true });
+        UI.onResolve = () => {
+          UI.say("写完它就停了。", { narr: true });
+        };
+        G.shakeT = 0.6;
+      };
+    };
+  });
+}
+function mailLetter2() {
+  // 第二天一早，投回信
+  G.mailedBack = true;
+  G.phase = "P11_FINAL";
+  setScene("post", { x: 700, y: 560, dir: "right" });
+  timeOfDay = "dusk";
+  mark("deskMode");
+  setupPostTargets();
+  UI.say("我把阿绣的回信折好，重新走进邮局。", { narr: true });
+  UI.onResolve = () => {
+    UI.say("如果就这样投进去，门牌一换，就再也没人记得这封信是从哪儿来的了。", { narr: true });
+  };
+}
+
+/* ---------- 次日 ---------- */
+function nextDay() {
+  G.phase = "P9_MEASURE";
+  mark("mailed");
+  timeOfDay = "night";
+  G.fade = 1;
+  setScene("post", { x: 600, y: 560, dir: "up" });
+  mark("deskMode");
+  timeOfDay = "night";
+  UI.say("窗外的路灯一盏一盏灭下去。", { narr: true });
+  UI.onResolve = () => {
+    UI.say("我回到柜台后坐下，把灯拧小，等天亮。", { narr: true });
+    UI.onResolve = () => {
+      UI.say("……", { narr: true });
+      G.fade = 1;
+      setTimeout(() => {
+        setScene("street", { x: 949, y: 617, dir: "down" });
+        timeOfDay = "night";
+        G.phase = "P9_MEASURE";
+        setupSceneLayout();
+        timeOfDay = "dusk";
+        UI.say("天亮了。潮水又涨了回去，街面上没有一丝痕迹。\n裁缝铺的方向，有缝纫机的踏板声。", { narr: true });
+        UI.onResolve = () => toast("去裁缝铺，还有一句话要问她");
+      }, 30);
+    };
+  };
+}
+
+
+
+
+/* ==== js_5a_paper.js ==== */
+/* ============================ 34. 信纸界面（读信 / 代笔 / 回信） ============================ */
+let scriptObj = null;
+function stopScript() { if (scriptObj) scriptObj.lines.forEach(l => clearTimeout(l.tm)); scriptObj = null; }
+let scriptClock = 0;
+function script(lines, cb) {
+  stopScript();
+  const s = { lines, cb, i: -1, t: 0, next: 0, page: G.paperPage };
+  scriptObj = s;
+  renderScript(s);
+}
+function updateScript(dt) {
+  const s = scriptObj;
+  if (!s) return;
+  s.t += dt;
+  if (s.next < s.lines.length && s.t >= s.lines[s.next].at) {
+    s.i = s.next; s.next++;
+    renderScript(s);
+    s.t = 0;
+  }
+}
+function pageBox(page) { return document.querySelector('.letter[data-p="' + page + '"] .msg'); }
+function renderScript(s) {
+  const box = pageBox(s.page);
+  if (!box) return;
+  let cur = null;
+  for (let i = s.i; i >= 0; i--) if (s.lines[i] && s.lines[i].html) { cur = s.lines[i]; break; }
+  if (!cur) return;
+  if (box.dataset.full === cur.html) return;
+  box.dataset.full = cur.html;
+  const span = document.createElement("div");
+  span.className = "seg" + (cur.css ? " " + cur.css : "");
+  span.innerHTML = cur.html;
+  box.appendChild(span);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- 页面切换 ---------- */
+function setPage(name, opts) {
+  G.paperPage = name;
+  const pu = document.getElementById("paper-ui");
+  if (pu) pu.classList.add("on");
+  G.deskView = (name === "read" || name === "mailsend" || name === "mailsend2");
+  document.querySelectorAll("#paper-ui .letter").forEach(el => {
+    el.style.display = (el.dataset.p === name) ? "block" : "none";
+  });
+  document.querySelectorAll("#paper-ui .msg").forEach(el => { el.innerHTML = ""; delete el.dataset.full; });
+  const card = document.getElementById("ending-card");
+  if (card) card.classList.remove("show");
+  const rt = document.getElementById("rt-open"); if (rt) rt.style.display = "none";
+  const ms1 = document.getElementById("ms-go"); if (ms1) ms1.style.display = "none";
+  const ms2 = document.getElementById("ms-go2"); if (ms2) ms2.style.display = "none";
+  const em = document.getElementById("em-next"); if (em) em.style.display = "none";
+  const slot = document.getElementById("ms-slot"); if (slot) slot.classList.remove("go");
+  const slot2 = document.getElementById("ms-slot2"); if (slot2) slot2.classList.remove("go");
+  const env = document.getElementById("ms-env"); if (env) env.classList.remove("slip");
+  const env2 = document.getElementById("ms-env2"); if (env2) env2.classList.remove("slip");
+  const done = document.getElementById("df-done");
+  if (done && name === "draft0") { done.disabled = true; document.querySelectorAll("#paper-ui .vchoice").forEach(b => b.classList.remove("picked")); }
+  const done2 = document.getElementById("df2-done"); if (done2) done2.disabled = true;
+  if (name === "draft0") {
+    const w = document.getElementById("writing");
+    if (w) { w.value = G.draft || ""; }
+    const fi = document.getElementById("final-ink");
+    if (fi) { fi.textContent = G.draft ? "「" + G.draft + "」" : ""; fi.style.opacity = G.draft ? 1 : 0; }
+    const h = document.getElementById("draft-hint"); if (h) h.textContent = "不选也行，自己写一句。";
+    refreshGhost();
+  }
+}
+
+/* ---------- 读信 ---------- */
+function openPageRead() {
+  G.phase = "P2_READ";
+  UI.st = "paper";
+  G.paperPage = "read";
+  setPage("read", { addr: "给那个量身高要踮脚的人", sub: "信封没有封口。字是铅笔写的，浅浅的。" });
+  script([
+    { at: 0.35, html: "我看见你送邮包。裤子长了。" },
+    { at: 0.75, html: "昨天你从街口走过来，我看见。" },
+    { at: 0.55, html: "我在柜台后头，没叫你。" },
+    { at: 1.00, html: "我想不起来小时候谁高了。" },
+    { at: 0.50, html: "我比我姐高。" },
+    { at: 0.45, html: "……她一定不承认。" },
+    { at: 0.75, html: "你信吗。" },
+    { at: 0.55, html: "嗯，我知道你不会信。她也不会。" },
+    { at: 0.70, html: "所以我们来比一比。" },
+    { at: 0.55, html: "旧屋在街尾。门框下头有一道锯歪了的口子。" },
+    { at: 0.55, html: "是我锯的。锯到一半，我不敢锯了。" },
+    { at: 0.55, html: "门框拆了，木头被拖走了。" },
+    { at: 0.75, html: "你帮我找找。找到了，你就明白了。" },
+    { at: 0.80, html: "我不会写字了。你替我写一句，就写「我比她高」。" },
+  ], () => { const b = document.getElementById("rt-open"); if (b) b.style.display = "inline-block"; });
+}
+function onOpenEnvelope() {
+  G.closeRet = "desk";
+  openPageDraftFirst();
+}
+
+/* ---------- 第一次代笔 ---------- */
+function openPageDraftFirst() {
+  UI.st = "paper";
+  G.phase = "P7_DRAFT";
+  G.paperPage = "draft0";
+  G.draft = ""; G.choice = "";
+  setPage("draft0", { addr: "给那个量身高要踮脚的人", sub: "信纸摊在柜台上。你的铅笔在手里。" });
+  script([
+    { at: 0.35, html: "信纸又浮出几个字：" },
+    { at: 0.45, html: "我坚持。我比她高。" },
+    { at: 0.40, html: "你帮我写。" },
+    { at: 0.95, html: "……" },
+    { at: 0.60, html: "喂。" },
+    { at: 0.45, html: "你还在吗。" },
+  ], () => onDraftReady());
+}
+function onDraftReady() {
+  const b = document.getElementById("df-done");
+  if (b) b.disabled = false;
+  const t = document.getElementById("writing");
+  if (t) setTimeout(() => t.focus(), 40);
+}
+function onDraftSubmit() {
+  const ta = document.getElementById("writing");
+  const txt = (ta ? ta.value : G.draft).trim();
+  if (!txt) {
+    const h = document.getElementById("draft-hint");
+    if (h) h.textContent = "先在信纸上写一句。铅笔在你手里。";
+    if (ta) ta.focus();
+    return;
+  }
+  G.draft = txt;
+  if (!G.choice) G.choice = txt.includes("踮脚") ? "joke" : "plain";
+  G.draftCount = 1;
+  G.closeRet = "street";
+  G.phase = "P7_DRAFT_DONE";
+  G.paperPage = "draft0done";
+  setPage("draft0done", {});
+  const box = document.querySelector('.letter[data-p="draft0done"]');
+  if (box) { const g = document.getElementById("df0done-ink"); if (g) g.textContent = "「" + txt + "」"; }
+  script([
+    { at: 0.35, html: "嗯。" },
+    { at: 0.70, html: "就这一句？" },
+    { at: 0.75, html: "……行。" },
+    { at: 0.80, html: "那就这样。" },
+    { at: 0.70, html: "（信纸安静下来了）" },
+  ], () => { const b = document.getElementById("df2-done"); if (b) b.disabled = false; });
+}
+function onDraftFirstDone() {
+  UI.st = "free";
+  document.getElementById("paper-ui").classList.remove("on");
+  G.phase = "P8_WAIT";
+  setScene("tailor", { x: 470, y: 640, dir: "up" });
+  G.axLetter = true;
+  G.fade = 0;
+  player.lock = 0.15;
+  UI.say("铅笔在信纸上写下：「" + G.draft + "」。", { narr: true });
+  UI.onResolve = () => {
+    UI.say("阿绣扫了一眼，没说什么，低头继续踩她的缝纫机。", { narr: true });
+    UI.onResolve = () => {
+      UI.say("她踩得比刚才快了一点。", { narr: true });
+      UI.onResolve = () => toast("把信投进邮局的旧投信口");
+    };
+  };
+}
+
+/* ---------- 投信（夜里，柜台） ---------- */
+function openMailLetterPage() {
+  if (G.mailed) { closePaper(); return; }
+  UI.st = "paper";
+  G.paperPage = "mailsend";
+  setPage("mailsend", {});
+  const b = document.getElementById("ms-go");
+  if (b) b.style.display = "inline-block";
+  const sl = document.getElementById("ms-slot");
+  if (sl) sl.classList.remove("go");
+  script([
+    { at: 0.3, html: "旧投信口在柜台的上方，铁皮松松地盖着。", css: "narrow" },
+    { at: 0.8, html: "信封很轻。", css: "narrow" },
+    { at: 0.9, html: "推上去。", css: "narrow" },
+  ], () => { });
+}
+function doMailLetter() {
+  if (G.mailed) return;
+  G.mailed = true;
+  const sl = document.getElementById("ms-slot");
+  if (sl) sl.classList.add("go");
+  const env = document.getElementById("ms-env");
+  if (env) env.classList.add("slip");
+  UI.st = "dialogue";
+  UI.dialogue = null;
+  UI.say("信封卡了一下，然后滑了进去。\n里面很安静。", { narr: true });
+  UI.onResolve = () => {
+    UI.say("……过了一会儿，纸的另一边，铅笔又动了。", { narr: true });
+    UI.onResolve = () => nextDay();
+  };
+}
+
+/* ---------- 次日 ---------- */
+function nextDay() {
+  G.phase = "P9_MEASURE";
+  timeOfDay = "night";
+  G.fade = 1;
+  setScene("post", { x: 600, y: 560, dir: "up" });
+  mark("deskMode");
+  UI.say("窗外的路灯一盏一盏灭下去。", { narr: true });
+  UI.onResolve = () => {
+    UI.say("我回到柜台后坐下，把灯拧小，等天亮。", { narr: true });
+    UI.onResolve = () => {
+      setScene("street", { x: 949, y: 617, dir: "down" });
+      timeOfDay = "dusk";
+      setupSceneLayout();
+      G.fade = 1;
+      UI.say("天亮了。潮水涨回去，街面上没留下什么痕迹。\n裁缝铺那边，缝纫机的踏板声已经响了。", { narr: true });
+      UI.onResolve = () => toast("去裁缝铺，还有一句话要问她");
+    };
+  };
+}
+
+/* ---------- 回信：投回旧投信口 ---------- */
+function openMailBackPage() {
+  UI.st = "paper";
+  G.paperPage = "mailsend2";
+  setPage("mailsend2", {});
+  const b = document.getElementById("ms-go2");
+  if (b) b.style.display = "inline-block";
+  script([
+    { at: 0.3, html: "阿绣的回信在手里。信封正面只有四个字。", css: "narrow" },
+    { at: 1.0, html: "「还是我高。」", css: "narrow big" },
+    { at: 0.9, html: "旧投信口在头顶上，铁皮还松着。", css: "narrow" },
+  ], () => { });
+}
+function doMailBack() {
+  if (G.mailedBack) return;
+  G.mailedBack = true;
+  G.phase = "DONE";
+  const sl = document.getElementById("ms-slot2");
+  if (sl) sl.classList.add("go");
+  const env = document.getElementById("ms-env2");
+  if (env) env.classList.add("slip");
+  startEnding();
+}
+
+/* ---------- 其他按钮 ---------- */
+function bindPage() {
+  const click = (id, fn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (el.disabled) return;
+      if (el.dataset.busy) return;
+      el.dataset.busy = "1";
+      setTimeout(() => { delete el.dataset.busy; }, 300);
+      fn();
+    });
+  };
+  click("rt-open", onOpenEnvelope);
+  click("df-done", onDraftSubmit);
+  click("df2-done", onDraftFirstDone);
+  click("df-back", () => {
+    G.closeRet = "desk";
+    G.paperPage = "mail";
+    UI.st = "paper";
+    G.phase = "P7_DRAFT";
+    openMailLetterPage();
+    toast("站回柜台前，信还攥在手里。");
+  });
+  click("ms-go", doMailLetter);
+  click("ms-go2", doMailBack);
+  click("em-next", () => { const c = document.getElementById("ending-card"); if (c) c.classList.add("show"); });
+  click("restart", () => {
+    document.getElementById("paper-ui").classList.remove("on");
+    document.getElementById("ending-card").classList.remove("show");
+    UI.st = "free";
+    restartGame();
+  });
+  // 代笔选项
+  const choose = (key) => {
+    const t = VARIANT[key].text;
+    G.draft = t; G.choice = key; G.scratchUsed = false;
+    const w = document.getElementById("writing");
+    if (w) { w.value = t; w.focus(); }
+    document.querySelectorAll("#paper-ui .vchoice").forEach(b => b.classList.toggle("picked", b.dataset.key === key));
+    const y = document.getElementById("final-ink");
+    if (y) { y.textContent = "「" + t + "」"; y.style.opacity = 1; }
+    const n = document.getElementById("df-done"); if (n) n.disabled = false;
+    const h = document.getElementById("draft-hint");
+    if (h) h.textContent = "落笔了。不满意就划掉重写，也可以自己改字。";
+    refreshGhost();
+  };
+  document.querySelectorAll("#paper-ui .vchoice").forEach(b => b.addEventListener("click", (e) => { e.stopPropagation(); choose(b.dataset.key); }));
+  const sc = document.getElementById("scratch");
+  if (sc) sc.addEventListener("click", (e) => {
+    e.preventDefault();
+    G.draft = ""; G.choice = ""; G.scratchUsed = true;
+    const w = document.getElementById("writing"); if (w) { w.value = ""; w.focus(); }
+    const y = document.getElementById("final-ink"); if (y) { y.textContent = ""; y.style.opacity = 0; }
+    const n = document.getElementById("df-done"); if (n) n.disabled = true;
+    document.querySelectorAll("#paper-ui .vchoice").forEach(b => b.classList.remove("picked"));
+    const h = document.getElementById("draft-hint");
+    if (h) h.textContent = "划掉了。想好了，再写一句。";
+    refreshGhost();
+  });
+  const ta = document.getElementById("writing");
+  if (ta) {
+    ta.addEventListener("input", () => {
+      const t = ta.value;
+      G.draft = t;
+      const y = document.getElementById("final-ink");
+      if (y) { y.textContent = t.trim() ? "「" + t.trim() + "」" : ""; y.style.opacity = t.trim() ? 1 : 0; }
+      const n = document.getElementById("df-done"); if (n) n.disabled = !t.trim();
+      if (!G.choice && t.trim()) G.choice = t.includes("踮脚") ? "joke" : "plain";
+      refreshGhost();
+    });
+    ta.addEventListener("keydown", (e) => { e.stopPropagation(); });
+    ta.addEventListener("keyup", (e) => { e.stopPropagation(); });
+    ta.addEventListener("input", () => { ta.scrollTop = ta.scrollHeight; });
+  }
+}
+function refreshGhost() {
+  const g = document.getElementById("ghost-ink");
+  if (!g) return;
+  const t = (document.getElementById("writing") || {}).value || "";
+  g.textContent = t;
+}
+
+
+
+
+
+
+
+
+
+/* ==== js_6_ending.js ==== */
+/* ============================ 35. 结局 ============================ */
+function startEnding() {
+  UI.st = "ending";
+  const pu = document.getElementById("paper-ui");
+  if (pu) pu.classList.add("on");
+  setPage("ending", {});
+  script([
+    { at: 0.45, html: "这回，量准了。", css: "late" },
+    { at: 1.75, html: "她扶着柜台，鞋跟抬起来一点点。", css: "late" },
+    { at: 1.55, html: "我没说。她也没说。笔在纸背上，轻轻地划了一下。", css: "late" },
+    { at: 2.20, html: "还是我高。", css: "big" },
+  ], () => { });
+  setTimeout(() => {
+    const el = document.getElementById("endline");
+    if (el) { el.textContent = "（一声很轻的铅笔划过纸背的声音）"; el.style.opacity = 1; }
+  }, 8200);
+  setTimeout(() => { const b = document.getElementById("em-next"); if (b) b.style.display = "inline-block"; }, 9600);
+}
+function drawEndingBackdrop(dt) {
+  ctx.fillStyle = "#07080a";
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(620, 380, 30, 620, 380, 520);
+  g.addColorStop(0, "rgba(70,120,80,0.20)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 柜台
+  ctx.fillStyle = "#1d1610";
+  ctx.fillRect(120, 420, 420, 130);
+  px(120, 420, 420, 5, "#4a3426");
+  // 旧投信口
+  const x = 300, y = 300, w = 110, h = 46;
+  px(x - 8, y - 8, w + 16, h + 16, "#160f0a");
+  px(x, y, w, h, "#0a0705");
+  px(x, y + 12, w, 24, "#3f423f");
+  // 信封飞入
+  if (UI.endingPhase >= 1 && UI.endingPhase < 2) {
+    const t = clamp((UI.endingT || 0) / 0.6, 0, 1);
+    drawEnvelope(lerp(520, 355, t), lerp(520, 330, t), -0.4 + t * 0.3);
+  }
+  if (UI.endingPhase === 2) drawEnvelope(355, 330, 0.1);
+  // 铅笔的小波纹
+  if (UI.endingPhase >= 2) {
+    const t = (G.play * 1.6) % 1;
+    ctx.strokeStyle = `rgba(220,210,180,${0.4 * (1 - t)})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(355, 324, 30 + t * 54, 0, Math.PI * 2); ctx.stroke();
+  }
+}
+
+/* ==== js_8_minigames.js ==== */
+/* ============================ 23. 船棚：照见刻痕 ============================ */
+const GRAIN = (() => {
+  const r = mulberry32(1207);
+  const lines = [];
+  for (let i = 0; i < 90; i++) {
+    const pts = [];
+    const x0 = r() * 300;
+    const ph = r() * 6.28, amp = 1 + r() * 3.5, fr = 0.02 + r() * 0.03;
+    for (let x = -180; x <= 180; x += 15) pts.push([x, Math.sin(x * fr + ph) * amp]);
+    lines.push({ x0, pts, w: r() > 0.8 ? 2 : 1, a: 0.25 + r() * 0.5 });
+  }
+  const knots = [];
+  for (let i = 0; i < 6; i++) knots.push({ x: (r() - .5) * 316, y: (r() - .5) * 500, rx: 3 + r() * 5, ry: 8 + r() * 12 });
+  return { lines, knots };
+})();
+
+function openZoom() {
+  UI.st = "zoom";
+  G.lampAngle = 58;
+  G.rubbing = 0;
+  G.zx = { dragging: false, fin: 0 };
+  G.zoomHintT = 0;
+  mark("zoomSeen");
+}
+function litAmount() {
+  const a = G.lampAngle;
+  return 0.05 + 0.95 * Math.exp(-(a * a) / (2 * 12 * 12));
+}
+function updateZoom(dt) {
+  G.zoomHintT += dt;
+  const k = keys.left ? -1 : keys.right ? 1 : 0;
+  if (k) G.lampAngle = clamp(G.lampAngle + k * 46 * dt, 0, 105);
+  if (G.zx && G.zx.fin > 0) {
+    G.zx.fin += dt;
+    if (G.zx.fin > 1.6) afterZoom();
+    return;
+  }
+  const lit = litAmount();
+  const atTarget = G.lampAngle < 9;
+  const holding = (keys.e || (G.zx && G.zx.dragging));
+  const dtF = Math.max(dt, 1 / 60);
+  if (atTarget && holding) {
+    G.rubbing = Math.min(1, G.rubbing + 0.55 * dtF);
+    if (G.rubbing >= 1) finishRubbing();
+  } else if (G.rubbing < 1) {
+    G.rubbing = Math.max(0, G.rubbing - 0.3 * dtF);
+  }
+  if (pressed("e") && !atTarget) {
+    toast(posPrecise() ? "再转一点点，让光正对着桌腿。" : "光偏了。刻痕淡下去了。");
+  }
+}
+function posPrecise() { return G.lampAngle < 22; }
+function finishRubbing() {
+  G.imprint = true;
+  G.phase = "P7_DRAFT";
+  G.rubbing = 1;
+  if (!G.zx) G.zx = {};
+  G.zx.fin = 0.0001;
+  toast("拓下来了");
+}
+function afterZoom() {
+  UI.st = "free";
+  G.zx = null;
+  const a = G.epoch;
+  G.fade = 0;
+  G.timer = (dt) => {
+    G.timerT = (G.timerT || 0) + dt;
+    if (G.timerT > 0.5) {
+      G.timer = null; G.timerT = 0;
+      walkToThen([[1210, 636], [1210, 600, 70]], () => {
+        setScene("street", { x: 1372, y: 650, dir: "down" });
+      timeOfDay = "dusk";
+        G.fade = 1;
+        UI.narrate("拓纸还带着一点手的温度。两排铅笔道印在纸上，一长一短。\n船棚外头，天已经黑透了。");
+        UI.onResolve = () => {
+          if (G.axiuHere) UI.narrate("阿绣已经不在船棚里了——她的铺子门口还亮着灯。");
+          toast("回邮局，把信写完");
+        };
+      });
+    }
+  };
+  setupShedTargets();
+}
+/* ---------- 画 ---------- */
+function drawZoom(dt) {
+  // 底色：木纹墙
+  ctx.fillStyle = "#33221a";
+  ctx.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 120) {
+    ctx.fillStyle = (x / 120) % 2 ? "#3a2718" : "#402c1b";
+    ctx.fillRect(x, 0, 119, H);
+    ctx.fillStyle = "rgba(14,9,5,0.85)";
+    ctx.fillRect(x + 119, 0, 2, H);
+  }
+  const lit = litAmount();
+  // 木纹
+  for (const l of GRAIN.lines) {
+    ctx.strokeStyle = `rgba(18,11,6,${0.55 * l.a * (0.45 + lit * 0.55)})`;
+    ctx.lineWidth = l.w;
+    ctx.beginPath();
+    for (let i = 0; i < l.pts.length; i++) {
+      const px2 = l.x0 + l.pts[i][0], py2 = l.pts[i][1] * 1.2 + 250;
+      if (i === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+    }
+    ctx.stroke();
+  }
+  for (const k of GRAIN.knots) {
+    ctx.strokeStyle = `rgba(16,10,5,${0.5 * (0.45 + lit * 0.55)})`;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.ellipse(k.x * 1.5 + 60, k.y * 1.1 + 300, k.rx + i * 3, k.ry + i * 5, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  // 旧锯口
+  const sx = 226, sy = 396;
+  ctx.fillStyle = "#0f0804";
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.lineTo(sx + 516, sy - 8);
+  ctx.lineTo(sx + 506, sy + 22);
+  ctx.lineTo(sx + 18, sy + 28);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(150,110,70,0.45)";
+  ctx.beginPath();
+  ctx.moveTo(sx + 2, sy + 1); ctx.lineTo(sx + 514, sy - 6); ctx.lineTo(sx + 512, sy - 3); ctx.lineTo(sx + 4, sy + 4); ctx.fill();
+  for (let i = 0; i < 34; i++) px(sx + 20 + i * 15, sy + 24 + Math.sin(i) * 2, 2, 2 + (i % 3), "rgba(120,84,50,0.7)");
+  // 两排铅笔道
+  ctx.save();
+  ctx.globalAlpha = 0.07 + 0.93 * clamp((lit - 0.18) / 0.82, 0, 1);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#4c4844"; ctx.lineWidth = 3.5;
+  for (const x of [296, 344, 392]) { ctx.beginPath(); ctx.moveTo(x, 252); ctx.lineTo(x, 378); ctx.stroke(); }
+  ctx.strokeStyle = "#6a6662"; ctx.lineWidth = 1;
+  for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.moveTo(292 + i, 258 + i * 10); ctx.lineTo(300 + i, 258 + i * 10); ctx.stroke(); }
+  ctx.strokeStyle = "#4c4844"; ctx.lineWidth = 3.5;
+  for (const x of [560, 604, 648]) { ctx.beginPath(); ctx.moveTo(x, 268 + (x - 560) * 0.03); ctx.lineTo(x + 2, 378); ctx.stroke(); }
+  // 右排末端：一小段踮起来的虚痕
+  ctx.strokeStyle = "#8b8783"; ctx.lineWidth = 2;
+  ctx.setLineDash([3, 3]);
+  ctx.globalAlpha *= 0.6;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(676 + i * 3, 352 - i * 6); ctx.lineTo(686 + i * 3, 349 - i * 6); ctx.stroke(); }
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // 光斑
+  const lx = 560, ly = 96;
+  const a = G.lampAngle * Math.PI / 180;
+  const hx = lx + Math.sin(a) * 300, hy = ly + Math.cos(a) * 470;
+  const g = ctx.createRadialGradient(hx, hy, 10, hx, hy, 330);
+  g.addColorStop(0, `rgba(255,234,176,${0.42 * lit + 0.03})`);
+  g.addColorStop(0.5, `rgba(255,210,140,${0.18 * lit})`);
+  g.addColorStop(1, "rgba(255,200,120,0)");
+  ctx.globalCompositeOperation = "lighter";
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(hx, hy, 230, 290, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  const vg = ctx.createRadialGradient(hx, hy, 90, hx, hy, 760);
+  vg.addColorStop(0, "rgba(6,4,2,0)");
+  vg.addColorStop(1, "rgba(6,4,2,0.7)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+  drawBigLamp(lx, ly, a);
+  drawRubSheet();
+
+  // 操作条
+  ctx.save();
+  ctx.fillStyle = "rgba(10,8,6,0.72)";
+  rrect(ctx, 24, H - 82, W - 48, 62, 8); ctx.fill();
+  ctx.strokeStyle = "rgba(232,220,196,0.18)"; ctx.stroke();
+  ctx.fillStyle = "#f3ecdc"; ctx.font = F(15); ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  ctx.fillText("← / →（或按住鼠标左右拖）转动台灯　　按住 E（或按住鼠标左键）拓印", 48, H - 58);
+  const prog = G.rubbing;
+  const bx = 48, by = H - 42, bw = 300, bh = 8;
+  px(bx, by, bw, bh, "rgba(255,255,255,0.12)");
+  px(bx, by, bw * prog, bh, "#e0b23c");
+  ctx.font = F(12); ctx.fillStyle = "rgba(232,220,196,0.7)";
+  let hint;
+  if (G.zx && G.zx.fin > 0) hint = "拓下来了。";
+  else if (G.lampAngle < 9) hint = "光正照着。按住 E，开始拓。";
+  else if (posPrecise()) hint = "再转一点点。";
+  else hint = "刻痕淡下去了。把光转回桌腿上。";
+  ctx.fillText(hint, bx + bw + 20, H - 37);
+  // 角度指示
+  ctx.textAlign = "right";
+  ctx.fillStyle = "rgba(232,220,196,0.5)";
+  ctx.fillText("亮", W - 48, H - 58);
+  const ax0 = W - 200, ay0 = H - 58;
+  px(ax0, ay0 - 1, 150, 2, "rgba(255,255,255,0.15)");
+  px(ax0 + 150 * (1 - clamp(G.lampAngle / 105, 0, 1)), ay0 - 6, 2, 12, "#ffe3a2");
+  ctx.restore();
+}
+function drawBigLamp(x, y, a) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.fillStyle = "#4a4f52"; ctx.fillRect(-3, -140, 6, 146);
+  ctx.fillStyle = "#3f4a4d";
+  ctx.beginPath(); ctx.moveTo(-46, 32); ctx.lineTo(-20, -34); ctx.lineTo(20, -34); ctx.lineTo(46, 32); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#56636a";
+  ctx.beginPath(); ctx.moveTo(-46, 32); ctx.lineTo(-20, -34); ctx.lineTo(-6, -34); ctx.lineTo(-24, 32); ctx.closePath(); ctx.fill();
+  const gl = ctx.createRadialGradient(0, 28, 2, 0, 28, 24);
+  gl.addColorStop(0, "#fffbe6"); gl.addColorStop(1, "rgba(255,240,180,0)");
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 26, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#c9c2a8"; ctx.fillRect(-2, 14, 4, 10);
+  ctx.restore();
+}
+function drawRubSheet() {
+  const w = 196, h = 124, x = 700, y = 358;
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate(-0.05);
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-w / 2 + 3, -h / 2 + 4, w, h);
+  ctx.fillStyle = "rgba(246,238,219,0.95)"; ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.strokeStyle = "#c9bda2"; ctx.lineWidth = 1; ctx.strokeRect(-w / 2 + .5, -h / 2 + .5, w - 1, h - 1);
+  ctx.fillStyle = "#6b6258"; ctx.font = F(11); ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("拓　　纸", -w / 2 + 10, -h / 2 + 7);
+  ctx.strokeStyle = "rgba(60,50,40,0.25)"; ctx.strokeRect(-w / 2 + 12, -h / 2 + 26, w - 24, h - 38);
+  const r = G.rubbing;
+  const sets = [[-52, -30, -8], [34, 52, 70]];
+  for (let s = 0; s < 2; s++) {
+    const prog = clamp(r * 2 - s, 0, 1);
+    if (prog <= 0) continue;
+    for (const xx of sets[s]) {
+      const top = -h / 2 + 34, bot = top + prog * (h - 52);
+      ctx.strokeStyle = `rgba(70,66,62,${0.35 + 0.6 * prog})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(xx, top); ctx.lineTo(xx + (s === 1 ? (xx - 34) * 0.04 : 0), bot); ctx.stroke();
+      ctx.fillStyle = `rgba(90,86,82,${0.12 * prog})`;
+      ctx.fillRect(xx - 2, top, 5, bot - top);
+    }
+  }
+  if (r > 0.55) {
+    ctx.strokeStyle = `rgba(110,105,100,${(r - 0.55) * 2})`;
+    ctx.setLineDash([2, 2]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(74, -h / 2 + 96); ctx.lineTo(82, -h / 2 + 96); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+
+/* ============================ 24. 量身高 ============================ */
+const ME = { barY: 236, confirmT: -1, tiptoe: false, tipT: 0, done: false, drawn: false, lock: 0, t: 0, drag: false, snapY: 0 };
+const ME_TOP = 190, ME_BOT = 346;
+function openMeasure() {
+  UI.st = "measure";
+  ME.t = 0; ME.barY = 236; ME.confirmT = -1; ME.tiptoe = false; ME.tipT = 0;
+  ME.done = false; ME.drawn = false; ME.lock = 0; ME.drag = false;
+  G.hint = "拖动横杆（鼠标或 ↑ ↓），对准她的头顶，再按 E 确认。";
+}
+function updateMeasure(dt) {
+  ME.t += dt;
+  if (ME.lock > 0) ME.lock -= dt;
+  const sp = (keys.up ? -1 : 0) + (keys.down ? 1 : 0);
+  if (sp && !ME.done && ME.lock <= 0) ME.barY = clamp(ME.barY + sp * 120 * dt, ME_TOP, ME_BOT);
+  if (!ME.done && !ME.tiptoe && ME.barY < ME.headTop + 16) {
+    ME.tiptoe = true; ME.tipT = 0; ME.lock = 0.75;
+  }
+  if (ME.tiptoe) ME.tipT += dt;
+  if (ME.confirmT >= 0 && !ME.done) {
+    ME.confirmT += dt;
+    if (ME.confirmT > 0.75 && !ME.drawn) { ME.drawn = true; ME.snapY = Math.min(ME.barY, ME.headTop); }
+    if (ME.confirmT > 2.3) finishMeasure();
+  } else if (pressed("e") && !ME.done && ME.lock <= 0) {
+    ME.confirmT = 0;
+    const msgs = ["……", "她没说话。", "别动。"];
+    G.hint = msgs[(Math.random() * msgs.length) | 0];
+  }
+}
+
+function finishMeasure() {
+  ME.done = true;
+  G.measured = true;
+  G.phase = "P10_BELATED";
+  UI.st = "free";
+  setScene("tailor", { x: 470, y: 640, dir: "up" });
+  player.frozen = false;
+  G.axLetter = true;
+  timeOfDay = "dusk";
+  applyMode();
+  setupSceneLayout();
+  const sp = { speaker: "阿绣", speakerBg: "#b3435c" };
+  UI.say("……", sp);
+  UI.onResolve = () => {
+    UI.say("她把卷尺拉回去，咔嗒一收，别回围裙上。", { narr: true });
+    UI.say("站平了量，才准。", sp);
+    UI.onResolve = () => {
+      UI.say("她走到裁布台那头，从抽屉里抽出一张信纸。铅笔秃了，在鞋跟上蹭了两下。\n她写字的时候，背挺得很直。", { narr: true });
+      UI.onResolve = () => {
+        UI.say("写完了，她把信纸对折，塞进信封，递到我手里。\n信封正面只写了一行字：「还是我高。」", { narr: true });
+        UI.onResolve = () => {
+          UI.say("送去旧投信口。别放错了。", sp);
+          UI.onResolve = () => {
+            UI.say("门外有人喊：「绣姨，好了没——」", { narr: true });
+            UI.onResolve = () => {
+              UI.say("来啦——", sp);
+              UI.onResolve = () => {
+                UI.say("她应了一声，转身去踩缝纫机。踏板一响，针脚又密起来了。", { narr: true });
+                G.readReply = true;
+                G.axLetter = false;
+                toast("把回信送回邮局的旧投信口");
+              };
+            };
+          };
+        };
+      };
+    };
+  };
+}
+
+function drawMeasure(dt) {
+  ctx.fillStyle = "#241c15";
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "rgba(92,68,46,0.92)"); g.addColorStop(1, "rgba(38,28,20,0.96)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 背景：铺子里模糊的布条
+  for (let i = 0; i < 6; i++) px(120 + i * 26, 30, 18, 140, `rgba(207,123,116,${0.06 + i * 0.015})`);
+  px(60, 60, 140, 110, "rgba(240,200,150,0.10)");
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.fillRect(0, 430, W, 110);
+  // 玩家（侧影拿尺）
+  spriteAt(PLAYER_SPR.side[0], 300, 300, false);
+  // 阿绣侧面
+  drawAxiuSide(560, 360);
+  // 柜台
+  px(400, 300, 430, 140, "#5a3b25");
+  px(400, 300, 430, 6, "#d8b48a");
+  px(400, 306, 430, 3, "#b08a62");
+  px(440, 340, 90, 30, "#e8dcc0");
+  // 卷尺
+  ctx.strokeStyle = "#e0b23c"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(636, 302); ctx.quadraticCurveTo(470, 342, 330, 340); ctx.stroke();
+  ctx.strokeStyle = "#b8912c"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(636, 302); ctx.quadraticCurveTo(470, 342, 330, 340); ctx.stroke();
+  px(318, 333, 20, 11, "#c9a03c");
+  // 横杆
+  if (!ME.done || ME.drawn) {
+    const y = ME.done ? ME.snapY : ME.barY;
+    ctx.strokeStyle = "#e8c060"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(330, y); ctx.lineTo(598, y); ctx.stroke();
+    ctx.strokeStyle = "#a8873a"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(330, y + 2); ctx.lineTo(598, y + 2); ctx.stroke();
+    px(588, y - 9, 4, 20, "#f2d47a");
+    px(582, y - 2, 24, 3, "#f2d47a");
+    px(318, y - 6, 18, 12, "#f3cba6");
+  }
+  // 量出来的刻度
+  if (ME.drawn) {
+    ctx.strokeStyle = "rgba(40,30,20,0.9)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(598, ME.snapY); ctx.lineTo(660, ME.snapY - 46); ctx.stroke();
+    ctx.fillStyle = "#f3ecdc"; ctx.font = F(13); ctx.textAlign = "left";
+    ctx.fillText("——", 664, ME.snapY - 44);
+  }
+  // UI
+  ctx.font = F(13); ctx.fillStyle = "rgba(232,220,196,0.75)"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("次日 · 阿绣裁缝", 26, 22);
+  ctx.font = F(11); ctx.fillStyle = "rgba(232,220,196,0.35)"; ctx.textAlign = "right";
+  for (let i = 0; i < 6; i++) ctx.fillText((150 - i * 10) + "", 314, 200 + i * 34);
+  if (ME.confirmT < 0 && !ME.done) {
+    const hint = G.hint;
+    ctx.font = F(16);
+    const w = ctx.measureText(hint).width + 40;
+    ctx.fillStyle = "rgba(18,16,15,0.8)";
+    rrect(ctx, W / 2 - w / 2, H - 74, w, 38, 6); ctx.fill();
+    ctx.fillStyle = "#f3ecdc"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(hint, W / 2, H - 54);
+  }
+  if (ME.confirmT > 2) {
+    ctx.fillStyle = `rgba(0,0,0,${clamp((ME.confirmT - 2) / 0.3, 0, 1)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+function drawAxiuSide(x, feetY) {
+  const tip = ME.done ? 0 : (ME.tiptoe ? easeInOut(ME.tipT / 0.5) * 5.5 : 0);
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath(); ctx.ellipse(x + 14, feetY + 4, 62, 10, 0, 0, Math.PI * 2); ctx.fill();
+  const footLift = tip * 1.6;
+  // 鞋
+  ctx.fillStyle = "#2b2420";
+  ctx.beginPath();
+  ctx.moveTo(x - 6, feetY - footLift); ctx.lineTo(x + 74, feetY - 2 - footLift);
+  ctx.lineTo(x + 78, feetY - 16 - footLift); ctx.lineTo(x + 60, feetY - 20 - footLift);
+  ctx.lineTo(x + 22, feetY - 18 - footLift); ctx.lineTo(x - 4, feetY - 9 - footLift);
+  ctx.closePath(); ctx.fill();
+  px(x + 50, feetY - 14 - footLift, 14, 2, "#e8d7b0");
+  // 裙
+  ctx.fillStyle = "#4c5851";
+  ctx.beginPath(); ctx.moveTo(x - 2, feetY - 12 - footLift); ctx.lineTo(x + 76, feetY - 14 - footLift); ctx.lineTo(x + 70, 302); ctx.lineTo(x + 2, 302); ctx.closePath(); ctx.fill();
+  // 围裙
+  ctx.fillStyle = "#b3435c";
+  ctx.beginPath(); ctx.moveTo(x + 6, 366); ctx.lineTo(x + 74, 364); ctx.lineTo(x + 70, 300); ctx.lineTo(x + 2, 302); ctx.closePath(); ctx.fill();
+  px(x + 16, 322, 26, 14, "#9a3449");
+  px(x + 62, 300, 8, 8, "#e0b23c");
+  // 上身
+  ctx.fillStyle = "#d9949f";
+  ctx.beginPath(); ctx.moveTo(x, 304); ctx.lineTo(x + 70, 302); ctx.lineTo(x + 62, 240); ctx.lineTo(x + 8, 238); ctx.closePath(); ctx.fill();
+  px(x + 8, 252, 46, 46, "#e8aeb6");
+  // 手臂扶柜台
+  ctx.fillStyle = "#d9949f";
+  ctx.beginPath(); ctx.moveTo(x + 8, 244); ctx.lineTo(x + 22, 242); ctx.lineTo(x + 84, 284); ctx.lineTo(x + 78, 296); ctx.lineTo(x + 4, 262); ctx.closePath(); ctx.fill();
+  px(x + 78, 282, 14, 12, "#f3cba6");
+  // 颈
+  px(x + 26, 228, 20, 14, "#f3cba6");
+  // 头（侧脸朝右）
+  const headTop = 188 - tip;
+  ctx.fillStyle = "#f3cba6";
+  ctx.beginPath(); ctx.ellipse(x + 34, headTop + 30, 25, 30, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 57, headTop + 26); ctx.lineTo(x + 64, headTop + 34); ctx.lineTo(x + 56, headTop + 39); ctx.fill();
+  px(x + 50, headTop + 45, 7, 1, "#a8636a");
+  px(x + 45, headTop + 26, 4, 3, "#241c16");
+  px(x + 42, headTop + 21, 10, 1, "#4a3a2c");
+  ctx.fillStyle = "#ecc09a";
+  ctx.beginPath(); ctx.ellipse(x + 12, headTop + 30, 6, 9, 0, 0, Math.PI * 2); ctx.fill();
+  // 头发
+  ctx.fillStyle = "#5e3d28";
+  ctx.beginPath(); ctx.ellipse(x + 30, headTop + 16, 28, 18, 0, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + 8, headTop + 34, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#4a2f1e";
+  ctx.beginPath(); ctx.arc(x + 4, headTop + 12, 11, 0, Math.PI * 2); ctx.fill();
+  px(x + 4, headTop + 10, 6, 2, "#f2e6cf");
+  ctx.restore();
+  ME.headTop = 188 - tip - 2;
+}
+
+
+
+/* ==== js_9_main.js ==== */
+/* ============================ 25. 选项 / 鼠标 ============================ */
+function updateChoice(dt) {
+  const ch = UI.choice;
+  ch.t += dt;
+  if (pressed("up")) ch.sel = (ch.sel + ch.opts.length - 1) % ch.opts.length;
+  if (pressed("down")) ch.sel = (ch.sel + 1) % ch.opts.length;
+  if (canvas._hoverChoice !== undefined && canvas._hoverChoice !== null && canvas._hoverChoice !== ch.sel) ch.sel = canvas._hoverChoice;
+  let pick = -1;
+  if (pressed("e")) pick = ch.sel;
+  else if (canvas._clickChoice !== undefined && canvas._clickChoice !== null) pick = canvas._clickChoice;
+  canvas._clickChoice = null;
+  if (pick >= 0 && pick < ch.opts.length) {
+    const cb = ch.cb;
+    UI.choice = null; UI.st = "free";
+    cb(pick);
+  }
+}
+function choiceRects() {
+  const ch = UI.choice;
+  if (!ch) return [];
+  const out = [];
+  const f = F(17);
+  ctx.font = f;
+  const w = Math.max(...ch.opts.map(o => ctx.measureText(o).width)) + 64;
+  const h = ch.opts.length * 46 + 24;
+  const x = W / 2 - w / 2, y = H - 168 - h;
+  out.push({ x, y, w, h });
+  for (let i = 0; i < ch.opts.length; i++) out.push({ x: x + 10, y: y + 14 + i * 46, w: w - 20, h: 40, i });
+  return out;
+}
+function drawChoice(dt) {
+  const ch = UI.choice;
+  const rs = choiceRects();
+  if (!rs.length) return;
+  const r = rs[0];
+  ctx.save();
+  ctx.fillStyle = "rgba(16,14,13,0.88)";
+  rrect(ctx, r.x, r.y, r.w, r.h, 8); ctx.fill();
+  ctx.strokeStyle = "rgba(232,220,196,0.25)"; ctx.stroke();
+  ctx.font = F(17); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (let i = 1; i < rs.length; i++) {
+    const o = rs[i];
+    if (ch.sel === i - 1) {
+      ctx.fillStyle = "rgba(240,210,140,0.14)";
+      rrect(ctx, o.x, o.y, o.w, o.h, 5); ctx.fill();
+      ctx.fillStyle = "#f3d27a";
+      ctx.fillText("▸", o.x + 14, o.y + o.h / 2);
+    }
+    ctx.fillStyle = ch.sel === i - 1 ? "#f6efdc" : "#c8bda6";
+    ctx.fillText(ch.opts[i - 1], o.x + 36, o.y + o.h / 2 + 1);
+  }
+  ctx.restore();
+}
+
+/* ============================ 26. 指针 ============================ */
+function pointerDown(p) {
+  if (UI.st === "choice") {
+    for (const r of choiceRects()) if (r.i !== undefined && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) canvas._clickChoice = r.i;
+  }
+  if (UI.st === "zoom" && G.zx && !(G.zx.fin > 0)) { G.zx.dragging = true; zoomByPoint(p); }
+  if (UI.st === "measure" && !ME.done && ME.lock <= 0) { ME.drag = true; meByPoint(p); }
+}
+function pointerMove(p) {
+  if (UI.st === "choice") {
+    canvas._hoverChoice = null;
+    for (const r of choiceRects()) if (r.i !== undefined && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) canvas._hoverChoice = r.i;
+  }
+  if (UI.st === "zoom" && G.zx && G.zx.dragging) zoomByPoint(p);
+  if (UI.st === "measure" && ME.drag && !ME.done && ME.lock <= 0) meByPoint(p);
+}
+function pointerUp() {
+  if (UI.st === "zoom" && G.zx) G.zx.dragging = false;
+  if (UI.st === "measure") ME.drag = false;
+}
+function zoomByPoint(p) {
+  const lx = 560, ly = 96;
+  const dx = p.x - lx, dy = Math.max(60, p.y - ly);
+  const ang = Math.abs(Math.atan2(dx, dy) * 180 / Math.PI);
+  G.lampAngle = clamp(ang, 0, 105);
+}
+function meByPoint(p) { ME.barY = clamp(p.y, ME_TOP, ME_BOT); }
+canvas.addEventListener("pointerdown", (e) => { canvas.focus(); if (e.button !== 0) return; e.preventDefault(); pointerDown(toLogical(e)); });
+canvas.addEventListener("pointermove", (e) => pointerMove(toLogical(e)));
+window.addEventListener("pointerup", () => pointerUp());
+canvas.addEventListener("pointerleave", () => pointerUp());
+
+/* ============================ 27. 主循环 ============================ */
+let last = 0, acc = 0;
+const STEP = 1 / 60;
+let lastDt = STEP;
+function loop(ts) {
+  window.__starts = (window.__starts || 0) + 1;
+  if (!last) last = ts;
+  let dt = (ts - last) / 1000;
+  last = ts;
+  if (dt > 0.1) dt = 0.1;
+  lastDt = dt;
+  acc += dt;
+  let guard = 0;
+  try { while (acc >= STEP && guard < 6) { update(STEP); consume(); acc -= STEP; guard++; window.__steps = (window.__steps || 0) + 1; } } catch (e) {
+    window.__errs = (window.__errs || 0) + 1; window.__lastErr = String(e && e.stack || e); window.__errs = (window.__errs || 0) + 1; window.__lastErr = String(e && e.stack || e); throw e; }
+  if (guard >= 6) acc = 0;
+  render(dt);
+  consume();
+  requestAnimationFrame(loop);
+}
+function update(dt) {
+  G.play += dt;
+  updateScript(dt);
+  if (G.fade > 0) G.fade = Math.max(0, G.fade - dt * 2.0);
+  if (G.nightFade > 0) G.nightFade = Math.max(0, G.nightFade - dt * 0.9);
+  switch (UI.st) {
+    case "free":
+      if (enterMode.t > 0) { enterMode.t -= dt; if (enterMode.t <= 0) applyMode(); }
+      if (walker) { updateWalker(dt); G.near = null; }
+      else if (G.timer) { G.timer(dt); G.near = null; }
+      else {
+        updateEntering(dt);
+        updateFree(dt);
+        if (!entering) {
+          G.near = findInteraction();
+          if (pressed("e") && G.near) interact(G.near);
+        } else G.near = null;
+      }
+      break;
+    case "dialogue": drawDialogue(dt); if (pressed("e")) advanceDialogue(); break;
+    case "choice": updateChoice(dt); break;
+    case "zoom": updateZoom(dt); break;
+    case "measure": updateMeasure(dt); break;
+    case "paper": break;
+    case "ending": break;
+  }
+  if (G.toast) G.toast.t += dt;
+  canvas.classList.toggle("riding", UI.st === "zoom" || UI.st === "measure");
+}
+function updateFree(dt) {
+
+  if (player.lock > 0) { player.lock -= dt; player.moving = false; return; }
+  let ix = 0, iy = 0;
+  if (keys.left) ix -= 1;
+  if (keys.right) ix += 1;
+  if (keys.up) iy -= 1;
+  if (keys.down) iy += 1;
+  if (ix || iy) {
+    const L = Math.hypot(ix, iy);
+    ix /= L; iy /= L;
+    if (Math.abs(ix) > Math.abs(iy)) player.dir = ix > 0 ? "right" : "left";
+    else player.dir = iy > 0 ? "down" : "up";
+    movePlayer(ix * player.speed * dt, iy * player.speed * dt);
+    player.moving = true;
+    player.walk += dt * 9;
+  } else { player.moving = false; player.walk = 0; }
+  if (!entering) updateCam(dt);
+}
+
+const CAM_BOUNDS = {
+  street: { x0: 480, x1: 1600, y0: 660, y1: 790 },
+  post: { x0: 750, x1: 750, y0: 590, y1: 596 },
+  tailor: { x0: 735, x1: 735, y0: 656, y1: 664 },
+  shed: { x0: 1020, x1: 1020, y0: 640, y1: 646 },
+};
+function camTarget() {
+  const b = CAM_BOUNDS[scene] || CAM_BOUNDS.street;
+  return { x: clamp(player.x, b.x0, b.x1), y: clamp(player.y + 6, b.y0, b.y1) };
+}
+function updateCam(dt) {
+  const t = camTarget();
+  cam.x = lerp(cam.x, t.x, clamp(dt * 8, 0, 1));
+  cam.y = lerp(cam.y, t.y, clamp(dt * 8, 0, 1));
+}
+function camSnap() { const t = camTarget(); cam.x = t.x; cam.y = t.y; }
+/* ============================ 28. 主渲染 ============================ */
+function render(dt) {
+  beginFrame();
+  switch (scene) {
+    case "street": drawStreet(dt); break;
+    case "post": drawPost(dt); break;
+    case "tailor": drawTailor(dt); break;
+    case "shed": drawShed(dt); break;
+  }
+  if (G.fade > 0) {
+    ctx.save();
+    ctx.setTransform(DPR * VIEW.sc, 0, 0, DPR * VIEW.sc, DPR * VIEW.ox, DPR * VIEW.oy);
+    ctx.fillStyle = `rgba(6,6,8,${G.fade})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+  if (UI.st === "zoom") drawZoom(dt);
+  if (UI.st === "measure") drawMeasure(dt);
+  if (UI.st === "choice") drawChoice(dt);
+  if (UI.st === "dialogue") drawDialogue(dt);
+  if (UI.st === "ending") drawEndingBackdrop(dt);
+  if (UI.st === "free" || UI.st === "choice") {
+    drawObjective(dt);
+    drawToast(dt);
+  }
+}
+
+/* ============================ 29. 启动 ============================ */
+function restartGame() {
+  stopScript();
+  G.epoch++;
+  newGame();
+  UI.reset();
+  UI.letterClosed = false;
+  scene = "street";
+  timeOfDay = "dusk";
+  entering = null;
+  player.speed = 96; player.lock = 0; player.frozen = false; player.moving = false;
+  setScene("street", { x: 985, y: 720, dir: "down" });
+  G.fade = 1;
+  cam.x = 985; cam.y = 720;
+  document.getElementById("paper-ui").classList.remove("on");
+  document.getElementById("ending-card").classList.remove("show");
+  const el = document.getElementById("endline"); if (el) el.style.opacity = 0;
+  document.querySelectorAll("#paper-ui .letter").forEach(el => { el.style.display = "none"; });
+  const w = document.getElementById("writing"); if (w) w.value = "";
+  const g = document.getElementById("ghost-ink"); if (g) g.textContent = "";
+  const fi = document.getElementById("final-ink"); if (fi) { fi.textContent = ""; fi.style.opacity = 0; }
+  const d = document.getElementById("df-done"); if (d) d.disabled = true;
+  document.querySelectorAll("#paper-ui .vchoice").forEach(b => b.classList.remove("picked"));
+
+}
+function boot() {
+
+  resize();
+  window.addEventListener("resize", resize);
+  bindPage();
+  requestAnimationFrame((ts) => { last = ts; restartGame(); requestAnimationFrame(loop); });
+}
+
+
+boot();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+</body>
+</html>
+
+
+
+

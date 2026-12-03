@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>理工男模拟器 · STEM Life Simulator</title>
+<link rel="stylesheet" href="/fun/_embed.css">
+<script>(function(){try{if(decodeURIComponent(location.hash.replace("#",""))!=="play"){location.replace("/fun/#engineer-simulator");}}catch(e){}})();</script>
+<style>
+  :root{
+    --bg:#0a0e14; --panel:#10161f; --panel2:#141c28; --line:#1e2937;
+    --fg:#d7e2ea; --dim:#7a8ba0; --green:#3ddc84; --green2:#00e676;
+    --gold:#ffd54f; --red:#ff6b6b; --blue:#4fc3f7;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 70% -10%, rgba(61,220,132,.08), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(79,195,247,.06), transparent 60%),
+      var(--bg);
+    color:var(--fg);
+    font-family:'Cascadia Code','JetBrains Mono',Consolas,'Courier New','Microsoft YaHei',monospace;
+    line-height:1.7;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 1px, transparent 1px 3px);
+  }
+  #app{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:24px 18px 60px;}
+  header{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:18px; border-bottom:1px solid var(--line); padding-bottom:14px;}
+  header h1{font-size:26px; letter-spacing:2px;}
+  header h1 .acc{color:var(--green);}
+  header .sub{color:var(--dim); font-size:12px;}
+  .grid{display:grid; grid-template-columns:1fr 300px; gap:18px; align-items:start;}
+  @media (max-width:860px){ .grid{grid-template-columns:1fr;} }
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:14px; padding:18px;}
+  .agebar{display:flex; align-items:center; gap:14px; margin-bottom:14px; flex-wrap:wrap;}
+  .age{font-size:44px; font-weight:700; color:var(--green2); line-height:1;}
+  .age small{font-size:14px; color:var(--dim); font-weight:400;}
+  .tag{font-size:12px; color:#08130c; background:var(--green); border-radius:999px; padding:3px 10px; font-weight:700;}
+  .money{margin-left:auto; font-size:14px; color:var(--gold);}
+  .money b{font-size:18px;}
+  .scene{background:#0c1219; border:1px dashed #233041; border-radius:10px; padding:14px 16px; margin-bottom:14px; color:#c7d5e2;}
+  .scene .lbl{color:var(--green); font-size:12px; letter-spacing:2px; margin-bottom:6px;}
+  .result{background:rgba(61,220,132,.07); border-left:3px solid var(--green); padding:10px 14px; border-radius:0 8px 8px 0; margin-bottom:14px; color:#b9e8cd; font-size:14px;}
+  .result .who{color:var(--gold); font-weight:700;}
+  .choices{display:flex; flex-direction:column; gap:10px; margin-top:14px;}
+  .choice{
+    text-align:left; cursor:pointer; background:var(--panel2); border:1px solid var(--line); border-radius:10px;
+    padding:10px 14px; color:var(--fg); font:inherit; font-size:14px; line-height:1.6; transition:all .15s ease;
+    display:flex; flex-direction:column; gap:5px;
+  }
+  .choice .clabel{display:flex; align-items:baseline; gap:8px;}
+  .choice .idx{color:var(--green); font-weight:700;}
+  .choice:hover{border-color:var(--green); background:#0f1a12; box-shadow:0 0 18px rgba(61,220,132,.15); transform:translateX(3px);}
+  .choice:active{transform:translateX(1px);}
+  .choice.fate-choice{border-color:rgba(255,107,107,.65); background:rgba(255,107,107,.07);}
+  .choice.fate-choice .idx{color:#ff8a80;}
+  .choice.fate-choice:hover{border-color:#ff6b6b; background:rgba(255,107,107,.12); box-shadow:0 0 18px rgba(255,107,107,.2);}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; padding-left:22px;}
+  .chip{font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid #263247; color:var(--dim);}
+  .chip.up{color:#3ddc84; border-color:rgba(61,220,132,.45);}
+  .chip.down{color:#ff8a80; border-color:rgba(255,138,128,.45);}
+  .chip.money{color:#ffd54f; border-color:rgba(255,213,79,.45);}
+  .chip.fate{color:#ffb74d; border-color:rgba(255,183,77,.55); font-weight:700;}
+  .fate-banner{
+    background:linear-gradient(90deg, rgba(255,183,77,.12), rgba(255,183,77,.03));
+    border:1px solid rgba(255,183,77,.5); color:#ffd54f;
+    border-radius:10px; padding:10px 16px; margin-bottom:14px; font-size:14px; font-weight:700;
+    animation:pulse 2s ease-in-out infinite;
+  }
+  .stat{display:grid; grid-template-columns:64px 1fr 36px; gap:8px; align-items:center; margin-bottom:10px; font-size:13px;}
+  .stat .nm{color:var(--dim);}
+  .track{height:10px; background:#1a2331; border-radius:6px; overflow:hidden; border:1px solid #222e40;}
+  .fill{height:100%; border-radius:6px; transition:width .5s cubic-bezier(.2,.8,.2,1);}
+  .stat .vl{text-align:right; color:var(--fg);}
+  .statmoney .moneybox{grid-column:2/4; color:var(--gold); font-size:12px; text-align:right; line-height:1.8; overflow:visible;}
+  .statmoney{margin-bottom:16px;}
+  .side h3{font-size:13px; color:var(--dim); letter-spacing:2px; margin-bottom:12px; border-bottom:1px solid var(--line); padding-bottom:8px;}
+  .side h3 + .statbox{margin-bottom:14px;}
+  .fambox{font-size:12px; color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:14px; line-height:1.9; background:rgba(255,255,255,.02);}
+  .side .logbox{max-height:340px; overflow:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px;}
+  .help{font-size:12px; color:var(--dim); margin-bottom:14px; border:1px dashed #263247; border-radius:8px; padding:8px 10px; line-height:1.9;}
+  .help summary{cursor:pointer; color:var(--green); font-weight:700;}
+  .logitem{font-size:12px; color:var(--dim); border-left:2px solid #263247; padding-left:8px;}
+  .logitem b{color:var(--green2); font-weight:600;}
+  .hint{color:var(--dim); font-size:12px; margin-top:12px;}
+  .end{text-align:center;}
+  .end .endtitle{font-size:34px; margin:10px 0 6px; color:var(--green2);}
+  .end .kind{display:inline-block; font-size:12px; color:#08130c; background:var(--gold); border-radius:999px; padding:2px 12px; font-weight:700; margin-bottom:14px;}
+  .end .endtext{max-width:640px; margin:0 auto 20px; color:#c7d5e2; font-size:15px;}
+  .btn{border:1px solid var(--green); color:var(--green); background:transparent; border-radius:10px; padding:10px 22px; font:inherit; font-size:14px; cursor:pointer; transition:all .15s;}
+  .btn:hover{background:var(--green); color:#08130c; box-shadow:0 0 20px rgba(61,220,132,.35);}
+  .summary{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:18px 0; text-align:left;}
+  @media (max-width:640px){.summary{grid-template-columns:1fr 1fr;}}
+  .summary .card{background:#0c1219; border:1px solid var(--line); border-radius:10px; padding:12px;}
+  .summary .card b{display:block; font-size:20px; color:var(--green2);}
+  .summary .card span{font-size:12px; color:var(--dim);}
+  .logfull{max-height:65vh; overflow:auto; text-align:left; margin:14px auto; max-width:680px; border-top:1px solid var(--line); padding-top:10px;}
+  .decade{color:var(--green); font-size:12px; letter-spacing:2px; margin:16px 0 6px; opacity:.9;}
+  .logcount{color:var(--dim); font-size:13px; margin-top:16px;}
+  .logcount b{color:var(--gold);}
+  .avatar{font-size:110px; line-height:1; text-align:center; margin:12px 0 4px; filter:drop-shadow(0 0 26px var(--glow, #3ddc84));}
+  .av-bounce{animation:bounce 1.6s ease-in-out infinite;}
+  .av-float{animation:floaty 3s ease-in-out infinite;}
+  .av-spin{animation:spin 7s linear infinite;}
+  .av-pulse{animation:pulse 1.8s ease-in-out infinite;}
+  .av-swing{animation:swing 2.4s ease-in-out infinite;}
+  .av-fade{animation:fadey 4s ease-in-out infinite;}
+  .endtitle{animation:popIn .6s ease-out;}
+  .end-chip{display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid #263247; color:var(--dim); margin:2px;}
+  .end-chip.on{color:var(--gold); border-color:rgba(255,213,79,.5);}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+  @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+  @keyframes swing{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+  @keyframes fadey{0%,100%{opacity:1}50%{opacity:.5}}
+  @keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .cursor{display:inline-block; width:9px; height:16px; background:var(--green); vertical-align:-2px; animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  footer{color:var(--dim); font-size:11px; text-align:center; margin-top:30px;}
+  ::-webkit-scrollbar{width:8px; height:8px;} ::-webkit-scrollbar-thumb{background:#263247; border-radius:4px;} ::-webkit-scrollbar-track{background:transparent;}
+</style>
+</head>
+<body>
+<a class="fun-back" href="/fun/#engineer-simulator" title="返回小玩意列表"><span class="fun-back-arrow">←</span>小玩意</a>
+
+<div id="app">
+  <header>
+    <h1><span class="acc">&gt;</span> 理工男模拟器 <span class="cursor"></span></h1>
+    <div class="sub">STEM Life Simulator · <b style="color:var(--gold)" id="ver">v3.30</b> · 从 0 岁到生命的终点 · 活到几岁由你的选择决定</div>
+  </header>
+  <div id="root"></div>
+  <footer>仅供娱乐 · 理工男浓度测试 | 按 1-6 数字键也可以做选择</footer>
+</div>
+<script>
+(function(){
+'use strict';
+
+/* ================= 纯逻辑（可在 node 中测试） ================= */
+
+const VERSION = 'v3.30';
+
+const STAT_KEYS = ['int','hand','body','social','hair','happy'];
+const STAT_NAMES = {int:'智力', hand:'动手', body:'体质', social:'社交', hair:'发量', happy:'快乐'};
+const STAT_COLORS = {int:'#4fc3f7', hand:'#ffb74d', body:'#81c784', social:'#ba68c8', hair:'#ff8a80', happy:'#fff176'};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* 家庭时间线：孩子/孙辈/重孙/金婚按真实年龄推算；孩子可早逝、可争气可不争气（受养育选择影响） */
+const hasChild = (S) => !!(S.flags.child) && !S.flags.childDead;
+const childAgeOf = (S) => (S.flags.childAge || 0);
+const kidAge = (S) => S.age - childAgeOf(S);                                   // 孩子的年龄
+const hasGrand = (S) => hasChild(S) && S.age >= childAgeOf(S) + (S.flags.childStatus === 'bad' ? 30 : 27); // 不争气的孩子成家更晚
+const hasGreat = (S) => hasChild(S) && S.age >= childAgeOf(S) + 52;            // 重孙出生
+const marriedYears = (S) => S.flags.marriageAge ? S.age - S.flags.marriageAge : 0;
+
+/* ================= 职业化表达：同一件事在不同职业下用对应的说法 ================= */
+function cw(S, map){
+  const c = S.flags.career;
+  return map[c] || map._;
+}
+
+/* ================= 回忆回调：判断主角是否做过某选择 ================= */
+function did(S, label){
+  return S.log.some(l => l.label === label) || S.log.some(l => l.label.indexOf(label) >= 0);
+}
+
+function fmt(n){ return n.toLocaleString('zh-CN'); }
+
+/* ================= 收入与负债系统 =================
+ * 有工作 → 按职业年收入 × 职级系数入账；退休 → 养老金；无业/求学 → 生活开支。
+ * 职级：L1 专员 → L2 骨干 → L3 主管 → L4 经理 → L5 高管（升职/跳槽涨级，裁员降级）
+ * 有负债 → 每年 5% 利息 + 自动还贷（存款不足则债务滚动），高负债有压力（快乐下降、破产风险上升）。 */
+const SALARY = {
+  coder:100000, grad:40000, founder:60000, civil:80000, foundry:50000,
+  teacher:70000, doctor:90000, finance:110000, pm:85000, media:80000, lawyer:95000, academic:90000
+};
+const LEVEL_MULT = [1, 1.25, 1.55, 1.9, 2.3];          // L1~L5 工资系数
+const LEVEL_NAMES = {1:'专员', 2:'骨干', 3:'主管', 4:'经理', 5:'高管'};   // 通用兜底职级名
+const CAREER_NAMES = {coder:'程序员', grad:'科研', founder:'创业者', civil:'公务员', foundry:'技术工人', teacher:'教师', doctor:'医生', finance:'金融', pm:'产品经理', media:'自媒体', lawyer:'专利律师', academic:'高校学者'};
+// 职业专属职级名（L1~L5）
+const CAREER_TITLES = {
+  coder:    ['初级工程师','中级工程师','高级工程师','资深专家','首席架构师'],
+  grad:     ['研究助理','助理研究员','副研究员','研究员','首席研究员'],
+  founder:  ['创始人','创始人','创始人','创始人','创始人'],
+  civil:    ['科员','副科级','正科级','副处级','正处级'],
+  foundry:  ['学徒工','初级技工','中级技工','高级技工','技师'],
+  teacher:  ['二级教师','一级教师','高级教师','特级教师','正高级教师'],
+  doctor:   ['住院医师','主治医师','副主任医师','主任医师','科室主任'],
+  finance:  ['分析师','高级分析师','副总裁(VP)','董事总经理(MD)','合伙人'],
+  pm:       ['产品专员','产品经理','高级产品经理','产品总监','首席产品官'],
+  media:    ['小透明','小UP主','人气UP','知名UP','百大UP'],
+  lawyer:   ['实习律师','执业律师','资深律师','合伙人','高级合伙人'],
+  academic: ['讲师','副教授','教授','资深教授','院士']
+};
+function levelTitleOf(S){
+  const list = CAREER_TITLES[S.flags.career];
+  if(!list) return LEVEL_NAMES[levelOf(S)] || '';
+  return list[levelOf(S) - 1] || list[list.length - 1];
+}
+function levelOf(S){ return Math.min(5, Math.max(1, S.flags.level || 1)); }        // 当前职级 1-5
+function seniorityOf(S){ return S.flags.careerAge ? Math.max(0, S.age - S.flags.careerAge) : 0; }  // 工龄（年）
+function salaryOf(S){
+  if(!S.flags.career) return 0;
+  const career = S.flags.career;
+  // grad 有两种身份：在读/进修（研究生补助，模拟真实）与毕业科研岗/研究员（正式工资）
+  if(career === 'grad'){
+    if(!S.flags.gradDone) return Math.round(40000 * LEVEL_MULT[levelOf(S) - 1]);  // 在读/进修补助
+    return Math.round((90000 + Math.min(40000, seniorityOf(S) * 2000)) * LEVEL_MULT[levelOf(S) - 1]); // 正式科研工资 + 工龄
+  }
+  if(!SALARY[career]) return 0;
+  const base = SALARY[career] * LEVEL_MULT[levelOf(S) - 1];                 // 基础年薪 × 职级系数
+  const sen = Math.min(40000, seniorityOf(S) * 2000);                       // 工龄津贴：每年 +2000，封顶 +4 万
+  return Math.round(base + sen);                                            // 年薪 = 职级工资 + 工龄津贴
+}
+function careerAgeOf(S){ return S.flags.careerAge || 0; }                          // 入职年龄（0=未入职场）
+
+function applyPassive(S){
+  const age = S.age;
+  const parts = [];
+  let delta = 0;
+  if((S.flags.unemployed || 0) > 0){
+    delta -= 12000;                                  // 失业：停发工资，靠存款生活
+    S.flags.unemployed -= 1;
+    parts.push('😢 失业待业');
+  } else if(age >= 60){
+    delta += 25000;                                        // 养老金
+  } else if(S.flags.career && salaryOf(S) > 0){
+    delta += salaryOf(S);                                  // 工资（基础 × 职级系数）
+  } else if(age >= 22){
+    delta -= 12000;                                        // 成年无业：自己承担生活开支
+  } else if(age >= 18){
+    parts.push('🎓 学费生活费由父母承担');                  // 求学（18-21）：父母承担
+  }
+  // 未成年（<18）：生活开支由父母承担，不扣自己的钱、不记账
+  S.wealth = Math.max(0, S.wealth + delta);
+  if(delta > 0) parts.push('💼 入账 +¥' + fmt(delta));
+  else if(delta < 0) parts.push('💰 生活开支 −¥' + fmt(-delta));
+  // 养娃开支：孩子 0-18 岁每年固定支出
+  if(hasChild(S) && kidAge(S) >= 0 && kidAge(S) <= 18){
+    S.wealth = Math.max(0, S.wealth - 20000);
+    parts.push('👶 养娃开支 −¥20,000');
+  }
+  // 孩子成年后的长期影响：争气的孩子反哺，不争气的孩子啃老
+  if(S.flags.childStatus === 'bad'){
+    S.wealth = Math.max(0, S.wealth - 15000);
+    S.st.happy = clamp(S.st.happy - 1, 0, 100);
+    parts.push('😮‍💨 孩子啃老 −¥15,000');
+  } else if(S.flags.childStatus === 'good' && age >= 60){
+    S.wealth += 5000;
+    S.st.happy = clamp(S.st.happy + 1, 0, 100);
+    parts.push('🎁 孩子孝敬 +¥5,000');
+  }
+  // 中年压力与自然脱发：35-49 岁 -2/年（残酷模式 -3），50 岁后脱发加速
+  if(age >= 35 && age <= 49){
+    S.st.happy = clamp(S.st.happy - (S.mode === 'cruel' ? 3 : 2), 0, 100);
+    S.st.hair = clamp(S.st.hair - 1, 0, 100);
+    parts.push('😮‍💨 中年压力');
+  } else if(age >= 50){
+    S.st.hair = clamp(S.st.hair - 2, 0, 100);
+  }
+  // 独居孤独：45-59 岁 -1/年，60 岁后 -2/年（独身也要付出代价）
+  if(age >= 45 && !S.flags.married){
+    const lonely = age >= 60 ? 2 : 1;
+    S.st.happy = clamp(S.st.happy - lonely, 0, 100);
+    parts.push('😔 独居孤独');
+  }
+  // 财富的快乐缓冲：净资产达到 100 万后，金钱开始买得到从容（对冲高薪路线的快乐损耗，防抑郁滚雪球）
+  const netW = S.wealth - (S.debt || 0);
+  if(age >= 30 && netW >= 1000000 && S.st.happy < 60){
+    S.st.happy = clamp(S.st.happy + 1, 0, 100);
+    parts.push('💰 财务自由带来的松弛');
+  }
+  // 身体自我修复：体质极低（<20）时每年小幅回血——这是唯一一条保命底线。
+  // 曾为 <30 时每年 +1，导致熬夜作死也死不了；现在只有真正透支到危险线才回血。
+  // 熬夜累积过深（night≥8）且体质不足：体质持续流失，作死真的会死（优先于回血）。
+  const overworked = age >= 18 && (S.c.night || 0) >= 8 && S.st.body < 35;
+  if(overworked){
+    S.st.body = clamp(S.st.body - 1, 0, 100);
+    parts.push('🥱 长期熬夜，身体被透支');
+  } else if(age >= 18 && S.st.body < 20){
+    S.st.body = clamp(S.st.body + 1, 0, 100);
+    if(!S.warned.bodyRecover || age - S.warned.bodyRecover >= 5){
+      S.warned.bodyRecover = age;
+      parts.push('💪 身体在慢慢恢复');
+    }
+  }
+  if(S.debt > 0){
+    S.debt = Math.round(S.debt * 1.08);                    // 8% 年息
+    const pay = Math.min(30000, S.debt);                   // 每年最多还 3 万
+    if(S.wealth >= pay){ S.wealth -= pay; S.debt -= pay; }
+    else { S.debt += (pay - S.wealth); S.wealth = 0; }     // 还不起：债务滚动
+    S.debt = Math.max(0, Math.round(S.debt));
+    parts.push('🏦 还贷 −¥' + fmt(pay));
+    if(S.debt >= 50000){
+      S.st.happy = clamp(S.st.happy - 1, 0, 100);
+      parts.push('😟 负债压力');
+    }
+  }
+  S.passiveMsg = parts.join(' · ');
+}
+
+function newState(){
+  return {
+    age: 0,
+    st: {int:10, hand:8, body:16, social:8, hair:100, happy:75},
+    wealth: 0,
+    debt: 0,                                   // 负债（房贷/车贷/消费贷）
+    flags: {},
+    c: {study:0, sport:0, geek:0, night:0, parent:0},   // 行为计数：学习/运动/技术宅/熬夜/养育投入
+    t: {trade:0, tech:0, lead:0, art:0},     // 天赋：经商/技术/领导/文艺（早年选择积累，多年后兑现）
+    fateCooldown: {},                          // 命运冷却：同一种命运 5 年内不重复
+    used: {},                                  // 已用事件（保证一生不重复）
+    mode: 'normal',                                  // 难度：normal 普通 / cruel 残酷（死亡概率翻倍）
+    life: 0,                                   // 养生加成寿命
+    lifespan: 70 + Math.floor(Math.random() * 10), // 隐藏基础寿命 70~79，随体质/养生/熬夜动态调整
+    log: [],
+    warned: {}
+  };
+}
+
+function applyFx(S, fx){
+  if(!fx) return;
+  if(typeof fx === 'function') fx = fx(S);
+  STAT_KEYS.forEach(k => { if(fx[k]) S.st[k] = clamp(S.st[k] + fx[k], 0, 100); });
+  if(fx.wealth){
+    // 剧情关键事件（上市/融资/大单，标记 big）全额到账；普通收入单次封顶 15 万（控制经济膨胀）
+    const cap = fx.big ? Infinity : 150000;
+    S.wealth = Math.max(0, S.wealth + Math.min(fx.wealth, cap));
+  }
+  if(fx.debt) S.debt = Math.max(0, (S.debt || 0) + fx.debt);
+  if(fx.life) S.life = (S.life || 0) + fx.life;
+  if(fx.up) S.flags.level = Math.min(5, Math.max(1, (S.flags.level || 1) + fx.up));   // 职级 ±
+  if(fx.flags){
+    if(fx.flags.career && !S.flags.careerAge && !S.flags.career) fx.flags.careerAge = S.age;  // 首次入职记录入职年龄（跳槽/转行不重置）
+    Object.assign(S.flags, fx.flags);
+  }
+  if(fx.c) Object.keys(fx.c).forEach(k => { S.c[k] = (S.c[k] || 0) + fx.c[k]; });
+  if(fx.t) Object.keys(fx.t).forEach(k => { S.t[k] = (S.t[k] || 0) + fx.t[k]; });
+}
+
+function stageName(age){
+  if(age===0) return '出生';
+  if(age<=2) return '婴儿期';
+  if(age<=5) return '幼儿期';
+  if(age<=11) return '小学';
+  if(age<=14) return '初中';
+  if(age<=17) return '高中';
+  if(age<=21) return '大学/社会';
+  if(age<=29) return '职场初期';
+  if(age<=39) return '而立之年';
+  if(age<=49) return '不惑之年';
+  if(age<=59) return '知天命';
+  if(age<=69) return '花甲之年';
+  if(age<=79) return '古稀之年';
+  if(age<=89) return '耄耋之年';
+  return '期颐之年';
+}
+
+/* ================= 事件目录（每个 id 一生只出现一次） =================
+ * 字段：id / min~max 可出现的年龄段 / label / result（可为函数，基于历史动态生成）
+ *       fx（可为函数，按历史缩放效果）/ req（前置条件，读取全部历史）/ w（权重，按成长路线加权）
+ */
+const EVENTS = [
+
+/* ---------- 1-2 岁 婴儿期 ---------- */
+{id:'i01', min:1, max:2, label:'研究自己的手指', result:'你发现拇指可以绕圈，这是你人生中第一个“可复现实验”，你满意地笑了。', fx:{int:4, hand:2}},
+{id:'i02', min:1, max:2, label:'大哭，测试父母的响应延迟', result:'你记录了数据：哭声越大，响应越快。你满意地停止了测试。', fx:{social:3, happy:1}},
+{id:'i03', min:1, max:2, label:'搭积木，搭起又推倒 100 次', result:'搭起，推倒；搭起，推倒。你提前领悟了“熵增”的真谛。', fx:{hand:3, int:1, happy:2}},
+{id:'i04', min:1, max:2, label:'盯着天花板，思考宇宙起源', result:'天花板的花纹让你联想到了电路板，你陷入了沉思。', fx:{int:4, happy:-2}},
+{id:'i05', min:1, max:2, label:'学走路，摔了二十跤', result:'你扶着沙发站起来，又倒下，又站起来。你的腿部肌肉第一次抗议。', fx:{body:4, hand:1, happy:1}},
+{id:'i06', min:1, max:2, label:'咬玩具，测试材质硬度', result:'你把所有玩具都咬了一遍，得出结论：摇铃最硌牙。', fx:{hand:2, happy:2, body:-1}},
+{id:'i07', min:1, max:2, label:'听儿歌入睡', result:'“小兔子乖乖，把门儿开开。”你睡着前还在想：门为什么是开开的？', fx:{happy:3}},
+{id:'i08', min:1, max:2, label:'抓周', result:'桌上摆了笔、算盘、玩具车和钞票。你爬过去，一把抓住了——算盘。全家人倒吸一口凉气。', fx:{int:2, hand:2}},
+{id:'i09', min:1, max:2, label:'对着镜子笑', result:'你发现镜子里的人会模仿你，你笑他也笑。你决定研究他，他不配合。', fx:{social:2, happy:2}},
+{id:'i10', min:1, max:2, label:'观察窗外的小鸟', result:'你看了半小时，明白了：鸟会飞，你不会。你决定先学会走。', fx:{int:1, happy:2}},
+
+/* ---------- 3-5 岁 幼儿期 ---------- */
+{id:'t01', min:3, max:5, label:'拆掉家里的收音机', result:'你把收音机大卸八块，发现绿色的板子上爬满了“小虫子”（电容）。装回去后多出三个零件，但它依然能响——魔法修复。', fx:{hand:5, int:2, wealth:-500}},
+{id:'t02', min:3, max:5, label:'背《乘法口诀表》', result:'“一一得一，一二得二……”你背得很痛苦，但“九九八十一”这个数字让你隐约感到某种神圣。', fx:{int:5, happy:-1}},
+{id:'t03', min:3, max:5, label:'和邻居小孩玩泥巴', result:'你们用泥巴捏了一台“拖拉机”。虽然它不会动，但你们都很满意。', fx:{social:4, body:1, happy:3}},
+{id:'t04', min:3, max:5, label:'分析《天线宝宝》的剧情逻辑', result:'你得出结论：太阳里的婴儿脸是一个伏笔。多年后你才知道，那真的只是个婴儿脸。', fx:{int:1, happy:3, social:1}},
+{id:'t05', min:3, max:5, label:'学骑三轮车', result:'你蹬着三轮车撞翻了花盆。妈妈没骂你，因为她看见你转弯时居然知道减速。', fx:{body:4, hand:2, happy:2}},
+{id:'t06', min:3, max:5, label:'在纸上乱画“电路图”', result:'你画了一堆弯弯曲曲的线，说这是“电的路”。爸爸看了半天，说：挺像的。', fx:{hand:2, int:1, happy:1}},
+{id:'t07', min:3, max:5, label:'帮妈妈择菜', result:'你把韭菜择得七零八落，但妈妈还是很高兴：终于有人帮忙了。', fx:{hand:2, social:2, happy:1}},
+{id:'t08', min:3, max:5, label:'追着问“为什么”', result:'“为什么天是蓝的？”“为什么鸟会飞？”“为什么爸爸的头发比妈妈少？”父母被你问崩溃了。', fx:{int:4, social:1}},
+{id:'t09', min:3, max:5, label:'和小朋友抢玩具', result:'你赢了，但那个小朋友再也不跟你玩了。你第一次明白了“代价”的含义。', fx:{social:-1, body:1, happy:1}},
+{id:'t10', min:3, max:5, label:'用积木搭一座城堡', result:'你搭的城堡比你还高。推倒的那一刻，你的心比城堡还碎。', fx:{hand:3, happy:2}},
+{id:'t11', min:3, max:5, label:'学自己系鞋带', result:'你打了三个死结，最后是爸爸解的。但第二天，你会打蝴蝶结了。', fx:{hand:3, body:1, happy:1}},
+{id:'t12', min:3, max:5, label:'听《三只小猪》入睡', result:'你问妈妈：猪的房子为什么不用钢筋混凝土？妈妈沉默了很久。', fx:{happy:3, int:1}},
+{id:'t13', min:3, max:5, label:'在墙上涂鸦被批评', result:'你画了一个巨大的“太阳系”，妈妈气得要擦掉，爸爸偷偷拍了照。', fx:{hand:2, happy:-2, social:-1}},
+{id:'t14', min:3, max:5, label:'第一次用剪刀', result:'你剪坏了桌布，但成功剪出了一只歪歪扭扭的蝴蝶。', fx:{hand:3, body:-1}},
+
+/* ---------- 7-11 岁 小学 ---------- */
+{id:'p01', min:7, max:11, label:'参加数学竞赛', result:(S)=>S.c.study>=3 ? '你已经刷了好几年题，这次直接拿了区一等奖。老师说你“路子很正”。' : '你拿了区里的三等奖。奖状贴在家里墙上，落灰了十年。', fx:(S)=>({int:6, happy:-2, c:{study:1}})},
+{id:'p02', min:7, max:11, label:'拆闹钟并装回去', result:'闹钟被拆开又装好，走时依然精准——虽然你多出了三个弹簧。你成为家里公认的“修理大师”。', fx:{hand:6, int:2}},
+{id:'p03', min:7, max:11, label:'和同学打乒乓球', result:'你学会了发球、扣杀，以及用球拍捡球——这招在同学中很酷。', fx:{body:4, social:3, happy:3, c:{sport:1}}},
+{id:'p04', min:7, max:11, label:'偷偷玩小霸王学习机', result:'你说你在练打字，其实魂斗罗已经打到第三关。母亲推门进来，你瞬间切回“学习卡”。', fx:{happy:6, hand:2, int:1, c:{night:1}}},
+{id:'p05', min:7, max:11, label:'参加作文比赛', result:'你写了《我的爸爸是修理工》，得了优秀奖。语文老师说你“有观察力”。', fx:{int:3, social:2, happy:1}},
+{id:'p06', min:7, max:11, label:'帮邻居修自行车', result:'链条掉了，你研究十分钟，装好了。邻居阿姨送你一瓶汽水，你第一次用技能赚到“报酬”。', fx:{hand:5, social:2, happy:2}},
+{id:'p07', min:7, max:11, label:'养蚕，观察生命周期', result:'你每天喂桑叶，记录蚕宝宝的蜕变。结茧那天，你激动得写了篇观察日记。', fx:{int:3, happy:2}},
+{id:'p08', min:7, max:11, label:'做小苏打+醋喷发实验', result:'“火山”喷发的那一刻，你尖叫着跳起来。科学真酷。', fx:{int:5, hand:3, happy:2, c:{geek:1}}},
+{id:'p09', min:7, max:11, label:'和同学去游泳', result:'你呛了好几口水，但学会了蛙泳。上岸后你觉得自己是个“两栖动物”。', fx:{body:4, social:2, happy:3, c:{sport:1}}},
+{id:'p10', min:7, max:11, label:'读《十万个为什么》', result:'你知道了为什么天空是蓝的、为什么铁会生锈。你的问题清单却越来越长。', fx:{int:5, happy:1}},
+{id:'p11', min:7, max:11, label:'学下象棋', result:'你和爷爷对弈，输了三十盘后终于赢了一盘。爷爷高兴得逢人就说“孙子出师了”。', fx:{int:4, social:3, happy:1}},
+{id:'p12', min:7, max:11, label:'给同桌传纸条', result:'纸条上写的是：放学后要不要一起去拆旧电脑？同桌回了两个字：好呀。', fx:{social:3, happy:2}},
+{id:'p13', min:7, max:11, label:'参加合唱团', result:'你站在第三排，唱《让我们荡起双桨》。虽然你偶尔跑调，但快乐是真的。', fx:{social:4, happy:2}},
+{id:'p14', min:7, max:11, label:'收集弹珠和卡片', result:'你的弹珠盒装满了一抽屉。你按颜色分好了类——这叫“系统化思维”。', fx:{happy:3, social:2}},
+{id:'p15', min:7, max:11, label:'观察蚂蚁搬家', result:'你蹲了一下午，发现蚂蚁会排队，还会搬比自己大的食物。你佩服得五体投地。', fx:{int:2, happy:2}},
+{id:'p16', min:7, max:11, label:'拆坏爸爸的手电筒', result:'手电筒再也没亮过。爸爸沉默地看了你一眼，然后教你怎么接线路——它又亮了。', fx:{hand:4, body:-1}},
+{id:'p17', min:7, max:11, label:'参加接力赛', result:'你跑最后一棒，摔了一跤，但爬了起来。全班给你鼓掌。', fx:{body:4, social:2, happy:2, c:{sport:1}}},
+{id:'p18', min:7, max:11, label:'第一次煮方便面', result:'你煮的方便面比妈妈煮的硬，但你吃得很香。这是“独立”的味道。', fx:{hand:3, happy:2}},
+{id:'p19', min:7, max:11, label:'偷看电视被抓住', result:'你听到了楼梯声，瞬间关电视、盖布、坐回书桌。但还是被抓住了——电视是热的。', fx:{happy:3, social:-1, body:-1}},
+{id:'p20', min:7, max:11, label:'给同学讲数学题', result:'你讲了三遍，他总算懂了。你发现自己讲题的时候，脑子特别清楚。', fx:{int:2, social:4, happy:2}, req:(S)=>S.st.int>=30},
+{id:'p21', min:7, max:11, label:'用放大镜聚焦阳光', result:'你在纸上烧出一个洞。然后你试了树叶、报纸、甚至塑料尺子——被妈妈没收了。', fx:{int:3, hand:2, happy:1}},
+{id:'p22', min:7, max:11, label:'帮老师搬作业本', result:'你抱着比你还高的作业本，小心翼翼。老师摸摸你的头：“好孩子。”', fx:{social:3, body:1, happy:1}},
+{id:'p23', min:7, max:11, label:'第一次坐飞机', result:'起飞时你的耳朵嗡嗡响，你紧张地抓住扶手。窗外云海很美，你心想：要是能自己造飞机就好了。', fx:{happy:3, int:1}},
+{id:'p24', min:7, max:11, label:'学游泳呛了水', result:'你呛了一口水，眼泪汪汪。但你决定明天再来。', fx:{body:2, happy:-1, c:{sport:1}}},
+
+/* ---------- 13-14 岁 初中 ---------- */
+{id:'m01', min:13, max:14, label:'报名物理竞赛班', result:'你泡在物理竞赛题海里，第一次理解了“为什么宇宙是11维的”（并没有）。', fx:{int:7, happy:-2, c:{study:1}}},
+{id:'m02', min:13, max:14, label:'写下人生第一个程序', result:'你在电脑课上用 BASIC 写了一个九九乘法表。看着屏幕上的输出，你激动得手心冒汗：这就是创造的感觉。', fx:{int:5, hand:4, flags:{coderSeed:true}, c:{geek:1}}},
+{id:'m03', min:13, max:14, label:'每天放学打篮球', result:'你个子猛长，投篮越来越准，还交到了一帮兄弟。', fx:{body:5, social:4, happy:3, c:{sport:1}}},
+{id:'m04', min:13, max:14, label:'偷偷研究《相对论》', result:'你看不懂质能方程，但 E=mc² 这五个字符让你觉得“很酷”，你把它刻在了铅笔盒里。', fx:{int:4, happy:2}},
+{id:'m05', min:13, max:14, label:'熬夜看小说', result:'你被没收了三本《科幻世界》，但床垫下还藏着一本没被发现。', fx:{happy:4, body:-1, hair:-1, c:{night:1}}},
+{id:'m06', min:13, max:14, label:'帮家里修好电风扇', result:'你拆开清洗了扇叶，还上了油。风扇转得比以前更安静，你爸得意地说是遗传。', fx:{hand:6, happy:2, wealth:200}},
+{id:'m07', min:13, max:14, label:'参加校运动会 400 米', result:'你跑了个第四名，但破了自己去年的纪录。体育老师拍着你肩膀：“有潜力。”', fx:{body:4, social:2, happy:2, c:{sport:1}}},
+{id:'m08', min:13, max:14, label:'和同学组了个乐队', result:'你负责“电子琴”，只会按 C 和弦。演出那天，台下很安静，但你们很快乐。', fx:{social:5, happy:3, hand:1}},
+{id:'m09', min:13, max:14, label:'上奥数提高班', result:'“鸡兔同笼”已经难不倒你了。你开始解“牛吃草”，从此对牧场产生了阴影。', fx:{int:6, happy:-2, c:{study:1}}},
+{id:'m10', min:13, max:14, label:'偷偷给喜欢的人递纸条', result:'你写了三遍草稿，最后只写了一行：“今天的作业记一下。”她回了：“好。”你脸红了一整天。', fx:{social:5, happy:3}},
+
+/* ---------- 16-17 岁 高中 ---------- */
+{id:'h01', min:16, max:17, label:'刷《五三》冲刺高考', result:'题海无涯，回头是岸（没有岸）。你的错题本厚度堪比字典。', fx:{int:7, happy:-3, body:-1, c:{study:1}}},
+{id:'h02', min:16, max:17, label:'深夜和同桌讨论宇宙大爆炸', result:'你们争论“大爆炸之前有什么”，谁也说服不了谁，最后约定高考后查资料。', fx:{social:4, int:3, happy:2}},
+{id:'h03', min:16, max:17, label:'组装人生第一台电脑', result:'你花光压岁钱攒了一台电脑。点亮的那一刻，机箱 RGB 灯光照亮了你的脸。', fx:{hand:5, wealth:-3000, happy:5, c:{geek:1}}},
+{id:'h04', min:16, max:17, label:'晚自习偷看《科幻世界》', result:'你被班主任没收了，但你的眼神出卖了你的快乐——直到你被罚抄课文。', fx:{happy:4, social:-1, int:-1}},
+{id:'h05', min:16, max:17, label:'参加全国学科奥赛', result:'你拿到了省一等奖。领奖那天你站在台上，第一次觉得“刷题”是有意义的。', fx:{int:8, happy:2, body:-1, c:{study:1}}, req:(S)=>S.c.study>=2},
+{id:'h06', min:16, max:17, label:'熬夜刷手机', result:'你在被窝里刷视频到凌晨两点。第二天数学课，你的眼皮重得像铅。', fx:{happy:3, body:-2, hair:-1, c:{night:1}}},
+{id:'h07', min:16, max:17, label:'晨跑锻炼', result:'你绕着操场跑了五圈。汗水滴在跑道上，你觉得整个人都轻了。', fx:{body:4, happy:2, c:{sport:1}}},
+{id:'h08', min:16, max:17, label:'周末给同学补课赚零花', result:'你讲了三小时物理，赚了 50 块。你第一次发现：知识真的可以换钱。', fx:{int:2, wealth:500, social:3}, req:(S)=>S.st.int>=55},
+{id:'h09', min:16, max:17, label:'竞选班长', result:'你发表了竞选演讲：“我保证让值日表像电路图一样清晰。”全班鼓掌。', fx:{social:5, happy:1}},
+{id:'h10', min:16, max:17, label:'偷偷写小说/日记', result:'你写了一本“科幻小说”，主角是个发明家。虽然没写完，但你把它锁进了抽屉。', fx:{happy:2, int:1, hand:1}},
+
+/* ---------- 19-21 岁 大学（非进厂路线） ---------- */
+{id:'c01', min:19, max:21, label:'泡图书馆，刷高绩点', result:'你的绩点年级前三。奖学金到账那天，你请室友吃了一顿麻辣烫。', fx:{int:6, happy:-2, social:-1, c:{study:1}}, req:(S)=>!S.flags.factory},
+{id:'c02', min:19, max:21, label:'参加电子设计竞赛', result:'你们做的小车在赛道上跑了全场第一。队友们激动地把你抬了起来。', fx:{hand:6, int:3, happy:3, flags:{competition:true}, c:{geek:1}}, req:(S)=>!S.flags.factory && (S.flags.major==='cs' || S.flags.major==='ee' || S.flags.major==='mech')},
+{id:'c03', min:19, max:21, label:'和室友开黑打游戏', result:'你们通宵开黑，第二天早八课你睡得像只死猪。', fx:{happy:5, social:3, body:-1, hair:-1, c:{night:1}}, req:(S)=>!S.flags.factory},
+{id:'c04', min:19, max:21, label:'自学编程，写抢课脚本', result:'你写的脚本抢到了全校最难抢的课。有人出钱让你代抢，你拒绝了：“这是技术，不是生意。”', fx:{int:5, hand:5, hair:-2, c:{geek:1}}, req:(S)=>!S.flags.factory},
+{id:'c05', min:19, max:21, label:'向暗恋的人表白', result:'你准备了三天三夜的腹稿，最后只说出一句“那个……我喜欢你”。她红着脸答应了。你们互相分享彼此擅长的东西。', fx:{social:8, happy:4, flags:{love:true}}, req:(S)=>!S.flags.factory},
+{id:'c06', min:19, max:21, label:'参加社团招新', result:'你加入了机器人社团，认识了志同道合的朋友。你们约好一起参加比赛。', fx:{social:5, happy:2}, req:(S)=>!S.flags.factory},
+{id:'c07', min:19, max:21, label:'兼职打工赚生活费', result:'你在奶茶店站了一学期，学会了单手摇奶茶。工资不多，但你第一次靠自己吃饭。', fx:{wealth:15000, body:-2, social:1}, req:(S)=>!S.flags.factory},
+{id:'c08', min:19, max:21, label:'泡自习室准备考研', result:'你从早八坐到晚十点。累，但每次刷完一套真题，你都有种“经验值+1”的快感。', fx:{int:4, body:-1, happy:-1, c:{study:1}}, req:(S)=>!S.flags.factory && S.st.int>=55},
+{id:'c09', min:19, max:21, label:'通宵看球赛', result:'你熬到凌晨三点，第二天上课时脑子和球场一样“空”。但进球那一刻，你值了。', fx:{happy:4, body:-2, social:2, c:{night:1}}, req:(S)=>!S.flags.factory},
+{id:'c10', min:19, max:21, label:'学吉他', result:'你的手指磨出了茧，但终于弹完了《小星星》。宿舍楼里响起了欢呼（和抗议）。', fx:{hand:3, social:3, happy:3}, req:(S)=>!S.flags.factory},
+{id:'c11', min:19, max:21, label:'参加校园马拉松', result:'你跑完了 5 公里，瘫在终点。但你决定明年报 10 公里。', fx:{body:4, happy:2, c:{sport:1}}, req:(S)=>!S.flags.factory},
+{id:'c12', min:19, max:21, label:'跟着老师做大创项目', result:'你们的小项目拿了校级立项。你第一次独立负责自己的部分，老师夸你“做得不错”。', fx:{int:4, hand:4, happy:2}, req:(S)=>!S.flags.factory && S.c.geek>=1},
+{id:'c13', min:19, max:21, label:'和同学摆摊卖小玩意儿', result:'你们赚了 500 块，也吵了 5 次架。最后分了钱，一起去吃了顿烧烤。', fx:{wealth:10000, social:3, happy:2}, req:(S)=>!S.flags.factory},
+{id:'c14', min:19, max:21, label:'熬夜赶课程大作业', result:'你三天没睡好，终于把大作业交了。导师说“可以”，你差点哭出来。', fx:{int:3, body:-2, hair:-1, c:{night:1}}, req:(S)=>!S.flags.factory},
+{id:'c15', min:19, max:21, label:'当学生会干事', result:'你学会了写策划案、借教室、协调时间。大家说你“有当工头的潜质”。', fx:{social:4, happy:1}, req:(S)=>!S.flags.factory},
+{id:'c16', min:19, max:21, label:'办健身卡开始撸铁', result:'你练了一个月，胸肌初现。室友说你现在“看起来能修空调”。', fx:{body:3, happy:1, c:{sport:1}}, req:(S)=>!S.flags.factory},
+{id:'c17', min:19, max:21, label:'申请助学贷款交学费', result:'你申请了助学贷款，缓解了家里的压力，毕业后再慢慢还。', fx:{wealth:30000, debt:32000}, req:(S)=>!S.flags.factory && S.wealth<50000},
+{id:'c18', min:19, max:21, label:'拍一部校园微电影', result:'你们拍的微电影在校园放映，全场掌声不断。你第一次体会到表达的快乐。', fx:{social:3, hand:2, happy:3}, req:(S)=>!S.flags.factory && S.flags.major==='media'},
+{id:'c19', min:19, max:21, label:'参加模拟法庭比赛', result:'你在模拟法庭上引经据典、侃侃而谈，评委点评你“逻辑严密”。', fx:{int:3, social:3, happy:2}, req:(S)=>!S.flags.factory && S.flags.major==='law'},
+{id:'c20', min:19, max:21, label:'参加模拟炒股大赛', result:'你的模拟账户收益翻倍，拿了全校第一。你第一次尝到“钱生钱”的滋味。', fx:{int:3, wealth:5000, happy:2}, req:(S)=>!S.flags.factory && S.flags.major==='fin'},
+{id:'c21', min:19, max:21, label:'去小学支教', result:'孩子们奶声奶气地叫你“老师”，你笑得合不拢嘴。', fx:{social:4, happy:3, int:1}, req:(S)=>!S.flags.factory && S.flags.major==='edu'},
+{id:'c22', min:19, max:21, label:'跟老师去医院见习', result:'你第一次走进手术室，紧张得手心冒汗。带教老师说：“第一次都这样。”', fx:{int:4, body:-2, happy:1}, req:(S)=>!S.flags.factory && S.flags.major==='med'},
+{id:'c23', min:19, max:21, label:'参加机械创新大赛', result:'你们做的机械臂稳稳地抓起了杯子，全场鼓掌。你得意地拍了拍它。', fx:{hand:4, int:3, happy:2}, req:(S)=>!S.flags.factory && S.flags.major==='mech'},
+
+/* ---------- 19-29 岁 进厂路线 ---------- */
+{id:'f01', min:19, max:29, label:'钻研数控机床', result:'你琢磨出了换刀的窍门，老师傅竖大拇指：“小伙子，有悟性。”', fx:{hand:5, int:3, wealth:60000}, req:(S)=>S.flags.factory},
+{id:'f02', min:19, max:29, label:'报名成人本科', result:'你白天上班，晚上上课。累，但心里有光。', fx:{int:4, body:-2, happy:1}, req:(S)=>S.flags.factory},
+{id:'f03', min:19, max:29, label:'和工友一起攒钱', result:'你们合租省下不少钱。半年后，你看着存折上的数字，第一次觉得踏实。', fx:{wealth:30000, happy:2, social:3}, req:(S)=>S.flags.factory},
+{id:'f04', min:19, max:29, label:'跳槽去更大的厂', result:'工资翻倍，但新厂的机器更先进，你又要从头学起。', fx:{wealth:80000, body:-2, happy:-1}, req:(S)=>S.flags.factory},
+{id:'f05', min:19, max:29, label:'改进产线流程', result:'你改进了工位布局，良品率提升了 2%。组长给你记了一功。', fx:{hand:4, int:2, wealth:40000}, req:(S)=>S.flags.factory},
+{id:'f06', min:19, max:29, label:'下班后打台球', result:'你从“一杆清”到“一杆进”，工友们叫你“球王”。', fx:{social:3, happy:3, body:-1}, req:(S)=>S.flags.factory},
+{id:'f07', min:19, max:29, label:'考电工证', result:'你背了两个月的书，一次通过。拿证那天，你妈在朋友圈发了一整天。', fx:{hand:3, int:1, wealth:20000}, req:(S)=>S.flags.factory},
+{id:'f08', min:19, max:29, label:'和工友聚餐吹牛', result:'三杯下肚，你讲了三个小时的“如果当年我上了大学”。大家都笑了。', fx:{social:4, happy:2, wealth:-1000}, req:(S)=>S.flags.factory},
+{id:'f09', min:19, max:29, label:'自学 PLC 编程', result:'你发现机床里的“小盒子”其实是一台电脑。你开始啃手册，头发掉了几根。', fx:{int:4, hand:3, hair:-1, c:{geek:1}}, req:(S)=>S.flags.factory},
+{id:'f10', min:19, max:29, label:'上夜班赶订单', result:'夜班的月亮很圆，你盯着机器，机器盯着你。加班费到账那天，你觉得月亮更圆了。', fx:{wealth:40000, body:-3, happy:-1, hair:-1, c:{night:1}}, req:(S)=>S.flags.factory},
+
+/* ---------- 23-39 岁 职场通用 ---------- */
+{id:'g01', min:23, max:39, label:'加班换高薪', result:'你升职了，薪水涨了。代价是：你已经三个月没在晚上十点前下班。', fx:{wealth:150000, body:-3, hair:-3, happy:-2, c:{night:1}}, req:(S)=>!!S.flags.career},
+{id:'g02', min:23, max:39, label:'相亲结婚', result:(S)=>cw(S, {
+  coder:'相亲对象听说你是程序员，眼睛一亮：“会修电脑吗？”你点了点头，从此告别单身。婚礼办得热闹，也背上了贷款。',
+  finance:'相亲对象听说你在金融圈，眼睛一亮：“那肯定很会理财吧？”你笑了笑，从此告别单身。婚礼办得热闹，也背上了贷款。',
+  teacher:'相亲对象听说你是老师，笑着说：“那以后孩子有人教了。”你笑了笑，从此告别单身。婚礼办得热闹，也背上了贷款。',
+  doctor:'相亲对象听说你是医生，眼睛一亮：“以后看病方便了！”你笑了笑，从此告别单身。婚礼办得热闹，也背上了贷款。',
+  lawyer:'相亲对象听说你是律师，笑着说：“那你口才肯定很好。”你笑了笑，从此告别单身。婚礼办得热闹，也背上了贷款。',
+  _:'你遇到了对的人，从此告别单身。婚礼办得热闹，也背上了贷款。'
+}), fx:(S)=>({social:6, happy:6, wealth:-30000, debt:70000, flags:Object.assign({married:true, marriageAge:S.age}, hasChild(S) ? {} : {child:true, childAge:S.age+2})}), req:(S)=>!!S.flags.career && !S.flags.married && S.wealth>=30000},
+{id:'g03', min:23, max:39, label:'办健身卡', result:'你办了年卡，去了三次。健身房老板看到你，笑容意味深长。', fx:{body:4, wealth:-2000, happy:1, c:{sport:1}}, req:(S)=>!!S.flags.career},
+{id:'g04', min:23, max:39, label:'学做饭', result:'你从“泡面大师”进化成了“番茄炒蛋高手”。厨房是你的第二实验室。', fx:{hand:3, happy:2}, req:(S)=>!!S.flags.career},
+{id:'g05', min:23, max:39, label:'开始理财买基金', result:'你买了“稳健型”基金，结果比股票还刺激。你学会了看 K 线，虽然看不太懂。', fx:{wealth:20000, happy:-1}, req:(S)=>!!S.flags.career},
+{id:'g06', min:23, max:39, label:'考一张职业资格证', result:'你报了名，啃了一个月教材，一次通过。证书到手，工资条上多了一行。', fx:{int:3, wealth:30000, happy:1}, fail:{prob:(S)=>examFail(S,0.45), result:'你报了名，学了一个月，没过。明年再战。', fx:{int:1, happy:-2}}, req:(S)=>!!S.flags.career},
+{id:'g07', min:23, max:39, label:'周末去徒步', result:'你走了两万步，腿废了三天。但山顶的风景，值了。', fx:{body:3, happy:3, c:{sport:1}, life:1}, req:(S)=>!!S.flags.career},
+{id:'g08', min:23, max:39, label:'通宵追剧', result:'你一口气看完一部 40 集电视剧，眼睛红了三天。', fx:{happy:4, body:-2, hair:-1, c:{night:1}}, req:(S)=>!!S.flags.career},
+{id:'g09', min:23, max:39, label:'给父母打钱', result:'你转了两千块，备注“买点好吃的”。妈妈回了一个语音，声音有点哽咽。', fx:{wealth:-20000, social:3, happy:3}, req:(S)=>!!S.flags.career && !S.flags.parentGone},
+{id:'g10', min:23, max:39, label:'参加朋友婚礼', result:'你随了份子钱，抢到了捧花（其实是抛到你这的）。同桌阿姨开始打听你。', fx:{social:3, happy:3, wealth:-2000}, req:(S)=>!!S.flags.career},
+{id:'g11', min:23, max:39, label:'搬进新出租屋', result:'你花了一个周末组装家具。看着宜家说明书，你觉得这是最有挑战性的“图纸”。', fx:{happy:3, body:-2, wealth:-10000}, req:(S)=>!!S.flags.career},
+{id:'g12', min:23, max:39, label:'学一门新语言', result:'你报了英语/日语班，从“Hello”学到了“はじめまして”。', fx:{int:4, happy:1}, req:(S)=>!!S.flags.career},
+{id:'g13', min:23, max:39, label:'办护照出国玩一趟', result:'你第一次出国，看到了外国的红绿灯和电线杆。你拍了 500 张照片，全是建筑和电路。', fx:{happy:5, wealth:-30000, body:1}, req:(S)=>!!S.flags.career && S.wealth>=50000},
+{id:'g14', min:23, max:39, label:'熬夜写工作汇报', result:(S)=>cw(S, {
+  founder:'你熬夜给投资人写进展汇报，改了三遍。你盯着屏幕，眼睛发酸。',
+  doctor:'你熬夜补写完一整天的病历和医嘱，手都写酸了。值班室的灯亮到深夜。',
+  teacher:'你熬夜批改作业、写教案，改了三遍。你盯着本子，眼睛发酸。',
+  civil:'你熬夜写汇报材料，改了三遍。你盯着屏幕，眼睛发酸。',
+  _:'你把本周工作写成了“本月工作”，把“摸鱼”写成了“深度思考”。领导很满意。'
+}), fx:{int:1, body:-1, happy:-1, c:{night:1}}, req:(S)=>!!S.flags.career},
+{id:'g15', min:23, max:39, label:'和朋友开黑', result:'你玩到凌晨，赢了就“再来一把”，输了就“最后一把”。天亮了你才回家。', fx:{happy:4, social:2, body:-1, c:{night:1}}, req:(S)=>!!S.flags.career},
+{id:'g16', min:23, max:39, label:'相亲失败', result:'对方听说你月薪后微笑，听说你加班后皱眉。你回家后一个人生闷气，看了半宿电视。', fx:{social:1, happy:-3}, req:(S)=>!!S.flags.career && !S.flags.married},
+{id:'g17', min:23, max:39, label:'参加行业技术大会', result:'你听了一整天演讲，记了半本笔记。回来路上你觉得自己“又行了”。', fx:{int:3, social:3, happy:1}, req:(S)=>!!S.flags.career},
+{id:'g18', min:23, max:39, label:'报名参加夜跑团', result:'你认识了一群“跑友”，从三公里跑到了十公里。你的体脂率降了两个点。', fx:{body:4, social:3, happy:2, c:{sport:1}}, req:(S)=>!!S.flags.career},
+{id:'g19', min:23, max:39, label:'深夜 emo 加班', result:'你加班到深夜，把工作反复打磨了一遍。你叹口气，在便利贴上写了一句“生活不易”。', fx:{int:2, happy:-2, body:-1, c:{night:1}}, req:(S)=>!!S.flags.career},
+{id:'g20', min:23, max:39, label:'带父母做体检', result:'你请了假，陪爸妈做了全套体检。报告出来，指标都还行，你松了口气。', fx:{wealth:-5000, social:3, happy:2}, req:(S)=>!!S.flags.career && !S.flags.parentGone},
+{id:'g21', min:23, max:39, label:'收拾屋子断舍离', result:'你扔了三大袋旧物，发现一张大学时的电路图。你看了很久，然后把它裱了起来。', fx:{happy:3, body:-1}, req:(S)=>!!S.flags.career},
+{id:'g22', min:23, max:39, label:'看一场演唱会', result:'你在人海里举着荧光棒，跟着唱。散场时嗓子哑了，但心里满满的。', fx:{happy:5, wealth:-5000, social:2}, req:(S)=>!!S.flags.career},
+{id:'g23', min:23, max:39, label:'认真写技术博客', result:'你的博客收获了第一个 100 个赞。你激动得截图发给每一个朋友。', fx:{int:3, happy:2, c:{geek:1}}, req:(S)=>!!S.flags.career && S.c.geek>=1},
+{id:'g24', min:23, max:39, label:'团建被拉去表演节目', result:(S)=>cw(S, {
+  founder:'你给团队搞团建，被拉着表演节目，全场笑翻。从此团建必点你。',
+  _:'你被迫表演了一个节目，全场笑翻。从此团建必点你。'
+}), fx:{social:4, happy:2}, req:(S)=>!!S.flags.career},
+{id:'g25', min:23, max:49, label:'向银行申请一笔贷款', result:'你贷了一笔钱，手头宽裕了，但也背上了负债和利息。', fx:{wealth:100000, debt:105000, happy:1}, req:(S)=>!!S.flags.career},
+
+/* ---------- 23-29 岁 程序员职业 ---------- */
+{id:'cd1', min:23, max:29, label:'996 赶版本上线', result:'版本如期上线，你拿了“优秀员工”。体检报告显示：颈椎曲度变直。', fx:{wealth:150000, int:3, body:-3, hair:-4, happy:-2, c:{night:1}}, req:(S)=>S.flags.career==='coder'},
+{id:'cd2', min:23, max:29, label:'摸鱼刷技术论坛', result:'你刷到了《程序员养生指南》，收藏了，没看。', fx:{int:4, happy:2, hair:-1}, req:(S)=>S.flags.career==='coder'},
+{id:'cd3', min:23, max:29, label:'给开源项目提 PR', result:'你的 PR 被合并了。全球的开发者都在用你的代码，你激动得失眠了一晚。', fx:{int:5, happy:4}, req:(S)=>S.flags.career==='coder' && S.c.geek>=1},
+{id:'cd4', min:23, max:29, label:'升职做技术小组长', result:'你开始带 3 个人。第一次开会，你紧张得把 PPT 念了三遍。', fx:{up:1, wealth:40000, int:2, social:2, happy:1}, req:(S)=>S.flags.career==='coder'},
+{id:'cd5', min:23, max:29, label:'帮公司修好祖传代码', result:'你花了两周看懂十万行没注释的代码，修好了困扰三年的 bug。全组为你鼓掌。', fx:{int:5, happy:3, body:-2}, req:(S)=>S.flags.career==='coder'},
+
+/* ---------- 23-29 岁 读研职业 ---------- */
+{id:'gd1', min:23, max:29, label:'死磕实验数据', result:'实验终于成功了！你盯着屏幕上漂亮的曲线，眼眶湿润。', fx:{int:4, body:-2, hair:-2, happy:-2, c:{night:1}}, req:(S)=>S.flags.career==='grad' && S.flags.gradStudent},
+{id:'gd2', min:23, max:29, label:'参加学术会议', result:'你在会上认识了大牛，交换了微信。他朋友圈晒的实验室设备让你羡慕不已。', fx:{social:5, int:2, happy:3}, req:(S)=>S.flags.career==='grad' && S.flags.gradStudent},
+{id:'gd3', min:23, max:29, label:'投论文，一作被抢', result:'论文发表了，但一作是师兄。你在致谢里感谢了师兄，心里却在滴血。', fx:{int:2, happy:-4, flags:{paper:true}}, req:(S)=>S.flags.career==='grad' && S.flags.gradStudent},
+{id:'gd4', min:23, max:29, label:'帮导师写基金本子', result:'你学会了“虽然……但是……因此……”的申基文学，文风突飞猛进。', fx:{int:3, social:1, body:-1}, req:(S)=>S.flags.career==='grad' && S.flags.gradStudent},
+{id:'gd5', min:23, max:29, label:'在顶会墙上贴海报', result:'你的海报前围了三个外国学者。你用蹩脚的英语讲了三遍，他们点头说“interesting”。', fx:{int:4, social:3, happy:2}, req:(S)=>S.flags.career==='grad' && S.flags.gradStudent},
+/* ---------- 成人教育（夜大/在职，career=grad 但非全日制研究生） ---------- */
+{id:'gd6', min:23, max:29, label:'下班后赶成人本科作业', result:'你白天上班，晚上赶作业。虽然累，但心里有光。', fx:{int:2, body:-1, happy:-1}, req:(S)=>S.flags.career==='grad' && !S.flags.gradStudent && !S.flags.phd},
+{id:'gd7', min:23, max:29, label:'拿到本科学历文凭', result:'你终于拿到了本科文凭！你妈在朋友圈连发三条。', fx:{int:3, happy:2, wealth:10000}, req:(S)=>S.flags.career==='grad' && !S.flags.gradStudent && !S.flags.phd},
+{id:'gd8', min:23, max:29, label:'报了个在职研修班', result:'你在职读了个研修班，认识了不少同路人。', fx:{int:2, social:1, happy:1}, req:(S)=>S.flags.career==='grad' && !S.flags.gradStudent && !S.flags.phd},
+
+/* ---------- 23-29 岁 创业职业 ---------- */
+{id:'fd1', min:23, max:29, label:'通宵写商业计划书', result:'你喝了六杯咖啡，PPT 改了四十页。投资人说：“我再想想。”', fx:{int:3, body:-3, hair:-3, happy:-1, c:{night:1}}, req:(S)=>S.flags.career==='founder'},
+{id:'fd2', min:23, max:29, label:'产品上线日', result:'产品上线第一天，注册用户 10 个，其中 8 个是亲戚，2 个是同事。你还是很开心。', fx:{happy:5, int:1, wealth:-20000}, req:(S)=>S.flags.career==='founder'},
+{id:'fd3', min:23, max:29, label:'参加路演拿到天使投资', result:'你拿到了第一笔投资！那一刻，你觉得全世界都在为你鼓掌。', fx:{social:5, happy:3, wealth:100000}, req:(S)=>S.flags.career==='founder'},
+{id:'fd4', min:23, max:29, label:'自己焊电路原型', result:'你用烙铁焊了个原型，虽然丑，但能跑。投资人看完直摇头，你自己却爱不释手。', fx:{hand:5, int:2}, req:(S)=>S.flags.career==='founder'},
+{id:'fd5', min:23, max:29, label:'招到第一个员工', result:'你面试了二十个人，最后录用了一个应届生。你告诉他：“以后你就是元老。”', fx:{social:4, happy:3, wealth:-30000}, req:(S)=>S.flags.career==='founder'},
+
+/* ---------- 23-29 岁 公务员职业 ---------- */
+{id:'cv1', min:23, max:29, label:'精进业务，打磨材料', result:'你的材料被领导表扬了。你学会了“借力打力”“协同联动”等高级词汇。', fx:{int:2, social:2, wealth:80000, happy:-1}, req:(S)=>S.flags.career==='civil'},
+{id:'cv2', min:23, max:29, label:'参加单位篮球赛', result:'你投进一个三分球，全场欢呼。你宣布：“今天用右手。”', fx:{body:4, social:4, happy:3, c:{sport:1}}, req:(S)=>S.flags.career==='civil'},
+{id:'cv3', min:23, max:29, label:'考职称证书', result:'你拿到了中级职称，工资涨了一截，你妈更满意了。', fx:{up:1, int:3, wealth:20000, happy:1}, fail:{prob:(S)=>examFail(S,0.4), result:'职称考试没过，明年再来。', fx:{int:1, happy:-2}}, req:(S)=>S.flags.career==='civil'},
+{id:'cv4', min:23, max:29, label:'研究 Excel 自动化报表', result:'你写了个宏，把周报时间从两小时压缩到十分钟。同事视你为“大神”。', fx:{int:4, happy:2, hand:2}, req:(S)=>S.flags.career==='civil'},
+{id:'cv5', min:23, max:29, label:'参加单位文艺汇演', result:'你表演了一段“脱口秀”，讲的是写材料的日常。台下笑声一片，领导也笑了。', fx:{social:5, happy:3}, req:(S)=>S.flags.career==='civil'},
+
+/* ---------- 30-39 岁 中年 ---------- */
+{id:'r01', min:30, max:39, label:'加班到深夜', result:'办公室的灯只有你这一盏亮着。保安大叔上来问了三遍：“还不走？”', fx:{wealth:100000, body:-3, hair:-2, happy:-2, c:{night:1}}},
+{id:'r02', min:30, max:39, label:'陪孩子拼乐高', result:'你借口“陪孩子”，自己拼了一下午乐高机械组。真香。', fx:{happy:6, hand:2, social:3, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=3},
+{id:'r03', min:30, max:39, label:'保温杯里泡枸杞', result:'你开始养生。办公室里，你的保温杯和别人的咖啡杯格格不入，但你不在乎。', fx:{body:3, happy:2, hair:1, life:1}},
+{id:'r04', min:30, max:39, label:'搞点副业', result:'你搞了个副业，赚了点外快。周末没了，但钱包鼓了。', fx:{int:3, wealth:60000, body:-2, hair:-2, c:{geek:1}}},
+{id:'r05', min:30, max:39, label:'朋友介绍的对象', result:(S)=>cw(S, {
+  coder:'相亲对象问“你平时忙什么？”你说：“写代码，找 bug。”她笑了：“那正好，我专治各种 bug。”婚礼办得热闹，也背上了贷款。',
+  doctor:'相亲对象问“医生是不是都爱干净？”你说：“我一天洗八次手。”她笑了：“那家务你包了？”婚礼办得热闹，也背上了贷款。',
+  teacher:'相亲对象问“当老师是不是特别有耐心？”你说：“对，改了几十年作业练出来的。”她笑了。婚礼办得热闹，也背上了贷款。',
+  lawyer:'相亲对象问“当律师吵架是不是很厉害？”你说：“我一般不吵，我讲证据。”她笑了。婚礼办得热闹，也背上了贷款。',
+  civil:'相亲对象问“在机关工作是不是很稳定？”你说：“稳定，就是头发掉得比工资涨得快。”她笑了。婚礼办得热闹，也背上了贷款。',
+  founder:'相亲对象问“创业是不是很忙？”你说：“忙，但心里有火。”她看了你一眼：“那我给你添把柴。”婚礼办得热闹，也背上了贷款。',
+  _:'相亲聊得挺投缘。婚礼办得热闹，也背上了贷款。'
+}), fx:(S)=>({social:6, happy:6, wealth:-30000, debt:70000, flags:Object.assign({married:true, marriageAge:S.age}, hasChild(S) ? {} : {child:true, childAge:S.age+2})}), req:(S)=>!S.flags.married && S.wealth>=30000},
+{id:'r06', min:30, max:39, label:'按揭买房（首付+贷款）', result:'你凑了首付，办了三十年按揭。拿到钥匙，你看着毛坯房，想象它未来的样子。', fx:{wealth:-60000, debt:240000, happy:5, flags:{house:true}}, req:(S)=>S.wealth>=60000},
+{id:'r07', min:30, max:39, label:'学开车拿驾照', result:'你科目二挂了两次，第三次终于过了。教练说你是他教过“最严谨”的学员。', fx:{hand:3, happy:2}},
+{id:'r08', min:30, max:39, label:'参加同学聚会', result:'大家聊房子、孩子、股票。你插不上话，默默剥虾。但散场时都说“下次还聚”。', fx:{social:4, happy:3}},
+{id:'r09', min:30, max:39, label:'熬夜赶项目', result:'你连续一周凌晨两点睡。项目上线了，你走路都在飘。', fx:{wealth:80000, body:-2, happy:-2, hair:-1, c:{night:1}}},
+{id:'r10', min:30, max:39, label:'学一门乐器', result:'你报了班，每周上一节课。练琴的时候，你觉得自己还是少年。', fx:{hand:3, happy:3}},
+{id:'r11', min:30, max:39, label:'跑一次半程马拉松', result:'你在 21 公里处差点放弃，但坚持到了终点。冲线那一刻，你哭了。', fx:{body:4, happy:3, c:{sport:1}}, req:(S)=>S.c.sport>=2},
+{id:'r12', min:30, max:39, label:'开始写博客/日记', result:'你记下生活的碎片。半年后回头看，发现平淡的日子也闪闪发光。', fx:{int:1, happy:2}},
+{id:'r13', min:30, max:39, label:'和爱人出去旅行', result:'你们去了海边。你看着海浪，她看着你。你偷偷把“I love you”写进了沙滩。', fx:{happy:6, wealth:-20000, body:1}, req:(S)=>S.flags.married},
+{id:'r14', min:30, max:39, label:'跳槽换新方向', result:(S)=>cw(S, {
+  founder:'你把公司业务梳理清楚，把重心转向了新的方向，公司焕然一新。',
+  doctor:'你递了辞职信，跳去了一家新医院。第一个月，你每天都在熟悉新的流程，痛并快乐着。',
+  teacher:'你递了辞职信，跳去了一所新学校。第一个月，你每天都在熟悉新的班级，痛并快乐着。',
+  _:'你递了辞职信，去了新公司。第一个月，你每天都在学新东西，痛并快乐着。'
+}), fx:{wealth:100000, happy:2, body:-2}},
+{id:'r15', min:30, max:39, label:'读在职 MBA', result:'你周末去上课，认识了各行各业的同学。你的名片终于印上了“经理”。', fx:{int:4, wealth:-100000, happy:-1}, fail:{prob:(S)=>examFail(S,0.4), result:'MBA 入学考试没过，学费计划泡汤了。', fx:{int:1, happy:-2, wealth:-30000}}, req:(S)=>S.wealth>=150000},
+{id:'r16', min:30, max:39, label:'请私教健身', result:'你花了大价钱，练出了腹肌的雏形。教练说：“坚持。”你说：“我尽量。”', fx:{body:5, wealth:-10000, happy:1, c:{sport:1}}},
+{id:'r17', min:30, max:39, label:'通宵打游戏', result:'你年轻时通宵，第二天还能上班。现在通宵，第二天像被掏空。', fx:{happy:4, body:-2, hair:-1, c:{night:1}}},
+{id:'r18', min:30, max:39, label:'装修新房', result:'你亲自参与装修设计，师傅夸你“讲究”。搬进新家的那天，你坐在客厅里笑了很久。', fx:{happy:3, wealth:-50000, body:-1, hand:2}, req:(S)=>S.flags.house},
+{id:'r19', min:30, max:39, label:'给父母买保健品和体检', result:'你买了一堆“父母快乐包”。他们嘴上说浪费钱，转身就向邻居炫耀。', fx:{wealth:-5000, social:3, happy:2}, req:(S)=>!S.flags.parentGone},
+{id:'r20', min:30, max:39, label:'重读专业书籍充电', result:'你翻出大学教材，发现当年不懂的现在都懂了。知识真的会“随时间解锁”。', fx:{int:4, happy:1}, req:(S)=>S.st.int>=50},
+{id:'r21', min:30, max:39, label:'熬夜看世界杯', result:'你定了闹钟，凌晨三点爬起来。进球时你压着声音欢呼，怕吵醒邻居。', fx:{happy:4, body:-2, social:2, c:{night:1}}},
+{id:'r22', min:30, max:39, label:'学游泳', result:'你终于学会了换气。你觉得自己不再怕水了，这是中年的一大胜利。', fx:{body:3, happy:2, c:{sport:1}, life:1}},
+{id:'r23', min:30, max:39, label:'参加行业峰会', result:'你在台下记笔记，像当年上课一样认真。散场时你排了二十分钟队要了一张名片。', fx:{int:2, social:4, happy:1}},
+{id:'r24', min:30, max:39, label:'遭遇经营危机', result:(S)=>cw(S, {
+  founder:'你的公司资金链紧张，你彻夜难眠。最后关头，一笔救命的订单到了，公司挺了过来。',
+  _:'公司裁员，你心惊肉跳地熬过一周。最后名单上没有你，但你第一次尝到了中年危机。'
+}), fx:{happy:-4, wealth:-50000, body:-1}},
+{id:'r25', min:30, max:39, label:'带父母出去旅游', result:'你带爸妈去了北京。他们第一次坐高铁，兴奋得像两个孩子。', fx:{happy:5, wealth:-30000, social:2}, req:(S)=>S.wealth>=100000 && !S.flags.parentGone},
+{id:'r26', min:30, max:39, label:'深夜赶工作', result:'夜很静，只有键盘声。你忙完手头的事，看了眼窗外，城市还亮着。', fx:{int:2, happy:-2, body:-1, c:{night:1}}},
+{id:'r27', min:30, max:39, label:'自己做饭带便当', result:'你每天早起十分钟做饭。同事们夸你“会生活”，你心想：省下的钱能加油。', fx:{hand:2, wealth:5000, happy:1, body:1}},
+{id:'r28', min:30, max:39, label:'完成人生首个马拉松', result:'42.195 公里，你跑了 4 小时 30 分。奖牌挂在脖子上，你觉得自己还能再跑一次。', fx:{body:5, happy:5}, req:(S)=>S.c.sport>=1},
+{id:'r29', min:30, max:39, label:'和同事团建烧烤', result:'你负责烤串，火候掌控精准——这大概就是你理工男的浪漫。', fx:{social:4, happy:3, wealth:-2000}},
+{id:'r30', min:30, max:39, label:'咨询植发', result:'医生看了看你的发际线，说：“可以植，费用 X 万。”你摸了摸头顶，说：“我考虑考虑。”', fx:{hair:5, wealth:-20000, happy:-1}, req:(S)=>S.st.hair<=40},
+{id:'r31', min:30, max:39, label:'开始冥想/瑜伽', result:'你每天冥想十分钟。第一次，你脑子里全是明天要做的事；后来，你学会了放空。', fx:{happy:3, body:2, life:1}},
+{id:'r32', min:30, max:39, label:'戒烟限酒', result:'你坚持了三个月。同事递烟，你说“戒了”；聚会劝酒，你说“养身”。', fx:{body:3, happy:-1}},
+{id:'r33', min:30, max:39, label:'学摄影', result:'你买了一台相机，周末去拍建筑。你拍的“线条”系列，朋友说像电路板。', fx:{hand:2, happy:3, wealth:-10000}},
+{id:'r34', min:30, max:39, label:'存钱目标达成', result:'你看着账户里的数字，给自己点了杯贵的咖啡。你意识到：稳定也是一种幸福。', fx:{wealth:50000, happy:2}},
+{id:'r35', min:30, max:39, label:'给孩子辅导作业', result:'“这道题怎么会错？”你血压飙升。但看到他认真改正的样子，你又心软了。', fx:{int:1, body:-2, happy:-3, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=6 && kidAge(S)<=18},
+{id:'r36', min:30, max:39, label:'深夜啃技术书', result:'你研究新技术到凌晨，笔记记了三页，眼睛却亮得像年轻时。', fx:{int:3, hair:-1, body:-1, c:{geek:1}}, req:(S)=>S.c.geek>=1},
+{id:'r37', min:30, max:39, label:'学会做几道拿手菜', result:'你的拿手菜从泡面进化成了红烧肉。周末下厨，成了你的固定节目。', fx:{hand:2, wealth:3000, happy:1, body:1}},
+{id:'r38', min:30, max:39, label:'参加读书会', result:'你和一群陌生人聊一本书聊到深夜。原来世界很大，读书的人不少。', fx:{social:3, int:2, happy:1}},
+{id:'r39', min:30, max:39, label:'给孩子报兴趣班', result:'你给孩子报了乐高班。接送的路上，他给你讲了一路“今天搭了什么”。', fx:{wealth:-20000, happy:2, social:2, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=3 && kidAge(S)<=13},
+{id:'r40', min:30, max:39, label:'练好自由泳', result:'你终于学会自由泳换气，游起来像条鱼。', fx:{body:3, happy:2, c:{sport:1}, life:1}},
+{id:'r41', min:30, max:39, label:'翻看老照片', result:'你翻出一堆老照片，看到二十岁的自己。你看了很久，然后小心翼翼收好。', fx:{happy:3}},
+{id:'r42', min:30, max:39, label:'给自己放个假去旅行', result:(S)=>cw(S, {
+  founder:'你把公司交给团队打理，给自己放了个长假。回来的路上，你觉得一切都值得。',
+  _:'你连续加班攒了五天假，去了趟远方。回来的路上，你觉得一切都值得。'
+}), fx:{happy:4, wealth:-10000, body:-1}},
+{id:'r43', min:30, max:39, label:'深夜一个人听歌', result:'你戴上耳机，循环一首老歌。有些歌，长大了才听得懂。', fx:{happy:-1}},
+{id:'r44', min:30, max:39, label:'考一个英语证书', result:'你背了三个月单词，一次通过。证书没什么用，但你觉得“又行了”。', fx:{int:4, happy:1}, fail:{prob:(S)=>examFail(S,0.35), result:'考试差五分，明年再战。', fx:{int:1, happy:-1}}},
+
+/* ---------- 40-49 岁 不惑之年 ---------- */
+{id:'s01', min:40, max:49, label:'带团队，培养新人', result:(S)=>cw(S, {
+  coder:'你带的小伙子写出了漂亮的代码，你比自己写出来还高兴。',
+  grad:'你带的博士生终于跑通了实验，你比自己做出结果还高兴。',
+  teacher:'你带的学生拿了竞赛名次，你比自己获奖还高兴。',
+  doctor:'你带教的年轻医生独立完成了一台手术，你比自己主刀还高兴。',
+  finance:'你带的新人独立谈下了一个大客户，你比自己签单还高兴。',
+  pm:'你带的年轻产品经理独立上线了一个版本，你比自己做出产品还高兴。',
+  media:'你带的年轻博主做出了爆款内容，你比自己涨粉还高兴。',
+  lawyer:'你带的年轻律师独立打赢了一场官司，你比自己出庭还高兴。',
+  civil:'你带的年轻人把材料写得漂漂亮亮，你比自己写还高兴。',
+  foundry:'你带的徒弟独立调好了机床，你比自己操作还高兴。',
+  _:'你带的年轻人有了出色的成长，你比自己做到还高兴。'
+}), fx:{social:5, int:2, happy:3}},
+{id:'s02', min:40, max:49, label:'认真做全套体检', result:'你开始规律运动、控制饮食。体检报告上的箭头少了一半。', fx:{body:4, happy:1, wealth:-20000}},
+{id:'s03', min:40, max:49, label:'回报母校', result:(S)=>cw(S, {
+  coder:'你给母校捐了一台高性能服务器，学弟学妹们发来感谢信，你回信说：“好好学。”',
+  grad:'你给母校实验室捐了一台示波器，学弟学妹们发来感谢信，你回信说：“好好学。”',
+  finance:'你在母校设立了一笔奖学金，学弟学妹们发来感谢信，你回信说：“好好学。”',
+  doctor:'你给母校医学院捐了一批教学模型，学弟学妹们发来感谢信，你回信说：“好好学。”',
+  _:'你给母校捐了一笔钱，学弟学妹们发来感谢信，你回信说：“好好学。”'
+}), fx:{wealth:-50000, happy:4, social:2}},
+{id:'s04', min:40, max:49, label:'周末爬山徒步', result:'你爱上了爬山。站在山顶，你觉得自己还能再干二十年。', fx:{body:4, happy:4, c:{sport:1}}},
+{id:'s05', min:40, max:49, label:'为项目连轴转', result:'你盯着屏幕，眼睛发酸。年轻时通宵没事，现在熬一次要缓三天。', fx:{wealth:100000, body:-3, hair:-2, happy:-2, c:{night:1}}},
+{id:'s06', min:40, max:49, label:'陪孩子备战高考', result:'你在孩子书桌上放了一杯牛奶。他抬头看你，说：“爸，你别紧张。”', fx:{happy:3, social:2, body:-1, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=16 && kidAge(S)<=19},
+{id:'s07', min:40, max:49, label:'学钓鱼', result:'你钓了一下午，一条没钓到。但湖边风很轻，你觉得这一下午没白过。', fx:{happy:4, body:1}},
+{id:'s08', min:40, max:49, label:'养生调理身体', result:'你戒了冰可乐，开始喝热茶。同事说“老气横秋”，你说“气定神闲”。', fx:{body:3, happy:1, hair:1, life:1}},
+{id:'s09', min:40, max:49, label:'写行业专栏', result:(S)=>cw(S, {
+  coder:'你的技术专栏有了几万读者。有人在评论区说“看你的文章入行的”，你眼睛一热。',
+  finance:'你的财经专栏有了几万读者。有人说“跟着你的文章学会了理财”，你眼睛一热。',
+  teacher:'你的教学专栏有了几万读者，很多年轻教师留言感谢你。',
+  doctor:'你的医学科普专栏有了几万读者，有人说因为你的文章学会了急救。',
+  _:'你的行业专栏有了几万读者。有人在评论区说受益匪浅，你眼睛一热。'
+}), fx:{int:3, wealth:30000, happy:2, c:{geek:1}}},
+{id:'s10', min:40, max:49, label:'庆祝结婚纪念日', result:(S)=>cw(S, {
+  coder:'你订了餐厅，买了花。她说你“突然开窍了”。你说：“程序也有浪漫模式。”',
+  doctor:'你订了餐厅，买了花。你难得准时下了班，她说：“今天没手术？”你笑了：“有，但手术可以等，纪念日不能等。”',
+  founder:'你订了餐厅，买了花。你把手机调成静音，她说：“公司的事明天再说？”你点头：“今天只陪你。”',
+  civil:'你订了餐厅，买了花。她翻出当年的照片，说“你当年追我可没这么用心”。你笑着又加了一盘菜。',
+  _:'你订了餐厅，买了花。她说你“突然开窍了”。烛光里，你们碰了杯。'
+}), fx:{happy:5, wealth:-10000, social:2}, req:(S)=>S.flags.married},
+{id:'s11', min:40, max:49, label:'换一套大房子', result:'你卖了老房，换了带书房的房子。你终于有了自己的“实验室角落”。', fx:{wealth:-400000, happy:4}, req:(S)=>S.wealth>=500000},
+{id:'s12', min:40, max:49, label:'教孩子学编程', result:'你从“Hello World”教起。孩子写出第一个程序那天，你比自己写出还高兴。', fx:{happy:3, int:2, hand:1, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=6 && kidAge(S)<=18 && S.c.geek>=1},
+{id:'s13', min:40, max:49, label:'参加老同学聚会', result:'你们聊起当年熬夜刷题的日子，感慨万千。有人已经秃了，有人还在坚持。', fx:{social:4, happy:3}},
+{id:'s14', min:40, max:49, label:'熬夜看球赛', result:'你年轻时为偶像熬夜，现在为“青春的回忆”熬夜。', fx:{happy:4, body:-2, hair:-1, c:{night:1}}},
+{id:'s15', min:40, max:49, label:'贷款换辆新车', result:'你换了辆空间更大的车。孩子在后座蹦跳，你说“别踢座椅”。月供不低，但值了。', fx:{happy:3, wealth:-30000, debt:120000}, req:(S)=>S.wealth>=30000 && hasChild(S)},
+{id:'s16', min:40, max:49, label:'坚持跑步健身', result:'你的体检指标开始变好。你决定：跑到六十岁。', fx:{body:4, happy:2, c:{sport:1}}},
+{id:'s17', min:40, max:49, label:'深夜思考人生意义', result:'你问自己：我这一生到底为了什么？凌晨三点，你没有答案，但天亮了你还得上班。', fx:{happy:-2, int:1}},
+{id:'s18', min:40, max:49, label:'照顾年迈的父母', result:'你请了假，陪父亲住院。他握着你的手说：“儿子长大了。”', fx:{wealth:-30000, social:3, happy:2}, req:(S)=>!S.flags.parentGone},
+{id:'s19', min:40, max:49, label:'读在职研究生', result:'你重返课堂，和二十几岁的年轻人同桌。教授问你年龄，你笑了笑。', fx:{int:4, wealth:-80000, happy:-1}, fail:{prob:(S)=>examFail(S,0.45), result:'在职研究生没考上，你默默收起了复习资料。', fx:{int:1, happy:-2}}, req:(S)=>S.st.int>=55},
+{id:'s20', min:40, max:49, label:'圆梦学吉他', result:'你终于学会了《光阴的故事》。弹给家人听，他们说“有内味了”。', fx:{hand:3, happy:4}, req:(S)=>S.flags.married || hasChild(S)},
+{id:'s21', min:40, max:49, label:'带孩子去露营', result:'你们搭帐篷，看星星。你指着北极星，讲了一晚上天文。', fx:{happy:5, body:2, social:2, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=5 && kidAge(S)<=18},
+{id:'s22', min:40, max:49, label:'公司年会抽中大奖', result:(S)=>cw(S, {
+  founder:'公司年会，你抽中大奖——那其实是你自己准备的奖品。你微笑着鼓掌。',
+  _:'你中了二等奖——一台吸尘器。你微笑着鼓掌，心里在换算它能卖多少钱。'
+}), fx:{happy:4, wealth:10000}},
+{id:'s23', min:40, max:49, label:'体检发现小问题开始锻炼', result:'医生让你多运动。你办了卡，这次你坚持了半年——因为怕死。', fx:{body:4, happy:-1}},
+{id:'s24', min:40, max:49, label:'深夜赶方案', result:'你在家加班到凌晨。孩子推门进来，递给你一杯水，说“爸爸早点睡”。', fx:{wealth:60000, body:-2, happy:-1, c:{night:1}}, req:(S)=>hasChild(S) && kidAge(S)>=5 && kidAge(S)<=18},
+{id:'s25', min:40, max:49, label:'学习稳健理财', result:'你配置了债券和指数基金，收益跑赢了通胀。你终于不是“韭菜”了。', fx:{wealth:50000, int:1, happy:-1}},
+{id:'s26', min:40, max:49, label:'和朋友组了支乐队', result:'你们排练了半年，在公司年会上演出。台下掌声雷动，你们互相拥抱。', fx:{happy:5, social:3}},
+{id:'s27', min:40, max:49, label:'彻底戒烟成功', result:'你成功戒烟一周年。你妈说：“不容易。”你说：“不难，就是要命。”', fx:{body:3, happy:1, life:1}},
+{id:'s28', min:40, max:49, label:'在行业峰会上发言', result:'你作为嘉宾讲了十分钟。台下有人举着手机拍你，你紧张得手都在抖。', fx:{social:4, int:2, happy:1}},
+{id:'s29', min:40, max:49, label:'陪伴孩子度过青春期', result:'孩子锁上了房门，你学会了敲门。你们约定：每周五晚上一起看一部电影。', fx:{happy:-1, social:2, body:-1, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=12 && kidAge(S)<=19},
+{id:'s30', min:40, max:49, label:'深夜研究股市', result:'你盯盘到半夜，追涨杀跌，亏了一笔。你发誓再也不玩——下个月又打开了软件。', fx:{wealth:-20000, happy:-2, c:{night:1}}},
+{id:'s31', min:40, max:49, label:'学一门新乐器', result:'你报了萨克斯班。楼下邻居来敲门，不是投诉，是想学。', fx:{hand:3, happy:3}},
+{id:'s32', min:40, max:49, label:'开始写回忆录草稿', result:'你写下“我的一生，从拆收音机开始”。写了几页，你笑了。', fx:{int:1, happy:3}},
+{id:'s33', min:40, max:49, label:'给年轻人当导师', result:(S)=>cw(S, {
+  teacher:'学校给你安排了个年轻教师带教。你倾囊相授，他说“师傅你讲得比培训课好”。',
+  doctor:'科室来了个年轻医生轮转。你手把手带他查房、开医嘱，他叫你“老师”，你比评上先进还高兴。',
+  academic:'你带的研究生终于能独当一面了，你比自己出成果还高兴。',
+  grad:'你带的年轻研究员终于能独当一面了，你比自己出成果还高兴。',
+  founder:'你手把手带公司里的年轻人，他叫你“师傅”。看着他们成长，你比自己赚钱还高兴。',
+  civil:'单位来了个年轻人，你带他熟悉业务，他叫你“师傅”。看着他们成长，你比评先进还高兴。',
+  _:'公司安排你带新人。你倾囊相授，他说“师傅你讲得比培训课好”。'
+}), fx:{social:4, happy:3}, req:(S)=>S.st.int>=60},
+{id:'s34', min:40, max:49, label:'健身过度拉伤', result:'你为了证明自己还年轻，结果闪了腰。躺了三天，你老实了。', fx:{body:-2, happy:-1}},
+{id:'s35', min:40, max:49, label:'遭遇收入下滑', result:(S)=>cw(S, {
+  founder:'市场寒冬，你的公司收入腰斩。你主动把个人开支一减再减，和团队共渡难关。',
+  _:'行业不景气，全员降薪 20%。你沉默了一周，然后开始认真经营副业。'
+}), fx:{wealth:-50000, happy:-4}},
+{id:'s36', min:40, max:49, label:'完成人生第一个全马', result:'你冲过终点，志愿者给你挂上奖牌。你把它挂在书房最显眼的位置。', fx:{body:5, happy:5}, req:(S)=>S.c.sport>=3},
+{id:'s37', min:40, max:49, label:'和孩子一起看电影', result:'你们选了一部老科幻片。你给孩子讲解原理，他听得津津有味。', fx:{happy:4, social:2, c:{parent:1}}, req:(S)=>hasChild(S) && kidAge(S)>=3 && kidAge(S)<=18},
+{id:'s38', min:40, max:49, label:'学做菜给家人吃', result:'你的厨艺从“能吃”进化到“好吃”。周末的厨房里，飘着家的味道。', fx:{hand:2, happy:3}, req:(S)=>S.flags.married},
+{id:'s39', min:40, max:49, label:'和老伴一起晨练', result:'你们每天六点起床散步。回来的路上顺便买个菜，日子就这么过。', fx:{body:3, happy:3, c:{sport:1}, life:1}, req:(S)=>S.flags.married},
+{id:'s40', min:40, max:49, label:'考高级职称', result:'你啃了三个月教材，一次通过。工资涨了，你妈又满意了一次。', fx:{int:3, wealth:50000, happy:1}, fail:{prob:(S)=>examFail(S,0.5), result:'高级职称评审没过，你有点失落。', fx:{int:1, happy:-2}}},
+{id:'s41', min:40, max:49, label:'深夜读专业书', result:'你翻出专业书读到深夜，眼睛发酸，但觉得很充实。', fx:{int:2, hair:-1, body:-1, c:{geek:1}}, req:(S)=>S.c.geek>=1},
+{id:'s42', min:40, max:49, label:'跑一场城市马拉松', result:'你报名了半马，完赛成绩比你预期好。奖牌挂在客厅，亲戚都来摸。', fx:{body:4, happy:4}, req:(S)=>S.c.sport>=1},
+{id:'s43', min:40, max:49, label:'学拍视频记录生活', result:'你学会了剪辑，给家人做了个年度视频。除夕夜全家一起看，笑声不断。', fx:{hand:2, happy:3}, req:(S)=>S.flags.married || hasChild(S)},
+{id:'s44', min:40, max:49, label:'和年轻同事组队打比赛', result:(S)=>cw(S, {
+  founder:'你和公司里的年轻人组队参加行业比赛，拿了三等奖。年轻人叫你“宝刀未老”。',
+  _:'你们组队参加行业比赛，拿了三等奖。年轻人叫你“宝刀未老”。'
+}), fx:{social:4, happy:3}},
+{id:'s45', min:40, max:49, label:'认真读一本大部头', result:'你花了一个月读完《三体》全集。合上书，你抬头看了一会儿夜空。', fx:{int:2, happy:1}},
+{id:'s46', min:40, max:49, label:'约老友周末爬山', result:'你们爬了三个小时，聊了一路。山顶的风，吹走了半年的疲惫。', fx:{body:3, social:3, happy:2, c:{sport:1}}},
+
+/* ---------- 50-59 岁 知天命 ---------- */
+{id:'o01', min:50, max:79, label:'出版回忆录', result:(S)=>cw(S, {
+  coder:'你出版了回忆录《我与Bug的战斗岁月》，书卖了三千册。有读者来信说“被你的故事鼓励到了”，你回信写到深夜。',
+  doctor:'你出版了回忆录《无影灯下的三十年》，书卖了三千册。有患者家属来信说“谢谢你救过我的家人”，你回信写到深夜。',
+  teacher:'你出版了回忆录《讲台上的粉笔灰》，书卖了三千册。有学生来信说“当年你的课改变了我”，你回信写到深夜。',
+  lawyer:'你出版了回忆录《法庭上的逻辑与热血》，书卖了三千册。有年轻律师来信说“被你的辩护词激励了”，你回信写到深夜。',
+  civil:'你出版了回忆录《窗口里的岁月》，书卖了三千册。有群众来信说“谢谢你为我们办过事”，你回信写到深夜。',
+  foundry:'你出版了回忆录《车间的轰鸣与我的双手》，书卖了三千册。有年轻工人来信说“师傅你讲得真好”，你回信写到深夜。',
+  founder:'你出版了回忆录《从出租屋到写字楼》，书卖了三千册。有创业者来信说“被你的故事鼓励到了”，你回信写到深夜。',
+  academic:'你出版了回忆录《公式与星光》，书卖了三千册。有学生来信说“被你的治学态度打动了”，你回信写到深夜。',
+  media:'你出版了回忆录《镜头背后的我》，书卖了三千册。有粉丝来信说“看着你长大的”，你回信写到深夜。',
+  finance:'你出版了回忆录《K线之外的人生》，书卖了三千册。有读者来信说“被你的故事鼓励到了”，你回信写到深夜。',
+  grad:'你出版了回忆录《实验室的日与夜》，书卖了三千册。有读者来信说“被你的故事鼓励到了”，你回信写到深夜。',
+  _:'你出版了回忆录，书卖了三千册。有读者来信说“被你的故事鼓励到了”，你回信写到深夜。'
+}), fx:{int:2, happy:5, wealth:20000}},
+{id:'o02', min:50, max:79, label:'退居幕后，偶尔指点', result:(S)=>cw(S, {
+  founder:'你把公司交给职业经理人，自己退居幕后，偶尔去公司转一圈，指点几句。',
+  _:'你返聘回单位，坐在熟悉的位置上，偶尔指点年轻人几句。'
+}), fx:{wealth:150000, body:-1, happy:2}},
+{id:'o03', min:50, max:79, label:'带孙子玩遥控车', result:'你把遥控车拆了又装，装好又拆。孙子在旁边鼓掌：“爷爷好厉害！”', fx:{happy:6, hand:2, social:3}, req:(S)=>hasGrand(S)},
+{id:'o04', min:50, max:79, label:'和老同学聚会', result:'你们聊起当年一起熬夜刷题的日子。灯光下，你们头顶的反光连成一片。', fx:{social:4, happy:4}},
+{id:'o05', min:50, max:79, label:'学太极/广场舞', result:'你跟着领队学会了八段锦。家里人说你现在“气色比以前好多了”。', fx:{body:3, happy:3, c:{sport:1}, life:1}},
+{id:'o06', min:50, max:79, label:'做全面体检', result:'医生看着报告说：“注意三高。”你默默记下，开始管住嘴。', fx:{body:2, happy:-1, wealth:-5000}},
+{id:'o07', min:50, max:79, label:'给母校设立奖学金', result:(S)=>cw(S, {
+  doctor:'你在母校医学院设了个奖学金，帮助想学医但家境困难的学生。校长握着你的手说“感谢校友”，你心里暖暖的。',
+  teacher:'你在母校师范设了个奖学金，鼓励年轻人投身教育。校长握着你的手说“感谢校友”，你心里暖暖的。',
+  civil:'你给母校捐了一笔奖学金，帮助寒门学子。校长握着你的手说“感谢校友”，你心里暖暖的。',
+  _:'你设了个奖学金，帮助想学理工的年轻人。校长握着你的手说“感谢校友”，你心里暖暖的。'
+}), fx:{wealth:-50000, happy:3, social:2}},
+{id:'o08', min:50, max:79, label:'带老伴环游中国', result:'你们坐了三十个小时的火车去拉萨。她靠在窗边看风景，你偷偷拍了一路。', fx:{happy:6, wealth:-30000, body:1}, req:(S)=>S.flags.married},
+{id:'o09', min:50, max:79, label:'退居二线，心系公司', result:(S)=>cw(S, {
+  founder:'你退居二线后，依然会去公司转转，看看新人们做得怎么样。',
+  _:'返聘后你继续做着你最擅长的事，得心应手。年轻人开玩笑说“姜还是老的辣”，你笑了。'
+}), fx:{int:2, happy:1, hair:-1}},
+{id:'o10', min:50, max:79, label:'教孙子学编程', result:'你从“小乌龟画图”教起。孙子写出了第一个程序，你比他还激动。', fx:{happy:4, int:1}, req:(S)=>hasGrand(S) && S.age>=childAgeOf(S)+35 && S.c.geek>=1},
+{id:'o11', min:50, max:79, label:'种花养草', result:'你的阳台变成了小花园。你每天浇水、修剪，像伺候一台精密仪器。', fx:{happy:4, body:1}},
+{id:'o12', min:50, max:79, label:'去湖边钓鱼', result:'你钓到一条两斤的草鱼。晚上清蒸，家里人说“比超市买的鲜”。', fx:{happy:4, body:1}},
+{id:'o13', min:50, max:79, label:'晨练慢跑', result:'你坚持每天早上跑三公里。公园里的大爷们夸你“年轻”。', fx:{body:3, happy:2, c:{sport:1}, life:1}},
+{id:'o14', min:50, max:79, label:'和老伴拌嘴又和好', result:'因为电视音量吵了一架，半小时后她递给你一碗热汤。你们谁也没提刚才的事。', fx:{happy:2, social:2}, req:(S)=>S.flags.married},
+{id:'o15', min:50, max:79, label:'帮子女带娃', result:'你带了一整天孙子，腰酸背痛，但看着他的笑脸，你觉得都值得。', fx:{happy:3, body:-2}, req:(S)=>hasGrand(S)},
+{id:'o16', min:50, max:79, label:'学习用智能手机', result:'你学会了视频通话、扫码、打车。隔壁老张教你的时候，你像个小学生。', fx:{int:2, happy:1}},
+{id:'o17', min:50, max:79, label:'上老年大学', result:'你报了“电子维修”和“摄影”两门课。同学里最小的五十五，最大的七十八。', fx:{int:2, social:3, happy:3}},
+{id:'o18', min:50, max:79, label:'整理旧物，翻出青春', result:'你翻出一本泛黄的笔记本，里面夹着当年画的电路图。你看了很久，然后把它放进了玻璃柜。', fx:{happy:3}},
+{id:'o19', min:50, max:79, label:'爬山看日出', result:'你凌晨四点出发，在山顶看到日出。那一刻，你想起二十岁的自己。', fx:{body:3, happy:4, c:{sport:1}}},
+{id:'o20', min:50, max:79, label:'被请去做项目评审', result:'你作为专家被请去评审一个项目，你提的三个问题直击要害，全场安静，然后负责人说“按老师意见改”。', fx:{social:3, int:1, happy:1}},
+{id:'o21', min:50, max:79, label:'给孙辈讲当年的故事', result:'你讲起自己“拆收音机”的往事，孩子们听得入神。你讲到一半，自己也笑了。', fx:{happy:5, social:2}, req:(S)=>hasGrand(S)},
+{id:'o22', min:50, max:79, label:'练习书法', result:'你从“横平竖直”练起。半年后，你写的“淡泊明志”挂在客厅，家里人说“有风骨”。', fx:{hand:2, happy:3}},
+{id:'o23', min:50, max:79, label:'和老伴跳广场舞', result:'你们在公园里转圈。你脚步笨拙，但她笑得很开心。', fx:{body:2, happy:4}, req:(S)=>S.flags.married},
+{id:'o24', min:50, max:79, label:'学摄影拍鸟', result:'你在公园蹲了一上午，拍到一只翠鸟。发朋友圈，收获了三十个赞。', fx:{happy:4, hand:1}},
+{id:'o25', min:50, max:79, label:'熬夜看球赛（老球迷）', result:'你年轻时熬夜看球，现在熬一次夜要缓两天。但进球那一刻，你还是跳了起来。', fx:{happy:3, body:-1, c:{night:1}}},
+{id:'o26', min:50, max:79, label:'关注养生节目', result:'你记住了“少盐少油多运动”。家里人说你“被电视洗脑了”，但你的血压确实稳了。', fx:{body:2, happy:1}},
+{id:'o27', min:50, max:79, label:'帮老伙计修东西', result:'你修好了老张家的电饭煲。他非要请你吃饭，你推辞不过，去了。', fx:{social:4, hand:2, happy:3}},
+{id:'o28', min:50, max:79, label:(S)=>'参加毕业' + (S.age - 22) + '周年聚会', result:(S)=> (S.age - 22) + '年了，有人走了，有人还来。你们举杯，敬青春，敬彼此。', fx:{social:4, happy:4}},
+{id:'o29', min:50, max:79, label:'写技术总结博客', result:'你写下四十年的技术心得。年轻人留言“受教了”，你回了个笑脸。', fx:{int:2, happy:2, c:{geek:1}}},
+{id:'o30', min:50, max:79, label:'带孙辈去科技馆', result:'孙子指着火箭模型问“为什么能飞”。你从牛顿第三定律讲起，讲了四十分钟。', fx:{happy:4, int:1}, req:(S)=>hasChild(S) && S.age>=childAgeOf(S)+30},
+{id:'o31', min:50, max:79, label:'彻底戒掉烟酒', result:'你坚持了一年。体检时医生夸你“指标比年轻人还好”。', fx:{body:4, happy:2}},
+{id:'o32', min:50, max:79, label:'给年轻人讲课', result:'你讲了一堂《从拆收音机到行业专家》，台下掌声很响，你鞠了一躬。', fx:{social:4, int:1, happy:3}},
+{id:'o33', min:50, max:79, label:'修老物件当乐趣', result:'你修好了家里的老洗衣机，它又嗡嗡转了起来。你拍拍它，像在夸一个老朋友。', fx:{hand:3, happy:3}},
+{id:'o34', min:50, max:79, label:'体检指标全部转好', result:'连续三年的坚持没有白费。你看着报告单，决定奖励自己一块新手表。', fx:{body:3, happy:2}},
+{id:'o35', min:50, max:79, label:'圆梦学钢琴', result:'你弹会了《致爱丽丝》。虽然断断续续，但家里人说“好听”。', fx:{hand:2, happy:4}},
+{id:'o36', min:50, max:79, label:'和老伙计下棋', result:'你们在公园树下下棋，围观的人比棋子还多。你赢了，他说明天再来。', fx:{social:3, happy:2, int:1}},
+{id:'o37', min:50, max:79, label:'和老伴学跳交谊舞', result:'你们在广场上学了半个月。你总是踩她的脚，她笑着说“没事，再来”。', fx:{body:2, happy:4}, req:(S)=>S.flags.married},
+{id:'o38', min:50, max:79, label:'教邻居孩子修自行车', result:'你教他上链条、调刹车。他修好那一刻，你看到了当年自己的影子。', fx:{social:4, hand:2, happy:3}},
+{id:'o39', min:50, max:79, label:'坚持晨练', result:'你每天六点起床，绕着小区走两圈。晨光里，你觉得这一天都很好。', fx:{body:3, happy:2, c:{sport:1}, life:1}},
+{id:'o40', min:50, max:79, label:'给孙子做一艘小木船', result:'你花了一周做了一艘小木船。孙子在水池里玩了一下午，开心得大叫。', fx:{hand:3, happy:4}, req:(S)=>hasChild(S) && S.age>=childAgeOf(S)+29},
+{id:'o41', min:50, max:79, label:'上老年大学摄影班', result:'你学会了对焦和构图。你的作品《晨光里的电线杆》被老师当范例展示。', fx:{int:2, happy:3}},
+{id:'o42', min:50, max:79, label:'和老伙计钓鱼比赛', result:'你们比了一下午，你钓了三条，他钓了两条。赢的人请客，输的人洗碗。', fx:{happy:3, social:3}},
+{id:'o43', min:50, max:79, label:'整理老照片做相册', result:'你把几十年的照片整理成册，每一页都是一个故事。', fx:{happy:4, social:2}},
+{id:'o44', min:50, max:79, label:'学习养生食疗', result:'你照着食谱做养生汤。家里人说“味道还行”，这是他们最高的评价。', fx:{body:2, happy:1}},
+{id:'o45', min:50, max:79, label:'当社区志愿者', result:'你教社区老人用智能手机。他们叫你“老师”，你摆手说“举手之劳”。', fx:{social:4, happy:3}},
+{id:'o46', min:50, max:79, label:'修好一台老收音机', result:'你修好了 1980 年代的收音机。接通电源，沙沙的电流声响起，你眼眶有点热。', fx:{hand:3, happy:3}},
+
+/* ---------- 职业专属 23-29 岁：教师 ---------- */
+{id:'te1', min:23, max:29, label:'备课到深夜', result:'你把课件改了五遍，第二天上课还是忘了一段。学生们说“老师你讲得挺好”。', fx:{int:3, body:-2, happy:-1, c:{night:1}}, req:(S)=>S.flags.career==='teacher'},
+{id:'te2', min:23, max:29, label:'参加教学比赛获奖', result:'你的公开课拿了市一等奖。校长在会上点名表扬，你红着脸起身。', fx:{social:5, happy:3}, req:(S)=>S.flags.career==='teacher'},
+{id:'te3', min:23, max:29, label:'辅导学生参加竞赛', result:'你的学生拿了省奖。领奖那天，他跑过来抱住你，你比自己获奖还高兴。', fx:{int:3, happy:3}, req:(S)=>S.flags.career==='teacher'},
+{id:'te4', min:23, max:29, label:'评职称', result:'你提交了一沓材料，评上了中级职称。工资涨了，你妈又满意了。', fx:{up:1, int:3, wealth:20000, happy:1}, fail:{prob:(S)=>examFail(S,0.4), result:'职称评审没过，材料被打回来三次。', fx:{int:1, happy:-2}}, req:(S)=>S.flags.career==='teacher'},
+{id:'te5', min:23, max:29, label:'被学生写进作文', result:'学生的作文里写了你：“老师上课会发光。”你看了三遍，收进了抽屉。', fx:{happy:5, social:3}, req:(S)=>S.flags.career==='teacher'},
+
+/* ---------- 职业专属 23-29 岁：医生 ---------- */
+{id:'do1', min:23, max:29, label:'急诊夜班连轴转', result:'你一晚上接诊了二十个病人。天亮时，你瘫在椅子上，但心里是充实的。', fx:{wealth:100000, body:-4, happy:-2, c:{night:1}}, req:(S)=>S.flags.career==='doctor'},
+{id:'do2', min:23, max:29, label:'主刀完成一台手术', result:'手术很成功。你走出手术室，家属握着你的手连声道谢，你手心全是汗。', fx:{int:4, happy:4}, req:(S)=>S.flags.career==='doctor'},
+{id:'do3', min:23, max:29, label:'参加医学学术会议', result:'你在会上听了一天前沿报告。回来路上，你默默把专业书翻了出来。', fx:{int:3, social:3}, req:(S)=>S.flags.career==='doctor'},
+{id:'do4', min:23, max:29, label:'耐心安抚焦虑的家属', result:'你花了一个小时解释病情。家属终于松了口气，说了句“谢谢医生”。', fx:{social:3, happy:-1}, req:(S)=>S.flags.career==='doctor'},
+{id:'do5', min:23, max:29, label:'去上级医院进修', result:'你学习了三个月新技术。回来后，你成了科室里的“技术担当”。', fx:{int:4, body:-2, wealth:20000}, req:(S)=>S.flags.career==='doctor'},
+
+/* ---------- 职业专属 23-29 岁：金融 ---------- */
+{id:'fi1', min:23, max:29, label:'熬夜盯盘', result:'美股收盘时，你眼睛布满血丝。收益不错，但你决定今天早点睡（并没有）。', fx:{wealth:120000, body:-3, happy:-2, c:{night:1}}, req:(S)=>S.flags.career==='finance'},
+{id:'fi2', min:23, max:29, label:'考 CFA 证书', result:'你啃了半年书，一次通过三级。同事叫你“考证狂魔”。', fx:{int:4, wealth:50000, happy:-1}, fail:{prob:(S)=>examFail(S,0.55), result:'CFA 三级挂了一门，你难过了一整年，决定明年再来。', fx:{int:1, happy:-3}}, req:(S)=>S.flags.career==='finance'},
+{id:'fi3', min:23, max:29, label:'谈成一笔大单', result:'你签下了一个大客户。老板在会上表扬你，你的名字第一次上了公司日报。', fx:{wealth:200000, social:3, happy:2, big:true}, req:(S)=>S.flags.career==='finance'},
+{id:'fi4', min:23, max:29, label:'市场暴跌，果断止损', result:'你割肉离场，亏了一笔，但避免了更大损失。你把这堂课记进了笔记本。', fx:{wealth:-100000, happy:-4, int:1}, req:(S)=>S.flags.career==='finance'},
+{id:'fi5', min:23, max:29, label:'给客户做路演', result:'你讲了一小时，数据、图表、逻辑清晰。客户当场拍板，你差点跳起来。', fx:{social:4, int:2, happy:1}, req:(S)=>S.flags.career==='finance'},
+
+/* ---------- 职业专属 23-29 岁：产品经理 ---------- */
+{id:'pm1', min:23, max:29, label:'通宵评审需求', result:'需求改了八版，开发快哭了。你学会了说“这个版本先这样，下个版本优化”。', fx:{wealth:80000, body:-3, happy:-2, c:{night:1}}, req:(S)=>S.flags.career==='pm'},
+{id:'pm2', min:23, max:29, label:'做用户访谈', result:'你蹲在用户身边看他们操作，发现了三个连开发都没发现的痛点。', fx:{social:4, happy:1, int:2}, req:(S)=>S.flags.career==='pm'},
+{id:'pm3', min:23, max:29, label:'产品上线获好评', result:'应用商店评分 4.9。你截图发朋友圈，配文“感谢开发同学”。', fx:{happy:5, wealth:50000}, req:(S)=>S.flags.career==='pm'},
+{id:'pm4', min:23, max:29, label:'和开发吵架后和好', result:'你们因为一个功能吵了一架，第二天他给你带了杯咖啡，说“方案我看了，行”。', fx:{social:3, happy:1}, req:(S)=>S.flags.career==='pm'},
+{id:'pm5', min:23, max:29, label:'自学设计工具', result:'你学会了画原型图。从此你画的原型，开发一眼就能看懂。', fx:{hand:2, int:3}, req:(S)=>S.flags.career==='pm'},
+
+/* ---------- 职业专属 23-29 岁：自媒体 ---------- */
+{id:'me1', min:23, max:29, label:'熬夜剪视频', result:'你剪到凌晨三点，发布后倒头就睡。第二天醒来，播放量破万了。', fx:{happy:3, body:-2, wealth:60000, c:{night:1}}, req:(S)=>S.flags.career==='media'},
+{id:'me2', min:23, max:29, label:'视频突然爆了', result:'你那条“拆解旧手机”的视频爆了，播放量破百万。你的私信被塞满。', fx:{happy:6, wealth:150000}, req:(S)=>S.flags.career==='media'},
+{id:'me3', min:23, max:29, label:'接到第一个广告', result:'品牌方找上门。你认真用了三个月产品才接，粉丝说“这个UP主良心”。', fx:{wealth:80000, social:2, happy:1}, req:(S)=>S.flags.career==='media'},
+{id:'me4', min:23, max:29, label:'视频被抄袭，维权', result:'有人抄了你的创意。你维了权，虽然耗时耗力，但你坚持了。', fx:{int:2, happy:-3}, req:(S)=>S.flags.career==='media'},
+{id:'me5', min:23, max:29, label:'参加创作者大会', result:'你见到了很多同行。散场时，你们交换了联系方式，约好互相串场。', fx:{social:5, happy:3}, req:(S)=>S.flags.career==='media'},
+
+/* ---------- 职业专属 23-29 岁：专利律师 ---------- */
+{id:'la1', min:23, max:29, label:'熬夜写代理词', result:'你把专利文件翻了十遍，写出一份严谨的代理词。天亮了，你揉了揉眼睛。', fx:{int:3, body:-2, happy:-1, c:{night:1}}, req:(S)=>S.flags.career==='lawyer'},
+{id:'la2', min:23, max:29, label:'打赢一场专利官司', result:'你在法庭上引用了三份技术对比文件，法官当场采纳。客户握着你的手说“值了”。', fx:{wealth:150000, happy:5}, req:(S)=>S.flags.career==='lawyer'},
+{id:'la3', min:23, max:29, label:'研究一项新技术方案', result:'你花了三周研究一项 AI 专利。你发现技术文档比法律条文还难啃，但你啃下来了。', fx:{int:4}, req:(S)=>S.flags.career==='lawyer'},
+{id:'la4', min:23, max:29, label:'考取司法资格', result:'你过了法考。从此你既是理工男，也是法律人。', fx:{int:4, wealth:30000, happy:1}, fail:{prob:(S)=>examFail(S,0.5), result:'法考差两分，你难受了一整年，决定明年再来。', fx:{int:1, happy:-3}}, req:(S)=>S.flags.career==='lawyer'},
+{id:'la5', min:23, max:29, label:'参加知识产权论坛', result:'你在论坛上发言，讲“理工男的维权之道”。台下笑声和掌声不断。', fx:{social:4, int:2}, req:(S)=>S.flags.career==='lawyer'},
+
+/* ---------- 70-79 岁（含更高龄） ---------- */
+{id:'e01', min:70, max:95, label:'和老伴庆祝金婚', result:'五十年了。你们补拍了一组婚纱照，她笑得很美，你笑得很傻。', fx:{happy:5, social:3}, req:(S)=>S.flags.married && marriedYears(S)>=50},
+{id:'e02', min:70, max:95, label:'孙辈们回家过年', result:'一屋子人，一桌子菜。你看着满堂儿孙，觉得这辈子值了。', fx:{happy:5}, req:(S)=>hasGrand(S)},
+{id:'e03', min:70, max:95, label:'和重孙玩积木', result:'你教重孙搭桥，他搭了三次都倒了。你告诉他：“倒了就再搭，爷爷当年也是。”', fx:{happy:4, hand:1}, req:(S)=>hasGreat(S)},
+{id:'e04', min:70, max:95, label:'晨练太极', result:'你在公园打太极，动作慢，但一招一式都很稳。', fx:{body:2, happy:2, c:{sport:1}}},
+{id:'e05', min:70, max:95, label:'老年大学学国画', result:'你画了一幅《梅花》，老师点评“枝干有力”。你裱起来挂在了客厅。', fx:{hand:2, happy:3}},
+{id:'e06', min:70, max:95, label:'和老伙计下棋喝茶', result:'你们在树下摆了一下午棋。输赢不重要，重要的是还有人陪你下。', fx:{social:3, happy:2, int:1}},
+{id:'e07', min:70, max:95, label:'整理毕生笔记成书', result:'你把几十年的技术笔记整理成册，自费出版，送给年轻人。', fx:{int:1, happy:3}},
+{id:'e08', min:70, max:95, label:'去公园晒太阳', result:'阳光正好，你眯着眼睛，觉得日子像老棉袄一样暖和。', fx:{happy:3, body:1}},
+{id:'e09', min:70, max:95, label:'给孩子们讲家族故事', result:'你讲起年轻时的苦和甜，孩子们听得入神。讲完，你喝了一口茶。', fx:{social:3, happy:3}, req:(S)=>hasChild(S)},
+{id:'e10', min:70, max:95, label:'坚持每天散步', result:'你每天走五千步，风雨无阻。邻居说你“硬朗”。', fx:{body:2, happy:2, c:{sport:1}}},
+{id:'e11', min:70, max:95, label:'学习用平板电脑', result:'你学会了视频通话和看新闻。社区年轻人教了你一下午，你学得很认真。', fx:{int:2, happy:1}},
+{id:'e12', min:70, max:95, label:'报名社区合唱团', result:'你站在合唱团里，跟着指挥唱《夕阳红》。你唱得最响。', fx:{social:3, happy:3}},
+{id:'e13', min:70, max:95, label:'和老伴重拍结婚照', result:'摄影棚里，她紧张地整理衣领，你小声说“还是那么好看”。', fx:{happy:5}, req:(S)=>S.flags.married},
+{id:'e14', min:70, max:95, label:'认真体检加养生', result:'你按时体检，注意饮食。医生夸你“同龄人里的优等生”。', fx:{body:3, happy:1, life:1}},
+{id:'e15', min:70, max:95, label:'写最后一本技术书', result:'你写下几十年的经验，最后一章是“给年轻人的话”。', fx:{int:2, happy:2}, req:(S)=>S.c.geek>=1},
+{id:'e16', min:70, max:95, label:'帮老邻居修东西', result:'你修好了老张的收音机。他非要塞给你一袋橘子。', fx:{social:3, hand:2, happy:2}},
+
+/* ---------- 80 岁以上 ---------- */
+{id:'k01', min:80, max:95, label:'全家大团圆', result:'年夜饭，一大家子围坐。你举杯，大家都站起来敬你。', fx:{happy:5}, req:(S)=>hasChild(S)},
+{id:'k02', min:80, max:95, label:'看新闻读报纸', result:'你戴上老花镜，一字一句读完报纸。世界还在转，你还在看。', fx:{int:1, happy:1}},
+{id:'k03', min:80, max:95, label:'听一段老戏', result:'收音机里咿咿呀呀，你闭着眼睛跟着哼。', fx:{happy:2}},
+{id:'k04', min:80, max:95, label:'孙辈推着你散步', result:'你坐在轮椅上，孙子推你慢慢走。阳光透过树叶洒下来，你眯着眼笑。', fx:{happy:4}, req:(S)=>hasGrand(S)},
+{id:'k05', min:80, max:95, label:'整理相册写注释', result:'你在每张老照片背面写下日期和名字。这些是给后代的礼物。', fx:{happy:3}},
+{id:'k06', min:80, max:95, label:'和重孙视频通话', result:'屏幕里的小家伙冲你笑，你冲他招手。科技真好，能看见远方的人。', fx:{happy:4}, req:(S)=>hasGreat(S)},
+{id:'k07', min:80, max:95, label:'晒太阳打盹', result:'午后的阳光暖洋洋的，你打了个盹，梦见年轻时拆收音机的自己。', fx:{happy:2, body:1}},
+{id:'k08', min:80, max:95, label:'给后代留家训', result:'你口述，家人记录：“手要勤，心要正，遇到不会的就去拆开看看。”', fx:{social:3, happy:2}, req:(S)=>hasChild(S)},
+{id:'k09', min:80, max:95, label:'坚持每天下床活动', result:'你每天扶着扶手走几圈。医生说，这是长寿的秘诀。', fx:{body:2, happy:1}},
+{id:'k10', min:80, max:95, label:'安详地过完这一年', result:'这一年没有大事，只有日常。日常，就是最好的事。', fx:{happy:2}},
+
+/* ---------- 博士阶段 26-29 岁 ---------- */
+{id:'ph1', min:26, max:29, label:'在顶级期刊发表论文', result:'你的论文被顶刊接收了！你在实验室里来回踱步，激动得说不出话。', fx:{int:5, happy:4, flags:{paper:true}}, req:(S)=>!!S.flags.phd},
+{id:'ph2', min:26, max:29, label:'国际学术会议做报告', result:'你在国际会议上做了二十分钟报告，台下掌声响起。你下台时手还在抖。', fx:{social:4, int:2, happy:2}, req:(S)=>!!S.flags.phd},
+{id:'ph3', min:26, max:29, label:'帮导师带本科实习生', result:'你带着本科生做实验，第一次体会到当老师的滋味。', fx:{social:3, int:1, happy:2}, req:(S)=>!!S.flags.phd},
+{id:'ph4', min:26, max:29, label:'博士论文被评审刁难', result:'评审意见有二十条。你改了三周，逐条回应，最后顺利通过。', fx:{int:2, happy:-3, body:-1}, req:(S)=>!!S.flags.phd},
+{id:'ph5', min:26, max:29, label:'申请到青年基金', result:'你的青年基金获批了！这是你独立科研生涯的第一桶金。', fx:{int:3, happy:3, wealth:50000}, req:(S)=>!!S.flags.phd},
+
+/* ---------- 学术职业 30-59 岁 ---------- */
+{id:'ac1', min:30, max:59, label:'评上副教授', result:'你通过了副教授评审。系主任说你“后生可畏”。', fx:{up:1, int:3, social:2, happy:2, wealth:20000}, fail:{prob:(S)=>examFail(S,0.45), result:'副教授评审没过。你咬咬牙，准备明年再来。', fx:{int:1, happy:-2}}, req:(S)=>S.flags.career==='academic'},
+{id:'ac2', min:30, max:59, label:'申请到国家自然科学基金', result:'你的国自然项目获批了！实验室添了一台新设备。', fx:{int:3, happy:4, wealth:100000}, req:(S)=>S.flags.career==='academic'},
+{id:'ac3', min:30, max:59, label:'带博士研究生', result:'你招了第一个博士生。你把自己踩过的坑都讲给他听。', fx:{int:2, social:2, happy:2}, req:(S)=>S.flags.career==='academic'},
+{id:'ac4', min:30, max:59, label:'在顶刊发表重大成果', result:'你的成果登上了顶级期刊封面。全校都在传你的名字。', fx:{int:4, happy:4, flags:{paper:true}}, req:(S)=>S.flags.career==='academic'},
+{id:'ac5', min:30, max:59, label:'给学生上课', result:'你站在讲台上，把复杂的原理讲得生动有趣。学生说你的课“最好抢”。', fx:{social:2, happy:2, int:1}, req:(S)=>S.flags.career==='academic'},
+{id:'ac6', min:30, max:59, label:'产学研合作项目', result:'你和企业合作了一个项目，既出成果又创了收。', fx:{wealth:80000, int:2, body:-2}, req:(S)=>S.flags.career==='academic'},
+{id:'ac7', min:30, max:59, label:'在国际大会做主旨报告', result:'你被邀请在国际大会上做主旨报告。台下坐满了来自世界各地的学者。', fx:{social:4, int:2, happy:2}, req:(S)=>S.flags.career==='academic'},
+{id:'ac8', min:30, max:59, label:'评上教授', result:'你评上了正教授。站在校门口，你想起自己当年在这里读书的样子。', fx:{up:1, int:3, social:2, happy:3, wealth:30000}, fail:{prob:(S)=>examFail(S,0.55), result:'正教授评审没过。学术之路，道阻且长。', fx:{int:1, happy:-2}}, req:(S)=>S.flags.career==='academic'},
+
+/* ---------- 因果成就：早年的选择积累天赋，多年后兑现成大成就 ---------- */
+{id:'ta1', min:40, max:59, label:'在股市里翻云覆雨', result:'你凭借从小养成的商业嗅觉，在股市里几进几出，收益惊人。童年的小生意经历，成了你纵横商场的底色。', fx:(S)=>({wealth:200000 + S.t.trade*40000, happy:4, int:2, big:true}), req:(S)=>S.t.trade>=5 && S.st.int>=60},
+{id:'ta2', min:40, max:59, label:'成为行业技术权威', result:'你多年的技术功底让你成了行业里说一不二的人物。从小拆东西、装东西的童年，一切都是铺垫。', fx:(S)=>({int:3, wealth:150000, social:3, happy:3}), req:(S)=>S.t.tech>=5 && S.st.int>=70},
+{id:'ta3', min:30, max:49, label:'带队拿下大项目', result:'你的领导力让你在关键时刻顶了上去。团队跟着你，拿下了别人想都不敢想的项目。', fx:(S)=>({wealth:100000 + S.t.lead*30000, happy:4, social:3, big:true}), req:(S)=>S.t.lead>=4},
+{id:'ta4', min:30, max:49, label:'作品惊艳全场', result:'你多年的文艺功底在关键时刻爆发，作品让人眼前一亮。', fx:(S)=>({happy:5, social:4, int:1}), req:(S)=>S.t.art>=4},
+
+/* ---------- 新增 1-2 岁（扩充随机性） ---------- */
+{id:'i11', min:1, max:2, label:'玩手摇铃', result:'你摇着铃铛，发出清脆的声响，你盯着它看了很久。', fx:{hand:2, happy:2}},
+{id:'i12', min:1, max:2, label:'第一次翻身成功', result:'你用力一翻，从仰卧变成了俯卧。全家鼓掌，你愣了一秒，然后咧嘴笑了。', fx:{body:3, happy:2}},
+{id:'i13', min:1, max:2, label:'对着吊铃拍手', result:'你伸手想抓住吊铃，抓不到，于是改成拍手。吊铃晃了，你大笑。', fx:{hand:2, happy:2}},
+{id:'i14', min:1, max:2, label:'咿呀学语', result:'你发出“ba-ba”的声音，爸爸激动地说“在叫爸爸！”其实你只是在练习发声。', fx:{social:3, int:2}},
+{id:'i15', min:1, max:2, label:'打喷嚏吓到自己', result:'一个喷嚏把自己吓哭了，妈妈哄了半天。', fx:{happy:2, body:1}},
+{id:'i16', min:1, max:2, label:'研究爸爸妈妈的脸', result:'你盯着妈妈的脸看了半天，又看看爸爸，得出结论：他们长得不一样。', fx:{social:3, happy:1}},
+{id:'i17', min:1, max:2, label:'抓住自己的脚趾头', result:'你成功抓住了自己的脚趾头，成就感爆棚，虽然不知道这有什么用。', fx:{hand:3, happy:1}},
+{id:'i18', min:1, max:2, label:'玩水花', result:'洗澡时你拍水拍得满屋都是，妈妈哭笑不得。', fx:{happy:3, body:1}},
+{id:'i19', min:1, max:2, label:'躲猫猫', result:'妈妈捂住脸再放开，你笑得咯咯响。这个游戏你玩了二十遍都不腻。', fx:{social:3, happy:2}},
+{id:'i20', min:1, max:2, label:'扶着墙站起来', result:'你扶着沙发颤颤巍巍站了起来，世界在你眼前变高了。', fx:{body:4, hand:1}},
+
+/* ---------- 新增 3-5 岁（扩充随机性） ---------- */
+{id:'t15', min:3, max:5, label:'学拼音字母', result:'你学会了 a o e，念得比唱歌还认真。', fx:{int:4, happy:1}},
+{id:'t16', min:3, max:5, label:'玩橡皮泥', result:'你捏了一个“大象”，其实更像一团面。但你坚持说它是大象。', fx:{hand:3, happy:2}},
+{id:'t17', min:3, max:5, label:'帮爸爸递工具', result:'爸爸修东西时你抢着递扳手。虽然递错了三次，但爸爸说“有帮手了”。', fx:{hand:2, social:2, happy:1}},
+{id:'t18', min:3, max:5, label:'和小伙伴过家家', result:'你当“爸爸”，负责做饭（用泥巴）。', fx:{social:3, happy:2}},
+{id:'t19', min:3, max:5, label:'数数数到一百', result:'你从一数到一百，中间忘了三次，但最后还是数完了。', fx:{int:4, happy:1}},
+{id:'t20', min:3, max:5, label:'学着自己刷牙', result:'你把牙膏挤得到处都是，但刷得很认真。', fx:{hand:2, body:1}},
+{id:'t21', min:3, max:5, label:'在沙坑里挖隧道', result:'你用铲子挖了一条“隧道”，宣布通向了地球另一边。', fx:{hand:2, happy:2}},
+{id:'t22', min:3, max:5, label:'看动画片学成语', result:'你学会了“守株待兔”，并在饭桌上现学现卖。', fx:{int:2, happy:2}},
+{id:'t23', min:3, max:5, label:'跟妈妈学唱歌', result:'你跟着妈妈哼《小星星》，跑调了，但妈妈说你唱得最好听。', fx:{happy:2, social:1, t:{art:1}}},
+{id:'t24', min:3, max:5, label:'学骑带辅助轮的自行车', result:'你骑着小车在院子里转圈，风从耳边吹过，你觉得自己会飞。', fx:{body:3, hand:2, happy:2}},
+
+/* ---------- 新增 7-11 岁（扩充随机性） ---------- */
+{id:'p25', min:7, max:11, label:'参加航模小组', result:'你做的飞机模型飞了八米远，破了小组纪录。', fx:{hand:4, int:2, happy:2, t:{tech:1}}},
+{id:'p26', min:7, max:11, label:'帮妈妈记账', result:'你学会了记收支账本，虽然字歪歪扭扭，但一分不差。', fx:{int:2, social:1, t:{trade:1}}},
+{id:'p27', min:7, max:11, label:'上台讲一个小故事', result:'你站在讲台上讲了《龟兔赛跑》，声音有点抖，但讲完了。', fx:{social:3, happy:1, t:{art:1}}},
+{id:'p28', min:7, max:11, label:'当小组长收发作业', result:'你第一次当“官”，收作业收得井井有条。', fx:{social:3, t:{lead:1}}},
+{id:'p29', min:7, max:11, label:'看《西游记》入迷', result:'你迷上了孙悟空，做梦都在翻筋斗云。', fx:{int:1, happy:2, t:{art:1}}},
+{id:'p30', min:7, max:11, label:'学着用零花钱买东西', result:'你第一次自己买东西，找零算得清清楚楚，老板夸你机灵。', fx:{social:2, happy:1, t:{trade:1}}},
+
+/* ---------- 新增 13-14 岁（扩充随机性） ---------- */
+{id:'m11', min:13, max:14, label:'参加校园义卖', result:'你摆了个小摊卖旧书和手作，一中午赚了五十块。你第一次体会到“做生意”的滋味。', fx:{social:3, happy:2, t:{trade:2}}},
+{id:'m12', min:13, max:14, label:'帮邻居修电脑装系统', result:'你照着教程给邻居装好了系统，他给你塞了二十块。你发现知识真的能换钱。', fx:{hand:4, t:{tech:2}}},
+
+/* ---------- 创业兴衰：公司的起落主线（30 岁后） ---------- */
+{id:'fb1', min:30, max:59, label:'公司融到 B 轮', result:'你的公司融到了 B 轮，账上有了钱，团队扩了一倍。', fx:{wealth:200000, happy:4, flags:{biz:'success'}, big:true}, req:(S)=>S.flags.career==='founder' && (S.flags.biz==='growing' || S.flags.biz==='success')},
+{id:'fb2', min:30, max:59, label:'拿下年度大客户', result:'你签下了行业巨头的大单，公司名声大振。', fx:{wealth:150000, happy:3, flags:{biz:'success'}, big:true}, req:(S)=>S.flags.career==='founder' && S.flags.biz!=='failed'},
+{id:'fb3', min:30, max:59, label:'公司资金链紧张', result:'一笔回款迟迟不到，账上快发不出工资了。你彻夜难眠。', fx:{wealth:-100000, happy:-4, body:-1, flags:{biz:'crisis'}}, req:(S)=>S.flags.career==='founder' && S.flags.biz==='growing'},
+{id:'fb4', min:30, max:59, label:'被迫裁员瘦身', result:'为了活下去，你不得不裁掉一部分员工。你签下那份名单时，手在抖。', fx:{happy:-5, wealth:-50000, flags:{biz:'crisis'}}, req:(S)=>S.flags.career==='founder' && S.flags.biz==='crisis'},
+{id:'fb5', min:30, max:59, label:'公司破产清算', result:'公司最终还是倒了。你把员工安顿好，把欠款还上，一个人在公司门口站了很久。', fx:{wealth:-200000, happy:-8, flags:{biz:'failed'}}, req:(S)=>S.flags.career==='founder' && S.flags.biz==='crisis'},
+{id:'fb6', min:30, max:59, label:'公司成功上市', result:'敲钟那天，你穿着当年创业时的那件衬衫。台下掌声雷动。', fx:{wealth:500000, happy:5, flags:{biz:'listed'}, big:true}, req:(S)=>S.flags.career==='founder' && S.flags.biz==='success'},
+{id:'fb7', min:30, max:59, label:'东山再起，再次创业', result:'你总结了失败的教训，这一次，你更稳了。', fx:{wealth:-50000, happy:3, flags:{biz:'growing'}}, req:(S)=>S.flags.career==='founder' && S.flags.biz==='failed'},
+{id:'fb8', min:23, max:59, label:'恶补商业知识', result:'你报了商业课，啃管理书，学怎么谈客户。开公司，不只是技术活。', fx:{int:2, social:2, wealth:-10000, happy:1}, req:(S)=>S.flags.career==='founder' && S.flags.biz==='fragile'},
+
+/* ---------- 扩充 1-2 岁 ---------- */
+{id:'i21', min:1, max:2, label:'玩彩色积木认颜色', result:'你认识了红色、蓝色和黄色，并骄傲地指给每个人看。', fx:{hand:2, int:1, happy:1}},
+{id:'i22', min:1, max:2, label:'看图画书', result:'你盯着绘本上的小动物看了半天，指着它咿咿呀呀。', fx:{int:2, happy:2}},
+{id:'i23', min:1, max:2, label:'学拍手歌', result:'“你拍一，我拍一”，你和妈妈对拍，节奏越来越准。', fx:{social:2, happy:2, int:1}},
+{id:'i24', min:1, max:2, label:'扶着学步车走路', result:'你推着学步车满屋子跑，速度惊人，撞翻了三个花盆。', fx:{body:3, hand:2}},
+{id:'i25', min:1, max:2, label:'听妈妈讲睡前故事', result:'你听着《小马过河》睡着了，梦里也有一匹小马。', fx:{int:2, happy:2}},
+{id:'i26', min:1, max:2, label:'玩软胶拼图', result:'你把软胶拼图按进孔里，虽然按反了三次，但最后都对了。', fx:{hand:3, int:1, happy:1}},
+
+/* ---------- 扩充 3-5 岁 ---------- */
+{id:'t25', min:3, max:5, label:'学写自己的名字', result:'你歪歪扭扭写下了自己的名字，虽然少了一笔，但全家都夸你。', fx:{int:3, hand:2, happy:1}},
+{id:'t26', min:3, max:5, label:'玩滑滑梯', result:'你从滑梯上滑下来，尖叫着大笑，然后又爬上去再来一次。', fx:{body:3, happy:2, social:1}},
+{id:'t27', min:3, max:5, label:'给玩具洗澡', result:'你给毛绒熊洗了个澡，晒在阳台上，还给它系了个蝴蝶结。', fx:{hand:2, happy:2}},
+{id:'t28', min:3, max:5, label:'学唱一首完整儿歌', result:'你完整唱完了《小兔子乖乖》，虽然跑调，但一字不落。', fx:{happy:2, social:1, t:{art:1}}},
+{id:'t29', min:3, max:5, label:'观察金鱼游泳', result:'你蹲在鱼缸前看了半小时，研究金鱼为什么不用睡觉。', fx:{int:2, happy:1}},
+{id:'t30', min:3, max:5, label:'帮妈妈晾衣服', result:'你帮忙递衣架，虽然把袜子掉进了盆里，但妈妈还是谢谢你。', fx:{hand:2, social:1, happy:1}},
+
+/* ---------- 扩充 30-39 岁 ---------- */
+{id:'r45', min:30, max:39, label:'学一门手艺', result:'你报了个木工/烘焙班，周末泡在工作室里，乐此不疲。', fx:{hand:3, happy:2}},
+{id:'r46', min:30, max:39, label:'和爱人一起做饭', result:'你们在厨房里合作，她掌勺你打下手，一顿饭做得有滋有味。', fx:{happy:4, social:2}, req:(S)=>S.flags.married},
+{id:'r47', min:30, max:39, label:'参加社区活动', result:'你参加了社区的志愿活动，认识了不少邻居。', fx:{social:3, happy:2}},
+{id:'r48', min:30, max:39, label:'坚持每周运动三次', result:'你雷打不动地运动，气色肉眼可见地变好了。', fx:{body:3, happy:2, c:{sport:1}}},
+{id:'r49', min:30, max:39, label:'学一门外语口语', result:'你每天听半小时外语，三个月后能和外国人聊上几句了。', fx:{int:2, happy:1}},
+{id:'r50', min:30, max:39, label:'整理家里的旧物', result:'你翻出不少旧东西，每一样都能讲出一个故事。', fx:{happy:2}},
+{id:'r51', min:30, max:39, label:'给家里装智能家居', result:'你给家里装了一堆智能设备，喊一声就开灯，成就感拉满。', fx:{hand:3, int:1, t:{tech:1}}},
+{id:'r52', min:30, max:39, label:'深夜和朋友聊天', result:'你们聊到凌晨，从工作聊到人生，最后约好常联系。', fx:{social:3, happy:2}},
+
+/* ---------- 扩充 40-49 岁 ---------- */
+{id:'s47', min:40, max:49, label:'学做木工家具', result:'你亲手做了一把小凳子，虽然有点歪，但全家都坐着试了试。', fx:{hand:4, happy:2}},
+{id:'s48', min:40, max:49, label:'和老伴学做菜', result:'你们互相学对方的拿手菜，厨艺双双见长。', fx:{happy:3, hand:1}, req:(S)=>S.flags.married},
+{id:'s49', min:40, max:49, label:'参加社区合唱团', result:'你在合唱团里认识了新朋友，周末有了固定的去处。', fx:{social:3, happy:2, t:{art:1}}},
+{id:'s50', min:40, max:49, label:'坚持晨跑', result:'你每天六点起床跑步，半年后体检指标好看了不少。', fx:{body:3, happy:2, c:{sport:1}}},
+{id:'s51', min:40, max:49, label:'给家里换新窗帘', result:'你换了暖色调的窗帘，整个家都亮堂了起来。', fx:{happy:2, wealth:-5000}},
+{id:'s52', min:40, max:49, label:'学园艺种菜', result:'你在阳台种了小番茄，熟了那天你拍照发了朋友圈。', fx:{hand:2, happy:2}},
+{id:'s53', min:40, max:49, label:'和年轻同事学新技能', result:'你虚心地向年轻人请教新东西，发现自己还能学得动。', fx:{int:2, social:2}},
+{id:'s54', min:40, max:49, label:'整理书房重温经典', result:'你重读了大学时的专业书，发现当年不懂的现在都懂了。', fx:{int:2, happy:1}},
+
+/* ---------- 扩充 50-59 岁 ---------- */
+{id:'o47', min:50, max:79, label:'和老伴逛菜市场', result:'你们挑挑拣拣，讨价还价，最后拎着一大袋菜回家。', fx:{happy:3, social:2}, req:(S)=>S.flags.married},
+{id:'o48', min:50, max:79, label:'学做手工', result:'你学会了编织/木工，做出来的小物件摆在屋里，越看越喜欢。', fx:{hand:2, happy:2}},
+{id:'o49', min:50, max:79, label:'坚持跳广场舞', result:'你成了广场舞队的骨干，还教会了好几个新学员。', fx:{body:2, happy:3, c:{sport:1}}},
+{id:'o50', min:50, max:79, label:'教邻居家孩子做作业', result:'你给孩子讲题讲得头头是道，家长非要请你吃饭。', fx:{social:3, happy:2, int:1}},
+{id:'o51', min:50, max:79, label:'整理老照片做电子相册', result:'你学会了简单的剪辑，把几十年的照片做成了视频。', fx:{int:1, happy:3}},
+{id:'o52', min:50, max:79, label:'养一缸鱼', result:'你每天喂鱼、换水，看着它们游来游去，心里很安静。', fx:{happy:3, hand:1}},
+{id:'o53', min:50, max:79, label:'参加社区健康讲座', result:'你记了一堆养生笔记，回来照着执行。', fx:{body:2, happy:1}},
+{id:'o54', min:50, max:79, label:'和老伙计打乒乓球', result:'你们打得有来有回，出了一身汗，约好下周再来。', fx:{body:2, social:3, happy:2, c:{sport:1}}},
+
+/* ---------- 扩充 13-14 岁 ---------- */
+{id:'m13', min:13, max:14, label:'学三步上篮', result:'你学会了三步上篮，虽然姿势不太标准，但进球的感觉很爽。', fx:{body:3, social:2, happy:2, c:{sport:1}}},
+{id:'m14', min:13, max:14, label:'办学习小组', result:'你们几个同学组了个学习小组，一起刷题互相讲题，成绩都涨了。', fx:{int:3, social:3, happy:1, c:{study:1}}},
+{id:'m15', min:13, max:14, label:'学做一道菜给家人', result:'你照着教程做了番茄炒蛋，虽然有点咸，但全家吃得很开心。', fx:{hand:2, happy:2, social:1}},
+{id:'m16', min:13, max:14, label:'参加演讲比赛', result:'你在台上磕磕绊绊讲完了，但收获了全场的鼓励掌声。', fx:{social:3, int:1, t:{art:1}}},
+{id:'m17', min:13, max:14, label:'帮老师批改作业', result:'你帮忙批改低年级的作业，第一次体会到当老师的辛苦。', fx:{int:2, social:2}},
+{id:'m18', min:13, max:14, label:'打游戏通关', result:'你通关了最难的关卡，成就感爆棚，虽然熬了半夜。', fx:{happy:3, hand:1, c:{night:1}}},
+{id:'m19', min:13, max:14, label:'观察星空做笔记', result:'你对着星空图找到了北斗七星，还写了几行观察笔记。', fx:{int:3, happy:1}},
+{id:'m20', min:13, max:14, label:'午休切磋乒乓球', result:'你学会了旋转球，同桌说你“球商很高”。', fx:{body:3, social:3, happy:2, c:{sport:1}}},
+
+/* ---------- 扩充 16-17 岁 ---------- */
+{id:'h11', min:16, max:17, label:'参加英语角', result:'你鼓起勇气和老外聊了十分钟，发现自己口语没那么差。', fx:{int:3, social:3}},
+{id:'h12', min:16, max:17, label:'学做 PPT 汇报', result:'你做的 PPT 被老师当范例展示，你偷偷高兴了一整天。', fx:{int:2, hand:2, social:2}},
+{id:'h13', min:16, max:17, label:'帮家里修小家电', result:'你修好了家里的电热水壶，妈妈夸你"比他爸强"。', fx:{hand:4, t:{tech:1}}},
+{id:'h14', min:16, max:17, label:'参加校园辩论赛', result:'你们队赢了！你在自由辩论环节的三分钟发言，让全场安静。', fx:{int:3, social:3, t:{art:1}}},
+{id:'h15', min:16, max:17, label:'每天跑步三公里', result:'你坚持了一个学期，体育成绩从及格变成了优秀。', fx:{body:4, happy:2, c:{sport:1}}},
+{id:'h16', min:16, max:17, label:'整理错题本', result:'你把错题分门别类整理成册，复习效率翻倍。', fx:{int:3, happy:-1, c:{study:1}}},
+{id:'h17', min:16, max:17, label:'学会骑电动车', result:'你学会了骑电动车，第一次自己骑车去上学，风很自由。', fx:{body:1, hand:3, happy:2}},
+{id:'h18', min:16, max:17, label:'给同学讲题', result:'你讲了三遍，他终于懂了。你发现讲题让自己记得更牢。', fx:{int:3, social:3, c:{study:1}}},
+
+/* ---------- 扩充 19-21 岁大学 ---------- */
+{id:'c24', min:19, max:21, label:'参加校园歌手大赛', result:'你在台上唱了一首《老男孩》，台下亮起一片手机灯海。', fx:{social:3, happy:2, t:{art:1}}, req:(S)=>!S.flags.factory},
+{id:'c25', min:19, max:21, label:'学做新媒体账号', result:'你运营了一个校园账号，涨了几千粉，第一次体会到内容创作的乐趣。', fx:{hand:2, social:2, happy:2}, req:(S)=>!S.flags.factory},
+{id:'c26', min:19, max:21, label:'帮老师在实验室打杂', result:'你帮忙整理数据、洗烧杯，老师说你"踏实"。', fx:{int:3, hand:2, happy:1}, req:(S)=>!S.flags.factory},
+{id:'c27', min:19, max:21, label:'组织班级出游', result:'你安排路线、订车、买票，全班玩得很开心，你累并快乐着。', fx:{social:4, happy:2, t:{lead:1}}, req:(S)=>!S.flags.factory},
+{id:'c28', min:19, max:21, label:'参加志愿者活动', result:'你去养老院陪老人聊天，他们笑得像个孩子，你也笑了。', fx:{social:3, happy:3}, req:(S)=>!S.flags.factory},
+{id:'c29', min:19, max:21, label:'参加创业集市摆摊', result:'你卖手工小饰品赚了三百块，第一次体会到做生意的门道。', fx:{social:3, happy:2, t:{trade:2}}, req:(S)=>!S.flags.factory},
+
+/* ---------- 扩充 23-29 岁职场通用 ---------- */
+{id:'g26', min:23, max:39, label:'参加行业沙龙', result:'你在沙龙上认识了几位同行，交换了联系方式，收获不小。', fx:{social:3, int:2}, req:(S)=>!!S.flags.career},
+{id:'g27', min:23, max:39, label:'学做一道家乡菜', result:'你复刻出妈妈的味道，打电话跟她说"我学会了"。', fx:{hand:2, happy:2}, req:(S)=>!!S.flags.career},
+{id:'g28', min:23, max:39, label:'给家里添置新家具', result:'你换了张舒服的椅子，幸福感立刻提升。', fx:{happy:2, wealth:-5000}, req:(S)=>!!S.flags.career},
+{id:'g29', min:23, max:39, label:'周末去爬山', result:'你登顶后大喊了一声，所有的疲惫都留在了山脚下。', fx:{body:3, happy:3, c:{sport:1}}, req:(S)=>!!S.flags.career},
+{id:'g30', min:23, max:39, label:'深夜和同事吃夜宵', result:'你们撸串聊天，把工作的压力都聊散了一半。', fx:{social:3, happy:2, body:-1}, req:(S)=>!!S.flags.career},
+{id:'g31', min:23, max:39, label:'报名线上课程充电', result:'你利用碎片时间学了一门新课程，笔记记了满满一本。', fx:{int:3, happy:-1}, req:(S)=>!!S.flags.career},
+
+/* ---------- 扩充 70-79 岁 ---------- */
+{id:'e17', min:70, max:95, label:'和老伴追剧', result:'你们窝在沙发里追完一部剧，她靠着你的肩膀睡着了。', fx:{happy:3, social:2}, req:(S)=>S.flags.married},
+{id:'e18', min:70, max:95, label:'学智能手机拍照', result:'你学会了构图和滤镜，拍的花花草草特别好看。', fx:{int:2, happy:1}},
+{id:'e19', min:70, max:95, label:'帮孙子修玩具', result:'你把遥控车拆开又装好，孙子崇拜地说"爷爷是超人"。', fx:{hand:2, happy:3}, req:(S)=>hasGrand(S)},
+{id:'e20', min:70, max:95, label:'参加社区棋牌赛', result:'你下了五盘赢了四盘，拿回一袋洗衣液奖品，得意了半天。', fx:{social:3, happy:2}},
+{id:'e21', min:70, max:95, label:'打理小花园', result:'你浇花、除草、施肥，看着花开，心里也跟着开了花。', fx:{body:2, happy:2}},
+{id:'e22', min:70, max:95, label:'读一本大部头传记', result:'你花了一个月读完一本名人传记，觉得人生又厚了一层。', fx:{int:2, happy:2}},
+{id:'e23', min:70, max:95, label:'和老伙计下馆子', result:'你们点了四个菜，边吃边聊，聊到服务员来赶人。', fx:{social:3, happy:3}},
+{id:'e24', min:70, max:95, label:'学用在线问诊', result:'你在网上挂了号，学会了和医生视频问诊，省得跑医院。', fx:{int:1, body:1}},
+{id:'e25', min:70, max:95, label:'给重孙准备红包和玩具', result:'你提前备好了一堆小玩具，等着重孙来家里玩。', fx:{happy:3, social:2}, req:(S)=>hasGreat(S)},
+{id:'e26', min:70, max:95, label:'静坐冥想养生', result:'你每天静坐半小时，血压都平稳了不少。', fx:{body:2, happy:2, life:1}},
+
+/* ---------- 扩充 80+ 岁 ---------- */
+{id:'k11', min:80, max:95, label:'听家人讲新闻', result:'孙子给你念新闻，你点评了几句，说得头头是道。', fx:{int:1, happy:1}, req:(S)=>hasGrand(S)},
+{id:'k12', min:80, max:95, label:'和家人视频聊天', result:'屏幕那头传来全家人的笑声，你对着镜头挥手。', fx:{happy:3, social:2}, req:(S)=>hasChild(S)},
+{id:'k13', min:80, max:95, label:'看老照片想当年', result:'你翻着泛黄的照片，一个一个认出年轻时的朋友。', fx:{happy:2}},
+{id:'k14', min:80, max:95, label:'吃一顿团圆饭', result:'一家人围坐，你坐在主位，看着满桌的菜和满屋的人。', fx:{happy:3}, req:(S)=>hasChild(S)},
+{id:'k15', min:80, max:95, label:'慢走晒太阳', result:'你在院子里慢走了几圈，阳光晒得人暖洋洋的。', fx:{body:1, happy:2}},
+{id:'k16', min:80, max:95, label:'学习认字防退化', result:'你每天认几个生字，觉得自己脑子还灵光。', fx:{int:2, happy:1}},
+{id:'k17', min:80, max:95, label:'和重孙视频', result:'重孙在屏幕里叫你"太爷爷"，你笑出了声。', fx:{happy:3}, req:(S)=>hasGreat(S)},
+{id:'k18', min:80, max:95, label:'安静地听雨', result:'你坐在窗前听雨声，觉得世界很安静，心里很踏实。', fx:{happy:2}},
+
+/* ---------- 低潮事件：快乐是需要维护的属性 ---------- */
+{id:'g32', min:25, max:49, label:'遭遇失业打击', result:(S)=>cw(S, {
+  doctor:'你所在的私立医院经营不善裁员，你失业了。你投了上百份简历，在家啃了三个月老本。',
+  teacher:'学校改制，你所在的私立学校关了，你失业了。你投了上百份简历，在家啃了三个月老本。',
+  media:'平台调整，你签约的频道解约了，你失业了。你投了上百份简历，在家啃了三个月老本。',
+  _:'公司裁员，你失业了。你投了上百份简历，在家啃了三个月老本。'
+}), fx:{happy:-10, body:-2, flags:{unemployed:3}, c:{parent:-1}}, req:(S)=>!!S.flags.career},
+{id:'g33', min:25, max:49, label:'重新找到工作', result:(S)=>cw(S, {
+  doctor:'你收到了一家新医院的 offer。入职那天，你换上新白大褂，长舒一口气。',
+  teacher:'你收到了新学校的 offer。入职那天，你站上新的讲台，长舒一口气。',
+  _:'你终于收到 offer！入职那天，你长舒一口气。'
+}), fx:{happy:5, social:2, flags:{unemployed:0}}, req:(S)=>!!(S.flags.unemployed && S.flags.unemployed > 0)},
+{id:'r55', min:35, max:49, label:'中年倦怠', result:'你突然觉得一切都好没意思。上班、下班、睡觉，日复一日。', fx:{happy:-8, int:1, body:-1}},
+{id:'r56', min:30, max:49, label:'婚姻冷战', result:'你们因为一件小事冷战了一个月。家里安静得可怕。', fx:{happy:-8, social:-3}, req:(S)=>S.flags.married},
+{id:'s55', min:40, max:49, label:'事业低谷', result:(S)=>cw(S, {
+  doctor:'连续两台手术出了状况，虽然最终都挺过来了，但科主任的脸色越来越难看。你怀疑自己是不是真的不行了。',
+  teacher:'带的一届毕业班成绩不理想，家长投诉不断。你怀疑自己是不是真的不会教书了。',
+  civil:'负责的项目出了纰漏，领导点名批评。你怀疑自己是不是真的不行了。',
+  lawyer:'连着输了两场官司，主任律师皱起了眉头。你怀疑自己是不是真的不行了。',
+  founder:'公司订单接连流失，投资人不再接你电话。你怀疑自己是不是真的不行了。',
+  _:'项目接连失败，领导脸色越来越难看。你觉得自己可能真的不行了。'
+}), fx:{happy:-8, wealth:-30000, int:1}},
+
+/* ---------- 职级系统：升职 / 跳槽 / 裁员（工资 = 基础年薪 × 职级系数） ---------- */
+{id:'u01', min:24, max:35, label:'年度考核优秀，争取晋升', result:(S)=>cw(S, {
+  doctor:'你拿着一整年的病例和业绩去找科主任。晋升批下来了：职级 +1，工资跟着涨。',
+  teacher:'你拿着全年的教学成果去争取。职称晋升批下来了：职级 +1，工资跟着涨。',
+  civil:'你拿着全年的工作表现去争取。职级晋升批下来了：职级 +1，工资跟着涨。',
+  _:'你拿着全年绩效去找领导谈。升职批下来了：职级 +1，工资跟着涨。'
+}), fx:{up:1, wealth:30000, happy:3, social:1}, fail:{prob:(S)=>examFail(S,0.35), result:(S)=>cw(S, {
+  doctor:'领导说“再沉淀一年”。你没升上去，但拿到了年终奖。',
+  _:'领导说“再沉淀一年”。你没升上去，但拿到了绩效奖金。'
+}), fx:{wealth:15000, happy:-1}}, req:(S)=>!!S.flags.career && S.flags.career!=='founder' && S.age - (S.flags.careerAge||S.age) >= 2 && S.st.int>=55},
+{id:'u02', min:30, max:42, label:'竞聘骨干岗位', result:(S)=>cw(S, {
+  doctor:'你参加了医院骨干医师竞聘，过五关斩六将，竞聘上了。职级 +1，责任也更重了。',
+  teacher:'你参加了学校学科带头人竞聘，过五关斩六将，竞聘上了。职级 +1，责任也更重了。',
+  civil:'你参加了单位中层竞聘，过五关斩六将，竞聘上了。职级 +1，责任也更重了。',
+  _:'你过五关斩六将，竞聘上了核心岗位。职级 +1，责任也更重了。'
+}), fx:{up:1, wealth:50000, happy:2, social:2, body:-1}, fail:{prob:(S)=>examFail(S,0.45), result:'竞聘失败了，你失落了一周。老领导拍了拍你肩膀：“下次还有机会。”', fx:{happy:-3, social:-1}}, req:(S)=>!!S.flags.career && S.flags.career!=='founder' && S.age - (S.flags.careerAge||S.age) >= 6 && S.st.social>=55},
+{id:'u03', min:38, max:50, label:'冲击更高级别', result:(S)=>cw(S, {
+  doctor:'你通过了主任医师答辩，成了科室里说得上话的人。职级 +1，你妈逢人就夸你。',
+  teacher:'你通过了高级职称答辩，成了学校的学科骨干。职级 +1，你妈逢人就夸你。',
+  civil:'你通过了晋升答辩，坐进了独立的办公室。职级 +1，你妈逢人就夸你。',
+  _:'你通过了答辩，坐进了独立办公室。职级 +1，你妈逢人就夸你。'
+}), fx:{up:1, wealth:80000, happy:2, int:1, body:-1}, fail:{prob:(S)=>examFail(S,0.5), result:'名额有限，你落选了。你给自己泡了杯茶，继续埋头干活。', fx:{happy:-2, body:-1}}, req:(S)=>!!S.flags.career && S.flags.career!=='founder' && S.age - (S.flags.careerAge||S.age) >= 12 && S.st.social>=65},
+{id:'j01', min:24, max:40, label:'收到跳槽机会', result:(S)=>cw(S, {
+  coder:'猎头给你推了个好机会。你面了三轮，拿下 offer：职级 +1，薪水跳涨。',
+  pm:'猎头给你推了个好机会。你面了三轮，拿下 offer：职级 +1，薪水跳涨。',
+  finance:'猎头给你推了个好机会。你面了三轮，拿下 offer：职级 +1，薪水跳涨。',
+  doctor:'另一家医院向你抛来了橄榄枝。你面了主任，拿下 offer：职级 +1，待遇更好。',
+  teacher:'另一所学校向你伸出了橄榄枝。你试讲了一节课，拿下 offer：职级 +1，待遇更好。',
+  lawyer:'另一家律所向你抛来了橄榄枝。你谈了合伙人，拿下 offer：职级 +1，分成更高。',
+  media:'平台方邀请你入驻。你谈好了新分成：权重更高，收入也涨了。',
+  foundry:'隔壁厂想挖你当技术骨干。你谈好了条件：职级 +1，工资更高。',
+  grad:'更好的研究所向你发来邀请。你谈好了课题：职级 +1，经费更足。',
+  academic:'另一所高校向你发出邀请。你谈了人才引进：职级 +1，待遇更好。',
+  _:'你收到一个更好的机会。面了几轮，拿下 offer：职级 +1，薪水跳涨。'
+}), fx:{up:1, wealth:80000, social:1, happy:1, body:-1}, fail:{prob:(S)=>examFail(S,0.45), result:(S)=>cw(S, {
+  coder:'新公司背调出了岔子，offer 黄了。你只能继续在原公司干，心里有点堵。',
+  doctor:'新医院的院长临时改了编制，offer 黄了。你只能继续在原医院干，心里有点堵。',
+  teacher:'新学校的名额临时被占，offer 黄了。你只能继续在原学校干，心里有点堵。',
+  _:'对方最后变了卦，offer 黄了。你只能继续留在原单位，心里有点堵。'
+}), fx:{happy:-3, social:-1}}, req:(S)=>!!S.flags.career && S.flags.career!=='founder' && S.flags.career!=='civil' && S.age - (S.flags.careerAge||S.age) >= 3 && S.st.int>=60},
+{id:'j02', min:26, max:45, label:'跳槽去更大的平台', result:(S)=>cw(S, {
+  coder:'你拿到了头部公司的 offer。工资翻了一截，但新的环境、新的卷法，压力不小。',
+  pm:'你拿到了头部大厂的 offer。工资翻了一截，但需求排期排到了明年。',
+  finance:'你跳去了更大的机构。工资翻了一截，但行情不好时，压力翻了两倍。',
+  doctor:'你跳去了三甲医院。平台更大了，手术更多了，值夜班也更多了。',
+  teacher:'你跳去了重点中学。生源更好了，但升学压力也跟着来了。',
+  lawyer:'你跳去了更大的律所。案源更多了，但合伙人会议也开得更晚了。',
+  media:'你跳去了更大的平台。流量翻了倍，但更新频率也逼得更紧了。',
+  foundry:'你跳去了更大的厂。机器更先进了，但三班倒也更辛苦了。',
+  grad:'你跳去了国家级研究所。平台更大了，课题也更硬了。',
+  academic:'你跳去了更好的高校。资源更多了，但非升即走的压力也更大了。',
+  _:'你拿到了更好的 offer。工资翻了一截，但新环境压力不小。'
+}), fx:{up:1, wealth:100000, body:-2, happy:1, int:1}, fail:{prob:(S)=>examFail(S,0.5), result:'对方最后选了更有经验的候选人。你安慰自己：再等等，会有更好的。', fx:{happy:-2, social:-1}}, req:(S)=>!!S.flags.career && S.flags.career!=='founder' && S.flags.career!=='civil' && S.age - (S.flags.careerAge||S.age) >= 5 && S.st.int>=65},
+{id:'c01b', min:28, max:55, label:'遭遇裁员', result:(S)=>cw(S, {
+  doctor:'医院精简编制，你上了名单。你抱着纸箱走出门诊楼，天空灰蒙蒙的。',
+  teacher:'学校缩减编制，你上了名单。你抱着纸箱走出教学楼，天空灰蒙蒙的。',
+  media:'平台业务调整，你上了名单。你收拾好设备走出办公室，天空灰蒙蒙的。',
+  foundry:'厂里订单不足，开始裁人，你上了名单。你攥着工具箱走出车间，天空灰蒙蒙的。',
+  finance:'公司收缩业务，你上了名单。你抱着纸箱走出写字楼，天空灰蒙蒙的。',
+  pm:'部门重组，你上了名单。你抱着纸箱走出写字楼，天空灰蒙蒙的。',
+  lawyer:'律所合伙人变动，你没能续约。你收拾好卷宗走出律所，天空灰蒙蒙的。',
+  coder:'部门重组，你上了裁员名单。你抱着一纸箱私人物品走出写字楼，天空灰蒙蒙的。',
+  _:'部门重组，你上了裁员名单。你抱着一纸箱私人物品走出写字楼，天空灰蒙蒙的。'
+}), fx:{happy:-8, body:-1, up:-1, flags:{unemployed:3}}, req:(S)=>!!S.flags.career && S.flags.career!=='founder' && S.flags.career!=='civil' && S.age - (S.flags.careerAge||S.age) >= 3 && !(S.flags.unemployed||0)},
+
+/* ---------- 稳健理财：精明玩家的生路（避免攒钱流只剩 996） ---------- */
+{id:'g34', min:25, max:49, label:'稳健理财，分散投资', result:'你把钱分成几份，买理财、定投指数、留现金流。慢慢地，钱开始自己生钱。', fx:{wealth:40000, int:1}, req:(S)=>!!S.flags.career},
+{id:'r57', min:30, max:49, label:'搞副业，卖手艺', result:'你利用周末接些手艺活，既不伤身，又多一份收入。', fx:{wealth:50000, hand:2, happy:1}},
+{id:'s56', min:40, max:59, label:'资产配置，跑赢通胀', result:'你认真做了资产配置，收益稳稳跑赢通胀，心里踏实多了。', fx:{wealth:60000, int:1}},
+
+/* ---------- 深夜孤独（独身者的代价） ---------- */
+{id:'r58', min:50, max:79, label:'深夜，家里只有你一个人', result:'你泡了杯茶，看着窗外的灯一盏盏熄灭。你有点想找个人说说话，翻遍通讯录，最后还是放下了手机。', fx:{happy:-5, int:1}, req:(S)=>!S.flags.married},
+
+/* ---------- 老年生活的坑与暖（60+） ---------- */
+{id:'o60', min:60, max:95, label:'医院自助机手足无措', result:'取号、缴费、打印报告，每台机器都像另一个世界。你好不容易喊来志愿者，才把号挂上。', fx:{int:1, happy:-2, social:-1}, req:(S)=>S.st.int<=55},
+{id:'o61', min:60, max:95, label:'学会手机挂号', result:'女儿教你在手机上挂号、查报告。你练了三天，终于自己挂上号那天，比中奖还高兴。', fx:{int:2, happy:3, social:2}, req:(S)=>S.st.int>=56},
+{id:'o62', min:60, max:95, label:'扫码支付闹笑话', result:'小卖部老板说"扫这里"，你扫了半天没反应，原来是扫反了。老板笑着帮你翻过来，你也笑了。', fx:{int:1, happy:-1}},
+{id:'o63', min:60, max:95, label:'和年轻人聊天发现代沟', result:'年轻人说的梗你一个都接不住，但你认真听着，偶尔问一句"这是什么意思"，他们也乐意讲。', fx:{social:2, int:1, happy:1}},
+{id:'o64', min:60, max:95, label:'一个人吃晚饭，摆两副碗筷', result:'你照旧摆了两副碗筷。对面那副没人坐，但你习惯了——好像这样，她就还在。', fx:{happy:-3, social:-1}, req:(S)=>!!S.flags.spouseGone},
+{id:'o65', min:60, max:95, label:'想起早逝的孩子', result:'看到同龄人的孩子结婚生子，你想起自己的孩子，眼眶一下子热了。你擦了擦眼角，继续给花浇水。', fx:{happy:-3, social:-1}, req:(S)=>!!S.flags.childDead}
+];
+
+/* ---------- 通用兜底事件（任何年龄，仅当该年可选事件不足时使用） ---------- */
+const GENERIC = [
+  {id:'x01', label:'休息调整一年', result:'你放慢了脚步，好好睡了几觉。身体和心情都缓过来了。', fx:{happy:2, body:1}},
+  {id:'x02', label:'出门散心', result:'你去了趟公园，看云、看树、看来来往往的人。', fx:{happy:3}},
+  {id:'x03', label:'学一个新技能', result:'你花了几天学了个小技能，虽然用处不大，但很快乐。', fx:{int:1, hand:1, happy:1}},
+  {id:'x04', label:'和朋友聚一聚', result:'你们聊了很久，从工作聊到生活，从生活聊到宇宙。', fx:{social:3, happy:2}},
+  {id:'x05', label:'认真工作/学习一年', result:'这一年你心无旁骛。虽然累，但很充实。', fx:{int:2, wealth:20000, body:-1}},
+  {id:'x06', label:'锻炼身体', result:'你坚持运动了几个月，感觉身体轻盈了不少。', fx:{body:3, happy:1, life:1}},
+  {id:'x07', label:'给自己放个假', result:'你请了假，哪儿也没去，在家躺了三天。', fx:{happy:4, wealth:-5000}},
+  {id:'x08', label:'读完一本书', result:'你读完了一本书，合上书页时，你觉得世界又大了一点。', fx:{int:2, happy:1}},
+  {id:'x09', label:'帮朋友一个忙', result:'你帮朋友解决了一个麻烦。他说“谢了”，你摆摆手。', fx:{social:3, happy:1}},
+  {id:'x10', label:'好好睡一觉', result:'你补足了觉，黑眼圈淡了，世界也顺眼了。', fx:{body:2, happy:2}},
+  {id:'x11', label:'存一点钱', result:'你克制了消费，账户余额多了些。', fx:{wealth:10000, happy:-1}},
+  {id:'x12', label:'好好吃饭', result:'你戒了外卖，认真做了一周的饭。胃舒服了，心也定了。', fx:{body:2, happy:1}}
+];
+
+/* ================= 特殊年份剧本（固定结构：0/6/12/15/18/22/60） ================= */
+function SC0(){
+  return {
+    text:'产房里，你出生了。护士小心地抱着你，你脑门锃亮、眼神呆滞，活像一台刚出厂的服务器——但未来可期。你的人生，从今天开始。',
+    choices:[
+      {label:'睁开眼睛，看看这个世界', result:'你睁开了眼。光很刺眼，但你决定先看看这个陌生的世界——哭声嘹亮，气息平稳，你是一个健康的宝宝。', fx:{int:5, happy:5}}
+    ]
+  };
+}
+
+function SC6(){
+  return {
+    text:'你上小学了。开学第一天，你发现同桌的铅笔盒是铁皮的，敲起来声音清脆，可以当乐器。你决定深入研究一下。',
+    choices:[
+      {label:'认真听课，举手发言', result:'你得到了老师的表扬。同桌投来羡慕的目光。', fx:{int:5, social:2, happy:-1}},
+      {label:'上课偷偷拆自动铅笔', result:'你把自动铅笔拆开又装好，铅芯居然没断。你觉得自己是天才。', fx:{hand:4, int:1}},
+      {label:'和同桌分享零食', result:'你用半包辣条换来了同桌铁皮铅笔盒的使用权。', fx:{social:5, happy:3}},
+      {label:'报名奥数班', result:'奥数班里，你第一次见到“鸡兔同笼”，你算了半小时，从此对“笼子”产生了阴影。', fx:{int:7, happy:-3, c:{study:1}}}
+    ]
+  };
+}
+
+function SC12(){
+  return {
+    text:'初中开学了。物理课上，老师做了静电实验，你的头发竖了起来，全班爆笑。你第一次感受到：这就是理工男的宿命吗？',
+    choices:[
+      {label:'报名物理竞赛班', result:'你在竞赛班认识了一群和你一样“头发竖起来”的孩子。', fx:{int:7, happy:-2, c:{study:1}}},
+      {label:'沉迷《我的世界》', result:'你在游戏里建了一台红石计算机，同学们都叫你“大佬”。', fx:{happy:5, hand:2, int:1, c:{geek:1}}},
+      {label:'加入篮球队', result:'你长高了，投篮也准了，还学会了三步上篮。', fx:{body:5, social:4, happy:3, c:{sport:1}}},
+      {label:'看《三体》入迷', result:'黑暗森林法则让你震撼。你决定：好好学习，先救数学。', fx:{int:4, happy:2}}
+    ]
+  };
+}
+
+function SC15(){
+  return {
+    text:'中考结束，你进了重点高中。作息表精确到分钟，你第一次体会到什么叫“工业级管理”。分科那天，你毫不犹豫地选了理科。',
+    choices:[
+      {label:'参加信息学竞赛，熬夜刷题', result:'你开始深夜写代码。键盘声是深夜的交响乐，你的发际线开始有了自己的想法。', fx:{int:8, body:-2, hair:-2, happy:-1, c:{night:1, study:1}}},
+      {label:'加入机器人社团', result:'你们做的机器人会走路了——虽然走两步就摔，但你们还是激动得抱在一起。', fx:{hand:6, int:2, social:3, c:{geek:1}}},
+      {label:'当班长，锻炼组织能力', result:'你学会了组织班会、协调同学关系。大家叫你“工头”。', fx:{social:6, happy:2}},
+      {label:'认真听课，保持年级前列', result:'你保持了年级前二十。代价是每天睡眠不足七小时。', fx:{int:5, happy:-2, social:1, c:{study:1}}}
+    ]
+  };
+}
+
+function SC18(S){
+  const int = S.st.int;
+  const cs = [
+    {label:'填报清华大学', result:'你被录取了！整个小镇都知道你考上了清华。你妈在朋友圈发了一整天。', fx:{int:10, happy:5, flags:{tsinghua:true, edu:'top', majorHint:'cs'}}, req:()=>int>=75},
+    {label:'填报 985 高校', result:'你被一所 985 高校录取。你爸说：“好好学，以后有出息。”', fx:{int:8, happy:4, flags:{edu:'985', majorHint:'ee'}}, req:()=>int>=60},
+    {label:'填报普通一本', result:'你被一所一本高校录取。你对未来的专业还很懵懂，但心里憋着一股劲。', fx:{int:5, happy:2, flags:{edu:'b1', majorHint:'mech'}}, req:()=>int>=45},
+    {label:'读个普通专业，按部就班', result:'你选了个中规中矩的学校。生活没有惊喜，也没有惊吓。', fx:{int:3, happy:1, flags:{edu:'ordinary', majorHint:'ordinary'}}, req:()=>int<45},
+    {label:'上专科，学汽修', result:'你去了专科院校学汽修。你拆发动机的速度让老师都惊讶。', fx:{hand:5, int:2, flags:{edu:'zk'}}},
+    {label:'直接进厂打工', result:'你揣着身份证南下进厂。流水线很吵，但计件工资让人踏实。', fx:{wealth:50000, body:-2, happy:-1, flags:{factory:true, career:'foundry'}}}
+  ];
+  return {
+    text:'高考结束了。你走出考场，数学大题写得流畅，语文作文你写的是《论电路之美》。现在，决定人生方向的时候到了。',
+    choices: cs.filter(c => !c.req || c.req())
+  };
+}
+
+/* ================= 职业 offer 判定：能拿到什么 offer，取决于学历 + 专业 + 属性 ================= */
+function careerOpen(S, c){
+  const edu = S.flags.edu;      // top(清华)/985/b1(一本)/ordinary(普通本科)/zk(专科)
+  const major = S.flags.major;  // cs/ee/mech/med/fin/law/edu/media
+  const int = S.st.int, social = S.st.social;
+  const lateBloom = S.c.study >= 2 && int >= 60;   // 大学努力学习的大器晚成者（专科也能翻身）
+  if(c === 'founder' || c === 'media') return true;      // 创业/自媒体：人人可去（敢想敢干就行）
+  if(c === 'foundry'){
+    // 进厂是低学历/工厂路线的出路：专科、没上大学、机械专业、或已进厂的转型
+    if(S.flags.factory) return true;
+    if(major === 'mech') return true;
+    return !major && (edu === 'zk' || !edu);             // 没读本科：进厂是条活路
+  }
+  if(c === 'coder'){
+    if(major === 'cs' || major === 'ee') return true;            // 科班
+    if(S.flags.competition && int >= 60) return true;            // 信息学/电子设计竞赛背景直通
+    // 强绑定专业（医/法/师范/传媒）不做程序员——隔行如隔山，学医五年不是白学的
+    if(major === 'med' || major === 'law' || major === 'edu' || major === 'media') return false;
+    if(major === 'mech' || !major) return int >= 65;             // 机械/没上大学：自学转码
+    return int >= 75;                                            // 其他专业硬转
+  }
+  if(c === 'grad'){                                            // 考研读博：需本科 + 成绩，或大器晚成
+    return (edu === 'top' || edu === '985' || edu === 'b1' || edu === 'ordinary') && int >= 55 || lateBloom;
+  }
+  if(c === 'civil'){                                           // 公务员：多数岗位要本科，或大器晚成
+    return edu === 'top' || edu === '985' || edu === 'b1' || edu === 'ordinary' || lateBloom;
+  }
+  if(c === 'teacher'){
+    if(major === 'edu') return true;                           // 师范生
+    return (edu === 'top' || edu === '985' || edu === 'b1' || edu === 'ordinary') && int >= 55 || lateBloom; // 考教资/大器晚成
+  }
+  if(c === 'doctor') return major === 'med';                   // 医生：必须临床医学专业
+  if(c === 'finance'){
+    if(major === 'fin') return true;
+    // 强绑定专业不做金融（医学生去做投行？五年医学白学）
+    if(major === 'med' || major === 'edu') return false;
+    return (edu === 'top' || edu === '985') && int >= 60 || lateBloom;   // 名校管培生/大器晚成
+  }
+  if(c === 'pm'){
+    if(major === 'cs' || major === 'ee' || major === 'media' || major === 'fin') return true;
+    // 医/法/师范非本行，转产品经理需要跨行勇气 + 名校/高社交
+    if(major === 'med' || major === 'law' || major === 'edu') return (edu === 'top' || edu === '985') && social >= 60;
+    return (edu === 'top' || edu === '985' || edu === 'b1') && social >= 60;
+  }
+  if(c === 'lawyer'){
+    if(major === 'law') return true;                           // 法学科班
+    if(major === 'med') return false;                          // 医学生做专利律师：不搭
+    return (major === 'cs' || major === 'ee' || major === 'mech') && (edu === 'top' || edu === '985' || edu === 'b1') && int >= 65; // 理工背景+法考（专利律师）
+  }
+  return true;
+}
+
+/* ================= 19 岁：选专业（受高考成绩限制） ================= */
+function SC19(S){
+  const edu = S.flags.edu;
+  const int = S.st.int;
+  const majors = [
+    {id:'cs',    label:'💻 计算机 / 软件工程', result:'你选了计算机。以后写代码掉头发，但工资也是最高的。', fx:{int:3, happy:1, c:{geek:1}}, req:()=>true},
+    {id:'ee',    label:'🔌 电子信息 / 自动化', result:'你选了电子信息。硬件与电路，理工男的浪漫开始具象化。', fx:{int:3, hand:2, c:{geek:1}}, req:()=>true},
+    {id:'mech',  label:'⚙️ 机械工程', result:'你选了机械。齿轮与公差，制造业的基石。', fx:{int:2, hand:3}, req:()=>true},
+    {id:'med',   label:'🩺 临床医学', result:'你选了临床医学。学制五年起步，白衣天使的路很苦但很崇高。', fx:{int:4, body:-2, happy:1}, req:()=>int>=55},
+    {id:'fin',   label:'📊 金融 / 经济', result:'你选了金融。从此与数字、K 线、和西装为伴。', fx:{int:3, social:2}, req:()=>true},
+    {id:'law',   label:'⚖️ 法学', result:'你选了法学。背诵量巨大，但口才与逻辑从此是你的武器。', fx:{int:3, social:2}, req:()=>int>=55},
+    {id:'edu',   label:'🧑‍🏫 师范 / 教育', result:'你选了师范。三尺讲台，未来桃李满园。', fx:{social:3, happy:2}, req:()=>true},
+    {id:'media', label:'🎬 传媒 / 新闻', result:'你选了传媒。内容与表达，是新时代的武器。', fx:{social:3, happy:2}, req:()=>true}
+  ];
+  let open = majors;
+  if(edu === 'top' || edu === '985'){ open = majors; }
+  else if(edu === 'b1'){
+    open = majors.filter(m => !m.req || m.req());
+  } else if(edu === 'ordinary'){
+    open = majors.filter(m => {
+      if(m.id === 'med') return int >= 65;   // 普通本科读医，分数要求更高
+      if(m.id === 'law') return int >= 60;
+      return true;
+    });
+  } else {
+    open = []; // 专科不进入本节点（走工厂/培训路线）
+  }
+  // 录取方向约束：被清华计算机/电子/机械录取的，跨专业（医/法/师范/传媒）需要高分转系
+  const hint = S.flags.majorHint;
+  if(hint === 'cs' || hint === 'ee' || hint === 'mech'){
+    open = open.filter(m => {
+      if(m.id === 'cs' || m.id === 'ee' || m.id === 'mech' || m.id === 'fin') return true;   // 工科/财经可保留
+      return int >= 70;                                                                      // 跨专业需高分
+    });
+  }
+  const hintName = ({cs:'理工方向', ee:'理工方向', mech:'理工方向', ordinary:'普通方向'})[hint] || '';
+  return {
+    text:'大一开学，学校让你确认专业。你被录取的方向是' + hintName + '——理工/财经类专业可直接选择，跨方向转系（医学/法学/师范/传媒）需要更高分数：',
+    choices: open.map(m => ({label:m.label, result:m.result, fx:Object.assign({}, m.fx, {flags:{major:m.id}})}))
+  };
+}
+
+/* ================= 学术进阶：硕士毕业（25 岁）→ 读博 → 博士毕业选行业（30 岁） ================= */
+function industryChoices(S, phd){
+  const isMed = S.flags.major === 'med';   // 医学深造：毕业后可回医院当医生，也可做医学研究
+  const cs = [
+    {label:'🏛️ 高校教职（学术之路）', result:'你留校任教，从讲师做起。三尺讲台，一坐就是几十年。', fx:{int:3, social:2, happy:2, flags:{career:'academic'}}, req:()=>phd && S.st.int>=65},
+    {label:'🔬 科研院所研究员', result:(S)=>isMed ? '你进了医学研究所，把临床问题带回实验室。' : '你进了研究所，继续深耕你热爱的领域。', fx:{int:3, happy:2, flags:{career:'grad', gradStudent:false, gradDone:true}}, req:()=>S.st.int>=60},
+    {label:'🩺 三甲医院医生（临床归来）', result:(S)=>phd ? '你博士毕业后回到医院，带着更深的功底站上手术台。' : '你规培结束，正式成为一名执业医生。', fx:{wealth:100000, int:2, happy:2, flags:{career:'doctor', gradStudent:false, gradDone:true}}, req:()=>isMed},
+    {label:'🧑‍🏫 中学教师', result:'你回到中学教书，把知识的种子播撒给下一代。', fx:{wealth:60000, social:3, happy:3, flags:{career:'teacher'}}, req:()=>careerOpen(S,'teacher')},
+    {label:'💻 企业研发 / 程序员', result:'你进入企业，把研究变成产品。', fx:{wealth:150000, body:-2, hair:-2, happy:2, flags:{career:'coder'}}, req:()=>careerOpen(S,'coder')},
+    {label:'🚀 创业', result:(S)=>S.st.social>=55 && S.st.int>=55 ? '你带着研究成果创业了，踌躇满志。' : '你带着研究成果仓促创业，可商业上的事，你两眼一抹黑。', fx:(S)=>({wealth:-50000, happy:5, flags:{career:'founder', biz:(S.st.social>=55 && S.st.int>=55) ? 'growing' : 'fragile'}})},
+    {label:'📈 金融（量化）', result:'你的数学背景做起了量化交易。', fx:{wealth:150000, happy:1, social:2, flags:{career:'finance'}}, req:()=>careerOpen(S,'finance')},
+    {label:'⚖️ 专利律师', result:'你的理工+法律背景派上了用场。', fx:{wealth:90000, int:3, happy:2, flags:{career:'lawyer'}}, req:()=>careerOpen(S,'lawyer')},
+    {label:'🧭 产品经理', result:'你转行做了产品经理。', fx:{wealth:120000, social:3, happy:2, flags:{career:'pm'}}, req:()=>careerOpen(S,'pm')},
+    {label:'🎬 自媒体（知识科普）', result:'你搞起了知识科普自媒体，粉丝涨得飞快。', fx:{wealth:30000, happy:4, flags:{career:'media'}}},
+    {label:'🏛️ 公务员 / 进国企', result:'你考进了体制内，工作稳定。', fx:{wealth:100000, social:3, happy:2, flags:{career:'civil'}}, req:()=>careerOpen(S,'civil')}
+  ];
+  return cs.filter(c => !c.req || c.req());
+}
+
+/* 25 岁：硕士毕业 */
+function SC25(S){
+  const isMed = S.flags.major === 'med';
+  // 医学 grad（规培+考研）：去掉科研/教师等不适合的行业项，突出回医院
+  let rest = industryChoices(S, false).filter(c => c.label.indexOf('高校教职') < 0);
+  const cs = [
+    {label:'🎓 申请读博（学术之路）', result:'你通过了博士申请，进入博士阶段。读博的日子，痛并快乐着。', fx:{int:3, happy:1, flags:{phd:true, gradStudent:false}}, fail:{prob:(S)=>examFail(S,0.4), result:'博士申请被拒了。你硕士毕业，直接进入了职场。', fx:{int:1, happy:-3, flags:{gradDone:true, gradStudent:false}}}, req:()=>S.st.int>=60 && S.c.study>=2}
+  ].concat(rest);
+  return {
+    text: isMed
+      ? '医学硕士（规培+考研）毕业。白大褂穿了这么多年，是时候决定以什么身份继续前行了。'
+      : '硕士三年，你拿到了学位。是继续深造走学术之路，还是进入职场大展拳脚？',
+    choices: cs.filter(c => !c.req || c.req())
+  };
+}
+
+/* 30 岁：博士毕业，选择行业 */
+function SC30(S){
+  return {
+    text:'博士毕业了。四年的光阴换来了厚厚一本学位论文。你的知识，可以改变很多事情。想好去哪一行了吗？',
+    choices: industryChoices(S, true)
+  };
+}
+
+/* 40 岁：创业十年，公司成败见分晓 */
+function SC40(S){
+  const biz = S.flags.biz || 'growing';
+  let cs = [];
+  if(biz === 'success' || biz === 'listed'){
+    cs = [
+      {label:'🚀 筹备上市，赌一把大的', result:'公司筹备上市，你站在了人生巅峰。', fx:{wealth:300000, happy:5, flags:{biz:'listed'}, big:true}},
+      {label:'稳扎稳打，做成百年老店', result:'你决定不上市，把公司做成让人尊敬的企业。', fx:{wealth:100000, happy:4, flags:{biz:'success'}}}
+    ];
+  } else if(biz === 'crisis'){
+    cs = [
+      {label:'壮士断腕，转型求生', result:'你砍掉亏损业务，公司活了下来，但元气大伤。', fx:{wealth:-100000, happy:-2, flags:{biz:'growing'}}},
+      {label:'关闭公司，重新开始', result:'公司关了，你欠了一身债，但人还在，梦就还在。', fx:{wealth:-200000, happy:-8, flags:{biz:'failed'}}}
+    ];
+  } else if(biz === 'failed'){
+    cs = [
+      {label:'收拾心情，重新出发', result:'债还清了，你决定从头再来。这次，你更稳了。', fx:{happy:3, wealth:-50000, flags:{biz:'growing'}}},
+      {label:'就此收手，过安稳日子', result:'你放下执念，找了份稳定工作，安安静静过日子。', fx:{happy:2, wealth:50000, flags:{career:'civil'}}}
+    ];
+  } else if(biz === 'fragile'){
+    cs = [
+      {label:'及时止损，关掉公司', result:'公司撑不住了。你关掉它，把员工安顿好。创业，失败了。', fx:{wealth:-150000, happy:-6, flags:{biz:'failed'}}},
+      {label:'咬牙再撑一年', result:'你又撑了一年，到处借钱发工资，人瘦了一圈。', fx:{wealth:-80000, happy:-4, body:-2}}
+    ];
+  } else {
+    cs = [
+      {label:'融资扩张，赌一把大的', result:'你押上了全部身家，公司突飞猛进。', fx:{wealth:200000, happy:3, flags:{biz:'success'}, big:true}},
+      {label:'求稳，保住现金流', result:'你守住了现金流，公司稳步增长，只是慢一点。', fx:{wealth:80000, happy:2, flags:{biz:'success'}}}
+    ];
+  }
+  const desc = biz === 'success' ? '生意红火，同行都羡慕你。' : biz === 'listed' ? '公司上市，你功成名就。' : biz === 'crisis' ? '这两年不太顺利，资金链紧绷。' : biz === 'failed' ? '公司已经关了，你正在还债。' : '还在创业的第九十九个深夜。';
+  return {text:'你的公司，已经十年了。' + desc + '接下来，怎么走？', choices: cs};
+}
+
+/* 28 岁：婚姻抉择（未婚且有事业的人必见，保证家庭线可达） */
+function SC28(S){
+  return {
+    text:'二十八岁，爸妈开始明里暗里催婚了。朋友介绍了几个，你自己也想过这件事。是时候做个决定了：',
+    choices:[
+      {label:'💍 结婚（朋友介绍/相亲）', result:(S)=>cw(S, {
+        coder:'对象听说你是程序员，笑说“以后修电脑不用找人了”。婚礼办得热闹，也背上了贷款。',
+        finance:'对象说“搞金融的会过日子”。婚礼办得热闹，也背上了贷款。',
+        teacher:'对象说“当老师的最顾家”。婚礼办得热闹，也背上了贷款。',
+        _:'你们办了场热闹的婚礼，也背上了贷款。'
+      }), fx:(S)=>({social:6, happy:6, wealth:-30000, debt:70000, flags:Object.assign({married:true, marriageAge:S.age}, hasChild(S) ? {} : {child:true, childAge:S.age+2})})},
+      {label:'顺其自然，不着急', result:'你决定先把事业搞稳，感情的事随缘。', fx:{int:1, happy:1}},
+      {label:'专注事业，暂不考虑', result:'你选择了独身主义，把精力全部放在事业上。', fx:{int:2, happy:0, social:-1}}
+    ]
+  };
+}
+
+/* 45 岁：学术生涯里程碑（保证学术主线可达——发顶刊不再是碰运气） */
+function SC45(S){
+  const cs = [
+    {label:'冲击顶级期刊，发表重磅成果', result:'你的研究成果登上了顶级期刊！整个学术圈都认识了你的名字。', fx:{int:3, happy:4, flags:{paper:true}}, req:()=>S.st.int>=70},
+    {label:'深耕教学，厚积薄发', result:'你把精力放在教学上，学生说你是"最好的老师"。', fx:{social:3, happy:2, int:1}}
+  ];
+  return {
+    text:'你在学术圈摸爬滚打多年。现在，是时候检验你的学术成色了：',
+    choices: cs.filter(c => !c.req || c.req(S))
+  };
+}
+
+function SC22(S){
+  const cs = [
+    {label:'💻 程序员：进大厂写代码', result:'你拿到了 offer。入职第一天领了工牌和折叠床。996 的传说，你终于要亲身体验了。', fx:{wealth:200000, body:-2, hair:-3, happy:2, int:1, flags:{career:'coder'}}, fail:{prob:(S)=>examFail(S,0.4), result:'你投了十几家，被大厂拒了，最后进了家小公司，薪水也打了折。', fx:{wealth:80000, body:-1, hair:-2, happy:0, int:1, flags:{career:'coder'}}}, req:()=>careerOpen(S,'coder')},
+    {label:'🔬 科研：考研读博', result:(S)=>S.flags.major==='med' ? '你选择了规培+考研。医学的路很长，但你相信救死扶伤的初心。' : '你选择了读研。实验室的生活比想象中更枯燥，但你相信厚积薄发。', fx:{int:4, happy:1, flags:{career:'grad', gradStudent:true}}, fail:{prob:(S)=>examFail(S,0.55), result:'你考研一战失利，二战一年后终于上岸。头发又少了几根。', fx:{int:2, happy:-4, body:-2, wealth:-10000, flags:{career:'grad', gradStudent:true}}}, req:()=>careerOpen(S,'grad')},
+    {label:'🚀 创业：和同学合伙', result:(S)=>S.st.social>=55 && S.st.int>=55 ? '你们三个在出租屋里写 BP，墙上贴满了便利贴。梦想很贵，但年轻。' : '你仓促创业，投资人问的问题你答不上来。这条路，恐怕不好走。', fx:(S)=>({wealth:-50000, happy:5, flags:{career:'founder', biz:(S.st.social>=55 && S.st.int>=55) ? 'growing' : 'fragile'}}), req:()=>careerOpen(S,'founder')},
+    {label:'🏛️ 公务员：进体制', result:'你考上了，工作稳定，朝九晚五。你妈非常满意。', fx:{wealth:100000, social:3, happy:2, flags:{career:'civil'}}, fail:{prob:(S)=>examFail(S,0.5), result:'你考公落榜，又备考一年才上岸。那一年，你过得很焦虑。', fx:{int:1, social:1, happy:-4, wealth:-50000, flags:{career:'civil'}}}, req:()=>careerOpen(S,'civil')},
+    {label:'🧑‍🏫 教师：回学校教书', result:'你站上了讲台。第一天，你把粉笔灰吃进了嘴里，学生们都笑了。', fx:{wealth:60000, social:3, happy:3, int:2, flags:{career:'teacher'}}, fail:{prob:(S)=>examFail(S,0.45), result:'教资笔试过了、面试挂了两次，第三年才拿到证。', fx:{int:1, happy:-3, social:1, wealth:-10000, flags:{career:'teacher'}}}, req:()=>careerOpen(S,'teacher')},
+    {label:'🩺 医生：进医院', result:'你穿上了白大褂。第一次值夜班，你紧张了一整晚。', fx:{wealth:80000, body:-2, happy:2, int:2, flags:{career:'doctor'}}, req:()=>careerOpen(S,'doctor')},
+    {label:'📈 金融：进银行/券商', result:'你进了金融行业。第一天领到工牌，上面印着你的英文名。', fx:{wealth:150000, happy:1, social:2, flags:{career:'finance'}}, fail:{prob:(S)=>examFail(S,0.45), result:'你投的大券商没要你，进了家小券商，从最基础的岗位做起。', fx:{wealth:80000, social:1, flags:{career:'finance'}}}, req:()=>careerOpen(S,'finance')},
+    {label:'🧭 产品经理：做产品', result:'你成了产品经理。第一份需求文档写了 40 页，开发看了想打人。', fx:{wealth:120000, social:3, happy:2, flags:{career:'pm'}}, fail:{prob:(S)=>examFail(S,0.4), result:'你想去的公司没面过，去了家创业公司当产品，什么都得干。', fx:{wealth:60000, social:2, happy:0, flags:{career:'pm'}}}, req:()=>careerOpen(S,'pm')},
+    {label:'🎬 自媒体：做视频博主', result:'你辞职做了自媒体。第一条视频只有 3 个播放，其中 2 个是你自己点的。', fx:{wealth:30000, happy:4, flags:{career:'media'}}, req:()=>careerOpen(S,'media')},
+    {label:'⚖️ 专利律师：理工+法律', result:'你考了法考，做了专利律师。你的客户都是理工男，你们聊得很投缘。', fx:{wealth:90000, int:3, happy:2, flags:{career:'lawyer'}}, fail:{prob:(S)=>examFail(S,0.5), result:'法考主观题差两分，你二战才过，比同龄人晚了整整一年。', fx:{int:2, happy:-4, body:-1, flags:{career:'lawyer'}}}, req:()=>careerOpen(S,'lawyer')},
+    {label:'🏭 技术工人：进厂/进车间', result:'你进了工厂，从技术员做起。车间里机器轰鸣，但每一步都算数。', fx:{wealth:60000, body:-2, hand:3, happy:1, flags:{career:'foundry'}}, req:()=>careerOpen(S,'foundry')}
+  ];
+  const majors = {
+    cs:'计算机', ee:'电子', mech:'机械', med:'医学', fin:'金融', law:'法学', edu:'师范', media:'传媒'
+  };
+  const bg = S.flags.major ? majors[S.flags.major] : (S.flags.edu === 'zk' ? '专科' : '普通');
+  return {
+    text:'毕业季。你看着手里的简历，想起当年高考的分数和选专业时的自己。以你的学历背景（' + bg + '）和实力，真正能拿到 offer 的路，都在下面了：',
+    choices: cs.filter(c => !c.req || c.req())
+  };
+}
+
+function SC22F(S){
+  const cs = [
+    {label:'成为厂里的技术骨干', result:'你改进了产线流程，良品率提升了 5%。厂长给你发了一面锦旗。', fx:{hand:5, int:3, wealth:80000, flags:{career:'foundry'}}},
+    {label:'攒钱开个小店创业', result:(S)=>S.st.social>=55 && S.st.int>=55 ? '你盘下一个店面卖电脑配件。第一个月营业额刚好够交房租。' : '你盘了个小店，但不会进货、不会算账，客人进门你都不知道怎么招呼。', fx:(S)=>({wealth:-40000, happy:4, flags:{career:'founder', biz:(S.st.social>=55 && S.st.int>=55) ? 'growing' : 'fragile'}}), req:(S)=>S.wealth>=20000},
+    {label:'跳槽去大厂做硬件测试', result:'你凭着过硬的手艺进了大厂测试部。工位上有折叠床，你懂了。', fx:{wealth:150000, body:-2, happy:1, flags:{career:'coder'}}, fail:{prob:(S)=>examFail(S,0.4), result:'你投的大厂没要你，你继续留在厂里，踏实干活。', fx:{hand:2, wealth:30000, happy:-1, flags:{career:'foundry'}}}},
+    {label:'读成人本科，继续深造', result:'你白天上班，晚上上课。两年后，你拿到了本科文凭。', fx:{int:4, body:-2, happy:1, flags:{career:'grad'}}}
+  ];
+  return {
+    text:'进厂三年了。你已经是流水线上的“老师傅”，闭着眼都能换刀片。但夜深人静时，你也会想：这辈子就这样了吗？',
+    choices: cs.filter(c => !c.req || c.req(S))
+  };
+}
+
+function SC60(S){
+  const cs = [
+    {label:'返聘当技术顾问，发挥余热', result:(S)=>cw(S, {
+      coder:'你继续上班，但不打卡了。你指导年轻人，偶尔写点代码。',
+      grad:'你继续回实验室，偶尔指点年轻人做实验。',
+      academic:'你继续回学校，偶尔给研究生上上课。',
+      _:'你继续上班，但不打卡了。你指导年轻人，偶尔指点两句。'
+    }), fx:{wealth:100000, happy:2, int:1, body:-1}},
+    {label:'环游世界，看遍风景', result:'你背着相机出发了。世界很大，你终于有时间去看它。', fx:{happy:6, wealth:-50000, body:1, social:2}, req:(S)=>S.wealth>=30000},
+    {label:'含饴弄孙，享受天伦', result:'你把时间留给了家人。孙子们围着你转，你笑得合不拢嘴。', fx:{happy:6, social:3}, req:(S)=>S.flags.married && hasGrand(S)},
+    {label:'继续学新东西，保持好奇', result:'你报了个班，学一门年轻时没来得及学的东西。', fx:{int:3, happy:3}}
+  ];
+  return {
+    text:'六十岁生日。你退休了。单位给你办了个欢送会，送你一块刻着名字的纪念表。接下来的人生，怎么过？',
+    choices: cs.filter(c => !c.req || c.req(S))
+  };
+}
+
+/* ================= 场景生成（核心：历史驱动 + 一生唯一） ================= */
+
+const N_INFANT = [
+  '婴儿床里，你挥舞着小手，试图抓住头顶的吊铃。',
+  '窗外阳光正好，你决定先研究一下自己的脚趾。',
+  '奶奶抱着你，你的目光越过她的肩膀，锁定了墙上挂钟摆动的钟摆。'
+];
+const N_TODDLER = [
+  '家里的一切在你眼里都是可以拆开的。',
+  '幼儿园老师说你“手很巧，就是有点费玩具”。',
+  '你开始认字了，最先学会的是“零件”和“说明书”。'
+];
+const N_PRIMARY = [
+  '教室后面的黑板报换了新主题，你的作业本上多了几颗五角星。',
+  '老师问长大想做什么，你说“科学家”，全班哄堂大笑，你脸红了。',
+  '课间，你发现课桌里的粉笔可以当发射器，你研究了一下午。'
+];
+const N_MIDDLE = [
+  '你迷上了科幻小说，开始幻想自己是《三体》里的科学家。',
+  '期中考试，你数学满分，语文及格边缘。班主任说：“典型的理工男苗子。”',
+  '放学路上，你盯着路边的变压器看了一会儿，琢磨它里面是什么。'
+];
+const N_HIGH = [
+  '教室后面的倒计时牌上写着：距高考还有 400 多天。',
+  '晚自习，你看着窗外的月亮，突然想：月亮为什么不会掉下来？',
+  '你剪了短发，穿上了校服。校服的拉链坏了，你自己修好了，用时三分钟。'
+];
+const N_COLLEGE = [
+  '宿舍的床是温床，图书馆是圣地。你夹在两者之间。',
+  '这一年的课表很满，但你总能在实验室找到自己的位置。',
+  '食堂阿姨认识你了，因为你是那个总在角落里看书的人。'
+];
+const N_CAREER = [
+  '上班、下班、加班。你开始习惯这种节奏，但心里还有点火苗。',
+  '同事问你周末干嘛，你说“充电”。他们以为你学习，其实你只是补觉。',
+  '深夜的地铁里，你看着车窗里的自己，恍惚间觉得那个少年还在。'
+];
+const N_30 = [
+  '三十岁生日那天，你在镜子前看到一根白头发，沉默了三秒，然后把它拔了。',
+  '你开始听到“中年危机”这个词。你查了一下：危机从 35 岁开始，不分职业。',
+  '同学聚会，大家聊房子、孩子、股票。你插不上话，默默剥虾。'
+];
+const N_40 = [
+  '四十岁。你开始戴老花镜，看书时把它架在鼻梁上，像个老学究。',
+  '单位来了个二十出头的年轻人，叫你“老师”。你恍惚间想起，自己也曾这么叫别人。',
+  '你体检报告上的异常项，比备忘录里的待办事项还多。'
+];
+const N_50 = [
+  '五十岁。头发白了大半，但你的眼神依然清澈——那是常年琢磨事练出来的眼神。',
+  '孙子问你：“为什么手机能打电话？”你滔滔不绝讲了半小时。',
+  '老同学聚会，大家比的是血压和血糖。你默默掏出了体检单，全场安静。'
+];
+const N_60 = [
+  '退休后的日子，比上班还忙——忙着自己找乐子。',
+  '你每天早上遛弯，晚上看新闻，中间的时间全留给自己。',
+  '老伙计约你钓鱼，你嘴上说“没空”，其实已经收拾好了鱼竿。'
+];
+const N_70 = [
+  '七十岁。你走路慢了，但眼神还亮着。',
+  '孙辈们周末来看你，你提前把零食准备了一桌子。',
+  '你开始觉得，时间过得比年轻时快多了。'
+];
+const N_80 = [
+  '八十岁。你坐在藤椅上，看着院子里的一草一木。',
+  '你给重孙讲你年轻时的故事，他听得似懂非懂，但很认真。',
+  '每天晒太阳，成了你最重要的日程。'
+];
+
+function narration(S){
+  const a = S.age;
+  let arr;
+  if(a<=2) arr = N_INFANT;
+  else if(a<=5) arr = N_TODDLER;
+  else if(a<=11) arr = N_PRIMARY;
+  else if(a<=14) arr = N_MIDDLE;
+  else if(a<=17) arr = N_HIGH;
+  else if(a<=21) arr = N_COLLEGE;
+  else if(a<=29) arr = N_CAREER;
+  else if(a<=39) arr = N_30;
+  else if(a<=49) arr = N_40;
+  else if(a<=59) arr = N_50;
+  else if(a<=69) arr = N_60;
+  else if(a<=79) arr = N_70;
+  else arr = N_80;
+  let t = arr[(a + S.log.length) % arr.length];
+  // 历史感应的旁白
+  if(S.c.study >= 3 && a >= 13 && a % 2 === 0) t += ' 这些年你学了不少东西，脑子转得飞快。';
+  else if(S.c.sport >= 3 && a >= 13 && a % 2 === 0) t += ' 长期锻炼让你看起来比同龄人精神。';
+  else if(S.st.hair <= 20) t += ' 你的头顶反射着灯光，闪闪发亮，但你早已坦然。';
+  else if(S.flags.married && a >= 30) t += ' 你看了看家人，觉得一切都有了意义。';
+  return t;
+}
+
+function weightOf(S, e){
+  let w = e.w ? e.w(S) : 1;
+  const fx = fxOf(S, e.fx);
+  if(fx && typeof fx === 'object' && fx.int > 0){
+    // 学习越多、事件智力越高，越容易浮出（学习流可持续成长）
+    w *= (1 + (S.c.study || 0) * 0.4) * (1 + fx.int * 0.4);
+  }
+  if(fx && typeof fx === 'object' && fx.body > 0 && S.st.body < 40){
+    // 体质偏低时，恢复体质的事件更容易浮出（给极端玩法留活路）
+    w *= 1 + (40 - S.st.body) * 0.06;
+  }
+  if(fx && typeof fx === 'object' && fx.c && fx.c.parent > 0 && hasChild(S) && kidAge(S) >= 3 && kidAge(S) <= 18){
+    // 有孩子且陪伴不足时，陪伴/教育类事件更容易浮出（孩子前途需要真实投入）
+    w *= 1 + Math.max(0, 3 - (S.c.parent || 0)) * 0.7;
+  }
+  return Math.max(0.05, w);
+}
+
+/* 加权随机不放回抽样 */
+function draw(S, list, n){
+  const pool = list.slice();
+  const out = [];
+  while(out.length < n && pool.length){
+    let wsum = 0;
+    for(let i = 0; i < pool.length; i++) wsum += weightOf(S, pool[i]);
+    let r = Math.random() * wsum;
+    let idx = pool.length - 1;
+    for(let i = 0; i < pool.length; i++){
+      r -= weightOf(S, pool[i]);
+      if(r <= 0){ idx = i; break; }
+    }
+    out.push(pool.splice(idx, 1)[0]);
+  }
+  return out;
+}
+
+/* ================= 平衡层：没有免费的午餐 =================
+ * 纯收益事件 → 追加代价（精力/金钱）；纯损失事件 → 追加一点成长。
+ * 让每个选择都是取舍，而不是"明显的好/坏"。 */
+function fxOf(S, fx){
+  return typeof fx === 'function' ? fx(S) : (fx || null);
+}
+
+function adjustEvent(e, S){
+  const fx = fxOf(S, e.fx);
+  if(!fx || typeof fx !== 'object') return e;
+  const out = Object.assign({}, fx);
+  // 归一化：单属性增减不超过 ±7；普通事件单次送钱封顶 15 万（剧情关键事件 big 不受限，文案与到账一致）
+  STAT_KEYS.forEach(k => { if(out[k] > 7) out[k] = 7; if(out[k] < -7) out[k] = -7; });
+  if(!out.big && out.wealth > 150000) out.wealth = 150000;
+  const stats = ['int','hand','body','social','hair','happy'];
+  let pos = 0, neg = 0;
+  let net = Math.round((out.wealth || 0) / 10000);          // 1 万存款 ≈ 1 点属性
+  stats.forEach(k => { const v = out[k] || 0; if(v > 0) pos++; if(v < 0) neg++; net += v; });
+  if(pos === 0 && neg === 0) return e;
+  // 收益过好（净收益 ≥5 且至少两项正面）→ 追加最多 2 点代价，让加点更平均
+  if(net >= 5 && pos >= 2){
+    let excess = net - 4;
+    let guard = 0;
+    while(excess > 0 && guard < 2){
+      out.happy = (out.happy || 0) - 1; excess--; guard++;
+      if(excess > 0 && guard < 2){ out.body = (out.body || 0) - 1; excess--; guard++; }
+    }
+  }
+  // 收益过差（净收益 ≤ -3）→ 追加一点成长
+  if(net <= -3){
+    out.int = (out.int || 0) + 1;
+  }
+  return Object.assign({}, e, {fx: out});
+}
+
+/* ================= 随机命运事件（概率与人物属性联动） ================= */
+const FATES = [
+  {
+    id:'critical_illness', name:'重病住院', prob:(S)=> (S.age >= 18 && S.st.body <= 12) ? Math.min(0.75, 0.15 + (12 - S.st.body) * 0.05) : 0,
+    options:[
+      {label:'倾家荡产，全力抢救', result:'你花光积蓄还借了钱，终于把命捡了回来。', fx:{body:8, wealth:-100000, debt:30000, happy:-4}, req:(S)=>S.wealth>=50000, fate:true},
+      {label:'保守治疗，听天由命', result:'你选择保守治疗。身体的底子，决定你还能走多远。', fx:(S)=>({body:-6, happy:-5, flags: S.st.body <= 6 ? {died:'病逝'} : {}}), fate:true},
+      {label:'卖掉车和家当，换最好的药', result:'你把值钱的东西都卖了，换了进口药。命捡回来了，家底也空了。', fx:{body:9, wealth:-60000, debt:20000, happy:-5}, req:(S)=>S.wealth>=60000, fate:true}
+    ]
+  },
+  {
+    id:'overwork_death', name:'过劳信号亮起', prob:(S)=> (S.age >= 22 && S.age <= 59 && (S.flags.career==='coder'||S.flags.career==='founder'||S.flags.career==='doctor'||S.flags.career==='pm') && S.st.body <= 35 && (S.c.night||0) >= 6) ? Math.min(0.6, 0.08 + (35 - S.st.body) * 0.004 + ((S.c.night||0) - 6) * 0.015) : 0,
+    options:[
+      {label:'倒在工作岗位上', result:'你眼前一黑，倒在了岗位上。', fx:{flags:{died:'猝然离场'}}, fate:true},
+      {label:'紧急送医，捡回一命', result:'同事把你送进医院，你捡回一条命，但也吓出一身冷汗。', fx:{body:4, happy:-4, wealth:-20000}, fate:true},
+      {label:'申请调岗，换条活路', result:'你向领导申请调到清闲岗位，工资降了，命保住了。', fx:{body:5, happy:2, wealth:-30000}, fate:true}
+    ]
+  },
+  {
+    id:'depression', name:'抑郁发作', prob:(S)=> S.st.happy <= 20 ? Math.min(1, 0.3 + (20 - S.st.happy) * 0.04) : 0,
+    options:[
+      {label:'寻求专业帮助', result:'你去看心理医生，开始吃药、运动、早睡。慢慢地，阳光又照进了生活。', fx:{happy:10, body:2, social:-2, wealth:-10000}, fate:true},
+      {label:'独自硬扛', result:'你把自己关在房间里，谁也不见。', fx:(S)=>({happy:-8, social:-3, flags: S.st.happy <= 10 ? {died:'抑郁离世'} : {}}), fate:true},
+      {label:'找老朋友倾诉', result:'你约老友出来喝酒，把心里话都倒了出来。说完，你哭了，也轻松了。', fx:{happy:6, social:4, body:-1}, fate:true}
+    ]
+  },
+  {
+    id:'biz_fail', name:'创业受挫', prob:(S)=> {
+      if(S.flags.career!=='founder' || S.flags.biz==='failed' || S.flags.biz==='listed') return 0;
+      if(S.flags.biz==='fragile') return Math.min(0.7, 0.3 + (55 - Math.min(S.st.social, S.st.int)) * 0.012); // 根基脆弱：社交/智力越差越容易失败
+      if(S.flags.biz==='crisis') return 0.35;
+      return 0.04; // growing / success：小概率翻车
+    },
+    options:[
+      {label:'及时止损，关掉公司', result:'公司撑不住了。你关掉它，把员工安顿好，把欠款还清。创业，失败了。', fx:{wealth:-150000, happy:-6, flags:{biz:'failed'}}, fate:true},
+      {label:'咬牙再撑一年', result:'你又撑了一年，到处借钱发工资，人瘦了一圈。', fx:{wealth:-80000, happy:-4, body:-2}, fate:true},
+      {label:'裁员止血，收缩战线', result:'你裁掉一半人，砍掉所有非核心业务，只求活下去。', fx:{wealth:-60000, happy:-5, body:-1, flags:{biz:'fragile'}}, fate:true}
+    ]
+  },
+  {
+    id:'sick', name:'生病了', prob:(S)=> 0.015 + Math.max(0, 50 - S.st.body) * 0.002,
+    options:[
+      {label:'住院好好休养', result:'你在医院躺了几天，身体慢慢恢复。', fx:{body:6, happy:-3, wealth:-8000}, fate:true},
+      {label:'硬扛着不去管它', result:'你没当回事，继续该干嘛干嘛，病拖了很久才好，还落下了咳嗽。', fx:{body:-3, happy:-2, wealth:20000}, fate:true}
+    ]
+  },
+  {
+    id:'car_accident', name:'遭遇小事故', prob:(S)=> 0.01 + Math.max(0, 55 - S.st.body) * 0.001,
+    options:[
+      {label:'受点轻伤，休养一阵', result:'你摔了一跤，养了半个月才利索。', fx:{body:-4, happy:-2, wealth:-3000}, fate:true},
+      {label:'虚惊一场', result:'你差点出事，但毫发无伤。你后怕了很久。', fx:{happy:-2, body:1}, fate:true}
+    ]
+  },
+  {
+    id:'overwork', name:'过劳信号', prob:(S)=> S.age >= 16 && S.age <= 59 ? ((S.flags.career==='coder'||S.flags.career==='founder'||S.flags.career==='doctor'||S.flags.career==='pm') ? 0.015 + Math.max(0, 45 - S.st.body) * 0.002 : 0.004) : 0,
+    options:[
+      {label:'休假好好休息', result:'你休了长假，身体和心情都缓了过来。', fx:{body:5, happy:-2, wealth:-20000}, fate:true},
+      {label:'轻伤不下火线', result:'你硬撑着没有休息，落下了病根。', fx:{body:-4, happy:-1, wealth:30000}, fate:true}
+    ]
+  },
+  {
+    id:'lucky', name:'意外之财', prob:(S)=> S.age >= 18 ? 0.04 : 0,
+    options:[
+      {label:'买彩票中了奖', result:'你中了 3 万块。你决定请家人吃顿好的。', fx:{wealth:30000, happy:3}, fate:true},
+      {label:'拾金不昧，物归原主', result:'你捡到一笔钱交还了失主，失主非要请你吃饭。', fx:{happy:4, social:3}, fate:true}
+    ]
+  },
+  {
+    id:'windfall', name:'项目大奖', prob:(S)=> S.age >= 16 ? (S.flags.career ? 0.03 : 0.015) : 0,
+    options:[
+      {label:'庆祝一下', result:'你拿到了一笔意外的奖金，请家人吃了顿饭。', fx:{wealth:60000, happy:4}, fate:true},
+      {label:'默默存起来', result:'你把奖金存了起来，为未来做准备。', fx:{wealth:80000, happy:1}, fate:true}
+    ]
+  },
+  {
+    id:'divorce', name:'婚姻危机', prob:(S)=> (S.flags.married && S.age >= 22) ? 0.015 + Math.max(0, 65 - S.st.happy) * 0.001 + Math.max(0, 60 - S.st.social) * 0.0005 : 0,
+    options:[
+      {label:'冷静沟通，修复关系', result:'你们谈了一整夜，决定一起改变。日子慢慢又暖了起来。', fx:{social:5, happy:5, wealth:-20000}, fate:true},
+      {label:'赌气离婚', result:'你们离婚了。房子归她，你搬了出去，一个人住了很久。', fx:{happy:-8, social:-5, wealth:-150000, flags:{married:false}, c:{parent:-2}}, fate:true}
+    ]
+  },
+  {
+    id:'parent_death', name:'父母离世', once:true, prob:(S)=> S.age >= 32 && !S.flags.parentGone ? Math.min(0.5, (S.age - 32) * 0.015) : 0,
+    options:[
+      {label:'放下工作，陪他们最后一程', result:'你握着父母的手，送他们最后一程。你哭了很久，但也释然了。', fx:{happy:-6, social:3, wealth:200000, flags:{parentGone:true}, big:true}, fate:true},
+      {label:'打最后一通电话', result:'你在电话里说了很多没来得及说的话。挂断后，你对着屏幕坐了一整夜。', fx:{happy:-4, social:2, wealth:220000, flags:{parentGone:true}, big:true}, fate:true},
+      {label:'忙于工作，错过最后一面', result:'你赶回去时，他们已经走了。这成了你一生的遗憾。', fx:{happy:-12, wealth:250000, flags:{parentGone:true}, big:true}, fate:true}
+    ]
+  },
+  {
+    id:'spouse_death', name:'老伴离世', prob:(S)=> S.flags.married && S.age >= 55 ? Math.min(0.35, (S.age - 55) * 0.01) : 0,
+    options:[
+      {label:'守着回忆，慢慢走出来', result:'老伴走了。你把你们的合影放在床头，每天跟她说说话。', fx:{happy:-8, flags:{married:false, spouseGone:true}}, fate:true},
+      {label:'和孩子们互相扶持', result:'孩子们轮流来看你，你的日子又有了烟火气。', fx:{happy:-6, social:3, flags:{married:false, spouseGone:true}}, fate:true, req:(S)=>hasChild(S)},
+      {label:'替她完成未了的心愿', result:'老伴生前想去趟云南。你一个人去了，把拍的照片烧在了她坟前。', fx:{happy:-6, social:2, flags:{married:false, spouseGone:true}}, fate:true}
+    ]
+  },
+  {
+    id:'child_death', name:'白发人送黑发人', prob:(S)=> hasChild(S) && !S.flags.childDead && kidAge(S) >= 10 ? 0.006 + Math.max(0, (S.c.night||0) - 8) * 0.001 : 0,
+    options:[
+      {label:'和伴侣互相支撑', result:'你和伴侣抱在一起，你们只剩彼此了。', fx:{happy:-10, social:2, wealth:-50000, flags:{childDead:true}}, fate:true, req:(S)=>S.flags.married},
+      {label:'独自承受', result:'你把自己关在房间里，很久都没有缓过来。', fx:{happy:-14, wealth:-50000, flags:{childDead:true}}, fate:true},
+      {label:'把他的照片整理成册', result:'你把他从小到大的照片一张张整理好，放进相册。你看着照片，觉得他还在。', fx:{happy:-8, hand:2, wealth:-20000, flags:{childDead:true}}, fate:true}
+    ]
+  },
+  {
+    id:'child_outcome', name:'孩子成年', prob:(S)=> hasChild(S) && !S.flags.childStatus && kidAge(S) >= 18 ? 1 : 0,
+    options:[
+      {label:'🎓 孩子考上了好大学', result:'孩子的录取通知书到家那天，你看了三遍，比当年自己还激动。', fx:{happy:4, wealth:-30000, c:{parent:1}, flags:{childStatus:'good'}}, fail:{prob:0.15, result:'孩子高考发挥失常，只够上一所普通大学。你说“没关系，人生长着呢”，其实你替他遗憾了很久。', fx:{happy:-2, wealth:-30000, c:{parent:1}, flags:{childStatus:'normal'}}}, fate:true, req:(S)=>(S.c.parent||0) >= 3},
+      {label:'🎓 送孩子出国留学', result:'你把积蓄都掏了出来，送孩子去留学。他在机场回头看你，你挥挥手：“好好念书。”', fx:{happy:3, wealth:-80000, c:{parent:1}, flags:{childStatus:'good'}}, fate:true, req:(S)=>(S.c.parent||0) >= 3 && S.wealth>=150000},
+      {label:'💼 孩子找了份普通工作', result:'孩子搬出去住了。你的心里空落落的，但也踏实。', fx:{happy:1, flags:{childStatus:'normal'}}, fate:true, req:(S)=>(S.c.parent||0) >= 1},
+      {label:'🔧 托关系给孩子找个班上', result:'你拉下老脸，托老同学给孩子安排了个岗位。孩子不情不愿去上班了。', fx:{happy:-1, social:-1, flags:{childStatus:'normal'}}, fate:true, req:(S)=>(S.c.parent||0) <= 1},
+      {label:'😮‍💨 孩子在家啃老', result:'孩子整天窝在家里打游戏，你说了几句，他摔门进了房间。', fx:{happy:-5, flags:{childStatus:'bad'}}, fate:true, req:(S)=>(S.c.parent||0) <= 2}
+    ]
+  },
+  {
+    id:'scam', name:'保健品骗局', prob:(S)=> S.age >= 65 ? 0.045 : 0,
+    options:[
+      {label:'识破骗局，果断报警', result:'你听出推销员话里的破绽，果断挂断电话并报了警。', fx:{int:2, happy:1}, fate:true},
+      {label:'被哄着买了两万保健品', result:'你被“包治百病”的鬼话哄得掏了钱。家人知道后哭笑不得。', fx:{wealth:-20000, happy:-3, int:-1}, fate:true},
+      {label:'假装动心，套出证据', result:'你假装想买，让推销员把“资质证书”发过来，转头交给了民警。', fx:{int:3, social:1, happy:1}, fate:true}
+    ]
+  },
+  {
+    id:'friend_death', name:'老友离世', prob:(S)=> S.age >= 60 ? Math.min(0.2, (S.age - 60) * 0.005) : 0,
+    options:[
+      {label:'去送他最后一程', result:'你送别了多年的老友。回来的路上，你走了很久很久。', fx:{happy:-6, social:3}, fate:true},
+      {label:'隔着电话说了一声保重', result:'你没能赶回去，只在电话里说了一声“保重”。挂断后你沉默了许久。', fx:{happy:-8, social:1}, fate:true},
+      {label:'替他整理生前的手稿', result:'他年轻时也是个爱折腾的理工男。你把他泛黄的手稿一本本整理好，交给了他的家人。', fx:{happy:-5, int:2, hand:1}, fate:true}
+    ]
+  },
+  {
+    id:'bankrupt', name:'财务危机', prob:(S)=> {
+      const net = S.wealth - (S.debt || 0);
+      if(S.age < 18 || (!S.flags.career && S.wealth < 50000)) return 0;
+      const base = 0.015 + (S.flags.career==='finance' ? 0.02 : 0) + (S.flags.career==='founder' ? 0.03 : 0) + ((S.debt||0) >= 80000 ? 0.05 : 0);
+      if(net >= 500000) return base * 0.3;   // 家底厚的人很少真正破产
+      return base;
+    },
+    options:[
+      {label:'节衣缩食，慢慢还债', result:(S)=> S.wealth - (S.debt||0) >= 500000 ? '你一笔投资亏了不少，但家底还在。你收敛了许多，不再乱花。' : '你用了三年还清债务。这段日子很难，但你挺过来了。', fx:(S)=> S.wealth - (S.debt||0) >= 500000 ? {wealth:-100000, happy:-3} : {wealth:-100000, happy:-4, body:-1}, fate:true},
+      {label:'找亲友借钱周转', result:(S)=> S.wealth - (S.debt||0) >= 500000 ? '你不想动用太多家底，找亲友拆借了一部分，人情欠了不少。' : '你借遍了亲戚朋友，总算撑了过去，但人情欠了不少。', fx:{wealth:-50000, happy:-3, social:-3}, fate:true}
+    ]
+  },
+  {
+    id:'promotion', name:'贵人相助', prob:(S)=> (S.age >= 16 && (S.flags.career || S.flags.edu)) ? 0.04 + Math.max(0, S.st.social - 50) * 0.0005 : 0,
+    options:[
+      {label:'接受前辈提携', result:'一位贵人提携了你，你的路走得更顺了。', fx:{wealth:80000, int:2, happy:2}, fate:true},
+      {label:'婉拒，坚持自己的节奏', result:'你谢绝了提携，决定按自己的节奏来。', fx:{happy:3, social:2}, fate:true}
+    ]
+  },
+  {
+    id:'betray', name:'朋友背叛', prob:(S)=> S.age >= 4 ? 0.03 : 0,
+    options:[
+      {label:'选择原谅', result:'你选择了原谅，但心里留下了一道疤。', fx:{social:2, happy:-3}, fate:true},
+      {label:'从此绝交', result:'你和他断了来往，圈子也冷清了一些。', fx:{social:-3, happy:-2}, fate:true}
+    ]
+  },
+  {
+    id:'kindness', name:'善有善报', prob:(S)=> S.age >= 6 ? 0.04 : 0,
+    options:[
+      {label:'帮陌生人一个忙', result:'你帮了一个陌生人，他记了你的恩，后来还回访了你。', fx:{social:3, happy:3}, fate:true},
+      {label:'犹豫了一下，没帮', result:'你怕麻烦，没有伸出援手。你心里有点过意不去。', fx:{happy:-1}, fate:true}
+    ]
+  }
+];
+
+/* 每年最多触发一个命运事件；once 事件一生只触发一次；同一种命运 5 年内不重复 */
+function rollFate(S){
+  for(const f of FATES){
+    if(f.once && (S.flags[f.id + '_done'] || S.flags.parentGone)) continue;
+    if(S.fateCooldown[f.id] && S.age - S.fateCooldown[f.id] < 5) continue;   // 冷却 5 年
+    let p = 0;
+    try { p = f.prob(S); } catch(e){ p = 0; }
+    if(S.mode === 'cruel') p *= 1.8;                          // 残酷模式：命运概率整体提高
+    if(p > 0 && Math.random() < Math.min(1, p)){
+      S.fateCooldown[f.id] = S.age;
+      if(f.once) S.flags[f.id + '_done'] = true;
+      return f;
+    }
+  }
+  return null;
+}
+
+/* 命运直接发生：自动判定后果并立即生效（结果仍受人物历史影响），不提供"是否发生"的选择 */
+function applyFate(S, fate){
+  const opts = fate.options;
+  if(!opts || !opts.length) return null;
+  let idx = Math.floor(Math.random() * opts.length);
+  const r = () => Math.random();
+  if(fate.id === 'critical_illness')idx = (S.st.body <= 5 || r() < 0.3) ? 1 : 0; // 体质极差几乎必死
+  if(fate.id === 'depression')      idx = (S.st.happy <= 8 || r() < 0.35) ? 1 : 0; // 快乐极低几乎必死
+  if(fate.id === 'biz_fail')        idx = (S.flags.biz === 'fragile' || r() < 0.5) ? 0 : 1; // 根基脆弱更容易直接倒闭
+  if(fate.id === 'overwork_death')  idx = (S.st.body <= 15 || r() < 0.4) ? 0 : 1;             // 体质太差更容易猝死
+  if(fate.id === 'sick')        idx = (S.st.body < 40 || r() < 0.4) ? 0 : 1;                    // 体质差更可能住院休养
+  if(fate.id === 'car_accident')idx = r() < 0.5 ? 0 : 1;
+  if(fate.id === 'overwork')    idx = (S.st.body < 45 || r() < 0.45) ? 0 : 1;                   // 体质差更可能休假
+  if(fate.id === 'divorce'){    const p = clamp(35 + (S.st.happy - 50) * 0.6 + (S.st.social - 50) * 0.4, 10, 90) / 100;
+                                idx = r() < p ? 0 : 1; }                                       // 快乐/社交高更可能修复关系
+  if(fate.id === 'parent_death')idx = (S.st.social >= 50 || r() < 0.6) ? 0 : 1;                 // 重情义更可能陪伴最后一程
+  if(fate.id === 'bankrupt')    idx = r() < 0.7 ? 0 : 1;
+  if(fate.id === 'betray')      idx = r() < 0.5 ? 0 : 1;
+  const opt = opts[idx];
+  // 儿童期的小事故：随机到"擦破膝盖"或"虚惊一场"，均不致命
+  if(fate.id === 'car_accident' && S.age < 18){
+    if(Math.random() < 0.5){
+      applyFx(S, {body:-2, happy:-1});
+      S.log.push({age: S.age, label: '命运：' + fate.name, result: '你跌了一跤，擦破了膝盖，哇哇大哭。妈妈给你贴了创可贴，很快就没事了。'});
+    } else {
+      applyFx(S, {body:1, happy:-1});
+      S.log.push({age: S.age, label: '命运：' + fate.name, result: '你差点摔倒，虚惊一场。妈妈吓出一身冷汗，你没事人一样继续玩。'});
+    }
+    return opt;
+  }
+  applyFx(S, opt.fx);
+  const res = typeof opt.result === 'function' ? opt.result(S) : opt.result;
+  S.log.push({age: S.age, label: '命运：' + fate.name, result: res});
+  return opt;
+}
+
+/* 终极兜底：动态生成唯一事件（保证任何情况下每年都至少有 3 个选项） */
+function autoEvent(S, id){
+  const a = S.age;
+  const tpl = [
+    ['安稳地度过这一年', '这一年没有大事，你按部就班地生活，攒下了一点平静。', {happy:2, body:1}],
+    ['读一本感兴趣的书', '你花了一周读完一本闲书，合上书时，世界又大了一点。', {int:1, happy:2}],
+    ['出门走走，看看风景', '你去了附近走走，风很轻，天很蓝，心情好了不少。', {happy:3}],
+    ['和老朋友通个电话', '你们聊了很久，从工作聊到生活，最后约好了下次见面。', {social:2, happy:2}],
+    ['整理房间，断舍离', '你扔了两袋旧物，房间清爽了，心里也清爽了。', {happy:2, hand:1}],
+    ['给自己做一顿好饭', '你认真做了一顿饭，吃得比外卖香多了。', {body:1, happy:2}],
+    ['好好睡个整觉', '你补足了睡眠，第二天精神抖擞。', {body:2, happy:1}],
+    ['坚持锻炼一个月', '你每天运动半小时，身体轻快了不少。', {body:2, happy:1}]
+  ];
+  const t = tpl[(a + id.length) % tpl.length];
+  return {id: id, label: t[0], result: t[1], fx: t[2]};
+}
+
+/* ================= 天赋系统：早年选择积累天赋，多年后兑现 =================
+ * 例如：小时候摆过摊/帮人修车赚钱（经商天赋）→ 多年后成为股市大神的因果链。
+ * TALENT_MAP 给老事件附加天赋；新事件直接在 fx.t 里写。 */
+const TALENT_MAP = {
+  i08:{trade:1},          // 抓周抓算盘
+  p06:{trade:1, tech:1},  // 帮邻居修自行车赚汽水
+  p14:{trade:1},          // 收集弹珠换物
+  t01:{tech:1},           // 拆收音机
+  p02:{tech:1},           // 拆闹钟
+  p08:{tech:1},           // 小苏打实验
+  m02:{tech:1},           // 写第一个程序
+  h03:{tech:1},           // 组装第一台电脑
+  c02:{tech:1},           // 电子设计竞赛
+  f09:{tech:1},           // 自学 PLC
+  c13:{trade:2},          // 摆摊卖小玩意儿
+  c07:{trade:1},          // 兼职打工
+  c20:{trade:2},          // 模拟炒股大赛
+  g05:{trade:1},          // 理财买基金
+  s25:{trade:1},          // 稳健理财
+  r34:{trade:1},          // 存钱目标达成
+  fi2:{trade:1},          // 考 CFA
+  fi3:{trade:1},          // 谈成大单
+  h09:{lead:1},           // 竞选班长
+  c15:{lead:1},           // 学生会干事
+  p22:{lead:1},           // 帮老师搬作业本
+  s01:{lead:1},           // 带团队培养新人
+  m03:{lead:1},           // 打篮球交朋友
+  p13:{art:1},            // 参加合唱团
+  m08:{art:1},            // 组乐队
+  c10:{art:1},            // 学吉他
+  me5:{art:1},            // 创作者大会
+  g22:{art:1}             // 看演唱会
+};
+
+function withTalent(e){
+  const t = TALENT_MAP[e.id];
+  if(!t) return e;
+  return Object.assign({}, e, {fx: Object.assign({}, e.fx, {t: t})});
+}
+
+/* 没钱不能选扣钱的事：存款不足时，花钱的事件不会出现 */
+function affordable(S, e){
+  const fx = fxOf(S, e.fx);
+  if(fx && typeof fx === 'object' && fx.wealth && fx.wealth < 0){
+    return S.wealth >= -fx.wealth;
+  }
+  return true;
+}
+
+/* 需要玩家亲自抉择的命运（重病/抑郁/创业受挫/父母离世）：触发时全年只有命运抉择，无法用普通选项逃避 */
+const INTERACTIVE_FATES = ['critical_illness', 'depression', 'biz_fail', 'parent_death', 'spouse_death', 'child_death', 'child_outcome', 'scam', 'friend_death'];
+
+/* 每年生成 4 个一生唯一的选项（不足时依次用通用事件、动态事件兜底）。
+ * 命运事件先于当年选项发生：交互类命运独占一年（只能直面抉择）；其他命运自动生效。 */
+function generateYear(S){
+  const fate = rollFate(S);
+  let fateTitle = null, fateText = null, fateFx = null;
+  if(fate){
+    if(INTERACTIVE_FATES.indexOf(fate.id) >= 0){
+      const opts = fate.options.filter(o => !o.req || o.req(S)).map(o => Object.assign({}, o, {fate:true}));
+      return { choices: opts, fateTitle: fate.name, fateText: null, fateFx: null };
+    }
+    const opt = applyFate(S, fate);
+    fateTitle = fate.name;
+    fateText = opt ? opt.result : '';
+    fateFx = opt ? opt.fx : null;
+  }
+
+  return { choices: picks(), fateTitle: fateTitle, fateText: fateText, fateFx: fateFx };
+
+  function picks(){
+    const eligible = EVENTS.filter(e =>
+      e.min <= S.age && e.max >= S.age && !S.used[e.id] && (!e.req || e.req(S)) && affordable(S, e)
+    );
+    let out = draw(S, eligible, 4).map(e => withTalent(adjustEvent(e, S)));
+    const gens = GENERIC.filter(g => !S.used[g.id]);
+    while(out.length < 3 && gens.length){
+      const g = gens.splice(Math.floor(Math.random() * gens.length), 1)[0];
+      out.push(withTalent(adjustEvent(g, S)));
+    }
+    let k = 0;
+    while(out.length < 3){
+      out.push(adjustEvent(autoEvent(S, 'auto_' + S.age + '_' + k++), S));
+    }
+    // 解析动态标签（如"毕业N周年聚会"会按当前年龄计算 N）；不在此处标记 used——未选中的选项重新入池
+    return out.map(e => Object.assign({}, e, {label: typeof e.label === 'function' ? e.label(S) : e.label}));
+  }
+}
+
+function sceneFor(S){
+  const age = S.age;
+  if(age === 0) return SC0();
+  if(age === 6) return SC6();
+  if(age === 12) return SC12();
+  if(age === 15) return SC15();
+  if(age === 18) return SC18(S);
+  if(age === 19 && !S.flags.factory && S.flags.edu && S.flags.edu !== 'zk') return SC19(S);
+  if(age === 22) return S.flags.factory ? SC22F(S) : SC22(S);
+  if(age === 25 && S.flags.gradStudent && !S.flags.phd) return SC25(S);
+  if(age === 28 && !S.flags.married && S.flags.career) return SC28(S);
+  if(age === 30 && S.flags.phd) return SC30(S);
+  if(age === 40 && S.flags.career === 'founder') return SC40(S);
+  if(age === 45 && S.flags.career === 'academic') return SC45(S);
+  if(age === 60) return SC60(S);
+  const gy = generateYear(S);
+  return { text: narration(S), choices: gy.choices, fateTitle: gy.fateTitle, fateText: gy.fateText, fateFx: gy.fateFx };
+}
+
+/* ================= 结局系统 ================= */
+function deathText(S){
+  const f = S.flags;
+  if(f.career==='coder') return '你倒在了工位上。屏幕上的代码还差最后一行注释，但你已经没有力气补上了。终年 ' + S.age + ' 岁。';
+  if(f.career==='founder') return '你连续通宵了三个晚上，在去见投资人的路上倒下了。终年 ' + S.age + ' 岁。';
+  if(f.career==='grad') return '你在实验室通宵做实验，再也没有醒来。示波器上还留着你最后调好的波形。终年 ' + S.age + ' 岁。';
+  if(f.career==='academic') return '你倒在了实验室里，白板上还写着未完成的公式。终年 ' + S.age + ' 岁。';
+  if(f.career==='teacher') return '你倒在了讲台上。黑板上的板书还没擦，那是你写的最后一道例题。终年 ' + S.age + ' 岁。';
+  if(f.career==='doctor') return '你连轴做了十二小时手术，倒在值班室的床上，再也没有醒来。终年 ' + S.age + ' 岁。';
+  if(f.career==='finance') return '你盯了一整晚盘，收盘时倒在了屏幕前。终年 ' + S.age + ' 岁。';
+  if(f.career==='pm') return '你通宵评审完需求文档，倒在了会议室。终年 ' + S.age + ' 岁。';
+  if(f.career==='media') return '你熬夜剪完最后一条视频，再也没有醒过来。终年 ' + S.age + ' 岁。';
+  if(f.career==='lawyer') return '你在开庭前夜倒下了，辩护词还留在桌上。终年 ' + S.age + ' 岁。';
+  return '长期透支身体，你终究还是倒下了。终年 ' + S.age + ' 岁。';
+}
+
+function unhappyText(S){
+  return '你渐渐对一切都失去了兴趣。代码不想写，饭不想吃，连保温杯里的枸杞都懒得泡了。终年 ' + S.age + ' 岁。';
+}
+
+function finalEnding(S){
+  const st = S.st, f = S.flags;
+  if(f.career==='founder' && S.wealth >= 4000000 && (f.biz === 'listed' || f.biz === 'success')){
+    return {title:'科技新贵', kind:'final', text:'你创办的公司终于上市了。敲钟那天，你穿着格子衬衫。台下的人鼓掌，台上的你想起二十年前出租屋里那个通宵写 BP 的自己。净资产 ' + fmt(S.wealth) + ' 元，发量 ' + st.hair + '%。'};
+  }
+  if(f.paper && st.int >= 70 && f.married && hasChild(S) && (S.flags.childStatus === 'good' || S.flags.childStatus === 'normal') && st.happy >= 45){
+    return {title:'书香门第', kind:'final', text:'你一辈子做学问，家里也出了读书人。书架上并排摆着你的专著和孩子的课本，你觉得这辈子值了。'};
+  }
+  if(f.paper && st.int >= 80 && st.happy >= 30 && (f.career==='academic' || f.career==='grad' || f.tsinghua)){
+    return {title:'学术大牛', kind:'final', text:'你在顶刊上发表了数篇论文，成了领域内的知名学者。学生们叫你“老师”，你总说：“我只是个修电路的。”'};
+  }
+  if(f.career==='coder' && st.int >= 75){
+    return {title:'技术大神', kind:'final', text:'你写的框架被全世界使用。有人问你的成功秘诀，你说：“多写，多拆，多秃。”'};
+  }
+  if(f.career==='foundry' && (st.hand >= 55 || S.t.tech >= 3)){
+    return {title:'大国工匠', kind:'final', text:'从学徒到技术骨干，你练出了一双巧手。你钻研数控、吃透机器，带出的徒弟遍布厂里。大家叫你“老师傅”，你摆摆手：“都是磨出来的。”'};
+  }
+  if(f.career==='civil' && st.social >= 70){
+    return {title:'人民公仆', kind:'final', text:'你一辈子在岗位上勤勤恳恳，为群众办了很多实事。退休那天，办事大厅的同事都来送你。你只说了一句：“都是本分。”'};
+  }
+  if(f.career==='doctor' && st.int >= 70){
+    return {title:'仁心名医', kind:'final', text:'你主刀的手术不计其数，救回的生命不可胜数。退休那天，医院门口站满了你救过的人。'};
+  }
+  if(f.career==='teacher' && st.int >= 70){
+    return {title:'桃李满园', kind:'final', text:'你的学生遍布各行各业。教师节那天，你的手机被祝福短信塞满，你一条一条地回。'};
+  }
+  if(f.career==='finance' && S.wealth >= 800000){
+    return {title:'金融大鳄', kind:'final', text:'你从交易员做到了合伙人。你记得第一次爆仓的教训，也记得最后一笔大单的从容。净资产 ' + fmt(S.wealth) + ' 元。'};
+  }
+  if(f.career==='pm' && st.int >= 70){
+    return {title:'产品教父', kind:'final', text:'你做的产品改变了几千万人的生活。你常说：“最好的产品，是让世界少一个 bug。”'};
+  }
+  if(f.career==='media' && st.social >= 70){
+    return {title:'百万UP主', kind:'final', text:'你的频道有了几百万粉丝。你的视频教会了无数人拆机、装机、修东西。有人留言说：“因为你，我入了理工这行。”'};
+  }
+  if(f.career==='lawyer' && st.int >= 75){
+    return {title:'专利大律师', kind:'final', text:'你打赢了无数专利官司，守护了无数发明家的心血。法庭上，你既懂法律，也懂技术。'};
+  }
+  if(f.married && st.happy >= 75 && (S.wealth >= 800000 || hasGrand(S))){
+    let kidLine = '你们相守到老，日子安稳温暖。';
+    if(S.flags.childStatus === 'good') kidLine = '孩子考上了大学，专业是——计算机。你笑了："随我。"';
+    else if(S.flags.childStatus === 'normal') kidLine = '孩子工作稳定，常回来看你们。一家人的日子平淡而踏实。';
+    else if(S.flags.childStatus === 'bad') kidLine = '孩子虽然还在啃老，但你们家还是热热闹闹的。你想：孩子总会长大的。';
+    else if(S.flags.childDead) kidLine = '你们把早逝的孩子放在心底，把日子继续过下去。';
+    return {title:'人生赢家', kind:'final', text:'你事业稳定，家庭幸福。' + kidLine};
+  }
+  if(f.married && st.happy >= 60){
+    return {title:'和美之家', kind:'final', text:'你没有大富大贵，但有一个热气腾腾的家。周末的厨房飘着饭菜香，你修好了家里最后一盏不亮的灯。你对自己说：这就是幸福的样子。'};
+  }
+  if(f.competition && (f.edu === 'top' || f.edu === '985') && st.int >= 70){
+    return {title:'竞赛传奇', kind:'final', text:'从中学竞赛到大学电子设计大赛，你一路拿奖拿到手软。退休后，你被聘为竞赛教练，你的学生又拿回了奖杯。你笑着说：“电路之美，代代相传。”'};
+  }
+  if(f.married){
+    return {title:'安稳之家', kind:'final', text:'你没有大富大贵，但有一个温暖的家。周末的厨房里飘着饭菜香，你修好了家里最后一盏不亮的灯。你对自己说：这就是幸福的样子。'};
+  }
+  if(S.wealth >= 6000000 && f.career !== 'founder'){
+    return {title:'隐形富豪', kind:'final', text:'你从不张扬，但账上的数字让所有人都惊讶。你低调地捐了一笔钱，然后继续过着普通人的生活。净资产 ' + fmt(S.wealth) + ' 元。'};
+  }
+  if(!f.married && st.happy >= 80){
+    return {title:'自由至上', kind:'final', text:'你一个人走了很远的路，看了很多风景。没有婚姻的牵绊，你把日子过成了自己想要的样子。'};
+  }
+  if(st.hair <= 15){
+    const baldText = {
+      coder:'你的一生都在与代码和电路为伴。头发虽然没了，但你的智慧闪闪发光——字面意义上的。',
+      foundry:'你把头发献给了车间。机床轰鸣了半辈子，头顶也锃亮了半辈子——老师傅的标配。',
+      civil:'你为人民服务了一辈子。头发虽然没了，但群众的口碑就是你的勋章。',
+      grad:'你把头发献给了实验室。白板上的公式还在，头顶却先一步完成了“迭代”。',
+      academic:'你一生的产出是论文，消耗是头发。学界记住了你的名字，梳子记住了你的头顶。',
+      founder:'你把头发献给了创业。公司起起落落，发际线只进不退——创始人的宿命。',
+      doctor:'你把头发献给了手术台。无影灯下，你的头顶比灯还亮。',
+      teacher:'你把头发献给了讲台。粉笔灰落了一身，头顶也“粉化”了。',
+      finance:'你把头发献给了 K 线。行情涨涨跌跌，发际线一路“牛市”。',
+      pm:'你把头发献给了需求文档。改了一版又一版，头顶也改没了。',
+      media:'你熬夜剪了无数条视频，头发都剪进素材库了。但粉丝说：秃了也帅。',
+      lawyer:'你把头发献给了法庭。辩护词赢了，发际线输了。',
+      _:'你一生专注事业，头发在奋斗中“退役”了。但镜子里的你，眼神依旧明亮。'
+    };
+    return {title:'秃头工程师', kind:'final', text:baldText[f.career] || baldText._};
+  }
+  return {title:'寿终正寝', kind:'final', text:'你在 ' + S.age + ' 岁那年的一个冬夜，平静地合上了眼。炉火还旺，家人都在身边。这一生，你修好了无数东西，也温暖了无数人。'};
+}
+
+function checkEnding(S){
+  if(S.flags.died){
+    if(S.flags.died === '病逝'){
+      return {title:'病逝', kind:'death', text:'你的身体终究没能扛过这场大病。家人守在床边，你握着他们的手，安详地离开了。终年 ' + S.age + ' 岁。'};
+    }
+    if(S.flags.died === '猝然离场'){
+      return {title:'猝然离场', kind:'death', text:deathText(S)};   // 职业化离世文本（程序员倒在工位/教师倒在讲台…）
+    }
+    return {title:'抑郁离世', kind:'death', text:'长期的黑暗最终压垮了你。愿另一个世界有光。终年 ' + S.age + ' 岁。'};
+  }
+  if(S.st.body <= 0) return {title:'猝然离场', kind:'death', text:deathText(S)};
+  if(S.st.happy <= 0) return {title:'心灰意冷', kind:'unhappy', text:unhappyText(S)};
+  // 自然寿命：基础寿命 70~79 + 体质修正 + 养生加成 - 熬夜惩罚
+  const bodyAdj = Math.floor((S.st.body - 35) / 6);
+  const nightAdj = Math.floor((S.c.night || 0) / 5);
+  let limit = S.lifespan + bodyAdj + (S.life || 0) - nightAdj;
+  if(S.mode === 'cruel') limit -= 6;   // 残酷模式：寿命更短
+  if(S.age >= limit){
+    return finalEnding(S);
+  }
+  return null;
+}
+
+/* 考试失败率：智力越高越不容易失败（base 为智力 50 时的失败率） */
+function examFail(S, base){
+  return Math.max(0.05, Math.min(0.6, base - (S.st.int - 50) * 0.012));
+}
+
+/* 纯逻辑一步：应用选择并推进（供 DOM 与 node 测试共用；scene 必须是 sceneFor 返回的同一个场景）
+ * 带 fail 的选择会掷骰：失败则应用失败结果（可能碌碌无为/倒退） */
+function step(S, scene, i){
+  const c = scene.choices[i];
+  if(!c) return null;
+  let applied = c;
+  if(c.fail){
+    const p = typeof c.fail.prob === 'function' ? c.fail.prob(S) : (c.fail.prob || 0);
+    if(p > 0 && Math.random() < p){
+      applied = Object.assign({}, c, {result: c.fail.result, fx: c.fail.fx});
+    }
+  }
+  applyFx(S, applied.fx);
+  if(applied.id) S.used[applied.id] = true;   // 只标记真正选中的选项，未选项重新入池（避免晚年事件耗尽）
+  const res = typeof applied.result === 'function' ? applied.result(S) : applied.result;
+  S.log.push({age:S.age, label: applied.label, result: res, st: {int:S.st.int, happy:S.st.happy, wealth:S.wealth, debt:S.debt||0}});
+  S.age += 1;
+  applyPassive(S);   // 收入/开支/还贷
+  return checkEnding(S);
+}
+
+/* 发量预警（DOM 专用） */
+function hairWarnings(S){
+  const t = S.st.hair, w = S.warned;
+  const msgs = [];
+  if(t<=75 && !w.h75){ w.h75 = true; msgs.push('你的发际线悄悄后退了一毫米，你毫不在意，继续敲代码。'); }
+  if(t<=50 && !w.h50){ w.h50 = true; msgs.push('你发现头顶的头发变薄了，梳子梳过的地方露出头皮。你开始搜索“防脱洗发水”。'); }
+  if(t<=30 && !w.h30){ w.h30 = true; msgs.push('同事委婉地提醒你：该考虑植发了。你笑着说：“聪明绝顶。”'); }
+  if(t<=10 && !w.h10){ w.h10 = true; msgs.push('你剃了光头，彻底接受现实。镜子里的人，眼神坚毅，头顶发光。'); }
+  return msgs.join(' ');
+}
+
+/* 快乐预警（DOM 专用）：快乐持续走低时提前提醒，别等抑郁了才发觉 */
+function moodWarnings(S){
+  const h = S.st.happy, w = S.warned;
+  const msgs = [];
+  if(h<=45 && !w.m45){ w.m45 = true; msgs.push('你发现自己很久没真正笑过了。'); }
+  if(h<=30 && !w.m30){ w.m30 = true; msgs.push('你开始对什么都提不起兴趣，连保温杯里的枸杞都懒得泡了。'); }
+  if(h<=18 && !w.m18){ w.m18 = true; msgs.push('深夜，你盯着天花板睡不着。或许，该去找人聊聊了。'); }
+  return msgs.join(' ');
+}
+
+/* ================= DOM 部分 ================= */
+if (typeof document !== 'undefined') {
+
+  const root = document.getElementById('root');
+  const verEl = document.getElementById('ver');
+  if(verEl) verEl.textContent = VERSION;   // 版本号保持单一来源
+  let S = newState();
+  let currentScene = null;
+  let ended = false;
+  let history = [];
+
+  function pushHistory(){ history.push({s: JSON.stringify(S), scene: currentScene, ended: ended}); if(history.length > 12) history.shift(); }
+
+  function undo(){
+    if(ended || !history.length) return;
+    const h = history.pop();
+    if(!h || !h.scene){ renderGame(); return; }          // 防御：无场景快照时正常重渲染
+    S = JSON.parse(h.s);
+    currentScene = h.scene;      // 恢复当年的完整场景（同一组选项，不再重新掷骰）
+    ended = h.ended;
+    renderScene(currentScene, '↩ 已回退到 ' + S.age + ' 岁，选项已恢复为当时的一组');
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function statRow(k){
+    const v = S.st[k];
+    return '<div class="stat"><div class="nm">'+STAT_NAMES[k]+'</div><div class="track"><div class="fill" style="width:'+v+'%;background:'+STAT_COLORS[k]+'"></div></div><div class="vl">'+v+'</div></div>';
+  }
+
+  function statsHtml(){
+    return STAT_KEYS.map(statRow).join('') +
+      '<div class="stat statmoney"><div class="nm">存款</div><div class="moneybox">¥ ' + fmt(S.wealth) + (S.debt ? ' · 负债 ¥' + fmt(S.debt) : '') + ' · 净资产 ¥' + fmt(S.wealth - (S.debt||0)) + '</div></div>';
+  }
+
+  function sideHtml(){
+    const items = S.log.slice(-18).reverse().map(l =>
+      '<div class="logitem"><b>'+l.age+'岁</b> '+esc(l.label)+'</div>'
+    ).join('') || '<div class="logitem">人生还没开始……</div>';
+    const unemp = S.flags.unemployed || 0;
+    const famBits = [];
+    if(S.flags.married) famBits.push('👫 已婚' + (S.flags.spouseGone ? '（老伴已故）' : ''));
+    else if(S.flags.spouseGone) famBits.push('🕯️ 丧偶');
+    if(hasChild(S)){
+      if(S.flags.childStatus === 'good') famBits.push('🎓 孩子上了好大学');
+      else if(S.flags.childStatus === 'normal') famBits.push('💼 孩子工作稳定');
+      else if(S.flags.childStatus === 'bad') famBits.push('😮‍💨 孩子在家啃老');
+      else famBits.push('👶 孩子 ' + kidAge(S) + ' 岁');
+    } else if(S.flags.childDead){
+      famBits.push('🕯️ 孩子已故');
+    }
+    if(hasGrand(S)) famBits.push('🧒 有孙辈');
+    const famLine = famBits.length ? '<div class="fambox">' + famBits.join(' · ') + '</div>' : '';
+    // 职业状态卡：职业 / 职级 / 年薪 / 工龄（含失业中状态）
+    let jobBits = '';
+    if(unemp > 0){
+      jobBits = '<div class="fambox" style="border-color:rgba(255,138,128,.5)">🔴 失业中（剩 ' + unemp + ' 年）' +
+        (S.flags.career ? ' · 原职业 ' + (CAREER_NAMES[S.flags.career]||S.flags.career) : '') + '</div>';
+    } else if(S.flags.career && S.age < 60){
+      const lv = levelOf(S);
+      jobBits = '<div class="fambox">💼 ' + (CAREER_NAMES[S.flags.career]||S.flags.career) +
+        ' · <b style="color:var(--gold)">L' + lv + ' ' + esc(levelTitleOf(S)) + '</b>' +
+        ' · 年薪 <b style="color:#4fc3f7">¥' + fmt(salaryOf(S)) + '</b>' +
+        (S.flags.careerAge ? ' · 工作 ' + seniorityOf(S) + ' 年' : '') + '</div>';
+    } else if(S.age >= 60){
+      jobBits = '<div class="fambox">👴 已退休' + (S.flags.career ? '（前' + (CAREER_NAMES[S.flags.career]||S.flags.career) + '）' : '') + '</div>';
+    }
+    return '<h3>◈ 人物属性</h3><div class="statbox">'+statsHtml()+'</div>' +
+      (jobBits || '') +
+      (famLine || '') +
+      '<details class="help"><summary>❓ 属性说明</summary>' +
+      '智力：决定高考/考研/考证成功率，学习类选项可提升；<br>' +
+      '体质：越低越容易生病/过劳，≤12 可能重病，归零猝死；<br>' +
+      '发量：35 岁后自然递减，熬夜加速，养生可补救；<br>' +
+      '快乐：中年有压力衰减，≤20 可能抑郁，注意自我调节；<br>' +
+      '社交：影响贵人相助、婚姻等人生际遇；<br>' +
+      '存款/负债：有工作按职业年薪入账（职级 L1~L5 影响工资），养娃/房贷是主要支出；<br>' +
+      '💼 职业：升职/跳槽可涨职级加工资，被裁/失业会停薪降级。</details>' +
+      '<h3>◈ 人生履历</h3><div class="logbox">'+items+'</div>' +
+      '<button class="btn" id="undoBtn" style="width:100%;margin-top:10px;font-size:12px">↩ 上一步（' + history.length + '）</button>' +
+      '<div class="hint">已选择 '+S.log.length+' 次 · 数字键 1-4 可快速选择<br>选中的选项一生只出现一次，未选中的会重新入池</div>';
+  }
+
+  function chipHtml(c){
+    if(!c.fx) return '';
+    let fx = c.fx;
+    if(typeof fx === 'function') fx = fx(S);
+    if(!fx || typeof fx !== 'object') return '';
+    const parts = [];
+    STAT_KEYS.forEach(k => {
+      const v = fx[k];
+      if(v) parts.push('<span class="chip ' + (v > 0 ? 'up' : 'down') + '">' + (v > 0 ? '+' : '') + v + ' ' + STAT_NAMES[k] + '</span>');
+    });
+    if(fx.wealth) parts.push('<span class="chip money">' + (fx.wealth > 0 ? '+' : '−') + '¥' + fmt(Math.abs(fx.wealth)) + '</span>');
+    if(fx.up) parts.push('<span class="chip up">' + (fx.up > 0 ? '⬆ 职级+' : '⬇ 职级') + Math.abs(fx.up) + '</span>');
+    if(fx.life) parts.push('<span class="chip up">+' + fx.life + ' 寿命</span>');
+    if(c.fail) parts.push('<span class="chip fate">⚠️ 可能失败</span>');
+    return '<span class="chips">' + parts.join('') + '</span>';
+  }
+
+  function mainHtml(scene, extraMsg){
+    const last = S.log[S.log.length-1];
+    let h = '<div class="panel">' +
+      '<div class="agebar"><div class="age">'+S.age+'<small> 岁</small></div>' +
+      '<div class="tag">'+stageName(S.age)+'</div>' +
+      '<div class="money">存款 <b>¥'+fmt(S.wealth)+'</b>' +
+      (S.debt ? ' · 负债 <b style="color:#ff8a80">¥'+fmt(S.debt)+'</b>' : '') +
+      ' · 净资产 <b style="color:#4fc3f7">¥'+fmt(S.wealth - (S.debt||0))+'</b></div></div>' +
+      '<div class="scene"><div class="lbl">// 情景</div>'+esc(scene.text)+'</div>';
+    if(last){
+      h += '<div class="result"><span class="who">'+last.age+'岁 · '+esc(last.label)+'</span><br>'+esc(last.result);
+      if(extraMsg) h += '<br><span style="color:#ffd54f">'+esc(extraMsg)+'</span>';
+      h += '</div>';
+    }
+    if(scene.fateTitle){
+      h += '<div class="fate-banner">⚠️ 命运降临：' + esc(scene.fateTitle) +
+        (scene.fateText ? '<br><span style="font-weight:400;font-size:13px;color:#c7d5e2;line-height:1.8">' + esc(scene.fateText) + '</span>' : '') +
+        '<br>' + chipHtml({fx: scene.fateFx}) +
+        '</div>';
+    }
+    h += '<div class="choices">';
+    scene.choices.forEach((c,i)=>{
+      h += '<button class="choice' + (c.fate ? ' fate-choice' : '') + '" data-i="'+i+'"><span class="clabel"><span class="idx">'+String.fromCharCode(65+i)+'.</span><span>'+esc(c.label)+'</span></span>'+chipHtml(c)+'</button>';
+    });
+    h += '</div></div>';
+    return h;
+  }
+
+  function renderGame(extraMsg){
+    currentScene = sceneFor(S);
+    renderScene(currentScene, extraMsg);
+  }
+
+  function renderScene(scene, extraMsg){
+    // 命运若直接导致死亡（重病不治/抑郁离世），立即结算结局
+    const endNow = checkEnding(S);
+    if(endNow){ renderEnding(endNow); return; }
+    root.innerHTML = '<div class="grid"><div>'+mainHtml(scene, extraMsg)+'</div><div class="side">'+sideHtml()+'</div></div>';
+    root.querySelectorAll('.choice').forEach(btn=>{
+      btn.addEventListener('click', ()=>pick(parseInt(btn.dataset.i,10)));
+    });
+    const ub = document.getElementById('undoBtn');
+    if(ub) ub.addEventListener('click', undo);
+  }
+
+  function pick(i){
+    if(ended) return;
+    const c = currentScene.choices[i];
+    if(!c) return;
+    pushHistory();                       // 上一步可回退
+    const end = step(S, currentScene, i);
+    if(!end){
+      const msgs = [S.passiveMsg, hairWarnings(S), moodWarnings(S)].filter(Boolean);
+      renderGame(msgs.join('<br>'));
+    } else {
+      renderEnding(end);
+    }
+  }
+
+  const AVATARS = {
+    '科技新贵':   {e:'💼', a:'av-bounce', g:'#ffd54f'},
+    '学术大牛':   {e:'🎓', a:'av-float', g:'#4fc3f7'},
+    '书香门第':   {e:'📚', a:'av-float', g:'#81c784'},
+    '技术大神':   {e:'💻', a:'av-pulse', g:'#3ddc84'},
+    '仁心名医':   {e:'⚕️', a:'av-pulse', g:'#81c784'},
+    '桃李满园':   {e:'🧑‍🏫', a:'av-float', g:'#ffb74d'},
+    '金融大鳄':   {e:'🏦', a:'av-spin', g:'#ffd54f'},
+    '产品教父':   {e:'📱', a:'av-pulse', g:'#4fc3f7'},
+    '百万UP主':   {e:'🎬', a:'av-float', g:'#ba68c8'},
+    '专利大律师': {e:'⚖️', a:'av-swing', g:'#ffd54f'},
+    '大国工匠':   {e:'🔧', a:'av-bounce', g:'#ffb74d'},
+    '人民公仆':   {e:'🏛️', a:'av-float', g:'#81c784'},
+    '隐形富豪':   {e:'🕶️', a:'av-pulse', g:'#ffd54f'},
+    '自由至上':   {e:'🕊️', a:'av-float', g:'#b0bec5'},
+    '人生赢家':   {e:'👨‍👩‍👧‍👦', a:'av-pulse', g:'#ff8a80'},
+    '和美之家':   {e:'🏡', a:'av-float', g:'#ffb74d'},
+    '竞赛传奇':   {e:'🏆', a:'av-spin', g:'#ffd54f'},
+    '安稳之家':   {e:'🏠', a:'av-float', g:'#a5d6a7'},
+    '秃头工程师': {e:'🧑‍🦲', a:'av-bounce', g:'#e0e0e0'},
+    '寿终正寝':   {e:'🕊️', a:'av-fade', g:'#b0bec5'},
+    '病逝':       {e:'🕯️', a:'av-fade', g:'#9e9e9e'},
+    '抑郁离世':   {e:'🕸️', a:'av-fade', g:'#78909c'},
+    '猝然离场':   {e:'⚡', a:'av-fade', g:'#ff6b6b'},
+    '心灰意冷':   {e:'🌧️', a:'av-fade', g:'#90a4ae'}
+  };
+
+  function renderEnding(end){
+    const av = AVATARS[end.title] || {e:'🎮', a:'av-pulse', g:'#3ddc84'};
+    // 完整六维 + 净资产卡片
+    const cards = STAT_KEYS.map(k => ({v:S.st[k], n:STAT_NAMES[k]})).concat([{v:S.wealth - (S.debt||0), n:'净资产(¥)', money:true}])
+      .map(c => '<div class="card"><b>'+(c.money ? fmt(c.v) : c.v)+'</b><span>'+c.n+'</span></div>').join('');
+    // 死因链说明（真实因果路径）
+    function buildDeathCause(end){
+      const nights = S.c.night || 0;
+      if(end.title === '病逝') return '体质 ' + S.st.body + '（过低）→ 重病住院 → 未能抢救';
+      if(end.title === '猝然离场') return (nights >= 6 ? '熬夜 ' + nights + ' 次 → 过劳 → ' : '') + '体质 ' + S.st.body + ' → 倒在岗位上';
+      if(end.title === '心灰意冷') return '快乐归零（' + S.st.happy + '）→ 对生活失去兴趣';
+      if(end.title === '抑郁离世') return '快乐 ' + S.st.happy + '（长期低落）→ 抑郁发作 → 被黑暗吞没';
+      return '';
+    }
+    const causeHtml = (end.kind === 'death')
+      ? '<div class="endtext" style="color:#ff8a80">⚰️ 死因：' + esc(buildDeathCause(end)) + '</div>' : '';
+    // 生涯摘要卡
+    const eduName = ({top:'清华', '985':'985高校', b1:'一本', ordinary:'普通本科', zk:'专科'})[S.flags.edu] || '—';
+    const majorName = ({cs:'计算机', ee:'电子信息', mech:'机械', med:'医学', fin:'金融', law:'法学', edu:'师范', media:'传媒'})[S.flags.major] || '';
+    const careerName = {coder:'程序员', grad:'科研', founder:'创业者', civil:'公务员', foundry:'技术工人', teacher:'教师', doctor:'医生', finance:'金融', pm:'产品经理', media:'自媒体', lawyer:'专利律师', academic:'高校学者'}[S.flags.career] || '—';
+    const family = S.flags.married ? (S.flags.child ? '👨‍👩‍👧 已婚有子' : '💍 已婚') : '🧍 未婚';
+    const summary = '🎓 ' + eduName + (S.flags.major ? '·' + majorName : '') + (S.flags.phd ? '（博士）' : '') + '　💼 ' + careerName + '　' + family + (S.flags.house ? '　🏠 有房' : '') + (S.flags.biz === 'listed' ? '　🏢 公司上市' : '');
+    // 人生曲线（智力/快乐/净资产走势）
+    function curveSvg(){
+      const pts = S.log.filter(l => l.st);
+      if(pts.length < 2) return '';
+      const W = 560, H = 130, pad = 6;
+      const maxAge = Math.max.apply(null, pts.map(l => l.age)) || 1;
+      const maxW = Math.max.apply(null, pts.map(l => Math.max(l.st.wealth, l.st.debt || 0))) || 1;
+      const x = a => pad + (W - 2 * pad) * a / maxAge;
+      const yi = v => H - pad - (H - 2 * pad) * v / 100;
+      const yw = v => H - pad - (H - 2 * pad) * v / maxW;
+      const line = (fn, key, color) => '<polyline points="' + pts.map(l => x(l.age) + ',' + fn(l.st[key])).join(' ') + '" fill="none" stroke="' + color + '" stroke-width="2"/>';
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;max-width:640px">' +
+        line(yi, 'int', '#4fc3f7') + line(yi, 'happy', '#fff176') + line(yi, 'body', '#ff6b6b') +
+        line(yw, 'wealth', '#ffd54f') + line(yw, 'debt', '#ba68c8') +
+        '<text x="4" y="12" fill="#4fc3f7" font-size="10">智力</text><text x="44" y="12" fill="#fff176" font-size="10">快乐</text><text x="88" y="12" fill="#ff6b6b" font-size="10">体质</text><text x="132" y="12" fill="#ffd54f" font-size="10">净资产</text><text x="186" y="12" fill="#ba68c8" font-size="10">负债</text></svg>';
+    }
+    // 结局图鉴：localStorage 记录解锁进度
+    let galleryHtml = '', rec = {}, allTitles = [], unlocked = [];
+    try {
+      const KEY = 'stem_endings_v1';
+      rec = JSON.parse(localStorage.getItem(KEY) || '{}');
+      rec[end.title] = (rec[end.title] || 0) + 1;
+      localStorage.setItem(KEY, JSON.stringify(rec));
+      allTitles = Object.keys(AVATARS).filter(t => AVATARS[t].e !== undefined);
+      unlocked = allTitles.filter(t => rec[t]);
+      galleryHtml = '已解锁 <b style="color:var(--gold)">' + unlocked.length + '/' + allTitles.length + '</b> 个结局：<br><span style="font-size:12px;line-height:2">' +
+        allTitles.map(t => '<span class="end-chip' + (rec[t] ? ' on' : '') + '">' + (rec[t] ? '✅' : '❓') + ' ' + t + '</span>').join('') + '</span>';
+    } catch(e){ galleryHtml = ''; }
+
+    // 转图片：把结局卡片画到 canvas 并下载
+    function saveEndingImage(){
+      const W = 800, pad = 30;
+      const F = {
+        title: 'bold 44px "Microsoft YaHei",sans-serif',
+        avatar: '84px sans-serif',
+        h2: 'bold 22px "Microsoft YaHei",sans-serif',
+        body: '16px "Microsoft YaHei",sans-serif',
+        small: '13px "Microsoft YaHei",sans-serif'
+      };
+      function wrapLines(ctx, text, maxW){
+        const chars = Array.from(text || '');
+        const lines = [];
+        let cur = '';
+        for(const ch of chars){
+          if(ctx.measureText(cur + ch).width > maxW){ lines.push(cur); cur = ch; }
+          else cur += ch;
+        }
+        if(cur) lines.push(cur);
+        return lines.length ? lines : [''];
+      }
+      const tmp = document.createElement('canvas');
+      tmp.width = W; tmp.height = 20000;
+      const ctx = tmp.getContext('2d');
+      ctx.fillStyle = '#0a0e14'; ctx.fillRect(0, 0, W, 20000);
+      ctx.fillStyle = '#10161f'; ctx.fillRect(pad - 10, pad - 10, W - 2 * (pad - 10), 20000 - 2 * (pad - 10));
+      let y = pad;
+      // 标题 + 头像
+      ctx.textAlign = 'left';
+      ctx.font = F.title; ctx.fillStyle = '#00e676';
+      ctx.fillText(end.title, pad, y + 44); y += 62;
+      const av = AVATARS[end.title] || {e:'🎮'};
+      ctx.font = F.avatar; ctx.textAlign = 'center';
+      ctx.fillText(av.e, W / 2, y + 62); y += 118;
+      ctx.textAlign = 'left';
+      // 终年/选择数/难度/结局类型
+      ctx.font = F.body; ctx.fillStyle = '#d7e2ea';
+      ctx.fillText('终年 ' + S.age + ' 岁 · 共 ' + S.log.length + ' 个选择 · 难度 ' + (S.mode === 'cruel' ? '🔥残酷' : '🌤️普通') + ' · ' + (end.kind === 'final' ? '通关结局' : '意外结局'), pad, y); y += 30;
+      // 结局描述全文
+      ctx.font = F.body; ctx.fillStyle = '#c7d5e2';
+      wrapLines(ctx, end.text, W - 2 * pad).forEach(l => { ctx.fillText(l, pad, y); y += 24; });
+      y += 8;
+      // 死因链
+      if(end.kind === 'death'){
+        ctx.fillStyle = '#ff8a80';
+        wrapLines(ctx, '⚰️ 死因：' + buildDeathCause(end), W - 2 * pad).forEach(l => { ctx.fillText(l, pad, y); y += 24; });
+        y += 8;
+      }
+      // 生涯摘要
+      ctx.fillStyle = '#7a8ba0';
+      wrapLines(ctx, summary, W - 2 * pad).forEach(l => { ctx.fillText(l, pad, y); y += 24; });
+      y += 12;
+      // 六维终值
+      ctx.font = F.h2; ctx.fillStyle = '#3ddc84';
+      ctx.fillText('◈ 人物属性终值', pad, y); y += 34;
+      ctx.font = F.body;
+      const names = ['智力','动手','体质','社交','发量','快乐'];
+      const keys = ['int','hand','body','social','hair','happy'];
+      keys.forEach((k, i) => {
+        const v = S.st[k];
+        ctx.fillStyle = '#7a8ba0'; ctx.fillText(names[i], pad, y);
+        ctx.fillStyle = '#1a2331'; ctx.fillRect(pad + 70, y - 12, 420, 14);
+        ctx.fillStyle = STAT_COLORS[k]; ctx.fillRect(pad + 70, y - 12, 420 * v / 100, 14);
+        ctx.fillStyle = '#d7e2ea'; ctx.fillText(String(v), pad + 500, y);
+        y += 38;
+      });
+      ctx.fillStyle = '#ffd54f';
+      ctx.fillText('净资产 ¥' + fmt(S.wealth - (S.debt || 0)) + (S.debt ? '（负债 ¥' + fmt(S.debt) + '）' : ''), pad, y);
+      y += 46;
+      // 属性曲线
+      ctx.font = F.h2; ctx.fillStyle = '#3ddc84';
+      ctx.fillText('◈ 属性人生曲线', pad, y); y += 30;
+      const pts = S.log.filter(l => l.st);
+      if(pts.length >= 2){
+        const cW = W - 2 * pad, cH = 150;
+        const maxAge = Math.max.apply(null, pts.map(l => l.age)) || 1;
+        const maxM = Math.max.apply(null, pts.map(l => Math.max(l.st.wealth, l.st.debt || 0))) || 1;
+        const cx = a => pad + cW * a / maxAge;
+        const cyi = v => y + cH - cH * v / 100;
+        const cyw = v => y + cH - cH * v / maxM;
+        const drawLine = (key, fn, color) => {
+          ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+          pts.forEach((l, i) => { const px = cx(l.age), py = fn(l.st[key]); if(i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+          ctx.stroke();
+        };
+        drawLine('int', cyi, '#4fc3f7');
+        drawLine('happy', cyi, '#fff176');
+        drawLine('body', cyi, '#ff6b6b');
+        drawLine('wealth', cyw, '#ffd54f');
+        drawLine('debt', cyw, '#ba68c8');
+        ctx.font = F.small;
+        ctx.fillStyle = '#4fc3f7'; ctx.fillText('智力', pad, y + cH + 16);
+        ctx.fillStyle = '#fff176'; ctx.fillText('快乐', pad + 40, y + cH + 16);
+        ctx.fillStyle = '#ff6b6b'; ctx.fillText('体质', pad + 80, y + cH + 16);
+        ctx.fillStyle = '#ffd54f'; ctx.fillText('净资产', pad + 120, y + cH + 16);
+        ctx.fillStyle = '#ba68c8'; ctx.fillText('负债', pad + 182, y + cH + 16);
+        y += cH + 40;
+      }
+      // 结局图鉴
+      ctx.font = F.small; ctx.fillStyle = '#7a8ba0';
+      wrapLines(ctx, '🏆 结局图鉴：已解锁 ' + unlocked.length + '/' + allTitles.length + ' 个 —— ' + allTitles.map(t => (rec[t] ? '✅' : '❓') + t).join(' '), W - 2 * pad).forEach(l => { ctx.fillText(l, pad, y); y += 18; });
+      y += 14;
+      // 完整人生履历
+      ctx.font = F.h2; ctx.fillStyle = '#3ddc84';
+      ctx.fillText('◈ 人生履历（' + S.log.length + ' 个选择，按年龄）', pad, y); y += 32;
+      ctx.font = F.small;
+      S.log.forEach(l => {
+        ctx.fillStyle = '#ffd54f'; ctx.fillText(l.age + '岁', pad, y);
+        ctx.fillStyle = '#d7e2ea'; ctx.fillText(l.label, pad + 62, y);
+        y += 18;
+        ctx.fillStyle = '#8a97a8';
+        wrapLines(ctx, l.result, W - 2 * pad - 40).forEach(t => { ctx.fillText(t, pad + 40, y); y += 17; });
+        y += 7;
+      });
+      y += pad;
+      // 裁剪为实际高度
+      const final = document.createElement('canvas');
+      final.width = W; final.height = Math.max(300, Math.min(y, 19990));
+      final.getContext('2d').drawImage(tmp, 0, 0);
+      const a = document.createElement('a');
+      a.href = final.toDataURL('image/png');
+      a.download = '理工男结局-' + end.title + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    // 完整人生履历：按十年分段，展示全部选择与结果（不截断）
+    const groups = {};
+    S.log.forEach(l => {
+      const d = Math.floor(l.age / 10) * 10;
+      (groups[d] = groups[d] || []).push(l);
+    });
+    let logsHtml = '';
+    Object.keys(groups).sort((a, b) => a - b).forEach(d => {
+      logsHtml += '<div class="decade">—— ' + d + '岁 ~ ' + (parseInt(d, 10) + 9) + '岁 ——</div>';
+      groups[d].forEach(l => {
+        logsHtml += '<div class="logitem"><b>' + l.age + '岁</b> ' + esc(l.label) + '<br><span class="t">' + esc(l.result) + '</span></div>';
+      });
+    });
+    root.innerHTML =
+      '<div class="panel end">' +
+      '<div class="tag" style="background:var(--gold)">游戏结束 · 终年 '+S.age+' 岁</div>' +
+      '<div class="avatar '+av.a+'" style="--glow:'+av.g+'">'+av.e+'</div>' +
+      '<div class="endtitle">'+esc(end.title)+'</div>' +
+      '<div class="kind">'+(end.kind==='final' ? '通关结局' : '意外结局')+'</div>' +
+      '<div class="endtext">'+esc(end.text)+'</div>' +
+      causeHtml +
+      '<div class="summary">'+cards+'</div>' +
+      '<div class="endtext" style="font-size:13px;color:#7a8ba0">'+esc(summary)+'</div>' +
+      '<div class="logcount">属性人生曲线（智力/快乐/体质/净资产/负债）：</div>' + curveSvg() +
+      '<div class="logcount">🏆 结局图鉴：</div>' + galleryHtml +
+      '<div style="display:flex;gap:10px;justify-content:center;margin:12px 0">' +
+      '<button class="btn" id="saveImg">🖼️ 保存结局图片</button>' +
+      '<button class="btn" id="again">↻ 重新开始</button></div>' +
+      '<div class="logcount">一生共做了 <b>'+S.log.length+'</b> 个选择，全部如下：</div>' +
+      '<div class="logfull">'+logsHtml+'</div>' +
+      '</div>';
+    ended = true;
+    document.getElementById('again').addEventListener('click', restart);
+    const si = document.getElementById('saveImg');
+    if(si) si.addEventListener('click', saveEndingImage);
+  }
+
+  function restart(){
+    if(!confirm('确定重新开始吗？当前的人生将从头再来。')) return;
+    showDifficulty();
+  }
+
+  function showDifficulty(){
+    S = newState();
+    ended = false;
+    history = [];
+    root.innerHTML =
+      '<div class="panel end">' +
+      '<div class="endtitle" style="font-size:30px">选择人生难度</div>' +
+      '<div class="endtext" style="font-size:14px">' +
+      '🌤️ 普通：死亡概率适中，适合体验完整人生<br><br>' +
+      '🔥 残酷：命运概率整体提高 80%、寿命更短、中年压力更大——死亡离你更近<br><br>' +
+      '（难度随时可在侧栏「重新开始」时更改）</div>' +
+      '<div style="display:flex;gap:12px;justify-content:center;margin-top:8px">' +
+      '<button class="btn" id="dlgEasy">🌤️ 普通</button>' +
+      '<button class="btn" id="dlgHard" style="color:#ff6b6b;border-color:#ff6b6b">🔥 残酷</button>' +
+      '</div></div>';
+    document.getElementById('dlgEasy').addEventListener('click', ()=>{ S.mode = 'normal'; renderGame(); });
+    document.getElementById('dlgHard').addEventListener('click', ()=>{ S.mode = 'cruel'; renderGame(); });
+  }
+
+  document.addEventListener('keydown', (e)=>{
+    if(ended) return;
+    if(e.key >= '1' && e.key <= '6'){
+      const i = parseInt(e.key,10) - 1;
+      if(currentScene && i < currentScene.choices.length){ pick(i); }
+    }
+  });
+
+  showDifficulty();
+}
+
+/* ================= node 测试导出 ================= */
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { newState, sceneFor, step, checkEnding, finalEnding, STAT_NAMES, stageName, EVENTS, GENERIC, FATES, rollFate, applyFate, applyFx, adjustEvent, affordable, applyPassive, SALARY, TALENT_MAP, withTalent, hasChild, hasGrand, kidAge, childAgeOf, moodWarnings, levelOf, salaryOf, careerAgeOf, seniorityOf, levelTitleOf, LEVEL_MULT, LEVEL_NAMES, CAREER_NAMES, CAREER_TITLES };
+}
+
+})();
+</script>
+</body>
+</html>
