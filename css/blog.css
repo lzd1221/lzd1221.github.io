@@ -470,39 +470,15 @@ details.toc li { margin: 2px 0; }
 .fun-details li { margin: 3px 0; }
 .fun-tip { margin: 0; font-size: 12px; color: var(--text-faint); }
 
-/* ---------- 舞台 ---------- */
-.fun-stage {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  overflow: hidden;
-  margin: 18px 0 6px;
-  scroll-margin-top: 74px;
-}
-.stage-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 10px 14px; background: var(--dark); color: #f0f6fc; border-bottom: 1px solid #30363d;
-}
-.stage-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.stage-icon { font-size: 16px; position: static; }
-.stage-sub { font-size: 12px; color: #8b949e; font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; }
-.stage-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.stage-bar .fun-btn { background: rgba(255,255,255,.08); color: #f0f6fc; border-color: #30363d; }
-.stage-bar .fun-btn:hover { background: rgba(255,255,255,.16); color: #fff; }
-.stage-bar .fun-btn.ghost { background: transparent; color: #c9d1d9; }
-.stage-body { position: relative; background: #060708; height: min(78vh, 760px); min-height: 420px; }
-.stage-body iframe { display: block; width: 100%; height: 100%; border: 0; }
-.stage-loading {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  color: #8b949e; font-size: 14px; letter-spacing: 1px;
-}
-.stage-tip { margin: 0; padding: 9px 14px; font-size: 12.5px; color: var(--text-soft); background: var(--bg); border-top: 1px solid var(--border-soft); }
-.stage-tip:empty { display: none; }
-
+/* ---------- 新窗口提示与按钮状态 ---------- */
+.fun-open-hint { margin: 8px 0 0; font-size: 13.5px; color: var(--text-soft); }
+.fun-open-hint strong { color: var(--text); }
+.fun-card.opened { border-color: #a5e3b9; }
+.fun-card.opened .js-play::after { content: " · 已在新窗口打开"; font-weight: 400; opacity: .85; }
+.fun-card .js-copy { cursor: pointer; }
 .fun-foot-note { margin: 18px 0 0; font-size: 13px; color: var(--text-faint); }
 
 @media (max-width: 720px) {
   .fun-grid { grid-template-columns: 1fr; }
-  .stage-body { height: 70vh; min-height: 340px; }
   .fun-art { height: 112px; }
 }

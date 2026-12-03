@@ -512,7 +512,9 @@ function resize() {
   canvas.height = Math.round(dh * DPR);
   canvas.style.width = dw + "px";
   canvas.style.height = dh + "px";
-  const sc = dh / H;   // 逻辑 960×540 等比铺满高度，两侧留边
+  // 独立窗口：按方向等比铺满（优先占满高度，超宽屏时也把左右用上）
+  let sc = dh / H;
+  if (dw / W > sc * 1.25) sc = dw / W;
   VIEW.sc = sc;
   VIEW.ox = (dw - W * sc) / 2;
   VIEW.oy = (dh - H * sc) / 2;
