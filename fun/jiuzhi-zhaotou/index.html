@@ -89,6 +89,13 @@
   }
   @media (orientation:portrait) and (max-width:760px){ #wrap{display:none} #rot{display:flex} #paper-ui.on{display:none} }
   @media (prefers-reduced-motion:reduce){.seg{animation-duration:.01s}.ending-card{transition:none}}
+  #bag-open{position:fixed;left:2.5%;top:15%;padding:6px 12px;border:1px solid #a79472;background:#162d34ed;color:#fae9c6;border-radius:5px;cursor:pointer}
+  #satchel{width:min(500px,84vw);max-height:74dvh;overflow:auto;color:#342f27;background:#f1e5c9;border:2px solid #ad9369;border-radius:7px;padding:1rem 1.4rem}
+  #satchel::backdrop{background:#0a1c24c9}
+  #satchel h2,#satchel h3{margin:.6em 0 .25em}
+  #satchel p{margin:.4em 0;line-height:1.55}
+  #satchel form{position:sticky;bottom:0;text-align:right}
+  @media (orientation:portrait) and (max-width:760px){#bag-open{display:none}}
 </style>
 </head>
 <body>
@@ -106,6 +113,8 @@
 </div>
 <div id="rot">请把手机横过来玩。<br>电脑上请用键盘：方向键 / WASD 移动，E 交互。</div>
 
+<button id="bag-open" hidden>邮包 · B</button>
+<dialog id="satchel"><h2>随身邮包</h2><div id="bag-list"></div><form method="dialog"><button class="pbtn primary">收好</button></form></dialog>
 <div id="paper-ui">
   <div class="dim"></div>
 
@@ -163,7 +172,7 @@
   <div class="ending-card" id="ending-card">
     <div class="rline">第一封信 · <b>已回邮</b></div>
     <div class="sub">第二天，阿绣在新门框上描了两道线。<br>短的那道，依旧留在原来的地方。</div>
-    <button class="pbtn primary" id="restart">重新开始</button>
+    <button class="pbtn primary" id="harbor-return">回街上走走</button> <button class="pbtn" id="restart">重新开始</button>
   </div>
   <div id="endline"></div>
 </div>
@@ -732,7 +741,7 @@ function objectiveNow() {
     case "P1_SEND": return "把一包纽扣送到街对面的裁缝铺";
     case "P1_SEND2": return "回邮局，把签收单放进柜台边的篮子";
     case "P2_READ": return "柜台那边，好像有东西";
-    case "P3_ASK": return "去街尾问问修船的老徐";
+    case "P3_ASK": return seen("needPlate") && !G.harbor.found.has("plate") ? "从邮局东边下海，找缺角的旧门牌" : "去街尾问问修船的老徐";
     case "P4_TOWNHALL": return "去船棚看看那些旧木料";
     case "P5_HUT": return "在船棚里找找旧门框";
     case "P6_IMPRINT": return "靠近工作台，照一照桌腿上的口子";
@@ -923,6 +932,7 @@ function startMeasure() {
 }
 
 function interactNoWalk(id) {
+  if (interactHarbor(id)) return;
   switch (id) {
     /* ---------- 街 ---------- */
     case "postDoor":
@@ -1065,6 +1075,7 @@ function deskOut() {
 function interactSlot() {
   switch (G.phase) {
     case "P1_SEND2": narrate("签收单还捏在手里呢。"); break;
+    case "DONE": startEnding(); break;
     case "P2_READ":
       if (!G.letterRead) {
         walkToThen([[605, 670]], () => {
@@ -1110,6 +1121,13 @@ function talkXu() {
     return;
   }
   if (G.phase === "P3_ASK") {
+    if (!G.harbor.found.has("plate")) {
+      mark("needPlate");
+      UI.say("旧屋？后巷拆了六户，全叫旧屋。你得给我个准数。", sp);
+      UI.say("那天拆下来的门牌装了一筐，过跳板时翻了。去邮局东边的浮梯，下水看。阿绣家的牌缺一个角。", sp);
+      return;
+    }
+    UI.say("十七。对，就这块。缺的那个角还钉在我桌腿上呢。", sp);
     UI.say("门框上有道锯口？那是阿绣家。门牌拆的时候是十七号，再往前还换过一次。", sp);
     UI.say("小满最后一次出海，穿了件红扣子的雨衣。后来涨水，我去帮阿绣搬东西，她只让我把门框留下。", sp);
     UI.say("我怕搁外头烂了，就垫在船棚的工作台下面。靠窗那条腿，你去翻翻。", sp);
@@ -1586,7 +1604,7 @@ function setupStreetTargets() {
   T.push({ id: "buoys", label: "看海", x1: 985, x2: 1110, y1: 680, y2: 724 });
   T.push({ id: "sand", label: "看海滩", x1: 985, x2: 1090, y1: 770, y2: 800 });
   if (gameMode() === "belated") T.push({ id: "axiu", label: "和阿绣说话", x1: 1285, x2: 1336, y1: 833, y2: 880, tx: 1310, ty: 842 });
-  TARGETS = T;
+  TARGETS = T.concat(harborTargets());
 }
 
 function drawStreet(dt) {
@@ -1660,6 +1678,8 @@ function drawStreet(dt) {
   const xp = xuPos();
   actors.push({ y: xp.y, draw: () => drawXu(xp.x, xp.y, xp.dir) });
   if (gameMode() === "belated") actors.push({ y: 846, draw: () => drawAxiuStand(1310, 846, "left") });
+  drawHarborProps();
+  for (const npc of NEIGHBORS) actors.push({ y: npc.y, draw: () => drawNeighbor(npc) });
   actors.sort((a, b) => a.y - b.y);
   for (const a of actors) a.draw();
   if (UI.st === "free" && G.near && !G.timer) drawPrompt(G.near);
@@ -2650,12 +2670,12 @@ function talkAxiu() {
       G.hasParcel = false;
       mark("metAxiu");
       sayChain([
-        ["门留一道缝。风把线头吹散了，我才看得清哪根是哪根。", SP_A],
+        ["门别关严。灶上还熬着浆糊，一屋子味。", SP_A],
         "她解开牛皮纸包，把青的、灰的拨到一边。只有两粒红的，她在掌心里颠了颠。",
         ["给弟弟做的第一件雨衣，领口就用的这个色。天一暗，老远就看得见他。", SP_A],
         "她找了个小铁盒，把红纽扣收进去。盒子要合上时，又拣出一粒，搁在窗台。",
         ["等等。你右边裤脚拖地了。站平，别踮脚。", SP_A],
-        "她给我别好裤脚，把签收单沿着针脚似的虚线撕下来。",
+        "我一动，她就拍我小腿：「还差一针。」别针扣好，她才腾手签字。",
         ["单子放进邮局的篮子就行。别针明天再还我。", SP_A],
       ], () => toast("把签收单放回邮局的篮子"));
       break;
@@ -2684,7 +2704,7 @@ function talkAxiu() {
       sayChain([
         "我把拓纸摊开。阿绣看了一眼锯口，手里的剪刀停了。",
         ["小满嫌我那道比他高，想把门框底下锯掉一截。我说你锯的是底下，又不是我的腿。", SP_A],
-        "她用拇指压住最短的一道。纸太薄，指腹的纹路也透了出来。",
+        "她把纸掉了个头。「倒啦。这个满字，他三点水往右写。」",
         ["这道他每回都说不算。说等到明年春天，让我重新量。", SP_A],
         ["你坐这儿吧。靠窗亮，写得清。", SP_A],
       ], () => {
@@ -2793,8 +2813,8 @@ function openPageRead() {
     { at: .35, html: "邮递员，你裤脚上是不是别了根针？她还是这样。见谁的裤子拖地，都要蹲下去给人别一下。" },
     { at: .9, html: "她给我量身高的时候，叫我站平。自己量，就把脚跟偷偷抬起来一点。她以为我没看见。" },
     { at: .8, html: "我在门框上锯了个口，本来想把她那一截锯掉。锯到一半，怕她回来没地方量，就没敢再锯。" },
-    { at: .85, html: "我找不到那扇门了。牌子换了，巷口也改了。你要是看见那道锯口，帮我把两排铅笔线一起拓下来。" },
-    { at: .9, html: "我想知道，她现在是不是还比我高。你替我问。\n小满" },
+    { at: .85, html: "你认得我家吗？蓝门，缺一个角的牌子。我刚才数到第三家，推开是人家的灶房。你路熟，替我找找。" },
+    { at: .9, html: "要还找得着，劳驾把门框上的线描下来。姐那道也要。别跟她说我先问的。\n小满" },
   ], () => { const b = document.getElementById("rt-open"); if (b) b.style.display = "inline-block"; });
 }
 function onOpenEnvelope() {
@@ -3016,13 +3036,18 @@ function bindPage() {
 function startEnding() {
   UI.st = "ending";
   UI.endingT = 0;
+  const coda=["第二天，阿绣把两道线描到了新门框上。"];
+  if(G.harbor.jobs.lan==="done")coda.push("门槛上搁着兰婶送来的馄饨，蓝饭盒还烫手。");
+  if(G.harbor.jobs.qiu==="done")coda.push("秋禾骑过门前，松开一只手，朝窗里挥了挥。");
+  if(G.harbor.jobs.he==="done")coda.push("河那边响了三下铃。这次，回铃从对岸传来。");
+  document.querySelector("#ending-card .sub").textContent=coda.join(" ");
   const pu = document.getElementById("paper-ui");
   if (pu) pu.classList.add("on");
   setPage("ending", {});
   script([
     { at: .45, html: "小满：" },
     { at: .8, html: "你那道线，我给你留着。新门框还没刷漆，等干透了，我就照着拓纸描上去。" },
-    { at: .85, html: "红扣子在信里。下回来，雨衣穿好，领口也扣好。风灌进去，肩膀会冷。" },
+    { at: .85, html: "给你包了粒红扣子。针线还在饼干筒里。算了，你拿回来，我给你缝。" },
     { at: .95, html: "我今天站平了。", css: "late" },
     { at: 1.45, html: "还是我高。", css: "big" },
   ], () => {
@@ -3055,6 +3080,309 @@ function drawEndingBackdrop(dt) {
     drawEnvelope(355, lerp(390, 324, t), lerp(-0.35, 0, t));
     ctx.restore();
   }
+}
+
+/* ==== js_7_harbor.js ==== */
+/* 街坊各自记账。邮包保存物件的来历，即使已经交还，也能再翻看。 */
+const NEIGHBORS = [
+  { id:"lan", name:"兰婶", x:720, y:886, color:"#477e84", hair:"#bbb6a3", title:"多带一只饭盒",
+    needs:["lid","tin"], gift:"饭票", start:["你空着手吧？帮我把饭盒盖捡回来。昨天在邮局西边摆摊，收的时候少一个。","盒底叫浪卷走了。蓝搪瓷，磕掉一块。找不齐也回来，我先给你盛汤。"],
+    hint:"盖子在西边告示牌脚下，蓝盒底沉在浮梯右边的浅水。", middle:"盖子里还有个圆印。那孩子不爱吃姜，每回挑出来，整整齐齐摆一圈。",
+    end:["兰婶把两样东西往一块儿扣。咔哒。她又试了一遍。","我老伴儿下夜班那会儿，这盖一响，他在门外就喊：今天有肉！","她拿抹布擦了半天，盛进两只馄饨，把饭票往我兜里一塞。","明早你来。汤可别洒我邮票上啊。"], after:"姜给你挑出来了。这一碗趁热。" },
+  { id:"qiu", name:"秋禾", x:1470, y:875, color:"#96586d", hair:"#4d3941", title:"合影的另一半",
+    needs:["photo","frame"], gift:"车行小徽章", start:["照片给风撕走一半，就剩我爸一只胳膊。人家看了，还以为我小时候让谁给拎起来了。","东边杂货铺台阶上有张白纸，我够不着底下。还有那片压照片的玻璃，掉进海草床了。"],
+    hint:"杂货铺东侧找半张照片，礁沟中段的海草里找绿色相框片。", middle:"照片背后写着「我扶车」。那个「扶」写了两遍，头一个错了，拿车轮给圈住了。",
+    end:["秋禾把两半照片顶齐。车座后头那只手悬着，离她的后背有一寸。","哎？他没扶啊。那我那天就会骑了。","她把照片塞进衣兜，又抽出来看了一眼。","这个给你。爸那家车行早关门了，我小时候老偷他抽屉里的徽章。"], after:"刚骑到坡顶。我手都没往墙上搭一下。" },
+  { id:"he", name:"何伯", x:1815, y:897, color:"#9b783e", hair:"#c6c0a5", title:"末班船的铃",
+    needs:["rope","bell"], gift:"末班船票", start:["末班船早撤了。可每天到点，对岸还有个人拎着菜篮子，往这头张望。","她耳背，听得见铜铃。帮我找找？绳头挂在船棚外面，铃滚到东边深槽里了。"],
+    hint:"船棚西墙根找绳头，穿过海里的横流，在东侧沉桩下找铃。", middle:"何伯在栏杆上敲两下，停一停，再敲一下。「以前我摇这个点儿，她就知道该起锅了。」",
+    end:["何伯系好铃，摇了两下，等一口气，又摇了一下。对岸的菜篮子举过了头顶。","她看见了。你先别走，她还要说话。","隔着一湾水，那人把两手拢在嘴边：「葱！你回来捎把葱！」","何伯摸摸兜，给我一张船票。背面写着一个大大的「葱」。"], after:"买了。葱就在篮子底下，还带着泥呢。" },
+];
+const SHORE_ITEMS = {
+  lid:{name:"白瓷盖",x:568,y:855,detail:"盖沿缺了一小块，内侧用针尖刻着「兰」。"},
+  photo:{name:"半张合影",x:2076,y:858,detail:"一个扎辫子的小孩骑着车，照片边上露出半截袖子。"},
+  rope:{name:"打结的红绳",x:1660,y:852,detail:"绳子上磨出一道白痕，正好能扣住两根手指。"},
+};
+const SEA_ITEMS = {
+  plate:{name:"缺角的十七号门牌",x:402,y:274,detail:"蓝漆下露出一个七字。缺角上还挂着半枚生锈的钉子。"},
+  tin:{name:"蓝搪瓷饭盒",x:264,y:365,detail:"盒底刻着一只歪歪扭扭的虾，虾有八条腿。"},
+  frame:{name:"绿色相框片",x:832,y:399,detail:"磨圆的绿玻璃，边上粘着相纸。"},
+  bell:{name:"铜船铃",x:1440,y:406,detail:"你在水里拨了拨铃舌。手指震了一下。"},
+  bottle:{name:"汽水瓶里的纸条",x:1654,y:337,detail:"「谁捡着谁来当船长。小满。」背面另有一行小字：「船长今天洗碗。姐。」"},
+};
+const HARBOR_ITEMS = {...SHORE_ITEMS,...SEA_ITEMS};
+function harborTargets() {
+  const target=(id,label,x,y,rx,ry)=>({id,label,tx:x,ty:y,x1:x-rx,x2:x+rx,y1:y-ry,y2:y+ry,score:1});
+  const targets=NEIGHBORS.map(n=>target(n.id,"找"+n.name,n.x,n.y,30,27));
+  for(const [id,item] of Object.entries(SHORE_ITEMS))
+    if(!G.harbor.found.has(id)) targets.push(target(id,"拾起"+item.name,item.x,item.y,24,19));
+  targets.push(target("ladder","从浮梯跳海",1035,658,43,22));
+  return targets;
+}
+function interactHarbor(id) {
+  if(scene!=="street") return false;
+  if(id==="ladder"){startDive();return true;}
+  const item=SHORE_ITEMS[id];
+  if(item){
+    G.harbor.found.add(id);
+    setupStreetTargets();
+    narrate(item.detail,()=>toast("收入邮包："+item.name));
+    return true;
+  }
+  const n=NEIGHBORS.find(n=>n.id===id);
+  if(!n) return false;
+  const state=G.harbor.jobs[n.id];
+  const say=text=>[text,{speaker:n.name,speakerBg:n.color}];
+  if(!state){
+    G.harbor.jobs[n.id]="open";
+    sayChain(n.start.map(say),()=>toast("记下了："+n.title+" · 线索在邮包里"));
+  }else if(state==="done") UI.say(...say(n.after));
+  else if(n.needs.every(k=>G.harbor.found.has(k))){
+    if(n.id==="lan") finishNeighbor(n);
+    else {
+      resetInputs();
+      G.harbor.errand={npc:n,t:0,hits:0,shift:26,message:""};
+      UI.st="errand";
+    }
+  }else{
+    const found=n.needs.some(k=>G.harbor.found.has(k));
+    if(found && state==="open"){
+      G.harbor.jobs[n.id]="partial";
+      sayChain([G.harbor.found.has(n.needs[0]) ? n.middle : "我把捞上来的东西递给"+n.name+"，让对方认了认，又收回邮包。",say(n.hint)]);
+    }else UI.say(...say(n.hint));
+  }
+  return true;
+}
+function drawNeighbor(n){
+  const s=n.sprite || (n.sprite=makeSprite((n.id==="qiu"?AXIU_HEAD:XC_HEAD).concat(
+    ["...OCCO....","..OaAaAO...",".OAAAAAAO..","OCAaAAaACO",".OAyAAAaO..","..OaaAaO...","..OaaaaO...","..OBBOBO...","..OBBOBO...","..ObbObbO.."]),
+    {...A_PAL,...XC_PAL,L:n.hair,H:n.hair,A:n.color,a:"#394f54",y:"#e6bf82"}));
+  actorShadow(n.x,n.y);
+  actorAt(s,n.x,n.y,false);
+  ctx.font=F(11,"bold");ctx.textAlign="center";ctx.textBaseline="middle";
+  const label=n.name+(G.harbor.jobs[n.id]==="done"?"":" ·");
+  px(n.x-23,n.y-70,46,14,"#20383b");ctx.fillStyle="#f5dfac";ctx.fillText(label,n.x,n.y-63);
+}
+function drawHarborProps(){
+  px(1011,628,50,28,"#846143");
+  for(let i=0;i<5;i++)px(1011+i*10,628,2,28,"#4e473f");
+  for(const x of [1017,1051])px(x,616,4,40,"#e4bf89");
+  ctx.font=F(10,"bold");ctx.textAlign="center";ctx.fillStyle="#fff0cb";ctx.fillText("浮梯 ↓",1036,646);
+  for(const [id,item] of Object.entries(SHORE_ITEMS)){
+    if(G.harbor.found.has(id))continue;
+    px(item.x-7,item.y-4,14,5,id==="rope"?"#bf6b51":"#efe4c3");
+    px(item.x-4,item.y-7,7,3,id==="photo"?"#6a8b85":"#ccaf84");
+    px(item.x+7,item.y-10+Math.sin(G.play*3)*2,2,4,"#fff3bc");
+  }
+}
+function bindHarbor(){
+  const bag=document.getElementById("satchel");
+  function openBag(){
+    if(UI.st!=="free"||walker||G.timer)return;
+    const list=document.getElementById("bag-list");list.replaceChildren();
+    const add=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;list.appendChild(el);};
+    add("h3","今天要投的信");add("p",objectiveNow()||"第一封信已经到家。");
+    add("h3","街坊的事");
+    for(const n of NEIGHBORS){
+      const st=G.harbor.jobs[n.id];
+      add("p",n.name+" · "+(st==="done"?n.title+"（已办妥）":st?n.title+"。"+n.hint+"　"+n.needs.map(k=>(G.harbor.found.has(k)?"✓ ":"○ ")+HARBOR_ITEMS[k].name).join(" / "):"还没打过招呼，在"+({lan:"邮局门前",qiu:"拆迁围墙边",he:"船棚外面"}[n.id])+"。"));
+    }
+    add("h3","物件记录");
+    if(!G.harbor.found.size)add("p","邮包里有张小地图：邮局东墙往北走，到海边浮梯。");
+    for(const k of G.harbor.found){
+      const owner=NEIGHBORS.find(n=>n.needs.includes(k)&&G.harbor.jobs[n.id]==="done");
+      add("p",HARBOR_ITEMS[k].name+(owner?"（已交给"+owner.name+"）":"")+"　"+HARBOR_ITEMS[k].detail);
+    }
+    for(const n of NEIGHBORS)if(G.harbor.jobs[n.id]==="done")add("p","留念 · "+n.gift);
+    resetInputs();UI.st="journal";bag.showModal();
+  }
+  document.getElementById("bag-open").onclick=openBag;
+  bag.addEventListener("close",()=>{if(UI.st==="journal"){UI.st="free";resetInputs();canvas.focus();}});
+  window.addEventListener("keydown",e=>{if(e.code==="KeyB"&&!e.repeat){if(bag.open)bag.close();else openBag();}});
+  document.getElementById("harbor-return").onclick=()=>{
+    if(G.phase!=="DONE")return;
+    document.getElementById("ending-card").classList.remove("show");
+    closePaper();setScene("street",STREET_DOORS.post,{time:"dawn"});
+    toast("信送到了。邮包里的事，还能接着办。");
+  };
+}
+/* 潮沟里的横流按潮汐起落。浮到水面补气，已拾到的物件随身上岸。 */
+const REEF_WIDTH=1780;
+function startDive(){
+  resetInputs();G.near=null;
+  G.harbor.dive={x:95,y:70,air:30,t:0,hurt:0,face:1,notice:"浮到亮水处补气，按交互上岸。",noticeT:4};
+  UI.st="dive";
+}
+function leaveDive(tired){
+  G.harbor.dive=null;resetInputs();
+  setScene("street",{x:1037,y:682,dir:"down"});
+  if(tired)narrate("我抓住浮绳喘了半天。摸摸邮包，拉链还在，刚捡的东西也都在。");
+  else toast("上岸了 · B 打开邮包");
+}
+function diveCurrent(d){return d.x>555 && d.x<1100 && d.y>160 && Math.sin(d.t*.95)>.15;}
+function jellies(t){
+  return [450,910,1220,1540].map((x,i)=>({x:x+Math.sin(t*.8+i)*53,y:236+Math.cos(t*.72+i*1.8)*105}));
+}
+function nearestSalvage(d){
+  return Object.entries(SEA_ITEMS).find(([id,s])=>!G.harbor.found.has(id)&&Math.hypot(d.x-s.x,d.y-s.y)<47);
+}
+function updateDive(dt){
+  const d=G.harbor.dive;
+  d.t+=dt;d.hurt=Math.max(0,d.hurt-dt);d.noticeT-=dt;
+  if(d.t<.65){d.y=70-Math.sin(d.t/.65*Math.PI)*42;return;}
+  const x=Number(!!keys.right)-Number(!!keys.left),y=Number(!!keys.down)-Number(!!keys.up);
+  const l=Math.hypot(x,y)||1;
+  d.x=clamp(d.x+(x/l*143-(diveCurrent(d)?91:0))*dt,18,REEF_WIDTH-18);
+  d.y=clamp(d.y+y/l*128*dt,59,441);
+  if(x)d.face=x;
+  d.air=clamp(d.air+(d.y<95?9:-1)*dt,0,30);
+  if(!d.hurt && jellies(d.t).some(j=>Math.hypot(j.x-d.x,j.y-d.y)<23)){
+    d.air=Math.max(0,d.air-4);d.hurt=1.6;d.notice="碰到水母了，绕开触须。";d.noticeT=2;
+  }
+  if(d.air<=0){leaveDive(true);return;}
+  if(!pressed("e"))return;
+  if(d.y<95){leaveDive(false);return;}
+  const pick=nearestSalvage(d);
+  if(pick){
+    G.harbor.found.add(pick[0]);d.notice="收好"+pick[1].name+"。"+pick[1].detail;d.noticeT=4;
+  }
+}
+function diveLabel(txt,x,y,size=14,color="#ffedc8"){
+  ctx.textAlign="left";ctx.textBaseline="middle";ctx.font=F(size);ctx.fillStyle=color;ctx.fillText(txt,x,y);
+}
+function drawDive(){
+  const d=G.harbor.dive,offset=clamp(d.x-W*.42,0,REEF_WIDTH-W);
+  const water=ctx.createLinearGradient(0,48,0,H);
+  water.addColorStop(0,"#55bbaf");water.addColorStop(.44,"#207987");water.addColorStop(1,"#14334d");
+  ctx.fillStyle=water;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.translate(-Math.round(offset),0);
+  px(0,0,REEF_WIDTH,53,"#aad6c5");
+  for(let x=0;x<REEF_WIDTH;x+=18)px(x,51+Math.sin(x*.03+d.t)*3,18,3,"#bdece1");
+  for(let x=40;x<REEF_WIDTH;x+=153){
+    ctx.fillStyle="rgba(193,239,191,.085)";ctx.beginPath();ctx.moveTo(x,55);ctx.lineTo(x+31,55);ctx.lineTo(x-67,370);ctx.lineTo(x-130,386);ctx.fill();
+  }
+  for(let x=0;x<REEF_WIDTH;x+=12){
+    const bed=442+Math.sin(x*.012)*12+Math.sin(x*.037)*5;
+    px(x,bed,13,H-bed,"#244b56");px(x,bed,13,4,"#598576");
+    if(x%48===0){
+      for(let k=0;k<5;k++)px(x+Math.sin(d.t+k*.4+x)*3,bed-5*k,4,6,k%2?"#3b8879":"#408f79");
+    }
+  }
+  // 海底分成三段，物件分别卡在旧自行车、海草床和沉桩附近。
+  for(let i=0;i<31;i++){
+    const x=i*61+10,y=428+Math.sin(i*1.6)*16,h=10+(i*17)%32;
+    px(x,y-h,18,h,"#387074");px(x-10,y-h+7,36,h-5,"#32666c");
+    px(x+1,y-h,10,3,"#689183");
+    if(i%3===0)for(let k=0;k<4;k++){
+      px(x+24+k*3,y-15-k*3,3,15+k*3,"#96786d");
+      px(x+20+k*3,y-14-k*3,5,3,"#ce9785");
+    }
+  }
+  // 弃用的防浪桩。门牌被断掉的横木挡住了。
+  for(const x of [369,424]){
+    px(x,267,9,178,"#455b56");px(x+2,266,3,173,"#748072");
+    for(let y=279;y<440;y+=17)px(x+1,y,5,2,"#364d4e");
+  }
+  px(358,279,89,7,"#787a65");px(361,285,82,3,"#405d5c");
+  for(let i=0;i<16;i++){
+    const x=730+i*11,base=448+Math.sin(i)*5;
+    for(let k=0;k<10;k++){
+      const bend=Math.sin(d.t*1.4+i*.45+k*.31)*k;
+      px(x+bend,base-k*6,4,8,k%3===0?"#68a18a":"#438675");
+      if(k%3===1)px(x+bend-5,base-k*6+2,7,3,"#498d79");
+    }
+  }
+  ctx.strokeStyle="rgba(42,75,72,.85)";ctx.lineWidth=3;
+  for(const x of [228,287]){ctx.beginPath();ctx.arc(x,396,19,0,Math.PI*2);ctx.stroke();}
+  ctx.beginPath();ctx.moveTo(228,396);ctx.lineTo(246,369);ctx.lineTo(265,394);ctx.lineTo(228,396);ctx.moveTo(265,394);ctx.lineTo(280,367);ctx.lineTo(287,396);ctx.stroke();
+  for(let i=0;i<29;i++){
+    const x=(i*113+d.t*(i%3+6))%REEF_WIDTH,y=98+(i*59)%265+Math.sin(d.t*1.4+i)*5;
+    px(x,y,11,4,"#94caba");px(x+2,y-2,5,2,"#71aeb0");px(x-4,y-2,4,7,"#669e9a");px(x+8,y,1,1,"#305961");
+  }
+  px(35,52,99,8,"#765543");px(43,60,9,128,"#594d44");px(117,60,9,113,"#594d44");
+  for(const x of [1390,1472]){px(x,337,11,102,"#484b46");px(x+2,336,4,92,"#716959");}
+  px(1379,353,117,8,"#726653");
+  if(Math.sin(d.t*.95)>.15)for(let i=0;i<24;i++)px(555+(540+i*49-d.t*91%540)%540,178+i*11,23,2,"rgba(185,235,214,.36)");
+  for(const [id,s] of Object.entries(SEA_ITEMS)){
+    if(G.harbor.found.has(id))continue;
+    const c={plate:"#395b84",tin:"#78a8ac",frame:"#9bb88a",bell:"#d7a356",bottle:"#83be99"}[id];
+    if(id==="bell"){px(s.x-4,s.y-12,8,4,c);px(s.x-8,s.y-8,16,9,c);px(s.x-11,s.y,22,3,c);}
+    else if(id==="bottle"){px(s.x-2,s.y-14,4,7,c);px(s.x-5,s.y-7,10,13,c);px(s.x-3,s.y-4,5,6,"#ecdab3");}
+    else{px(s.x-13,s.y-7,26,14,c);px(s.x-8,s.y-4,16,2,"#dfd3aa");}
+    const glint=Math.sin(d.t*2.5+s.x)>0; if(glint){px(s.x+13,s.y-14,2,8,"#ffedbd");px(s.x+10,s.y-11,8,2,"#ffedbd");}
+  }
+  for(const j of jellies(d.t)){
+    px(j.x-9,j.y-7,18,4,"#efb7b4");px(j.x-13,j.y-3,26,8,"#dca7be");
+    for(let k=0;k<4;k++)px(j.x-10+k*6+Math.sin(d.t*3+k)*2,j.y+5,2,9+k%2*4,"#c6a9c4");
+  }
+  ctx.save();ctx.translate(d.x,d.y);ctx.scale(d.face,1);ctx.globalAlpha=d.hurt>0?.64:1;
+  const kick=Math.round(Math.sin(d.t*9)*3);
+  px(-27,2+kick,13,4,"#e9b55e");px(-20,-4-kick,10,4,"#d9a452");
+  px(-17,-4,21,9,"#243c55");px(-5,-7,16,12,"#c98850");px(6,-10,12,12,"#e5b693");
+  px(8,-10,13,5,"#214958");px(11,-9,8,2,"#a0e2d9");
+  px(4,-14,10,4,"#354354");px(4,-12,15,2,"#b88251");
+  px(-7,-10,11,5,"#ceae78");px(-6,-9,2,4,"#5e5849");
+  px(-3,4,13,3,"#a86447");px(8,4,7,3,"#e5b693");
+  px(13,-3,8,2,"#40585b");px(19,-13,2,12,"#40585b");px(18,-15,4,3,"#ebae6b");
+  ctx.restore();
+  for(let i=0;i<4;i++){const f=(d.t*.7+i*.25)%1;ctx.strokeStyle="rgba(213,246,233,.58)";ctx.beginPath();ctx.arc(d.x+13*d.face+Math.sin(i+f*7)*5,d.y-f*55,2+f*2,0,Math.PI*2);ctx.stroke();}
+  ctx.restore();
+  px(18,12,250,33,"#193c4a");diveLabel("白沙潮沟",30,29);
+  px(116,23,96,10,"#355968");px(116,23,96*d.air/30,10,d.air<9?"#e89a70":"#90d2b3");diveLabel(Math.ceil(d.air)+" 秒",216,29,12);
+  const pick=nearestSalvage(d);
+  const prompt=d.y<95?"水面 · 在这里补气，按交互上岸":pick?"按交互拾起"+pick[1].name:diveCurrent(d)?"横流向西，贴近水面可避开":"方向键游动 · 接近物件后按交互";
+  px(0,H-77,W,77,"#163441");diveLabel(prompt,170,H-53,16);
+  diveLabel(d.noticeT>0?d.notice:"浅滩在西，沉桩在东。气短就往亮处游。",170,H-27,13,"#b8d4c5");
+}
+function finishNeighbor(n){
+  G.harbor.jobs[n.id]="done";
+  G.harbor.errand=null;
+  const spoken={lan:[1,3],qiu:[1,3],he:[1]}[n.id];
+  sayChain(n.end.map((line,i)=>spoken.includes(i)?[line,{speaker:n.name,speakerBg:n.color}]:line),()=>toast("收到："+n.gift));
+}
+function updateErrand(dt){
+  const e=G.harbor.errand;e.t+=dt;
+  if(e.npc.id==="qiu"){
+    e.shift=clamp(e.shift+((keys.down?1:0)-(keys.up?1:0))*dt*37,-40,40);
+    if(!pressed("e"))return;
+    if(Math.abs(e.shift)<=3){finishNeighbor(e.npc);return;}
+    e.message=e.shift>0?"右半张再往上挪。看后轮的轮圈。":"低一点。车架还差一点才接得上。";
+  }else{
+    if(!pressed("e"))return;
+    const target=[.65,1.2,2.35][e.hits];
+    if(Math.abs(e.t%3.6-target)<.24){
+      if(++e.hits===3){finishNeighbor(e.npc);return;}
+      e.message="当。";
+    }else{e.hits=0;e.t=0;e.message="何伯又比了一遍：两下挨着，第三下慢一点。";}
+  }
+}
+function drawErrand(){
+  const e=G.harbor.errand;
+  px(0,0,W,H,"#163239");px(100,58,760,396,"#28464b");
+  diveLabel(e.npc.title,135,94,24);
+  if(e.npc.id==="qiu"){
+    for(let half=0;half<2;half++){
+      ctx.save();ctx.translate(0,half?e.shift:0);ctx.beginPath();ctx.rect(280+half*198,138,197,224);ctx.clip();
+      px(280,138,396,224,"#ece1bf");px(290,148,376,200,"#a6b1a0");px(290,280,376,69,"#a08f75");
+      ctx.strokeStyle="#544f45";ctx.lineWidth=5;
+      for(const x of [462,575]){ctx.beginPath();ctx.arc(x,284,39,0,Math.PI*2);ctx.stroke();}
+      ctx.beginPath();ctx.moveTo(462,284);ctx.lineTo(496,233);ctx.lineTo(520,281);ctx.lineTo(462,284);ctx.moveTo(520,281);ctx.lineTo(553,228);ctx.lineTo(575,284);ctx.stroke();
+      actorAt(AXIUSPR.id,509,244,false,2);actorAt(XC_SPR.id,393,299,false);
+      px(406,248,52,5,"#b59674");ctx.restore();
+    }
+    diveLabel("上下移动右半张，让车轮接圆，再按交互压平。",174,400,17);
+  }else{
+    const beat=e.t%3.6, active=[.65,1.2,2.35][e.hits];
+    px(230,230,500,8,"#73867b");
+    [.65,1.2,2.35].forEach((v,i)=>{
+      const x=230+v/3.6*500;
+      px(x-8,216,16,36,i<e.hits?"#82c4aa":"#dfbb76");diveLabel(String(i+1),x-4,274);
+    });
+    px(230+beat/3.6*500-2,195,4,72,"#fff4cc");
+    diveLabel(Math.abs(beat-active)<.24?"摇铃！":"看白线，碰到金色记号就摇铃。",244,331,20);
+    diveLabel("按 E、点画面或按交互。前两下紧，第三下慢。",178,400,16);
+  }
+  diveLabel(e.message,175,478,15);
 }
 
 /* ==== js_8_minigames.js ==== */
@@ -3522,7 +3850,7 @@ function drawChoice(dt) {
 
 /* ============================ 26. 指针 ============================ */
 function pointerDown(p) {
-  if (UI.st === "dialogue") justDown.add("e");
+  if (UI.st === "dialogue" || UI.st === "errand") justDown.add("e");
   if (UI.st === "choice") {
     for (const r of choiceRects()) if (r.i !== undefined && p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h) canvas._clickChoice = r.i;
   }
@@ -3619,12 +3947,15 @@ function update(dt) {
       break;
     case "dialogue": updateDialogue(dt); if (pressed("e")) advanceDialogue(); break;
     case "choice": updateChoice(dt); break;
+    case "errand": updateErrand(dt); break;
+    case "dive": updateDive(dt); break;
     case "zoom": updateZoom(dt); break;
     case "measure": updateMeasure(dt); break;
     case "paper": break;
     case "ending": break;
   }
   if (G.toast && (G.toast.t += dt) >= G.toast.sec) G.toast = null;
+  document.getElementById("bag-open").hidden = UI.st !== "free" || !!walker || !!G.timer;
   document.getElementById("touch-controls").dataset.mode = UI.st;
 }
 function updateFree(dt) {
@@ -3683,6 +4014,8 @@ function render(dt) {
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
+  if (UI.st === "dive") drawDive();
+  if (UI.st === "errand") drawErrand();
   if (UI.st === "zoom") drawZoom(dt);
   if (UI.st === "measure") drawMeasure(dt);
   if (UI.st === "choice") drawChoice(dt);
@@ -3700,6 +4033,8 @@ function render(dt) {
 function restartGame() {
   stopScript();
   newGame();
+  G.harbor = { found: new Set(), jobs: {}, dive: null };
+  document.getElementById("satchel").close();
   resetInputs();
   clearWalker();
   promptInfo = null;
@@ -3725,6 +4060,7 @@ function boot() {
 
   resize();
   bindPage();
+  bindHarbor();
   requestAnimationFrame((ts) => { last = ts; restartGame(); requestAnimationFrame(loop); });
 }
 
