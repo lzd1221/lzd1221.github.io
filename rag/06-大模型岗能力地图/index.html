@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · 大模型岗能力地图 · Jack 的学习笔记</title><meta name="description" content=" 源文档：docs/能力地图.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+用来回答三个问题：要学什么、学到什么程度、我现在在哪。 细节文档见：RAG 原理全景、BM25 详解、架构图。
+0. 怎么用这张图 不要横向铺，要纵向切。
+每个能力域分三档深度：
+档位 标准 面试表现 L1 知道 能说出名词、用途 …">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="06 · 大模型岗能力地图">
+<meta property="og:description" content=" 源文档：docs/能力地图.md 所有数字都来自该仓库的实际运行结果，不是抄来的结论。
+用来回答三个问题：要学什么、学到什么程度、我现在在哪。 细节文档见：RAG 原理全景、BM25 详解、架构图。
+0. 怎么用这张图 不要横向铺，要纵向切。
+每个能力域分三档深度：
+档位 标准 面试表现 L1 知道 能说出名词、用途 &ldquo;听说过&rdquo; L2 会做 能写代码、能调参、能跑通 …">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/rag/06-%E5%A4%A7%E6%A8%A1%E5%9E%8B%E5%B2%97%E8%83%BD%E5%8A%9B%E5%9C%B0%E5%9B%BE/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="active">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/rag/">🧩 RAG 问答 Agent 实战</a> · 
+      <span>2026-12-05</span>
+    </p>
+    <h1>06 · 大模型岗能力地图</h1>
+    <div class="article-meta">
+      <span>📅 2026-12-05</span>
+      <span>⏱ 5 分钟</span>
+      <span>📦 <a href="https://github.com/lzd1221/rag-agent-kb" target="_blank" rel="noopener">rag-agent-kb</a></span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF/">学习路线</a><a class="tag" href="/tags/%E8%83%BD%E5%8A%9B%E5%9C%B0%E5%9B%BE/">能力地图</a><a class="tag" href="/tags/%E9%9D%A2%E8%AF%95/">面试</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#0-怎么用这张图">0. 怎么用这张图</a></li>
+    <li><a href="#1-总览五个能力域">1. 总览：五个能力域</a></li>
+    <li><a href="#2-域-rag-应用主线">2. 域① RAG 应用（主线）</a></li>
+    <li><a href="#3-域-模型基础认知底子">3. 域② 模型基础认知（底子）</a>
+      <ul>
+        <li><a href="#31-transformer-与-attention">3.1 Transformer 与 Attention</a></li>
+        <li><a href="#32-训练范式">3.2 训练范式</a></li>
+        <li><a href="#33-推理机制">3.3 推理机制</a></li>
+        <li><a href="#34-能力边界最容易被追问">3.4 能力边界（最容易被追问）</a></li>
+      </ul>
+    </li>
+    <li><a href="#4-域-微调与对齐副线">4. 域③ 微调与对齐（副线）</a>
+      <ul>
+        <li><a href="#41-全参微调-vs-peft">4.1 全参微调 vs PEFT</a></li>
+        <li><a href="#42-lora-原理">4.2 LoRA 原理</a></li>
+        <li><a href="#43-数据构造最重要占-60-工作量">4.3 数据构造（最重要，占 60% 工作量）</a></li>
+        <li><a href="#44-训练与评测">4.4 训练与评测</a></li>
+        <li><a href="#45-什么时候不该微调">4.5 什么时候<strong>不该</strong>微调</a></li>
+      </ul>
+    </li>
+    <li><a href="#5-域-工程与部署">5. 域④ 工程与部署</a>
+      <ul>
+        <li><a href="#延迟构成的正确理解">延迟构成的正确理解</a></li>
+      </ul>
+    </li>
+    <li><a href="#6-域-评测与判断贯穿线">6. 域⑤ 评测与判断（贯穿线）</a></li>
+    <li><a href="#7-你的位置与差异化">7. 你的位置与差异化</a>
+      <ul>
+        <li><a href="#71-当前位置诚实评估">7.1 当前位置（诚实评估）</a></li>
+        <li><a href="#72-差异化推荐广告背景是资产不是包袱">7.2 差异化：推荐/广告背景是资产，不是包袱</a></li>
+        <li><a href="#73-但注意">7.3 但注意</a></li>
+      </ul>
+    </li>
+    <li><a href="#8-30-天路线">8. 30 天路线</a>
+      <ul>
+        <li><a href="#优先级排序按面试权重">优先级排序（按面试权重）</a></li>
+      </ul>
+    </li>
+    <li><a href="#9-各域学完标准自测题">9. 各域「学完标准」自测题</a>
+      <ul>
+        <li><a href="#域-rag">域① RAG</a></li>
+        <li><a href="#域-模型基础">域② 模型基础</a></li>
+        <li><a href="#域-微调">域③ 微调</a></li>
+        <li><a href="#域-工程">域④ 工程</a></li>
+        <li><a href="#域-评测">域⑤ 评测</a></li>
+      </ul>
+    </li>
+    <li><a href="#10-一句话">10. 一句话</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>源文档：<a href="https://github.com/lzd1221/rag-agent-kb/blob/main/docs/%E8%83%BD%E5%8A%9B%E5%9C%B0%E5%9B%BE.md">docs/能力地图.md</a>
+所有数字都来自该仓库的实际运行结果，不是抄来的结论。</p>
+</blockquote>
+<blockquote>
+<p>用来回答三个问题：<strong>要学什么、学到什么程度、我现在在哪。</strong>
+细节文档见：<a href="/rag/02-RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF/">RAG 原理全景</a>、<a href="BM25%E8%AF%A6%E8%A7%A3.md">BM25 详解</a>、<a href="/rag/03-%E6%9E%B6%E6%9E%84%E5%9B%BE/">架构图</a>。</p>
+</blockquote>
+<hr>
+<h2 id="0-怎么用这张图">0. 怎么用这张图</h2>
+<p><strong>不要横向铺，要纵向切。</strong></p>
+<p>每个能力域分三档深度：</p>
+<table>
+	<thead>
+			<tr>
+					<th>档位</th>
+					<th>标准</th>
+					<th>面试表现</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>L1 知道</strong></td>
+					<td>能说出名词、用途</td>
+					<td>&ldquo;听说过&rdquo;</td>
+			</tr>
+			<tr>
+					<td><strong>L2 会做</strong></td>
+					<td>能写代码、能调参、能跑通</td>
+					<td>&ldquo;做过&rdquo;</td>
+			</tr>
+			<tr>
+					<td><strong>L3 能权衡</strong></td>
+					<td>知道何时失效、能取舍、<strong>能证明改进</strong></td>
+					<td>&ldquo;做过且有判断&rdquo;</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>只有 L3 才写进简历。</strong> L1/L2 写进去会被一个追问打穿。</p>
+<hr>
+<h2 id="1-总览五个能力域">1. 总览：五个能力域</h2>
+<div class="mermaid">flowchart TB
+    subgraph CORE[&#34;① RAG 应用（主线）&#34;]
+        R1[&#34;解析/分块/检索/融合/重排&#34;]
+        R2[&#34;生成/引用/拒答/事实验证&#34;]
+        R3[&#34;Agent/工具调用&#34;]
+    end
+    subgraph BASE[&#34;② 模型基础（底子）&#34;]
+        B1[&#34;Transformer/Attention&#34;]
+        B2[&#34;训练范式 PT→SFT→对齐&#34;]
+        B3[&#34;推理机制 KV Cache/量化&#34;]
+    end
+    subgraph FT[&#34;③ 微调与对齐（副线）&#34;]
+        F1[&#34;LoRA/QLoRA&#34;]
+        F2[&#34;数据构造&#34;]
+        F3[&#34;DPO/SFT 评测&#34;]
+    end
+    subgraph ENG[&#34;④ 工程与部署（落地）&#34;]
+        E1[&#34;服务化/并发&#34;]
+        E2[&#34;延迟/成本&#34;]
+        E3[&#34;Docker/监控&#34;]
+    end
+    subgraph EVAL[&#34;⑤ 评测与判断（贯穿）&#34;]
+        V1[&#34;指标设计&#34;]
+        V2[&#34;评测集构造&#34;]
+        V3[&#34;实验方法/归因&#34;]
+    end
+
+    BASE --&gt; CORE
+    FT --&gt; CORE
+    CORE --&gt; ENG
+    EVAL -.-&gt; CORE
+    EVAL -.-&gt; FT
+    EVAL -.-&gt; ENG
+
+    style CORE fill:#ddf4ff,stroke:#0969da
+    style BASE fill:#fff1e5,stroke:#bc4c00
+    style FT fill:#e6ffec,stroke:#1a7f37
+    style ENG fill:#f6f8fa,stroke:#d0d7de
+    style EVAL fill:#faf5ff,stroke:#8250df</div>
+<p><strong>投入建议</strong>：① 占 60%，② 占 15%，③ 占 15%，④ 占 10%。⑤ 贯穿全程，不单独占时间。</p>
+<hr>
+<h2 id="2-域-rag-应用主线">2. 域① RAG 应用（主线）</h2>
+<p>详见 <a href="#">能力地图草案</a> 与 <a href="/rag/02-RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF/">RAG 原理全景</a>。速览：</p>
+<table>
+	<thead>
+			<tr>
+					<th>模块</th>
+					<th>L3 的要求</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>分块</td>
+					<td>知道标题归属、切分断层、粒度与召回上限的关系</td>
+			</tr>
+			<tr>
+					<td>BM25</td>
+					<td>IDF 变负、饱和上界、参数会改变排序</td>
+			</tr>
+			<tr>
+					<td>稠密检索</td>
+					<td>语义漂移的具体失效场景</td>
+			</tr>
+			<tr>
+					<td>融合</td>
+					<td>RRF 丢绝对相关度、加权融合 min-max 归零</td>
+			</tr>
+			<tr>
+					<td>重排</td>
+					<td>为什么只能作用在少量候选（成本 × 精度）</td>
+			</tr>
+			<tr>
+					<td>拒答</td>
+					<td>用<strong>原始分数</strong>而非融合分数；门限救不了什么</td>
+			</tr>
+			<tr>
+					<td>事实验证</td>
+					<td>纠错 vs 拒答的区分；引用存在 ≠ 引用支持结论</td>
+			</tr>
+			<tr>
+					<td>评测</td>
+					<td>K 的选择、饱和诊断、样本量限制</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="3-域-模型基础认知底子">3. 域② 模型基础认知（底子）</h2>
+<blockquote>
+<p><strong>不写代码，但必须会。</strong> 这部分决定你在面试里是&quot;会调 API&quot;还是&quot;懂模型&quot;。</p>
+</blockquote>
+<h3 id="31-transformer-与-attention">3.1 Transformer 与 Attention</h3>
+<table>
+	<thead>
+			<tr>
+					<th>知识点</th>
+					<th>L1</th>
+					<th>L2</th>
+					<th>L3</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Attention 计算</td>
+					<td>QKV 是什么</td>
+					<td>能手写 <code>softmax(QKᵀ/√d)V</code></td>
+					<td>为什么要除以 √d（防 softmax 饱和）</td>
+			</tr>
+			<tr>
+					<td>多头注意力</td>
+					<td>多个头并行</td>
+					<td>理解每头学不同关系</td>
+					<td>为什么头数增加不显著提升</td>
+			</tr>
+			<tr>
+					<td>归一化</td>
+					<td>LayerNorm / RMSNorm</td>
+					<td>知道 RMSNorm 少算均值</td>
+					<td>Pre-LN vs Post-LN 的训练稳定性差异</td>
+			</tr>
+			<tr>
+					<td>前馈层</td>
+					<td>FFN</td>
+					<td>知道中间维度通常是 4×</td>
+					<td>SwiGLU 为什么用门控</td>
+			</tr>
+			<tr>
+					<td>位置编码</td>
+					<td>绝对/相对/RoPE</td>
+					<td>知道 RoPE 是旋转</td>
+					<td>RoPE 如何支持长度外推、外推为什么会退化</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>手推一次 attention</strong>：给一个 3×3 的例子，能算出完整数值。这是最高频的笔试/白板题。</p>
+<h3 id="32-训练范式">3.2 训练范式</h3>
+<table>
+	<thead>
+			<tr>
+					<th>阶段</th>
+					<th>做什么</th>
+					<th>数据</th>
+					<th>L3 要求</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>PT 预训练</strong></td>
+					<td>next token prediction</td>
+					<td>海量无标注语料</td>
+					<td>能解释 scaling laws（参数量/数据量/算力的权衡）</td>
+			</tr>
+			<tr>
+					<td><strong>SFT 指令微调</strong></td>
+					<td>学会&quot;按指令回答&quot;</td>
+					<td>高质量指令-回答对</td>
+					<td>知道数据质量 &gt; 数量；格式一致性</td>
+			</tr>
+			<tr>
+					<td><strong>对齐（RLHF/DPO）</strong></td>
+					<td>学会&quot;符合人类偏好&quot;</td>
+					<td>偏好对（chosen/rejected）</td>
+					<td>说清 PPO 与 DPO 的区别：是否需要奖励模型</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>Scaling laws 要点</strong>：</p>
+<ul>
+<li>Kaplan 2020：loss 随参数量/数据量/算力呈幂律下降</li>
+<li>Chinchilla 2022：算力最优分配约 <strong>20 tokens / 参数</strong></li>
+<li>推论：小模型 + 多数据可能优于大模型 + 少数据</li>
+</ul>
+<h3 id="33-推理机制">3.3 推理机制</h3>
+<table>
+	<thead>
+			<tr>
+					<th>知识点</th>
+					<th>L3 的要求</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>自回归解码</strong></td>
+					<td>逐 token 生成；温度/top-p/top-k 如何影响多样性</td>
+			</tr>
+			<tr>
+					<td><strong>KV Cache</strong></td>
+					<td>缓存历史 K/V 避免重复计算；<strong>显存怎么算</strong>（见下）</td>
+			</tr>
+			<tr>
+					<td><strong>批处理</strong></td>
+					<td>静态批 vs continuous batching；PagedAttention 解决什么</td>
+			</tr>
+			<tr>
+					<td><strong>量化</strong></td>
+					<td>INT8/GPTQ/AWQ 的区别；量化损失体现在哪</td>
+			</tr>
+			<tr>
+					<td><strong>长上下文</strong></td>
+					<td>窗口大 ≠ 有效利用（lost in the middle）；成本是二次的</td>
+			</tr>
+	</tbody>
+</table>
+<h4 id="kv-cache-显存估算面试常考">KV Cache 显存估算（面试常考）</h4>
+<pre tabindex="0"><code>每 token 每层的 KV = 2 × n_kv_heads × head_dim × bytes
+</code></pre><p>以 Llama-3-8B（32 层，8 个 KV 头，head_dim=128，fp16）为例：</p>
+<pre tabindex="0"><code>2 × 8 × 128 × 2 bytes = 4 KB / 层 / token
+4 KB × 32 层 = 128 KB / token
+8K 上下文 → 128 KB × 8192 ≈ 1 GB
+</code></pre><p><strong>这就是为什么长上下文贵</strong>——不是算力，是显存。而且 batch 增大时线性叠加。</p>
+<h3 id="34-能力边界最容易被追问">3.4 能力边界（最容易被追问）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>问题</th>
+					<th>正确答案要点</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>幻觉怎么产生的？</td>
+					<td>模型是概率生成，没有&quot;知之为知之&quot;的机制；训练目标不惩罚编造</td>
+			</tr>
+			<tr>
+					<td>上下文窗口大就能塞更多资料？</td>
+					<td>不能。中间位置利用率低；且注意力是 O(n²)</td>
+			</tr>
+			<tr>
+					<td>为什么 RAG 和微调正交？</td>
+					<td>RAG 改输入，微调改参数。前者管事实，后者管风格/格式</td>
+			</tr>
+			<tr>
+					<td>指令遵循为什么不可靠？</td>
+					<td>训练数据里指令-响应对的覆盖有限；长 prompt 中指令会衰减</td>
+			</tr>
+			<tr>
+					<td>知识截止怎么办？</td>
+					<td>RAG / 工具调用 / 联网，不能靠微调补新知识</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="4-域-微调与对齐副线">4. 域③ 微调与对齐（副线）</h2>
+<blockquote>
+<p>目标不是成为算法专家，而是<strong>能讲清楚、能跑通一次、能评测效果</strong>。</p>
+</blockquote>
+<h3 id="41-全参微调-vs-peft">4.1 全参微调 vs PEFT</h3>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>全参</th>
+					<th>PEFT（LoRA 等）</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>改什么</td>
+					<td>所有权重</td>
+					<td>只加少量可训练参数</td>
+			</tr>
+			<tr>
+					<td>显存</td>
+					<td>极高（含优化器状态）</td>
+					<td>低</td>
+			</tr>
+			<tr>
+					<td>效果</td>
+					<td>上限高</td>
+					<td>接近全参（多数任务）</td>
+			</tr>
+			<tr>
+					<td>灾难性遗忘</td>
+					<td>严重</td>
+					<td>轻</td>
+			</tr>
+			<tr>
+					<td>多任务</td>
+					<td>需多份权重</td>
+					<td>一个基座 + 多个 adapter</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="42-lora-原理">4.2 LoRA 原理</h3>
+<p>低秩分解：不直接改 <code>W</code>，而是加一个低秩增量</p>
+<pre tabindex="0"><code>W&#39; = W + BA        B ∈ R^{d×r},  A ∈ R^{r×k}
+</code></pre><ul>
+<li>可训练参数量：<code>r × (d + k)</code>，<code>r</code> 通常取 8~64</li>
+<li>缩放：实际用的是 <code>BA × (alpha / r)</code>，所以 alpha 和 rank 要一起调</li>
+<li><strong>为什么有效</strong>：假设微调的权重更新本身是低秩的（intrinsic dimension 很低）</li>
+</ul>
+<table>
+	<thead>
+			<tr>
+					<th>参数</th>
+					<th>作用</th>
+					<th>常见值</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>r</code>（rank）</td>
+					<td>表达能力</td>
+					<td>8 / 16 / 32</td>
+			</tr>
+			<tr>
+					<td><code>alpha</code></td>
+					<td>缩放强度</td>
+					<td>常设为 r 或 2r</td>
+			</tr>
+			<tr>
+					<td><code>target_modules</code></td>
+					<td>加到哪些层</td>
+					<td>q_proj/v_proj 最小，all-linear 效果更好</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>QLoRA</strong> = 4bit 量化基座 + LoRA + 分页优化器。让 7B 模型能在 16GB 显存上微调。</p>
+<h3 id="43-数据构造最重要占-60-工作量">4.3 数据构造（最重要，占 60% 工作量）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>要点</th>
+					<th>说明</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>质量 &gt; 数量</strong></td>
+					<td>1000 条干净数据 &gt; 10000 条噪声数据</td>
+			</tr>
+			<tr>
+					<td><strong>多样性</strong></td>
+					<td>覆盖不同问法、长度、难度</td>
+			</tr>
+			<tr>
+					<td><strong>格式一致</strong></td>
+					<td>训练和推理的 prompt 模板必须一致</td>
+			</tr>
+			<tr>
+					<td><strong>含拒答样本</strong></td>
+					<td>不会的问题要教它说&quot;不知道&quot;</td>
+			</tr>
+			<tr>
+					<td><strong>去重</strong></td>
+					<td>重复样本会导致过拟合</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>合成数据的做法</strong>：用强模型生成 + 规则过滤 + 人工抽检。注意要记录生成用的 prompt，否则无法复现。</p>
+<h3 id="44-训练与评测">4.4 训练与评测</h3>
+<table>
+	<thead>
+			<tr>
+					<th>环节</th>
+					<th>关键点</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>超参</td>
+					<td>lr 1e-4<del>2e-4（LoRA 可更大）、epoch 1</del>3、batch 尽量大</td>
+			</tr>
+			<tr>
+					<td>过拟合判断</td>
+					<td>训练 loss 降但验证 loss 升 → 停</td>
+			</tr>
+			<tr>
+					<td><strong>灾难性遗忘</strong></td>
+					<td>用通用能力评测集（如 C-Eval 抽样）检验是否退化</td>
+			</tr>
+			<tr>
+					<td>评测</td>
+					<td>必须自建领域评测集，和基座对比</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="45-什么时候不该微调">4.5 什么时候<strong>不该</strong>微调</h3>
+<p>这一点比&quot;怎么微调&quot;更重要：</p>
+<ul>
+<li>只是要模型知道新事实 → <strong>用 RAG</strong></li>
+<li>只是要特定输出格式 → <strong>用 prompt + few-shot</strong></li>
+<li>数据少于几百条 → <strong>先试 prompt</strong></li>
+<li>没有评测集 → <strong>先建评测集</strong></li>
+</ul>
+<blockquote>
+<p>微调适合改&quot;怎么说&quot;，不适合改&quot;知道什么&quot;。</p>
+</blockquote>
+<hr>
+<h2 id="5-域-工程与部署">5. 域④ 工程与部署</h2>
+<table>
+	<thead>
+			<tr>
+					<th>模块</th>
+					<th>L3 的要求</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>服务化</td>
+					<td>FastAPI 异步、超时、重试、限流、降级</td>
+			</tr>
+			<tr>
+					<td><strong>延迟</strong></td>
+					<td>区分 TTFT（首 token）和 TPOT（每 token）；知道优化哪个</td>
+			</tr>
+			<tr>
+					<td><strong>成本</strong></td>
+					<td>token 计价、缓存命中率、模型路由（小模型做初筛）</td>
+			</tr>
+			<tr>
+					<td>并发</td>
+					<td>连接池、背压、队列；知道瓶颈在哪</td>
+			</tr>
+			<tr>
+					<td>可观测</td>
+					<td>请求量/延迟分位/错误率/token 消耗，服务端统计</td>
+			</tr>
+			<tr>
+					<td>部署</td>
+					<td>Docker 多阶段构建、环境变量、健康检查</td>
+			</tr>
+			<tr>
+					<td>索引运维</td>
+					<td>双索引切换、增量更新、回滚</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="延迟构成的正确理解">延迟构成的正确理解</h3>
+<pre tabindex="0"><code>用户感知延迟 = TTFT + (输出token数 × TPOT)
+</code></pre><ul>
+<li><strong>TTFT</strong> 主要受输入长度、检索耗时影响</li>
+<li><strong>TPOT</strong> 主要受模型大小、批处理、显存带宽影响</li>
+</ul>
+<p><strong>推论</strong>：流式输出能大幅改善体感，因为用户先看到第一个字。这比优化检索更有效。</p>
+<hr>
+<h2 id="6-域-评测与判断贯穿线">6. 域⑤ 评测与判断（贯穿线）</h2>
+<blockquote>
+<p>最高杠杆。没有它，前面四个域的&quot;改进&quot;都无法证明。</p>
+</blockquote>
+<table>
+	<thead>
+			<tr>
+					<th>模块</th>
+					<th>L3 的要求</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>指标</td>
+					<td>Recall/MRR/nDCG/P@K 各自测什么、什么时候失效</td>
+			</tr>
+			<tr>
+					<td><strong>K 的选择</strong></td>
+					<td>K 越大越容易饱和；先看 @1 和 MRR</td>
+			</tr>
+			<tr>
+					<td>评测集</td>
+					<td>区分度设计、难度分层、负例与干扰项</td>
+			</tr>
+			<tr>
+					<td><strong>样本量</strong></td>
+					<td>15 题的置信区间宽达 30 个百分点；差异小于 2 题不算数</td>
+			</tr>
+			<tr>
+					<td>归因</td>
+					<td>决策树排查：检索错还是生成错</td>
+			</tr>
+			<tr>
+					<td>实验纪律</td>
+					<td>一次只改一个变量；负收益也要记录</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>详见</strong> <a href="/rag/02-RAG%E5%8E%9F%E7%90%86%E5%85%A8%E6%99%AF/">RAG 原理全景 · 评测</a>。</p>
+<hr>
+<h2 id="7-你的位置与差异化">7. 你的位置与差异化</h2>
+<h3 id="71-当前位置诚实评估">7.1 当前位置（诚实评估）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>域</th>
+					<th>模块</th>
+					<th>档位</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>①</td>
+					<td>分块 / BM25 / 拒答 / 评测指标</td>
+					<td><strong>L3</strong> ✅</td>
+			</tr>
+			<tr>
+					<td>①</td>
+					<td>融合 / 稠密检索 / 评测集构造</td>
+					<td>L2</td>
+			</tr>
+			<tr>
+					<td>①</td>
+					<td>重排 / 查询改写 / 事实验证</td>
+					<td><strong>L0</strong> ❌</td>
+			</tr>
+			<tr>
+					<td>①</td>
+					<td>Agent</td>
+					<td>L1（未用真 LLM 跑过）</td>
+			</tr>
+			<tr>
+					<td>②</td>
+					<td>模型基础</td>
+					<td>L1，需系统补</td>
+			</tr>
+			<tr>
+					<td>③</td>
+					<td>微调</td>
+					<td><strong>L0</strong> ❌</td>
+			</tr>
+			<tr>
+					<td>④</td>
+					<td>服务化</td>
+					<td>L2</td>
+			</tr>
+			<tr>
+					<td>④</td>
+					<td>延迟/成本/部署</td>
+					<td>L1</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="72-差异化推荐广告背景是资产不是包袱">7.2 差异化：推荐/广告背景是资产，不是包袱</h3>
+<p>RAG 的两阶段检索，本质就是推荐系统的召回-粗排-精排：</p>
+<table>
+	<thead>
+			<tr>
+					<th>推荐系统</th>
+					<th>RAG</th>
+					<th>可迁移的经验</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>多路召回</td>
+					<td>BM25 + 向量召回</td>
+					<td>为什么需要多路、怎么融合</td>
+			</tr>
+			<tr>
+					<td>粗排（轻量）</td>
+					<td>RRF 融合</td>
+					<td>成本-精度的分层设计</td>
+			</tr>
+			<tr>
+					<td>精排（重模型）</td>
+					<td>交叉编码器重排</td>
+					<td>特征交互为什么值钱</td>
+			</tr>
+			<tr>
+					<td>多样性打散</td>
+					<td>上下文去冗余</td>
+					<td>结果集质量的多目标权衡</td>
+			</tr>
+			<tr>
+					<td>离线 AUC/GAUC</td>
+					<td>Recall@K / nDCG</td>
+					<td>离线指标与线上效果的 gap</td>
+			</tr>
+			<tr>
+					<td>样本偏差/特征穿越</td>
+					<td>评测集泄漏</td>
+					<td>数据泄漏的识别</td>
+			</tr>
+			<tr>
+					<td>冷启动</td>
+					<td>新领域语料</td>
+					<td>无标注数据下的冷启动</td>
+			</tr>
+	</tbody>
+</table>
+<p><strong>叙事定位</strong>：</p>
+<blockquote>
+<p>不是&quot;转行学 RAG 的人&quot;，而是&quot;<strong>有大规模检索排序经验，正在把这套方法论迁移到 LLM 应用上的人</strong>&quot;。</p>
+</blockquote>
+<p>这个定位真实、可验证、且竞争者很难复制。</p>
+<h3 id="73-但注意">7.3 但注意</h3>
+<p>背景迁移能撑起&quot;一面&quot;，撑不起&quot;简历&quot;——<strong>简历靠的是项目和数字</strong>。所以主线仍然是 RAG 项目做出真实结果。</p>
+<hr>
+<h2 id="8-30-天路线">8. 30 天路线</h2>
+<table>
+	<thead>
+			<tr>
+					<th>周</th>
+					<th>主题</th>
+					<th>产出</th>
+					<th>对应域</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>W1</strong>（已完成）</td>
+					<td>骨架 + 评测基础</td>
+					<td>可跑通的系统 + 自实现指标</td>
+					<td>① ⑤</td>
+			</tr>
+			<tr>
+					<td><strong>W2</strong></td>
+					<td>检索质量补全</td>
+					<td>重排接入、查询改写对比、评测集加难 → <strong>第一组有刻度的数字</strong></td>
+					<td>① ⑤</td>
+			</tr>
+			<tr>
+					<td><strong>W3</strong></td>
+					<td>生成质量纵深 + 基础补丁</td>
+					<td>接真实 LLM、拒答阈值标定、事实验证；模型基础认知过一遍</td>
+					<td>① ②</td>
+			</tr>
+			<tr>
+					<td><strong>W4</strong></td>
+					<td>微调 + 工程 + 包装</td>
+					<td>LoRA 微调对比实验、Docker、压测、演示视频、简历</td>
+					<td>③ ④</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="优先级排序按面试权重">优先级排序（按面试权重）</h3>
+<table>
+	<thead>
+			<tr>
+					<th>优先级</th>
+					<th>事项</th>
+					<th>理由</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><strong>P0</strong></td>
+					<td>接真实 LLM</td>
+					<td>所有结论目前建在 stub 上，换模型后数字全变</td>
+			</tr>
+			<tr>
+					<td><strong>P0</strong></td>
+					<td>评测方法学</td>
+					<td>没它无法证明改进</td>
+			</tr>
+			<tr>
+					<td><strong>P1</strong></td>
+					<td>重排</td>
+					<td>两阶段检索是 RAG 核心架构</td>
+			</tr>
+			<tr>
+					<td><strong>P1</strong></td>
+					<td>模型基础认知</td>
+					<td>不写代码也必须会</td>
+			</tr>
+			<tr>
+					<td><strong>P1</strong></td>
+					<td>事实验证</td>
+					<td>差异化最大</td>
+			</tr>
+			<tr>
+					<td>P2</td>
+					<td>微调</td>
+					<td>覆盖算法岗关键词</td>
+			</tr>
+			<tr>
+					<td>P2</td>
+					<td>工程化</td>
+					<td>能讲就行</td>
+			</tr>
+			<tr>
+					<td>P3</td>
+					<td>ANN 原理 / 细粒度解析</td>
+					<td>除非投对应岗位</td>
+			</tr>
+	</tbody>
+</table>
+<hr>
+<h2 id="9-各域学完标准自测题">9. 各域「学完标准」自测题</h2>
+<p>过不了这几道，说明还没到 L3。</p>
+<h3 id="域-rag">域① RAG</h3>
+<ul>
+<li><input disabled="" type="checkbox"> 切分粒度怎么定？说得出上限与下限分别被什么限制</li>
+<li><input disabled="" type="checkbox"> 双塔和交叉编码器差在哪？为什么必须分两阶段</li>
+<li><input disabled="" type="checkbox"> RRF 为什么不需要归一化？代价是什么</li>
+<li><input disabled="" type="checkbox"> 检索结果不相关时怎么判断？为什么不能用融合分数</li>
+<li><input disabled="" type="checkbox"> 答案错了怎么归因？</li>
+</ul>
+<h3 id="域-模型基础">域② 模型基础</h3>
+<ul>
+<li><input disabled="" type="checkbox"> 手推一次 3×3 的 attention</li>
+<li><input disabled="" type="checkbox"> 为什么要除以 √d</li>
+<li><input disabled="" type="checkbox"> 8K 上下文的 Llama-3-8B，KV Cache 占多少显存</li>
+<li><input disabled="" type="checkbox"> RoPE 为什么能外推？外推为什么会退化</li>
+<li><input disabled="" type="checkbox"> PPO 和 DPO 的区别</li>
+<li><input disabled="" type="checkbox"> 幻觉的根本成因</li>
+<li><input disabled="" type="checkbox"> 为什么 RAG 和微调正交</li>
+</ul>
+<h3 id="域-微调">域③ 微调</h3>
+<ul>
+<li><input disabled="" type="checkbox"> LoRA 的低秩假设是什么？rank 和 alpha 怎么一起调</li>
+<li><input disabled="" type="checkbox"> 什么时候不该微调</li>
+<li><input disabled="" type="checkbox"> 怎么判断灾难性遗忘</li>
+<li><input disabled="" type="checkbox"> QLoRA 相比 LoRA 省了什么</li>
+</ul>
+<h3 id="域-工程">域④ 工程</h3>
+<ul>
+<li><input disabled="" type="checkbox"> TTFT 和 TPOT 分别受什么影响</li>
+<li><input disabled="" type="checkbox"> 成本怎么算到单次请求</li>
+<li><input disabled="" type="checkbox"> 索引重建时如何保证服务不中断</li>
+</ul>
+<h3 id="域-评测">域⑤ 评测</h3>
+<ul>
+<li><input disabled="" type="checkbox"> Recall@5 全是 1.0，可能是什么原因</li>
+<li><input disabled="" type="checkbox"> 15 道题的评测集能测出多大差异</li>
+<li><input disabled="" type="checkbox"> P@5 很低一定是系统差吗</li>
+</ul>
+<hr>
+<h2 id="10-一句话">10. 一句话</h2>
+<blockquote>
+<p><strong>RAG 教你怎么用好模型；模型基础教你别把模型的边界说错；微调教你什么时候该改模型；工程让东西能用；评测让你能证明它变好了。</strong></p>
+<p>五块缺一块，都能被一个追问打穿。</p>
+</blockquote>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager right" href="/rag/05-BM25%E8%AF%A6%E8%A7%A3/">下一篇：05 · BM25 详解 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+  <script src="/js/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'base',
+      themeVariables: {
+        fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+        fontSize: '14px',
+        primaryColor: '#ddf4ff',
+        primaryTextColor: '#1f2328',
+        primaryBorderColor: '#0969da',
+        lineColor: '#57606a',
+        secondaryColor: '#f6f8fa',
+        tertiaryColor: '#ffffff'
+      },
+      flowchart: { curve: 'basis', useMaxWidth: true, htmlLabels: true },
+      sequence: { useMaxWidth: true },
+      securityLevel: 'loose'
+    });
+  </script>
+</body>
+</html>

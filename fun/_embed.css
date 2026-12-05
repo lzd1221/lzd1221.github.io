@@ -1,0 +1,44 @@
+/* ============================================================
+   「小玩意」页里嵌入式小游戏 / 小工具的配套样式
+   只在 /fun/ 下的 iframe 游戏页里引用（不进入博客 head）
+   ============================================================ */
+
+/* 顶部悬浮的“返回小玩意”条：不占位，鼠标移上去才完全显现 */
+.fun-back {
+  position: fixed;
+  left: 10px;
+  top: 10px;
+  z-index: 2147483000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.2;
+  text-decoration: none;
+  color: #f0f6fc;
+  background: rgba(13, 17, 23, 0.55);
+  border: 1px solid rgba(240, 246, 252, 0.18);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0.55;
+  transition: opacity 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+.fun-back:hover,
+.fun-back:focus-visible {
+  opacity: 1;
+  background: rgba(13, 17, 23, 0.92);
+  text-decoration: none;
+  transform: translateY(-1px);
+  outline: none;
+}
+.fun-back .fun-back-arrow {
+  font-size: 14px;
+  color: #7ee2a8;
+}
+
+/* 音乐剧日历、人生岔路口都没有下边距留白，给返回条让出一点呼吸空间 */
+.fun-back { font-variant-numeric: tabular-nums; }
