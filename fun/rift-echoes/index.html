@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裂隙回响 · 失名之海</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050710;height:100vh;display:grid;place-items:center;overflow:hidden;color:#eae8df;font:16px "Microsoft YaHei",sans-serif}
+body>canvas{width:min(100vw,177.77778vh);height:auto;display:block}
+#game{position:absolute;top:50%;left:50%;width:1280px;height:720px;transform-origin:top left;background:linear-gradient(128deg,#060916fa,#10132deb 50%,#060916fa);padding:30px 54px 22px;--accent:#83def0;--gold:#ecce93}
+button{font:inherit;cursor:pointer;background:#151e36a6;border:1px solid #414b68;color:#d1d9ee;padding:10px 16px;transition:background .12s,color .12s;position:relative}
+button:hover,button.on{background:#24415a94;color:var(--accent);border-color:var(--accent)}
+button:focus-visible{outline:2px solid #fff4c9;outline-offset:2px}
+button:disabled{cursor:default;opacity:.47}
+button.cta{background:linear-gradient(115deg,#ffe6b5,#c89556);border-color:#fff0c7;color:#191626;font-weight:bold;padding:13px 27px;letter-spacing:2px}
+button.cta:hover{background:#fff3cf}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:"STSong","SimSun",serif;letter-spacing:3px;color:#fff4d9}h1{font-size:51px}h2{font-size:30px}h3{font-size:20px}
+small,.dim{color:#a8b4d1;font-size:14px}b,.gold{color:var(--gold)}strong{color:var(--accent)}p{color:#b9c6df;line-height:1.72;font-size:16px}
+.row,header,nav,footer{display:flex;align-items:center;gap:12px}.spread,header,footer{justify-content:space-between}
+header{height:52px}nav{height:65px;border-bottom:1px solid #41425f;gap:4px;margin-bottom:22px}
+nav button{flex:1;border:0;background:none;letter-spacing:1px;height:49px}
+nav button.on{box-shadow:inset 0 -2px var(--accent);background:linear-gradient(transparent,#2e456969)}
+footer{position:absolute;bottom:22px;left:54px;right:54px;font-size:14px;color:#9baaca;height:34px}
+footer button{padding:6px 12px;font-size:14px}
+.layout{display:grid;grid-template-columns:1.7fr 1fr;gap:24px;height:480px}
+.panel{padding:22px;display:flex;flex-direction:column;gap:14px;border:1px solid #394362;background:linear-gradient(135deg,#18223ae8,#090d1df0);min-width:0;min-height:0}
+.fill{flex:1}.push{margin-top:auto}.grid{display:grid;gap:10px}.wrap{flex-wrap:wrap}.stack{display:flex;flex-direction:column;gap:10px}.list{overflow:auto;scrollbar-color:#465579 #090e1d;scrollbar-width:thin;padding:4px}
+.eyebrow{letter-spacing:5px;font:13px Georgia;color:#eac485;letter-spacing:4px}
+#game.start{background:linear-gradient(#04081ae0,#11112bba,#060717f5);text-align:center;padding:53px 86px}
+.cards{margin:34px auto 25px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.cards button{height:385px;background:radial-gradient(ellipse at 50% 30%,var(--a),transparent 62%),linear-gradient(#171d37e3,#090c1dfe);border:1px solid #48526c;padding:14px 24px 22px}
+.cards button:hover,.cards button:focus-visible{border-color:var(--col);box-shadow:0 0 28px var(--a)}
+.cards canvas{display:block;margin:auto;width:270px;height:182px}
+.cards p{font-size:15px;margin:10px auto;height:55px}
+.cards h2{color:var(--col)}
+.map{background:radial-gradient(ellipse at center,#3f32616b,transparent 70%),#0a0f23a6;position:relative;overflow:hidden}
+.map canvas{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;width:108px;height:83px;background:none;border:none;padding:0;font-size:14px}
+.pin i{font:19px Georgia;width:44px;height:44px;display:grid;place-items:center;transform:rotate(45deg);border:1px solid #687392;background:#121831;margin:0 auto 11px}
+.pin span{transform:rotate(-45deg)}.pin.on i,.pin:hover i{border-color:var(--gold);background:#45374a;box-shadow:0 0 24px #ffaf5866}
+.pin.on,.pin:hover{background:none;color:var(--gold)}
+hr{height:1px;background:#38435c;border:none;width:100%;margin:0}
+.node{font-size:13px;padding:3px;width:73px;height:45px;border-color:#38455f;background:#10152a}
+.node.lit{border-color:var(--accent);background:#194259;color:#ddffff}
+.node.link{border-color:#ac925b}.node:after{content:"";position:absolute;top:50%;right:-15px;width:14px;border-top:1px solid #465577}
+.node:last-child:after{display:none}.node.bridge:before{content:"";position:absolute;top:-13px;left:50%;height:12px;border-left:1px solid #6b7189}
+.cell{padding:7px 9px;text-align:left;font-size:14px}.cell em{float:right;font-size:12px;font-style:normal;color:#a8b4d1}
+.mod{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 9px;font-size:14px}
+.delta{font:13px 'Microsoft YaHei';margin-left:auto}
+.task{padding:15px;border:1px solid #3d4766;background:#101832}.task p{font-size:14px;margin:8px 0}
+.bar{height:4px;background:#35405d}.bar i{display:block;height:100%;background:var(--accent)}
+#toast{font-size:15px;color:#ffd38a}
+.details{gap:6px!important}.details .mod{padding:4px 10px}.details .stack{gap:3px!important}
+.details .row.wrap{gap:5px}.details .cta{padding:9px 18px}.details .delta{font-size:12px}
+.sockets{gap:5px}.sockets button{font-size:14px;padding:6px 8px}
+.stamps{gap:6px}.stamps .cell{padding:4px 8px}.stamps small{font-size:13px}
+button.cta.on,button.cta:focus-visible{background:#fff3cf}
+.node.on{outline:1px solid #fff0cf;outline-offset:2px}
+/* Ink, misregistered print shadows and Ben Day screens */
+#game,#game.start{--gold:#ffd548;background-color:#101123;background-image:radial-gradient(#52628140 1px,transparent 1.5px),linear-gradient(120deg,#1b2941 0 26%,#0c1021 26% 67%,#171833 67%);background-size:6px 6px,100% 100%}
+#game.start{background-image:radial-gradient(#05081759 1px,transparent 1.7px),linear-gradient(121deg,#112441 27%,#070817 27% 28%,#b42a44 28% 53%,#070817 53% 54%,#131930 54%)}
+h1,h2,h3,.eyebrow{font-family:"Microsoft YaHei",sans-serif;font-weight:1000;font-style:italic}
+h1{color:#ffe04e;font-size:62px;text-shadow:3px 4px #050512,6px 7px #e63743,9px 10px #050512;transform:rotate(-3deg)}
+.eyebrow{color:#ffda61;font-size:14px}.start>.eyebrow,.start>p{display:inline-block;background:#070816;color:white;padding:6px 19px;transform:skew(-9deg)}
+.cards{gap:26px;margin:30px auto 14px}.cards button{background:#0b1022;box-shadow:7px 8px #060616;border:4px solid #040510;padding:10px 13px 18px;transform:skew(-4deg);height:381px}
+.cards button:hover,.cards button:focus-visible{outline:0;transform:skew(-4deg) translateY(-7px);box-shadow:7px 8px #050512;border-color:var(--col)}
+.cards canvas{width:100%;height:196px;object-fit:cover;border:2px solid #080914}
+.cards h2{font-size:30px;color:#080917;background:var(--col);margin:-15px auto 0;position:relative;width:68%;box-shadow:4px 4px #000;transform:rotate(-3deg)}
+.cards p{color:#f3f1ef;font-weight:bold;margin:12px auto 7px}
+.panel{border:3px solid #050615;box-shadow:5px 6px #040510;background:linear-gradient(115deg,#1d2946 4%,#121930 4% 87%,#181d38 87%);padding:20px}
+.panel h3,header h2{color:#fff4da;text-shadow:2px 3px #07081a}
+button{font-weight:700;border:1px solid #445073;background:#121831}
+button.cta,nav button.on{color:#0a0b19;background:#ffd548;font-weight:900;box-shadow:4px 4px #070815;border:2px solid #070815;transform:skew(-6deg)}
+.map canvas{max-height:100%;max-width:100%}.dossier{gap:6px;padding:14px 16px}.dossier p{font-size:14px;line-height:1.5}.dossier h2{font-size:24px;color:#ffe581}
+.dossier hr{display:none}.dossier small{font-size:13px}
+#lineup{width:100%;height:92px;background:repeating-linear-gradient(123deg,#37426a 0 6px,#303958 6px 9px);border:2px solid #050514}
+.roster,.specs{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:14px}
+.roster b{color:white}.roster b:last-child{color:#ffbe47}
+.specs{grid-template-columns:repeat(3,1fr);gap:4px}.specs button{padding:5px}
+.specs button.on{background:#ffe053;color:#070714}
+.specs+.list p{margin:0;line-height:1.58}
+</style></head><body>
+<canvas width="1280" height="720" aria-label="裂隙回响"></canvas>
+<main id="game" hidden></main>
+<script src="./game.js"></script></body></html>

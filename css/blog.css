@@ -444,6 +444,47 @@ details.toc li { margin: 2px 0; }
 .art-calendar .d3 { left: 98px; background: #ffd8a8; }
 .art-calendar .art-ticket { right: 40px; top: 40px; font-size: 40px; transform: rotate(-12deg); }
 
+/* 裂隙回响：深海、金边裂缝、人影与兽眼 */
+.art-rift { background: linear-gradient(180deg, #060916 0%, #10132d 56%, #1b2340 100%); }
+.art-rift .art-mist {
+  left: 0; right: 0; top: 0; height: 64px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(131,222,240,.22), transparent 70%);
+}
+.art-rift .art-crack {
+  left: 50%; top: 14px; width: 30px; height: 82px;
+  transform: translateX(-50%) rotate(9deg);
+  background: linear-gradient(180deg, #fff6d6 0%, #ffd548 42%, #b42a44 100%);
+  clip-path: polygon(48% 0, 62% 20%, 40% 42%, 64% 64%, 46% 100%, 26% 68%, 44% 44%, 22% 22%, 40% 2%);
+  box-shadow: 0 0 22px 6px rgba(255,213,72,.42);
+}
+.art-rift .art-sea {
+  left: 0; right: 0; bottom: 0; height: 42px;
+  background: repeating-linear-gradient(0deg, #08172c 0 4px, #0f2743 4px 8px);
+}
+.art-rift .art-sea::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px;
+  background: repeating-linear-gradient(90deg, rgba(131,222,240,.34) 0 10px, transparent 10px 22px);
+}
+.art-rift .art-hero {
+  left: 36px; bottom: 36px; width: 13px; height: 23px;
+  background: #ecce93;
+  clip-path: polygon(36% 0, 64% 0, 100% 33%, 78% 41%, 85% 100%, 15% 100%, 22% 41%, 0 33%);
+  box-shadow: 0 0 14px 3px rgba(131,222,240,.55);
+}
+.art-rift .art-eyes {
+  right: 48px; bottom: 50px; width: 26px; height: 8px;
+  background:
+    radial-gradient(circle at 6px 50%, #e63743 0 3px, transparent 3px),
+    radial-gradient(circle at 20px 50%, #e63743 0 3px, transparent 3px);
+  box-shadow: 0 0 14px 2px rgba(230,55,67,.45);
+}
+.art-rift .art-tag {
+  left: 50%; bottom: 11px; transform: translateX(-50%);
+  font-size: 11px; letter-spacing: 3px; color: #ffd548;
+  background: rgba(6,9,22,.74); border: 1px solid rgba(255,213,72,.36);
+  border-radius: 999px; padding: 1px 11px;
+}
+
 /* ---------- 卡片文字 ---------- */
 .fun-body { padding: 15px 17px 17px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
 .fun-body h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 7px; }
