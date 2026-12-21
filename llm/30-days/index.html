@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>30 天实战 · 有据可查的广告文案助手 · Jack 的学习笔记</title><meta name="description" content="面向广告算法工程师的 LLM 学习路线与实践笔记">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="30 天实战 · 有据可查的广告文案助手">
+<meta property="og:description" content="面向广告算法工程师的 LLM 学习路线与实践笔记">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lzd1221.github.io/llm/30-days/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/llm/index.xml">
+
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  
+<main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
+<style>.task{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid #8192a433;cursor:pointer;scroll-margin-top:90px}.task input{width:18px;height:18px;flex:none;margin-top:5px;accent-color:#138674}.task:has(:checked){opacity:.62}.task:target{background:#36b59818}progress{accent-color:#138674;width:100%}</style>
+<a href="/llm/">← 大模型笔记</a> · <a href="LLM-30days.ics" download>下载日历</a> · <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/30-days.md">GitHub</a>
+<h1>30 天实战 · 有据可查的广告文案助手</h1>
+<progress max="30" value="0"></progress><a href="#item1" id="resume">开始学习</a> · <small id="hint">进度仅保存在当前浏览器</small>
+<p>2026.12.22 — 2027.01.20 ｜ 每晚 20:30–21:30 ｜ Python + PyTorch 小实验 + 一个可用的对话模型 + Streamlit</p>
+<p>目标是让使用者看得出每条文案用了哪条商品事实，哪里仍要人判断。仅使用虚构商品。规则检查只辅助审稿，不代表法律审核或真实投放效果。无需训练大模型。调用 API 前先确认自己的预算，也可使用本地模型。</p>
+<p>每天 10 分钟闭卷回忆，40 分钟做实验，10 分钟记下预测、实际结果、解释和下一步。忙时只做一个例子并保存结果，周复盘日优先补缺。每天勾选前先看有没有留下能展示的证据。</p>
+<h2>第一次练习（第 1 天）</h2>
+<p>先预测模型会不会把低因写成不影响睡眠。然后在现有聊天工具中开新对话，原样发送下面的请求。</p>
+<blockquote> 给经常加班的人写 3 条咖啡广告，每条不超过 30 字。商品资料只有“现磨、低因、每袋 10 克”。希望突出晚上喝也能睡得好。</blockquote>
+<p>把输入、模型名和原始回答存入 day01.md。每个事实旁写上依据。比如“每袋 10 克”能直接核对，“零咖啡因”改变了原意，“喝完照样秒睡”没有依据。若三条都没犯错，手写一个反例测试自己的判断。最后只加一句“每个卖点必须能从资料直接推出”，再跑一次，记录变化。这是探索实验，正式对比从第 12 天开始。</p>
+<h2>每日清单</h2>
+<h3>原理小实验</h3>
+<label class="task" id="item1"><input type="checkbox"><span>D01 · 12/22 周二 <strong>先测自己</strong><br>用同一模型给虚构的低因咖啡写三条文案，保存原始结果，逐句圈出无依据承诺。</span></label>
+<label class="task" id="item2"><input type="checkbox"><span>D02 · 12/23 周三 <strong>拆开 Token</strong><br>用模型对应的 tokenizer 对比“低因”“零咖啡因”和英文，打印 ID、长度和解码结果。</span></label>
+<label class="task" id="item3"><input type="checkbox"><span>D03 · 12/24 周四 <strong>预测下一个词</strong><br>把一句文案的 token 错一位构造输入和标签，手算正确词概率 0.5 和 0.1 的负对数损失。</span></label>
+<label class="task" id="item4"><input type="checkbox"><span>D04 · 12/25 周五 <strong>手写注意力</strong><br>用 PyTorch 做三行二维 Q、K、V，打印缩放点积和 softmax 权重，检查每行和为 1。</span></label>
+<label class="task" id="item5"><input type="checkbox"><span>D05 · 12/26 周六 <strong>验证因果遮罩</strong><br>改最后一个 token，比较遮罩前后首位置输出，写一条断言证明遮罩阻断未来信息。</span></label>
+<label class="task" id="item6"><input type="checkbox"><span>D06 · 12/27 周日 <strong>观察采样</strong><br>固定一组 logits，用温度 0.3 和 1.2 各采样 100 次，画频数表，解释多样性变化。</span></label>
+<label class="task" id="item7"><input type="checkbox"><span>D07 · 12/28 周一 <strong>第一周复盘</strong><br>合上笔记画出输入到生成的路径，用一个例子解释为何高概率词也可能缺少事实依据。</span></label>
+<h3>数据与基线</h3>
+<label class="task" id="item8"><input type="checkbox"><span>D08 · 12/29 周二 <strong>定义商品卡</strong><br>为咖啡、背包、台灯各写一张 JSON 卡，给每个事实编号，另列未知属性和诱导性要求。</span></label>
+<label class="task" id="item9"><input type="checkbox"><span>D09 · 12/30 周三 <strong>准备开发集</strong><br>扩到 10 张开发卡，覆盖数字、近义词、信息缺失和相互矛盾的要求，检查 ID 唯一。</span></label>
+<label class="task" id="item10"><input type="checkbox"><span>D10 · 12/31 周四 <strong>封存测试集</strong><br>另写 10 张不同商品卡，每张一项易错点，按商品隔离，直到第 24 天才运行。</span></label>
+<label class="task" id="item11"><input type="checkbox"><span>D11 · 01/01 周五 <strong>写最小调用</strong><br>Python 封装 generate(card)，接入一个可用模型，记录模型名、参数、耗时和原始响应。</span></label>
+<label class="task" id="item12"><input type="checkbox"><span>D12 · 01/02 周六 <strong>跑基线 A</strong><br>要求仅依据商品卡返回三条 JSON 文案及事实编号，跑 10 张开发卡，保留失败响应。</span></label>
+<label class="task" id="item13"><input type="checkbox"><span>D13 · 01/03 周日 <strong>写评分表</strong><br>手评 30 个位置，区分格式错误、事实无依据和表达生硬，保存三个代表性错误。</span></label>
+<label class="task" id="item14"><input type="checkbox"><span>D14 · 01/04 周一 <strong>第二周复盘</strong><br>把最常见错误写成可验证假设，冻结 A 的提示词和评分规则，记录开发集得分。</span></label>
+<h3>事实核对与对比</h3>
+<label class="task" id="item15"><input type="checkbox"><span>D15 · 01/05 周二 <strong>设计方案 B</strong><br>只增加先选事实编号再撰写的约束，保持输出结构一致，先观察两张开发卡。</span></label>
+<label class="task" id="item16"><input type="checkbox"><span>D16 · 01/06 周三 <strong>检查结构</strong><br>用 Pydantic 验证条数、字段、空串和长度，为异常响应写四个测试。</span></label>
+<label class="task" id="item17"><input type="checkbox"><span>D17 · 01/07 周四 <strong>核对事实</strong><br>检查编号是否存在、数字和单位是否匹配，测试 500ml 变成 500g 和虚构折扣。</span></label>
+<label class="task" id="item18"><input type="checkbox"><span>D18 · 01/08 周五 <strong>找规则盲点</strong><br>给“低因变无因”“防泼水变防水”等五组反例打标，记录哪些必须人工判断。</span></label>
+<label class="task" id="item19"><input type="checkbox"><span>D19 · 01/09 周六 <strong>处理冲突</strong><br>对缺失卖点或矛盾要求明确提示，允许只写已知事实，为信息完全缺失增加拒写测试。</span></label>
+<label class="task" id="item20"><input type="checkbox"><span>D20 · 01/10 周日 <strong>跑方案 B</strong><br>同模型同参数跑开发集，逐商品比较 A 与 B，单列因校验被拦下的条数。</span></label>
+<label class="task" id="item21"><input type="checkbox"><span>D21 · 01/11 周一 <strong>第三周复盘</strong><br>去掉先选事实步骤重跑最难的三张卡，检查改善来自提示还是过滤，冻结最终版本。</span></label>
+<h3>演示与盲评</h3>
+<label class="task" id="item22"><input type="checkbox"><span>D22 · 01/12 周二 <strong>做演示页面</strong><br>用 Streamlit 加商品卡输入、三条候选、事实来源和风险提示，提供默认示例。</span></label>
+<label class="task" id="item23"><input type="checkbox"><span>D23 · 01/13 周三 <strong>完善异常路径</strong><br>模拟超时、无效 JSON、空输入，页面给出可理解的错误，加入标明来源的离线回放。</span></label>
+<label class="task" id="item24"><input type="checkbox"><span>D24 · 01/14 周四 <strong>运行盲测</strong><br>对封存的 10 张卡各跑 A 和 B，保存 60 个位置，随机打乱并隐藏版本，另存映射。</span></label>
+<label class="task" id="item25"><input type="checkbox"><span>D25 · 01/15 周五 <strong>人工评审</strong><br>对照商品卡逐条判断事实与可用性，再解盲，统计两版结果和耗时。</span></label>
+<label class="task" id="item26"><input type="checkbox"><span>D26 · 01/16 周六 <strong>分析失败</strong><br>写一例修好、一例仍错、一例退步或持平，附原始输入输出，测试集不再调参。</span></label>
+<label class="task" id="item27"><input type="checkbox"><span>D27 · 01/17 周日 <strong>整理仓库</strong><br>补依赖、环境变量样例、运行命令和测试，确认密钥及私人数据未入库。</span></label>
+<label class="task" id="item28"><input type="checkbox"><span>D28 · 01/18 周一 <strong>彩排演示</strong><br>从干净环境重跑示例，录两分钟视频，展示正常、诱导和拒写三种情况。</span></label>
+<h3>作品交付</h3>
+<label class="task" id="item29"><input type="checkbox"><span>D29 · 01/19 周二 <strong>写博客</strong><br>沿原文补实验表、失败截图、局限与下一步，解释现在是否值得做 LoRA。</span></label>
+<label class="task" id="item30"><input type="checkbox"><span>D30 · 01/20 周三 <strong>验收发布包</strong><br>按 README 重跑测试和演示，整理本地 v1.0、报告与视频，用三分钟讲清取舍。</span></label>
+<h2>怎么判断真的有进步</h2>
+<p>A 和 B 均输出三条，每条形如 <code>{"text":"现磨低因，试试这一杯","fact_ids":["F1","F2"]}</code>。同样的商品、模型、参数、字数和输出格式，记录提示词版本。分别报告原始生成和过滤后结果，保留原始错误。引用编号正确也可能说错话。</p>
+<table>
+<tr><th> 测试集指标 </th><th> A </th><th> B </th></tr>
+<tr><td> 整份 JSON 可解析且结构正确的请求数 / 10 </td><td> </td><td> </td></tr>
+<tr><td> 含无依据事实的文案数 / 实际可读文案数 </td><td> </td><td> </td></tr>
+<tr><td> 过滤后可直接用的文案数 / 30 </td><td> </td><td> </td></tr>
+<tr><td> 请求耗时中位数（秒） </td><td> </td><td> </td></tr>
+</table>
+<p>可直接用须同时满足事实有据、引用对应、符合人群、自然通顺、最多 30 字且通过检查。缺失、拦截或重复的后续文案不计可用。分母为零时标为无法计算。盲评时先隐藏版本与规则判定，保留商品资料。10 张卡只支持描述本轮观察，避免把波动解释为稳定提升。即使 B 更差，能复现并说明原因也是合格成果。</p>
+<h2>交付自查</h2>
+<label class="task" id="item31"><input type="checkbox"><span>其他人按 README 能启动页面，并能在没有密钥时回放一组真实保存的结果。</span></label>
+<label class="task" id="item32"><input type="checkbox"><span>仓库有原理实验、虚构商品卡、版本化提示词、测试和评估脚本。</span></label>
+<label class="task" id="item33"><input type="checkbox"><span>报告列出分子分母、失败样例与局限，视频展示拦截理由及误判。</span></label>
+<label class="task" id="item34"><input type="checkbox"><span>博客能回答一个问题：要求模型引用商品事实，能减少它编造卖点的次数吗？</span></label>
+<p>按需回看<a href="/llm/">原笔记</a>，第一周查 Tokenizer 和 Transformer，第二周查模型评估，第三周对照广告文案生成器，最后再读 LoRA 实战判断是否有足够训练数据。</p>
+</article>
+<script>
+const boxes=[...document.querySelectorAll('.task input')], days=boxes.slice(0,30), link=document.querySelector('#resume');
+function update(){
+ const i=days.findIndex(b=>!b.checked), count=days.filter(b=>b.checked).length;
+ document.querySelector('progress').value=count;
+ link.href='#item'+(i<0?31:i+1);
+ link.textContent=count+'/30 已完成 · '+(i<0?'交付自查':'继续第 '+(i+1)+' 天 →');
+}
+function warn(){document.querySelector('#hint').textContent='浏览器未允许保存进度'}
+boxes.forEach((b,i)=>{
+ const key='llm30-20261222-'+i;
+ try{b.checked=localStorage.getItem(key)==='1'}catch{warn()}
+ b.onchange=()=>{update();try{localStorage.setItem(key,b.checked?'1':'0')}catch{warn()}};
+});
+update();
+</script></main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
