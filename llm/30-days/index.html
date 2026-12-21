@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>30 天实战 · 有据可查的广告文案助手 · Jack 的学习笔记</title><meta name="description" content="面向广告算法工程师的 LLM 学习路线与实践笔记">
+<title>30 天打卡 · 从 miniGPT 到广告文案助手 · Jack 的学习笔记</title><meta name="description" content="面向广告算法工程师的 LLM 学习路线与实践笔记">
 <meta name="author" content="JackLi (lzd1221)">
-<meta property="og:title" content="30 天实战 · 有据可查的广告文案助手">
+<meta property="og:title" content="30 天打卡 · 从 miniGPT 到广告文案助手">
 <meta property="og:description" content="面向广告算法工程师的 LLM 学习路线与实践笔记">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lzd1221.github.io/llm/30-days/">
@@ -38,8 +38,8 @@
   
 <main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
 <style>.task{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid #8192a433;cursor:pointer;scroll-margin-top:90px}.task input{width:18px;height:18px;flex:none;margin-top:5px;accent-color:#138674}.task:has(:checked){opacity:.62}.task:target{background:#36b59818}progress{accent-color:#138674;width:100%}</style>
-<a href="/llm/">← 大模型笔记</a> · <a href="LLM-30days.ics" download>下载日历</a> · <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/30-days.md">GitHub</a>
-<h1>30 天实战 · 有据可查的广告文案助手</h1>
+<a href="/llm/">← 大模型笔记</a> · <a href="https://lzd1221.github.io/llm/00-学习路线总览/">学习路线</a> · <a href="LLM-30days.ics" download>下载日历</a> · <a href="https://github.com/lzd1221/llm-learning-notes/blob/main/30-days.md">GitHub</a>
+<h1>30 天打卡 · 从 miniGPT 到广告文案助手</h1>
 <progress max="30" value="0"></progress><a href="#item1" id="resume">开始学习</a> · <small id="hint">进度仅保存在当前浏览器</small>
 <p>2026.12.22 — 2027.01.20 ｜ 每晚 20:30–21:30 ｜ Python + PyTorch 小实验 + 一个可用的对话模型 + Streamlit</p>
 <p>目标是让使用者看得出每条文案用了哪条商品事实，哪里仍要人判断。仅使用虚构商品。规则检查只辅助审稿，不代表法律审核或真实投放效果。无需训练大模型。调用 API 前先确认自己的预算，也可使用本地模型。</p>
@@ -49,14 +49,14 @@
 <blockquote> 给经常加班的人写 3 条咖啡广告，每条不超过 30 字。商品资料只有“现磨、低因、每袋 10 克”。希望突出晚上喝也能睡得好。</blockquote>
 <p>把输入、模型名和原始回答存入 day01.md。每个事实旁写上依据。比如“每袋 10 克”能直接核对，“零咖啡因”改变了原意，“喝完照样秒睡”没有依据。若三条都没犯错，手写一个反例测试自己的判断。最后只加一句“每个卖点必须能从资料直接推出”，再跑一次，记录变化。这是探索实验，正式对比从第 12 天开始。</p>
 <h2>每日清单</h2>
-<h3>原理小实验</h3>
+<h3>从字符到 miniGPT</h3>
 <label class="task" id="item1"><input type="checkbox"><span>D01 · 12/22 周二 <strong>先测自己</strong><br>用同一模型给虚构的低因咖啡写三条文案，保存原始结果，逐句圈出无依据承诺。</span></label>
-<label class="task" id="item2"><input type="checkbox"><span>D02 · 12/23 周三 <strong>拆开 Token</strong><br>用模型对应的 tokenizer 对比“低因”“零咖啡因”和英文，打印 ID、长度和解码结果。</span></label>
-<label class="task" id="item3"><input type="checkbox"><span>D03 · 12/24 周四 <strong>预测下一个词</strong><br>把一句文案的 token 错一位构造输入和标签，手算正确词概率 0.5 和 0.1 的负对数损失。</span></label>
-<label class="task" id="item4"><input type="checkbox"><span>D04 · 12/25 周五 <strong>手写注意力</strong><br>用 PyTorch 做三行二维 Q、K、V，打印缩放点积和 softmax 权重，检查每行和为 1。</span></label>
-<label class="task" id="item5"><input type="checkbox"><span>D05 · 12/26 周六 <strong>验证因果遮罩</strong><br>改最后一个 token，比较遮罩前后首位置输出，写一条断言证明遮罩阻断未来信息。</span></label>
-<label class="task" id="item6"><input type="checkbox"><span>D06 · 12/27 周日 <strong>观察采样</strong><br>固定一组 logits，用温度 0.3 和 1.2 各采样 100 次，画频数表，解释多样性变化。</span></label>
-<label class="task" id="item7"><input type="checkbox"><span>D07 · 12/28 周一 <strong>第一周复盘</strong><br>合上笔记画出输入到生成的路径，用一个例子解释为何高概率词也可能缺少事实依据。</span></label>
+<label class="task" id="item2"><input type="checkbox"><span>D02 · 12/23 周三 <strong>字符分词与标签</strong><br>新建 tiny_gpt.py，写十句短文案，按字符建立词表。验证编码能还原原句，用连续 9 个字符构造长度 8 的输入和右移一位的标签。</span></label>
+<label class="task" id="item3"><input type="checkbox"><span>D03 · 12/24 周四 <strong>从字向量到损失</strong><br>将字符和位置嵌入相加，维度取 32，用线性层预测词表。打印 [批量, 8, 词表大小]，用交叉熵计算损失，并手算一个位置的负对数概率。</span></label>
+<label class="task" id="item4"><input type="checkbox"><span>D04 · 12/25 周五 <strong>手写单头注意力</strong><br>从嵌入投影出 Q、K、V，计算 QK 转置除以 √32，按行做 softmax 再乘 V。断言权重每行和为 1，打印一个字关注的位置。</span></label>
+<label class="task" id="item5"><input type="checkbox"><span>D05 · 12/26 周六 <strong>让模型看不到未来</strong><br>在 softmax 前把严格上三角设成负无穷，加入残差、LayerNorm 和两层前馈网络。只改最后一个输入字，断言此前位置的 logits 不变。</span></label>
+<label class="task" id="item6"><input type="checkbox"><span>D06 · 12/27 周日 <strong>训练微型 GPT</strong><br>固定随机种子，先保存初始权重。用 AdamW 对一个小批次训练 100 步，记录第 0、10、100 步损失。若不下降，检查标签错位和梯度更新。</span></label>
+<label class="task" id="item7"><input type="checkbox"><span>D07 · 12/28 周一 <strong>让模型续写</strong><br>每次取最后 8 个字以内的上下文，从末位 logits 采样，循环生成 20 字。用相同开头对比训练前后、温度 0.3 和 1.2 的结果，解释记忆和事实核验的区别。</span></label>
 <h3>数据与基线</h3>
 <label class="task" id="item8"><input type="checkbox"><span>D08 · 12/29 周二 <strong>定义商品卡</strong><br>为咖啡、背包、台灯各写一张 JSON 卡，给每个事实编号，另列未知属性和诱导性要求。</span></label>
 <label class="task" id="item9"><input type="checkbox"><span>D09 · 12/30 周三 <strong>准备开发集</strong><br>扩到 10 张开发卡，覆盖数字、近义词、信息缺失和相互矛盾的要求，检查 ID 唯一。</span></label>
@@ -72,7 +72,7 @@
 <label class="task" id="item18"><input type="checkbox"><span>D18 · 01/08 周五 <strong>找规则盲点</strong><br>给“低因变无因”“防泼水变防水”等五组反例打标，记录哪些必须人工判断。</span></label>
 <label class="task" id="item19"><input type="checkbox"><span>D19 · 01/09 周六 <strong>处理冲突</strong><br>对缺失卖点或矛盾要求明确提示，允许只写已知事实，为信息完全缺失增加拒写测试。</span></label>
 <label class="task" id="item20"><input type="checkbox"><span>D20 · 01/10 周日 <strong>跑方案 B</strong><br>同模型同参数跑开发集，逐商品比较 A 与 B，单列因校验被拦下的条数。</span></label>
-<label class="task" id="item21"><input type="checkbox"><span>D21 · 01/11 周一 <strong>第三周复盘</strong><br>去掉先选事实步骤重跑最难的三张卡，检查改善来自提示还是过滤，冻结最终版本。</span></label>
+<label class="task" id="item21"><input type="checkbox"><span>D21 · 01/11 周一 <strong>分开测提示和过滤</strong><br>把同一校验器应用于 A、B 的已存输出，比较两版过滤前后的可用数和误拦数。保留一个反例并冻结最终版本。</span></label>
 <h3>演示与盲评</h3>
 <label class="task" id="item22"><input type="checkbox"><span>D22 · 01/12 周二 <strong>做演示页面</strong><br>用 Streamlit 加商品卡输入、三条候选、事实来源和风险提示，提供默认示例。</span></label>
 <label class="task" id="item23"><input type="checkbox"><span>D23 · 01/13 周三 <strong>完善异常路径</strong><br>模拟超时、无效 JSON、空输入，页面给出可理解的错误，加入标明来源的离线回放。</span></label>

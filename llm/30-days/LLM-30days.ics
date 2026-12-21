@@ -13,57 +13,69 @@ DESCRIPTION:用同一模型给虚构的低因咖啡写三条文案，保
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2026-12-23@study.local
-DTSTAMP:20261221T143501Z
+DTSTAMP:20261221T162126Z
 DTSTART:20261223T203000
 DTEND:20261223T213000
-SUMMARY:大模型 D02 · 拆开 Token
-DESCRIPTION:用模型对应的 tokenizer 对比“低因”“零咖啡因
- ”和英文，打印 ID、长度和解码结果
+SEQUENCE:1
+SUMMARY:大模型 D02 · 字符分词与标签
+DESCRIPTION:新建 tiny_gpt.py，写十句短文案，按字符建立词
+ 表。验证编码能还原原句，用连续 9 个字符构造长度 8
+  的输入和右移一位的标签
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2026-12-24@study.local
-DTSTAMP:20261221T143501Z
+DTSTAMP:20261221T162126Z
 DTSTART:20261224T203000
 DTEND:20261224T213000
-SUMMARY:大模型 D03 · 预测下一个词
-DESCRIPTION:把一句文案的 token 错一位构造输入和标签，手
- 算正确词概率 0.5 和 0.1 的负对数损失
+SEQUENCE:1
+SUMMARY:大模型 D03 · 从字向量到损失
+DESCRIPTION:将字符和位置嵌入相加，维度取 32，用线性层
+ 预测词表。打印 [批量, 8, 词表大小]，用交叉熵计算损
+ 失，并手算一个位置的负对数概率
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2026-12-25@study.local
-DTSTAMP:20261221T143501Z
+DTSTAMP:20261221T162126Z
 DTSTART:20261225T203000
 DTEND:20261225T213000
-SUMMARY:大模型 D04 · 手写注意力
-DESCRIPTION:用 PyTorch 做三行二维 Q、K、V，打印缩放点积和 
- softmax 权重，检查每行和为 1
+SEQUENCE:1
+SUMMARY:大模型 D04 · 手写单头注意力
+DESCRIPTION:从嵌入投影出 Q、K、V，计算 QK 转置除以 √32，
+ 按行做 softmax 再乘 V。断言权重每行和为 1，打印一个字
+ 关注的位置
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2026-12-26@study.local
-DTSTAMP:20261221T143501Z
+DTSTAMP:20261221T162126Z
 DTSTART:20261226T203000
 DTEND:20261226T213000
-SUMMARY:大模型 D05 · 验证因果遮罩
-DESCRIPTION:改最后一个 token，比较遮罩前后首位置输出，
- 写一条断言证明遮罩阻断未来信息
+SEQUENCE:1
+SUMMARY:大模型 D05 · 让模型看不到未来
+DESCRIPTION:在 softmax 前把严格上三角设成负无穷，加入残
+ 差、LayerNorm 和两层前馈网络。只改最后一个输入字，断
+ 言此前位置的 logits 不变
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2026-12-27@study.local
-DTSTAMP:20261221T143501Z
+DTSTAMP:20261221T162126Z
 DTSTART:20261227T203000
 DTEND:20261227T213000
-SUMMARY:大模型 D06 · 观察采样
-DESCRIPTION:固定一组 logits，用温度 0.3 和 1.2 各采样 100 次
- ，画频数表，解释多样性变化
+SEQUENCE:1
+SUMMARY:大模型 D06 · 训练微型 GPT
+DESCRIPTION:固定随机种子，先保存初始权重。用 AdamW 对一
+ 个小批次训练 100 步，记录第 0、10、100 步损失。若不下
+ 降，检查标签错位和梯度更新
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2026-12-28@study.local
-DTSTAMP:20261221T143501Z
+DTSTAMP:20261221T162126Z
 DTSTART:20261228T203000
 DTEND:20261228T213000
-SUMMARY:大模型 D07 · 第一周复盘
-DESCRIPTION:合上笔记画出输入到生成的路径，用一个例子
- 解释为何高概率词也可能缺少事实依据
+SEQUENCE:1
+SUMMARY:大模型 D07 · 让模型续写
+DESCRIPTION:每次取最后 8 个字以内的上下文，从末位 logits
+  采样，循环生成 20 字。用相同开头对比训练前后、温度
+  0.3 和 1.2 的结果，解释记忆和事实核验的区别
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2026-12-29@study.local
@@ -184,12 +196,14 @@ DESCRIPTION:同模型同参数跑开发集，逐商品比较 A 与 B，单
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2027-01-11@study.local
-DTSTAMP:20261221T143501Z
+DTSTAMP:20261221T162126Z
 DTSTART:20270111T203000
 DTEND:20270111T213000
-SUMMARY:大模型 D21 · 第三周复盘
-DESCRIPTION:去掉先选事实步骤重跑最难的三张卡，检查改
- 善来自提示还是过滤，冻结最终版本
+SEQUENCE:1
+SUMMARY:大模型 D21 · 分开测提示和过滤
+DESCRIPTION:把同一校验器应用于 A、B 的已存输出，比较两
+ 版过滤前后的可用数和误拦数。保留一个反例并冻结最
+ 终版本
 END:VEVENT
 BEGIN:VEVENT
 UID:llm30-2027-01-12@study.local
