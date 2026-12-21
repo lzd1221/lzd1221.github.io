@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 1 · 为什么模型会写出“我喜欢吃苹果手机”？ · Jack 的学习笔记</title><meta name="description" content="从 Bigram 的句末标记到 Embedding 梯度，手算一次语言模型如何学习。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="Day 1 · 为什么模型会写出“我喜欢吃苹果手机”？">
+<meta property="og:description" content="从 Bigram 的句末标记到 Embedding 梯度，手算一次语言模型如何学习。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/30-days/day01/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/llm/index.xml">
+
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+
+<main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
+<a href="/llm/30-days/#item1">← 每日打卡</a>
+<h1>Day 1 · 为什么模型会写出“我喜欢吃苹果手机”？</h1>
+<p>2026 年 12 月 22 日 · 大模型学习日记</p>
+<p>今天我写了一个按概率接字的小程序。最有意思的发现是，训练集里每句话都很通顺，程序却能拼出一句从没见过的怪话。顺着这句话，我从统计频数一路追到了 Embedding 的梯度。</p>
+<h2>01　先分清训练、预测和生成</h2>
+<p>把“我喜欢学习、我喜欢编程、我喜欢篮球、我热爱生活、我热爱中国”作为五条训练数据。这里人为规定一个汉字就是一个 Token。实际模型里，一个 Token 也可能对应半个词、一个词或更长的片段。</p>
+<p>训练时，Bigram 统计相邻字符对。预测时，只看最后一个字符，把它后面的计数除以总数。生成时，按这组概率抽一个字符，接回原文，再预测下一步。这种逐步使用已有输出的方式叫自回归生成。</p>
+<p><code>P(喜 | 我) = 3 / (3 + 2) = 0.6</code>，而 <code>P(热 | 我) = 0.4</code>。这是五句示例的结果。我后来把训练集扩到了七句，新增两句也以“我”开头，于是分母变成了 7，选到“喜”的概率降到了 3/7。改数据就能改变模型。</p>
+<h2>02　一个怪句子，两个独立的问题</h2>
+<p>只用下面两条数据重新训练，先不加结束标记。</p>
+<blockquote>我喜欢吃苹果<br>我喜欢用苹果手机</blockquote>
+<p>读到“欢”时，“吃”和“用”各占一半。读到“果”时，直觉上似乎一半应该停下，另一半应该接“手”。但第一句的“果”已经在句末，遍历相邻字符时根本没给它记一次“停止”。唯一记录是“果 → 手”，所以程序一定接“手”。</p>
+<p><strong>第一处修正是把停止也当成一个预测目标。</strong> 给每句话末尾追加一个独立的 EOS 标记。此时“果 → EOS”和“果 → 手”各一次。从“我”开始，生成“我喜欢吃苹果手机”的概率由 1/2 降到 1/2 × 1/2 = 1/4，怪句子依然可能出现。</p>
+<p><strong>第二处修正是给模型足够的上下文。</strong> 我一开始以为 Trigram 就够了，实际把窗口画出来才看清，N-gram 中的 N 包括要预测的那一个。</p>
+<div style="overflow:auto"><table>
+<tr><th>模型</th><th>第一句可见历史</th><th>第二句可见历史</th><th>能否区分</th></tr>
+<tr><td>Bigram</td><td>果</td><td>果</td><td>不能</td></tr>
+<tr><td>Trigram</td><td>苹果</td><td>苹果</td><td>不能</td></tr>
+<tr><td>4-gram</td><td>吃苹果</td><td>用苹果</td><td>能，在这两句上成立</td></tr>
+</table></div>
+<p>下面是可以单独运行的修正版。用列表追加 EOS，保证它只占一个位置。遇到训练中没见过的历史就停止。</p>
+<pre><code>from collections import Counter, defaultdict
+from random import Random
+
+texts = [&quot;我喜欢吃苹果&quot;, &quot;我喜欢用苹果手机&quot;]
+eos = &quot;&lt;EOS&gt;&quot;
+model = defaultdict(Counter)
+rng = Random(42)
+
+for text in texts:
+    tokens = list(text) + [eos]
+    for x, y in zip(tokens, tokens[1:]):
+        model[x][y] += 1
+
+def generate(start=&quot;我&quot;, limit=20):
+    result = start
+    for _ in range(limit):
+        counts = model.get(result[-1])
+        if not counts:
+            break
+        token = rng.choices(list(counts), weights=list(counts.values()))[0]
+        if token == eos:
+            break
+        result += token
+    return result
+
+assert model[&quot;果&quot;] == {&quot;手&quot;: 1, eos: 1}
+print(model[&quot;果&quot;])
+print([generate() for _ in range(8)])
+</code></pre>
+<h2>03　为什么不一直扩大窗口？</h2>
+<p>我最初猜想训练复杂度可能是平方级。要分开看三个数量。T 表示文本长度，N 表示窗口长度，V 表示词表大小。</p>
+<ul><li>计算量：长度 T 的文本有 T−N+1 个完整窗口。每次复制 N 个元素做键，朴素实现耗时 O(TN)。固定 N 时随文本长度线性增长。</li><li>存储量：理论上有 V^N 种组合。实际可以只存出现过的组合。</li><li>数据稀疏：把“我今天早上特别喜欢吃”中的“今天”换成“昨天”，长历史就可能一次也匹配不到。回退到短窗口能得到统计结果，却又可能丢掉关键线索。</li></ul>
+<h2>04　从新鞋的 CTR 理解参数共享</h2>
+<p>假设一双新鞋只有 10 次曝光。我会先看外观、价格、适用人群和鞋型。若它与已有的白色女款跑鞋很像，就可以利用其他跑鞋的曝光数据学到的规律。预测时还要看用户、广告位和素材，不能直接照搬另一双鞋的 CTR。</p>
+<p>这里有个容易忽略的条件。只给新鞋一个独立 ID，模型不会凭空知道它是白色跑鞋。需要输入共享属性或图片特征，模型才能借用在其他鞋上学到的信息。</p>
+<p>语言模型也会共享参数。“苹果很好吃”和“香蕉很好吃”都提供了预测后续词的训练信号。把文本错开一位，输入是前面的 Token，标签来自后面的 Token。这就是自监督学习，训练数据本身提供了标签。</p>
+<h2>05　Embedding 是怎么学出来的？</h2>
+<p>输入 Embedding 是一张形状为 V × d 的可训练参数表。词表有 10000 个 Token，每行 128 维，就有 128 万个参数。输入 ID 为 0，取第 0 行即可。这一步不要求归一化。经过 Transformer 后得到的隐藏向量才结合了当前上下文。</p>
+<p>先把问题简化成二分类。输入只有“苹果、香蕉、手机”，标签只有“好吃、昂贵”。为了看清每个数怎么变，固定分类器 W 为单位矩阵，只训练输入向量 e。这里的二维坐标直接对应两类分数，是人为设计的教学例子。</p>
+<pre><code>分数      z = W e
+概率      p = softmax(z)
+损失      L = −log p[正确类别]
+分数梯度  ∂L/∂z = p − y
+向量梯度  ∂L/∂e = Wᵀ(p − y)
+更新      e_new = e − η × ∂L/∂e
+</code></pre>
+<p>为什么是 p − y？设正确类别为 k，展开负对数得到 <code>L = −zₖ + log(Σⱼ exp(zⱼ))</code>。对第 i 个分数求导，第一项在 i=k 时贡献 −1，其他时候贡献 0。第二项贡献 softmax 的第 i 项 pᵢ。相加就是 pᵢ−yᵢ。</p>
+<p><strong>手算“苹果 → 好吃”。</strong> 初始 e = [0.2, 0.5]，预测概率约为 [0.4256, 0.5744]，标签 y = [1, 0]，损失约 0.8544。梯度为 [−0.5744, 0.5744]。学习率取 0.1，减去梯度的十分之一，得到 [0.2574, 0.4426]。再算一次，“好吃”的概率已升到约 0.454。</p>
+<div style="overflow:auto"><table>
+<tr><th>输入与目标</th><th>初始向量</th><th>梯度</th><th>更新一次后</th></tr>
+<tr><td>苹果 → 好吃</td><td>[0.2, 0.5]</td><td>[−0.5744, 0.5744]</td><td>[0.2574, 0.4426]</td></tr>
+<tr><td>香蕉 → 好吃</td><td>[0.1, 0.6]</td><td>[−0.6225, 0.6225]</td><td>[0.1622, 0.5378]</td></tr>
+<tr><td>手机 → 昂贵</td><td>[0.4, 0.3]</td><td>[0.5250, −0.5250]</td><td>[0.3475, 0.3525]</td></tr>
+</table></div>
+<p>参数是保存下来的数，梯度描述损失对这些数的敏感程度。优化器决定怎么改参数。即使预测类别已经正确，只要正确类别的概率还小于 1，交叉熵仍可提供学习信号。</p>
+<h3>用 PyTorch 复现手算</h3>
+<pre><code>import torch
+from torch import nn
+
+emb = nn.Embedding(3, 2)
+with torch.no_grad():
+    emb.weight.copy_(torch.tensor([[.2, .5], [.1, .6], [.4, .3]]))
+
+x = torch.tensor([0, 1, 2])
+y = torch.tensor([0, 0, 1])
+loss_fn = nn.CrossEntropyLoss(reduction=&quot;sum&quot;)
+opt = torch.optim.SGD(emb.parameters(), lr=.1)
+
+for step in range(101):
+    opt.zero_grad()                 # 清除上轮梯度
+    logits = emb(x)                 # 固定 W = I
+    loss = loss_fn(logits, y)       # 直接传入分数
+    loss.backward()                 # 计算梯度
+    if step in (0, 1, 10, 50, 100):
+        print(step, loss.item(), emb.weight.detach(), emb.weight.grad)
+    if step &lt; 100:
+        opt.step()                  # 更新参数
+</code></pre>
+<p>使用 sum 是为了让每行梯度与手算一致。程序打印的是三条样本的总损失，0.8544 只是第一条的损失。把标签改成 [0, 1, 1] 并从头运行，可以观察香蕉的更新方向怎样改变。</p>
+<h2>06　相似的上下文，一定带来相似的向量吗？</h2>
+<p><strong>先看输入端。</strong> “苹果 → 好吃”和“香蕉 → 好吃”的标签相同。共享同一个 W 时，两个梯度之差为 Wᵀ(p₁−p₂)。如果预测分布也接近，梯度就可能很相似。但两个点朝同一方向走，距离未必缩短。这个小实验中它们确实靠近了，不能由此推断所有模型都会如此。</p>
+<p><strong>再看输出端。</strong> “我喜欢吃 → 苹果”和“我喜欢吃 → 香蕉”有同一个前缀，正确标签却不同。类似双塔召回，模型用上下文向量 h 和每个候选词的输出向量 wᵢ 做内积打分。两条样本让模型有机会学会给两个词都分配概率。它们在单条样本上的梯度并不相同。部分模型还会让输入表和输出层共享权重。</p>
+<p>这就是今天对分布假说的理解。词在大量语境中的用法提供了语义线索。相似的用法可能带来相似的表示，也可能只是说明两个词常出现在同一话题里。</p>
+<h2>07　最后一个问题：苹果是水果还是品牌？</h2>
+<blockquote>我今天吃了一个苹果。<br>我今天买了一部苹果手机。</blockquote>
+<p>假设“苹果”是同一个 Token，两次查表取到的向量完全相同。我想到的关键线索是“吃了一个”和“买了一部”。它们在“苹果”之前，因果自注意力可以利用它们，让同一个词在两句话中形成不同的隐藏向量。</p>
+<p>这里要区分阅读整句和逐步生成。GPT 处理到“苹果”这个位置时，还看不见后面的“手机”，也不能提前知道后面没有“树”。读到“手机”以后，后续位置才能利用完整的“苹果手机”来判断含义。前文提供的是线索，模型仍可能猜错。</p>
+<p><strong>留给明天的问题</strong>　把“我喜欢吃苹果”编码成数字后，怎样只用一段文本就构造出多组“前文 → 下一个字”的训练样本？</p>
+<p><a href="https://lzd1221.github.io/llm/30-days/#item1">返回 30 天打卡</a> · <a href="https://lzd1221.github.io/llm/30-days/#item2">第 2 天 · 字符分词与标签</a></p></article></main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
