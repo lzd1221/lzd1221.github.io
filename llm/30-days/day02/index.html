@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 2 · 从「篮球运动鞋」到 GPT 的训练样本 · Jack 的学习笔记</title><meta name="description" content="用纯 Python 写 BPE 和训练采样，推导因果掩码、单步解码和 KV Cache。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="Day 2 · 从「篮球运动鞋」到 GPT 的训练样本">
+<meta property="og:description" content="用纯 Python 写 BPE 和训练采样，推导因果掩码、单步解码和 KV Cache。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/30-days/day02/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/llm/index.xml">
+
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+
+<main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
+<a href="/llm/30-days/#item2">← 每日打卡</a>
+<h1>Day 2 · 从「篮球运动鞋」到 GPT 的训练样本</h1>
+<p>2026 年 12 月 23 日 · 大模型学习日记</p>
+<p>今天我写了两个纯 Python 程序。第一个把训练语料里从未出现过的「篮球运动鞋」编码成 [5, 14]，又完整地还原成原文。第二个从一串数字中采样，给每个位置配上下一个 Token 作为答案。</p>
+<p>最容易混淆的两个问题，都可以靠数一数来解决。合并两次后，语料里只剩 6 种符号，为什么词表里却有 10 个？看过 5 个 Token，为什么解码时只计算 1 行注意力分数？</p>
+<h2>01　先分清分词器与 Embedding</h2>
+<p>Tokenizer 把文字切成符号，再查表得到整数 ID。Embedding 层按 ID 取出可训练的向量。ID 只是编号，数字越近不代表含义越近。标准 BPE 的合并规则靠统计学习，训练语言模型时通常保持固定。</p>
+<div style="overflow:auto"><table>
+<tr><th>切分方式</th><th>人工智能</th><th>主要取舍</th></tr>
+<tr><td>字符</td><td>人 / 工 / 智 / 能</td><td>规则简单，序列可能更长</td></tr>
+<tr><td>整词</td><td>人工智能</td><td>序列较短，新词可能没有对应 ID</td></tr>
+<tr><td>子词示例</td><td>人工 / 智能</td><td>常见组合可以合并，罕见组合可拆开</td></tr>
+</table></div>
+<p>词表有 V 行，每行 d 个数，Embedding 参数量就是 V × d。50,000 × 512 = 2,560 万个参数，FP32 权重约占 102.4 MB。词表越大，稠密输出层每个位置要打分的候选也越多。反过来，如果切得太细，序列长度 L 翻倍，标准全注意力的分数矩阵元素数就会变成四倍。</p>
+<p>昨天的梯度下降也有一个符号值得记住。普通 SGD 用参数减去学习率乘梯度，所以 [0.2, 0.5] − 0.1 × [−0.3, 0.6] = [0.23, 0.44]。</p>
+<h2>02　手算 BPE：为什么 6 和 10 都有意义？</h2>
+<p>语料由运动鞋 10 次、运动服 6 次、篮球鞋 8 次、篮球服 4 次、跑步鞋 5 次组成。共 33 个词，每个词最初有 3 个字符。只在词内统计相邻对，每个词按出现次数加权。</p>
+<p>第一轮，“运 + 动”出现 10 + 6 = 16 次。合并后重新统计，第二轮“篮 + 球”出现 8 + 4 = 12 次。每次替换两个相邻符号，序列就短一个位置。</p>
+<div style="overflow:auto"><table>
+<tr><th>阶段</th><th>累计词表大小</th><th>语料中实际用到的种类</th><th>Token 总数</th></tr>
+<tr><td>按字切分</td><td>8</td><td>8</td><td>99</td></tr>
+<tr><td>合并“运动”</td><td>9</td><td>7</td><td>83</td></tr>
+<tr><td>再合并“篮球”</td><td>10</td><td>6</td><td>71</td></tr>
+<tr><td>合并到无法继续</td><td>16</td><td>5</td><td>33</td></tr>
+</table></div>
+<p>两轮后实际出现的是运动、篮球、鞋、服、跑、步。我最初数出 6，漏掉了词表仍然保留的运、动、篮、球。正因为这些字还在，新组合“跑动”才可以编码。</p>
+<h3>同一句话，换一套合并规则会怎样？</h3>
+<ul><li>前两条规则把「篮球运动鞋」切成 [篮球][运动][鞋]。</li><li>第三条规则把“运动 + 鞋”合并。应用全部八条规则后得到 [篮球][运动鞋]。</li><li>完整词表按 sorted(vocab) 编号后得到 [5, 14]。保存模型时要一并保存 ID 映射和有序规则，否则已有的 Embedding 可能对应到错误的词。</li></ul>
+<p>编码新文本时直接按训练顺序重放规则。即使输入里“运动”只出现一次，也不用重新统计频率。这里的 decode 是用 ID 查回文本，和后文逐个生成 Token 的 Decode 含义不同。</p>
+<h2>03　写代码时踩过的坑</h2>
+<div style="overflow:auto"><table>
+<tr><th>现象</th><th>原因和修正</th></tr>
+<tr><td>拆包时报 too many values to unpack</td><td>直接遍历字典只得到键，用 words.items() 同时取键和频数</td></tr>
+<tr><td>合并“运动”后丢了“鞋”</td><td>每个词从 i = 0 开始，外层遍历到末尾，只有匹配两个符号时才检查 i + 1</td></tr>
+<tr><td>合并后词表仍只有 8 项</td><td>更新语料之外，还要把新符号加入 vocab</td></tr>
+<tr><td>设置 10 轮时 max() 报错</td><td>第 8 轮后已无相邻对，统计结果为空就提前停止</td></tr>
+<tr><td>训练能跑，编码却无法下标访问</td><td>merges.append({best_pair}) 存入了集合，改成 merges.append(best_pair) 保留元组</td></tr>
+</table></div>
+<p>11 组往返测试通过，包括空字符串、单字、重复词和未见过的组合。范围也要说清楚：输入“新篮球鞋”会因词表缺少“新”触发 KeyError，无效 ID 999 同样会报错。用未知标记可以继续处理，但会丢失原字。若以全部 256 个字节为基础词表，保留原始字节，就能表达任意 UTF-8 文本。今天实现的是字符级起步的简化 BPE。</p>
+<p><a href="day02_bpe.py">BPE 练习代码</a></p>
+<h2>04　用五个数字造出四道预测题</h2>
+<p>拿一段连续的 Token ID，将最后一个去掉得到 X，将第一个去掉得到 Y。每一列都是一道预测题。</p>
+<pre style="overflow:auto"><code>原文 ID    10    23    15     8    34
+输入 X     10    23    15     8
+标签 Y     23    15     8    34
+</code></pre>
+<p>例如第三个位置可见 [10, 23, 15]，目标是 8。虽然 8 也出现在 X 的第四列，第三个位置不能看它。</p>
+<pre style="overflow:auto"><code>import random
+
+def get_batch(tokens, block_size, batch_size):
+    X, Y = [], []
+    for _ in range(batch_size):
+        start = random.randint(0, len(tokens) - block_size - 1)
+        end = start + block_size
+        X.append(tokens[start:end])
+        Y.append(tokens[start + 1:end + 1])
+    return X, Y
+</code></pre>
+<p>randint 包含右端点。100 个 Token、窗口长 10，最大起点是 89。最后一个 X 用下标 89 到 98，Y 用 90 到 99。若起点选 90，最后一个标签就越界了。窗口长 T 至少要准备 T + 1 个 Token。</p>
+<p>我检查了每批的行数、每行长度和 x[1:] == y[:-1]，还单独测了最大起点与刚够一个窗口的情况。样本允许重叠，但太多重叠会重复计算相似内容。应先按来源划分训练集和验证集，再在各自内部采样。</p>
+<p><a href="day02_dataset.py">采样练习与断言</a></p>
+<h2>05　训练时看到整句话，为什么不能偷看答案？</h2>
+<p>训练时真实前缀已知，这叫 Teacher Forcing。只要用因果掩码约束每一行能读到的位置，就能同时计算多行。位置编码帮助表示顺序，掩码决定可见范围。两者解决的问题不同。</p>
+<pre style="overflow:auto"><code>输入       我   喜   欢   苹
+我         ✓    ·    ·    ·     → 喜
+喜         ✓    ✓    ·    ·     → 欢
+欢         ✓    ✓    ✓    ·     → 苹
+苹         ✓    ✓    ✓    ✓     → 果
+</code></pre>
+<p>计算时在 softmax 前把未来位置的分数设成负无穷。直接填 0 仍会得到 exp(0) = 1，无法消除权重。同一层的每行都能从上一层的表示得到所需的 Q、K、V，不必等待本层前一行的输出。不同网络层仍要依次计算。</p>
+<p>如果一批有 32 行，每行 1024 个位置，所有位置都参与损失，就能同时得到 32,768 个预测任务。生成时下一步的输入取决于这一步选出的词，标准自回归生成因此要逐步进行。</p>
+<h2>06　为什么第五个位置只算 1 × 5？</h2>
+<p>用户输入“我喜欢学”时，Prefill 一次处理四个位置，保存每层的 Key 和 Value，并预测“习”。接下来把“习”送进模型，预测第六个 Token。此时只需要第五个位置的新 Query。</p>
+<pre style="overflow:auto"><code>单头维度 128，省略批次和头数
+
+Q₅ [1,128] × Kᵀ [128,5]  →  分数 [1,5]
+缩放并做 softmax           →  权重 [1,5]
+权重 [1,5] × V [5,128]   →  输出 [1,128]
+</code></pre>
+<p>我最初回答 5 × 5。后来发现只要数一数，行数等于这次提问的 Query 数，列数等于可供匹配的 Key 数。历史 Query 不参与新一行的计算，所以缓存 K 和 V 就够了。对只有有效历史和当前位置的单 Token 解码，无未来位置需要遮挡。填充位置或无效缓存仍要排除。</p>
+<h3>KV Cache 公式里的两个 2</h3>
+<p><code>字节数 = 2 × 批大小 × 缓存长度 × 层数 × KV 头数 × 每头维度 × 每个数的字节数</code></p>
+<p>开头的 2 表示 K 和 V 各一份，结尾的 2 来自 FP16 每个数占 2 字节。一个头若有 128 维，每层每个 Token 就占 2 × 128 × 2 = 512 字节。</p>
+<div style="overflow:auto"><table>
+<tr><th>32 个 Query 头，32 层，单条 8192 Token，FP16</th><th>KV 头数</th><th>KV 缓存</th></tr>
+<tr><td>MHA · 每头独立</td><td>32</td><td>4 GiB</td></tr>
+<tr><td>GQA · 每 4 个 Query 头共享一组 KV</td><td>8</td><td>1 GiB</td></tr>
+<tr><td>MQA · 所有 Query 头共享</td><td>1</td><td>128 MiB</td></tr>
+</table></div>
+<p>共享能减少缓存和读取量，也限制了不同头独立学习 K、V 投影的自由度。表中只计算缓存数据，不包含权重和额外开销。</p>
+<h2>07　明天从一个二维列表开始</h2>
+<p>今天用纯 Python 跑通了分词和采样。明天先把 3 行、每行 4 个 ID 的列表变成 PyTorch 张量，观察 shape、dtype 和索引，再看查表后为什么多出一维。第一步只要能解释 [3, 4] 里的两个数字各指什么。</p>
+<p><a href="https://lzd1221.github.io/llm/30-days/day01/">前一天 · Bigram 与 Embedding</a> · <a href="https://lzd1221.github.io/llm/30-days/#item2">回到学习清单</a></p></article></main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
