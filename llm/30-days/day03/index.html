@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 3 · 从 Tensor 到多头注意力：形状对了，为什么还会算错？ · Jack 的学习笔记</title><meta name="description" content="从 PyTorch 索引和步长到多头注意力，追踪同形状张量中的错位，验证因果掩码并推导 54 MiB。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="Day 3 · 从 Tensor 到多头注意力：形状对了，为什么还会算错？">
+<meta property="og:description" content="从 PyTorch 索引和步长到多头注意力，追踪同形状张量中的错位，验证因果掩码并推导 54 MiB。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/30-days/day03/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/llm/index.xml">
+
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+
+<main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
+<a href="/llm/30-days/#item3">← 每日打卡</a>
+<h1>Day 3 · 从 Tensor 到多头注意力：形状对了，为什么还会算错？</h1>
+<p>2026 年 12 月 24 日 · 大模型学习日记</p>
+<p>今天开始前，我给自己的 PyTorch 基础选了 A 档，基本没用过。第一道练习只是把昨天的三行列表变成张量。到最后，我能算出 12 层注意力的 FP16 权重占 54 MiB。中间最关键的一步，是我问了一个看起来可以省两行代码的问题。</p>
+<blockquote>
+<p>为什么 Q 和 K 都要先转置，再计算？直接算不行吗？</p>
+</blockquote>
+<p>直接算确实能运行。可我本来想比较“我、喜、欢”三个位置，最后却在比较同一个字的两个注意力头。更麻烦的是，有时候两种写法连输出形状都一样。今天所有的索引、步长和矩阵乘法练习，最后都落在了怎样发现这个错误上。</p>
+<p><a href="https://lzd1221.github.io/llm/30-days/day02/">前一天 · 分词与训练样本</a> · <a href="day03_tensor.py">下载今天的 PyTorch 练习</a></p>
+<nav aria-label="文章目录"><strong>复习目录</strong><ol><li><a href="#part1">昨天的一批数字，今天怎么读？</a></li><li><a href="#part2">八道索引题：只有一个数，为什么形状是空的？</a></li><li><a href="#part3">reshape 的 −1 到底代表多少？</a></li><li><a href="#part4">写入 b，为什么 a 也跟着变了？</a></li><li><a href="#part5">转置以后，究竟是数据动了还是坐标动了？</a></li><li><a href="#part6">形状完全一样的两个张量，究竟错在哪个数字？</a></li><li><a href="#part7">为什么 Q、K 都要转置，K 还要再转一次？</a></li><li><a href="#part8">多头的收益在哪里？先数乘法，再看权重</a></li><li><a href="#part9">我说“分别计算再加起来”，到底差了哪一步？</a></li><li><a href="#part10">把九步前向传播和最后五道题串起来</a></li></ol></nav>
+<h2 id="part1" style="scroll-margin-top:90px">01　昨天的一批数字，今天怎么读？</h2>
+<p>昨天 get_batch 采样时，每一行是一段文本，标签向右错开一个位置。今天先把同一组数据放入 PyTorch。环境是 Python 3.11、PyTorch 2.16.0 CPU 版，实验不需要显卡。</p>
+<pre style="overflow-x:auto"><code class="language-python">import torch
+
+x = torch.tensor([[67, 89, 32, 14],
+                  [23, 15,  8, 34],
+                  [10, 23, 15,  8]])
+y = torch.tensor([[89, 32, 14, 65],
+                  [15,  8, 34, 56],
+                  [23, 15,  8, 34]])
+
+print(x.shape, x.ndim, x.dtype, x.device)
+print(x.numel(), x.element_size())
+assert torch.equal(x[:, 1:], y[:, :-1])
+</code></pre>
+<p>结果是 torch.Size([3, 4])、2、torch.int64、cpu。形状里有两个轴，分别是样本数 B = 3 和序列长度 T = 4。总共 3 × 4 = 12 个整数，每个占 8 字节，逻辑数据量为 96 字节，不含对象本身的开销。</p>
+<p>我试着用一句话解释最后一行：“一个是不要第一列，一个是不要最后一列，元素是一一对应的。”把冒号看作保留该轴的全部位置，切片就容易读了。</p>
+<pre style="overflow-x:auto"><code class="language-text">x[:, 1:]                  y[:, :-1]
+89  32  14                89  32  14
+15   8  34                15   8  34
+23  15   8                23  15   8
+</code></pre>
+<p>这条断言只验证重叠部分。沿用昨天的例子，把 y 第一行最后的 65 改成 999，它依然会通过。要验证最后一个目标，还得回到原始序列。</p>
+<h3>同一个符号，在列表和 Tensor 上含义不同</h3>
+<p>对于 a = [1,2,3] 和 b = [4,5,6]，Python 列表的 a + b 会把两排数字接起来。转换为 Tensor 后，a + b 得到 [5,7,9]，a * b 得到 [4,10,18]，a @ b 则把三个乘积求和，得到 32。后面每一对 Query 和 Key 的匹配分数，都会用到这样的点积。</p>
+<h2 id="part2" style="scroll-margin-top:90px">02　八道索引题：只有一个数，为什么形状是空的？</h2>
+<p>我用连续整数模拟 Transformer 输出。这样不光能看形状，还能追踪每个数原来在哪。这里的 5 只是为了演示向量维度，里面放的是编号，尚未训练 Embedding。</p>
+<pre style="overflow-x:auto"><code class="language-python">z = torch.arange(60).reshape(3, 4, 5)
+</code></pre>
+<p>把三个轴读成“第几条样本、第几个 Token、向量的第几个分量”。八题中我答对七题，错在三个轴都用整数索引的那道。</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>表达式</th>
+<th>取到的内容</th>
+<th>实测形状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>z[0]</code></td>
+<td>第一条样本的所有向量</td>
+<td>[4,5]</td>
+</tr>
+<tr>
+<td><code>z[:, 0]</code></td>
+<td>每条样本的首个向量</td>
+<td>[3,5]</td>
+</tr>
+<tr>
+<td><code>z[:, :, 0]</code></td>
+<td>每个向量的首个分量</td>
+<td>[3,4]</td>
+</tr>
+<tr>
+<td><code>z[0, 1, 2]</code></td>
+<td>数值 7</td>
+<td>[]</td>
+</tr>
+<tr>
+<td><code>z[:, -1, :]</code></td>
+<td>每条样本的末尾向量</td>
+<td>[3,5]</td>
+</tr>
+<tr>
+<td><code>z[:, -1:, :]</code></td>
+<td>同样的值，保留位置轴</td>
+<td>[3,1,5]</td>
+</tr>
+<tr>
+<td><code>z[0:2, 1:3, :]</code></td>
+<td>前两条样本的第 2、3 个位置</td>
+<td>[2,2,5]</td>
+</tr>
+<tr>
+<td><code>z[:, :, :2]</code></td>
+<td>每个向量的前两个分量</td>
+<td>[3,4,2]</td>
+</tr>
+</tbody>
+</table></div>
+<p>我原先填 [1]，因为确实只取出了一个数。沿着索引逐步往下走就知道错在哪了。</p>
+<pre style="overflow-x:auto"><code class="language-text">z               [3,4,5]
+z[0]              [4,5]
+z[0,1]              [5]   → [5,6,7,8,9]
+z[0,1,2]             []   → tensor(7)
+z[0,1,2:3]          [1]   → tensor([7])
+</code></pre>
+<p>整数索引消去一个轴，切片保留这个轴。最后两项的 numel() 都是 1，但 ndim 分别为 0 和 1。后面遇到标量损失也要记得，loss 仍是 Tensor，loss.item() 返回 Python 数值。记录日志可以用后者，需要反向传播时要保留原来的 loss。</p>
+<h3>把这条规则带到生成代码中</h3>
+<p>假设隐藏状态 h 的形状为 [32,1024,768]。h[0] 得到 [1024,768]。h[:, :512, :] 取出每条样本的前 512 个位置，形状是 [32,512,768]。如果每条输入的最后一列都是有效 Token，生成下一步只需把末尾表示送入输出层。</p>
+<ul>
+<li>h[:, -1, :] 得到 [32,768]。</li>
+<li>h[:, -1:, :] 得到 [32,1,768]，下游仍然可以沿用三轴接口。</li>
+</ul>
+<p>如果右侧有填充，最后一列可能是填充位置，得按每条样本的有效长度取值。</p>
+<h2 id="part3" style="scroll-margin-top:90px">03　reshape 的 −1 到底代表多少？</h2>
+<p>在切片里 −1 可以指最后一个位置，在 reshape 里它要求 PyTorch 根据总元素数推导一个轴的大小。我第三题把 −1 原样抄进了结果里。实际执行后，形状里已经没有未知数了。</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>对 120 个连续整数做变形</th>
+<th>推导</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reshape(12, −1)</td>
+<td>120 ÷ 12</td>
+<td>[12,10]</td>
+</tr>
+<tr>
+<td>reshape(−1, 5, 4)</td>
+<td>120 ÷ 20</td>
+<td>[6,5,4]</td>
+</tr>
+<tr>
+<td>reshape(2, 3, 4, −1)</td>
+<td>120 ÷ 24</td>
+<td>[2,3,4,5]</td>
+</tr>
+<tr>
+<td>reshape(7, −1)</td>
+<td>120 不能被 7 整除</td>
+<td>报错</td>
+</tr>
+<tr>
+<td>reshape(−1, −1)</td>
+<td>两个未知数无法唯一确定</td>
+<td>报错</td>
+</tr>
+</tbody>
+</table></div>
+<h3>第一次拆头时，我把“一个头多宽”和“一个头有多大”混了</h3>
+<p>给定 Q 的形状 [32,1024,768]，拆为 12 个头。我答“每头 [32,1024,64]”。这个形状描述的是从整个批次取出一个头。若问每个位置的单头向量有多宽，答案是 D = 768 ÷ 12 = 64。</p>
+<pre style="overflow-x:auto"><code class="language-python">Q = torch.empty(32, 1024, 768, dtype=torch.float16)
+Q_heads = Q.reshape(32, 1024, 12, -1)
+one_head = Q_heads[:, :, 0, :]
+for t in (Q, Q_heads, one_head):
+    print(t.shape, t.numel(), t.nbytes / 2**20)
+</code></pre>
+<p>这里用 empty 只看布局，不读取没有初始化的数值。我原本写对了公式，却口算成 384 MiB。这次把每一步的单位都写出来。</p>
+<pre style="overflow-x:auto"><code class="language-text">32 × 1024 × 768                 = 25,165,824 个元素
+25,165,824 × 2 Byte             = 50,331,648 Byte
+50,331,648 ÷ 1024 ÷ 1024        = 48 MiB
+32 × 1024 × 12 × 64 × 2 Byte    = 同样的 48 MiB
+32 × 1024 × 64 × 2 Byte         = 单头逻辑大小 4 MiB
+</code></pre>
+<p>这三个张量在本次实验中共享底层存储。不能把 48、48、4 加起来说占了 100 MiB。反过来，只保留这个 4 MiB 的视图也可能让整块 48 MiB 的原始存储继续存在。这里是在 CPU 上计算字节数，没有测 GPU 峰值显存。</p>
+<h2 id="part4" style="scroll-margin-top:90px">04　写入 b，为什么 a 也跟着变了？</h2>
+<pre style="overflow-x:auto"><code class="language-python">a = torch.arange(12).reshape(3, 4)
+b = a.reshape(2, 6)
+b[0, 0] = 999
+print(a[0, 0])  # tensor(999)
+</code></pre>
+<p>我猜到了它们共用内存。接着问“把 b[1,2] 改成 888，a 的哪个位置跟着变？”我算对偏移量 8，却回答了 a[1,4]。</p>
+<pre style="overflow-x:auto"><code class="language-text">a，形状 [3,4]                  b，形状 [2,6]
+999   1   2   3                999   1   2   3   4   5
+  4   5   6   7                  6   7  [8]  9  10  11
+ [8]  9  10  11
+</code></pre>
+<p>我把“偏移公式算得通”当成了“坐标合法”。a 只有四列，列号最大是 3。写成 a[1,4] 会越界。对这块从零开始的连续矩阵，偏移量 8 整除行宽 4 得行号 2，余数 0 是列号。所以 b[1,2] 对应 a[2,0]。</p>
+<h3>四个描述张量的信息</h3>
+<ul>
+<li>Storage 是底层存放数据的空间。</li>
+<li>Shape 记录每个轴的长度。</li>
+<li>Stride 记录索引沿某个轴增加 1 时，底层要跨过多少个元素，单位不是字节。</li>
+<li>storage_offset() 是第一个逻辑元素相对底层存储起点的偏移，同样以元素计。</li>
+</ul>
+<pre style="overflow-x:auto"><code class="language-text">偏移 = storage_offset + Σ(下标 × 对应步长)
+b[1,2]   0 + 1 × 6 + 2 × 1 = 8
+a[2,0]   0 + 2 × 4 + 0 × 1 = 8
+a[2,1]   0 + 2 × 4 + 1 × 1 = 9
+</code></pre>
+<p>对连续的 [2,3,4] 张量，跨一列走 1，跨一行走 4，跨一整块走 3 × 4 = 12，步长就是 (12,4,1)。把右边所有维度相乘这个办法只适合推导普通的默认连续布局。</p>
+<p>data_ptr() 指向张量的第一个元素。比如 a[1:] 与 a 共享存储，前者却从第二行开始，首地址不同。检查这类非空张量的底层存储时，可以比较 untyped_storage().data_ptr()，再单独看各自的偏移。</p>
+<h2 id="part5" style="scroll-margin-top:90px">05　转置以后，究竟是数据动了还是坐标动了？</h2>
+<p>我预测 c = a.transpose(0, 1) 的形状为 [4,3]、步长为 (3,1)，又说它不拷贝且不连续。这里有个矛盾，(3,1) 恰好是 [4,3] 的默认连续步长。用一份全新的 0 到 11 来看。</p>
+<pre style="overflow-x:auto"><code class="language-text">a                         c = a.transpose(0,1)
+0  1  2  3                0  4   8
+4  5  6  7                1  5   9
+8  9 10 11                2  6  10
+                          3  7  11
+</code></pre>
+<p>在 c 里，沿第 0 轴从 0 到 1，底层只跨一个元素。沿第 1 轴从 0 到 4，反而跨了四个元素。转置交换了两个轴的长度和步长，底层顺序没变。</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>张量</th>
+<th>形状</th>
+<th>步长</th>
+<th>默认连续</th>
+<th>与 a 共享存储</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a</td>
+<td>[3,4]</td>
+<td>(4,1)</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>c = a.transpose(0,1)</td>
+<td>[4,3]</td>
+<td>(1,4)</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>d = c.contiguous()</td>
+<td>[4,3]</td>
+<td>(3,1)</td>
+<td>是</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<p>我预测的步长其实属于 d。它按照 c 的逻辑读取顺序，把元素依次存成 0、4、8、1、5、9、2、6、10、3、7、11。若输入原本已满足指定的连续布局，contiguous() 可以直接返回原张量。</p>
+<h3>为什么 c.view(12) 失败？</h3>
+<p>按行读 c，底层偏移从 0 跳到 4，再到 8，接下来却要回到 1。一个一维视图只有一个固定步长，没法同时表达 +4 和 −7。这比背诵“转置后要加 contiguous”更容易记住。</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>这次会发生什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>c.view(12)</td>
+<td>现有步长无法表示这个形状，报错</td>
+</tr>
+<tr>
+<td>c.reshape(12)</td>
+<td>必要时复制，本例复制后得到一维结果</td>
+</tr>
+<tr>
+<td>c.contiguous().view(12)</td>
+<td>先排成连续布局，再创建一维视图</td>
+</tr>
+<tr>
+<td>a.permute(1,0)</td>
+<td>重新指定两个轴的顺序，效果与这里的转置相同</td>
+</tr>
+</tbody>
+</table></div>
+<p>view 需要目标形状与当前步长兼容。有些不连续的切片仍然可以 view。reshape 允许在无法创建视图时复制，所以不应依赖它一定共享存储。</p>
+<h2 id="part6" style="scroll-margin-top:90px">06　形状完全一样的两个张量，究竟错在哪个数字？</h2>
+<p>下一轮我把四个张量的形状、步长、连续性和存储共享都推对了。这里把 8 个通道拆成 2 个头，每头 4 维。用 arange 让每个数据位置都有独一无二的编号。</p>
+<pre style="overflow-x:auto"><code class="language-python">x = torch.arange(48).reshape(2, 3, 8)
+q = x.view(2, 3, 2, 4)
+q_t = q.transpose(1, 2)
+q_c = q_t.contiguous()
+</code></pre>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>张量</th>
+<th>Shape</th>
+<th>Stride</th>
+<th>连续</th>
+<th>和 x 共享存储</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x</td>
+<td>[2,3,8]</td>
+<td>(24,8,1)</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>q</td>
+<td>[2,3,2,4]</td>
+<td>(24,8,4,1)</td>
+<td>是</td>
+<td>是</td>
+</tr>
+<tr>
+<td>q_t</td>
+<td>[2,2,3,4]</td>
+<td>(24,4,8,1)</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>q_c</td>
+<td>[2,2,3,4]</td>
+<td>(24,12,4,1)</td>
+<td>是</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<p>接下来比较两个形状都为 [2,2,3,4] 的结果。我知道“转置会改变顺序”，但还得指出变的是哪一个坐标。</p>
+<pre style="overflow-x:auto"><code class="language-python">q1 = x.view(2, 3, 2, 4).transpose(1, 2)
+q2 = x.reshape(2, 2, 3, 4)
+print(q1[0, 0])
+print(q2[0, 0])
+</code></pre>
+<pre style="overflow-x:auto"><code class="language-text">q1 中样本 0 的头 0          q2 中样本 0 的所谓头 0
+ 0   1   2   3              0   1   2   3
+ 8   9  10  11              4   5   6   7
+16  17  18  19              8   9  10  11
+</code></pre>
+<p>输入的第一个位置占用 0 到 7，第二个位置占用 8 到 15。取头 0 时，每个位置都该拿自己的前四个通道。因此第二行必须以 8 开始。q2 却把第一个位置的后四个通道搬到了第二行。</p>
+<p>我现在会多写一个比检查 shape 更有用的断言：</p>
+<pre style="overflow-x:auto"><code class="language-python">assert torch.equal(q1[0, 0, 1], x[0, 1, :4])
+assert not torch.equal(q2[0, 0, 1], x[0, 1, :4])
+</code></pre>
+<p>更一般地，拆头后应满足 q1[b,h,t,d] = x[b,t,h×D+d]。只要还说不出右边应该取哪个元素，形状对了也不够。</p>
+<h2 id="part7" style="scroll-margin-top:90px">07　为什么 Q、K 都要转置，K 还要再转一次？</h2>
+<p>这道题让我第一次认真区分高维矩阵乘法里的批次轴和矩阵轴。对两个至少二维的 Tensor，@ 把最后两轴当作矩阵，前面的轴按广播规则配对。比如 [2,6,3,4] @ [2,6,4,5] 得到 [2,6,3,5]，可以想成 2 × 6 组独立的 [3,4] @ [4,5]。</p>
+<p>设 B=2 条样本，T=3 个位置，H=2 个头，D=4 个分量。Q 和 K 刚拆开时都是 [B,T,H,D]。现在拿“我、喜、欢”作为第一条样本，想知道每个头里“喜”这个位置如何给其他位置打分。</p>
+<h3>方案一：保留 [B,T,H,D]，只转置 K 的最后两个轴</h3>
+<pre style="overflow-x:auto"><code class="language-text">Q      [B,T,H,D]     [2,3,2,4]
+Kᵀ     [B,T,D,H]     [2,3,4,2]
+结果    [B,T,H,H]     [2,3,2,2]
+</code></pre>
+<p>固定的两个轴是样本和位置。取结果 [0,1]，得到的是“喜”位置上两个 Query 头分别与两个 Key 头的匹配分数。“我”和“欢”根本没参与这张 2 × 2 表。</p>
+<h3>方案二：先把头放到批次轴，最后两轴留给位置和分量</h3>
+<pre style="overflow-x:auto"><code class="language-text">Q      [B,H,T,D]     [2,2,3,4]
+Kᵀ     [B,H,D,T]     [2,2,4,3]
+结果    [B,H,T,T]     [2,2,3,3]
+</code></pre>
+<p>现在取 [0,1]，固定的是第一个样本的第二个头。分数表中的三行分别代表“我、喜、欢”发出的 Query，三列代表这三个位置的 Key。加上因果掩码后，“喜”只能利用“我”和“喜”。</p>
+<p>第一种转置 transpose(1,2) 调换 T 和 H，Q、K、V 都要配合这套布局。第二种转置 transpose(−2,−1) 只作用于 K，让 Q 的每一行都能和 K 的每一行做点积。V 后面要参加 [T,T] @ [T,D]，保留最后两轴即可。</p>
+<h3>方案三：直接写出要对哪个轴求和</h3>
+<p>我问的“能不能直接算”，还真有一种写法。保留原来的 [B,T,H,D]，给每个轴起名字，使用 einsum。</p>
+<pre style="overflow-x:auto"><code class="language-python">B, T, H, D = 2, 3, 2, 4
+Q = torch.randn(B, T, H, D)
+K = torch.randn(B, T, H, D)
+score1 = Q @ K.transpose(-2, -1)
+Q2, K2 = Q.transpose(1, 2), K.transpose(1, 2)
+score2 = Q2 @ K2.transpose(-2, -1)
+score3 = torch.einsum(&quot;bihd,bjhd-&gt;bhij&quot;, Q, K)
+assert torch.allclose(score2, score3)
+</code></pre>
+<p><code>S[b,h,i,j] = Σ_d Q[b,i,h,d] × K[b,j,h,d]</code></p>
+<p>b 和 h 保持一致，i 选择提问的位置，j 选择被匹配的位置，只有 d 消失了，所以沿 d 求和。三种写法的实测形状依次是 [2,3,2,2]、[2,2,3,3]、[2,2,3,3]。后两种在浮点误差范围内相等。这里比较的是缩放和掩码之前的原始分数。</p>
+<p>如果刚好 H = T，第一种和第二种连形状都会相同。调试时特意让 T 和 H 取不同的值，再拿 einsum 逐元素对照，更容易发现轴放错了。</p>
+<h2 id="part8" style="scroll-margin-top:90px">08　多头的收益在哪里？先数乘法，再看权重</h2>
+<p>我的第一反应是“并行计算更快？原来算 1024 × 768，现在算 1024 × 64，计算量应该不变？”我猜对了固定总宽度时的主要乘法次数，但写下来的两个数描述的是 Q 的形状，少数了一遍 Key 的位置。</p>
+<h3>一张 1024 × 1024 的分数表要做多少乘法？</h3>
+<p>以单条样本为例，先按完整稠密分数表计算。每个 Query 要和 1024 个 Key 分别做点积。单头时每次做 768 个乘法，多头时每个头只做 64 个，但一共有 12 个头。</p>
+<pre style="overflow-x:auto"><code class="language-text">单头        1024 × 1024 × 768      = 805,306,368
+一个小头    1024 × 1024 × 64       =  67,108,864
+12 个小头   12 × 67,108,864        = 805,306,368
+</code></pre>
+<p>因为 H × D = C，所以 H × T² × D = T² × C。权重乘 V 的稠密矩阵乘法也有同样的乘法次数。以上只计乘法，没把加法再计一次，也没有假设三角区域一定实际计算。</p>
+<p>有一项确实变多了。单头有 T² = 1,048,576 个分数，12 头有 12,582,912 个分数。每个头都要做自己的 softmax。若显式保存所有权重，开销会增大。实际速度还取决于实现和硬件，不能从头数直接推断快多少。</p>
+<h3>每个头只有 64 维，会不会永远看不到另外 704 维？</h3>
+<p>如果直接切原始输入，确实只拿到了其中一段。标准多头注意力先做可学习投影。用行向量表达，输入 X 的形状是 [T,768]，数学记号下的 W_Q 是 [768,768]，按输出列可以分成 12 个 [768,64] 的小矩阵。</p>
+<p><code>Q = XW_Q = [XW_Q¹, XW_Q², …, XW_Q¹²]</code></p>
+<p>每个小矩阵的输入宽度都是 768，因此每个头都能从完整输入中学习自己的 64 维表示。PyTorch 的 nn.Linear 把 weight 存成 [输出维度,输入维度]，前向使用权重的转置。在源码里检查某个头的投影参数，要取对应的输出行。</p>
+<h3>一个头给两个位置各 50%，两个头却能分别接近 100%</h3>
+<p>设每个小头宽度为 1，两个历史位置上，第一组原始分数 s₁ = [10,0]，第二组 s₂ = [0,10]。把 Query 和 Key 各自拼成一个大向量再点积，等于把两部分点积相加。</p>
+<pre style="overflow-x:auto"><code class="language-text">单头    softmax((s₁+s₂)/√2) = softmax([7.071,7.071]) = [0.5,0.5]
+头 1   softmax([10,0])     ≈ [0.9999546,0.0000454]
+头 2   softmax([0,10])     ≈ [0.0000454,0.9999546]
+</code></pre>
+<p>这里 0.9999546 来自 exp(10) ÷ (exp(10)+1)。我答的是近似的 [1,0] 和 [0,1]。两个头各自归一化，可以让不同组的 Value 通道采用不同的位置权重。</p>
+<p>用广告场景理解，假设一个历史位置有价格线索，另一个有品牌线索。单头在这个例子里让所有 Value 通道都用同一组 50% / 50% 的位置权重。多头可以让一组通道更关注价格，另一组更关注品牌。这只是解释分工的例子，模型训练时并没有给每个头指定职责，多个头也可能学到类似的模式。</p>
+<h2 id="part9" style="scroll-margin-top:90px">09　我说“分别计算再加起来”，到底差了哪一步？</h2>
+<p>假设头 1 输出 [0.9,0.1,0.2]，头 2 输出 [0.1,0.8,0.3]，直接相加得 [1.0,0.9,0.5]。换成 [0.5,0.5,0.2] 和 [0.5,0.4,0.3]，结果仍然一样。直接相加会让后续层无法区分这两组输入。</p>
+<p>标准实现先拼接 [h₁,h₂]，再乘一个输出投影矩阵 W_O。两个头各 3 维，拼接变成 6 维。把 6 × 6 的 W_O 按输入方向拆成上下两个 3 × 6 的矩阵，就能看出“加起来”这个直觉离正确答案有多近。</p>
+<pre style="overflow-x:auto"><code class="language-text">                 ┌ W₁ ┐
+Y = [ h₁  h₂ ]   │    │  = h₁W₁ + h₂W₂
+                 └ W₂ ┘
+</code></pre>
+<p>最后确实可以写成相加，但每个头先走过自己那部分可学习的投影。即便输入和输出同样是 768 维，W_O 仍能改变各个头的信息如何混合。类似 CTR 模型把用户、商品、类目特征拼起来，再由线性层决定怎样组合它们。</p>
+<h3>现在能读懂这行代码了</h3>
+<pre style="overflow-x:auto"><code class="language-python">output = output.transpose(1, 2).contiguous().view(B, T, C)
+output = self.W_o(output)
+</code></pre>
+<p>从 [B,H,T,D] 开始，先把同一个 Token 的各个头在逻辑上排到一起。然后按需要重排底层存储，最后把 H 和 D 合并成 C。拼接到这里已经完成，下一行才开始学习跨头融合。</p>
+<h2 id="part10" style="scroll-margin-top:90px">10　把九步前向传播和最后五道题串起来</h2>
+<p>练习文件末尾保留了课堂里的 MultiHeadAttention 示例。下面从输入走一遍各步形状。例子用 B=2、T=3、C=8、H=2、D=4，恰好可以与前面的连续编号实验对照。</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>运算</th>
+<th>结果形状</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>三个 Linear 投影 Q、K、V</td>
+<td>各 [2,3,8]</td>
+</tr>
+<tr>
+<td>2</td>
+<td>拆头后交换 T 和 H</td>
+<td>各 [2,2,3,4]</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Q 乘最后两轴转置的 K</td>
+<td>[2,2,3,3]</td>
+</tr>
+<tr>
+<td>4</td>
+<td>除以 √D = 2</td>
+<td>[2,2,3,3]</td>
+</tr>
+<tr>
+<td>5</td>
+<td>下三角保留，未来位置填负无穷</td>
+<td>[2,2,3,3]</td>
+</tr>
+<tr>
+<td>6</td>
+<td>沿最后一个轴做 softmax</td>
+<td>[2,2,3,3]</td>
+</tr>
+<tr>
+<td>7</td>
+<td>权重矩阵乘 V</td>
+<td>[2,2,3,4]</td>
+</tr>
+<tr>
+<td>8</td>
+<td>换轴、连续化、拼接</td>
+<td>[2,3,8]</td>
+</tr>
+<tr>
+<td>9</td>
+<td>输出投影 W_O</td>
+<td>[2,3,8]</td>
+</tr>
+</tbody>
+</table></div>
+<p>第 4 步为什么除以 √D？在一个简化假设下，点积里的 D 个乘积项独立、均值为 0、方差为 1，加起来方差变成 D，标准差为 √D。除以它可以把分数拉回更稳定的量级，减少 softmax 过早接近单选的情况。</p>
+<p>第 5 步的掩码只需要 [3,3]，它会沿批次和头两个维度广播。第 6 步 dim=−1 意味着每个 Query 在可见的 Key 之间分配权重。每一行加起来约等于 1。</p>
+<h3>睡前五题：从 768 算到 54 MiB</h3>
+<p>这次我把乘法和单位写完整，五题都答对了。题设是标准多头自注意力，忽略所有偏置，12 层各有独立权重。</p>
+<div style="overflow-x:auto"><table>
+<thead>
+<tr>
+<th>问题</th>
+<th>推导</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每个投影多大</td>
+<td>输入输出宽度均为 768</td>
+<td>[768,768]，589,824 个数</td>
+</tr>
+<tr>
+<td>一层有多少参数</td>
+<td>Q、K、V、O 共 4 个投影</td>
+<td>4 × 768² = 2,359,296</td>
+</tr>
+<tr>
+<td>12 头改成 24 头</td>
+<td>768 ÷ 24 = 32</td>
+<td>单头变窄，总投影参数量不变</td>
+</tr>
+<tr>
+<td>12 层注意力参数</td>
+<td>12 × 2,359,296</td>
+<td>28,311,552</td>
+</tr>
+<tr>
+<td>FP16 权重</td>
+<td>28,311,552 × 2 ÷ 1024²</td>
+<td>54 MiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>有个容易在实际代码里碰到的差异：练习用的 nn.Linear 默认带偏置。每层多 4 × 768 = 3,072 个数，所以按文件里的类实际数一层是 2,362,368 个参数。这里不含前馈网络、Embedding、归一化层、梯度或优化器状态。前面算的 48 MiB 是一个输入批次的 Q 张量，和这里的权重也是两笔账。</p>
+<h3>整理笔记时补做的验证：让最后一个位置变掉</h3>
+<p>只检查输出形状，无法证明因果掩码真的生效。用文件里的类建一个小模型，把第三个位置的所有输入分量加 10，再对比前两个位置。以下代码可以接在练习末尾运行。</p>
+<pre style="overflow-x:auto"><code class="language-python">torch.manual_seed(42)
+model = MultiHeadAttention(embed_dim=8, num_heads=2).eval()
+u = torch.randn(2, 3, 8)
+v = u.clone()
+v[:, -1, :] += 10
+with torch.no_grad():
+    before = model(u)
+    after = model(v)
+assert before.shape == (2, 3, 8)
+assert torch.allclose(before[:, :2], after[:, :2])
+assert not torch.allclose(before[:, -1], after[:, -1])
+</code></pre>
+<p>在这次 CPU 实验中，按位置统计所有样本和通道的最大绝对差，结果约为 [0, 0, 2.7789]。前两个位置输出保持一致，最后一个位置发生变化。这是一次前向计算检查，尚未训练任何参数。</p>
+<h3>明天从哪里接着学</h3>
+<p>今天能从 shape 推出哪两个轴在相乘，也能用实际数值检查 Token 有没有错位。下一步回到仍没亲手跑过的训练过程：先用一个标量观察自动求导，再理解 nn.Module 怎样管理参数、nn.Linear 怎样产生梯度，最后把昨天的 Token ID 送进 Embedding，观察一次更新前后究竟哪几行变了。</p>
+<p><a href="https://lzd1221.github.io/llm/30-days/#item3">回到第 3 天打卡</a> · <a href="https://lzd1221.github.io/llm/00-%E5%AD%A6%E4%B9%A0%E8%B7%AF%E7%BA%BF%E6%80%BB%E8%A7%88/">30 天学习路线</a></p>
+</article></main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
