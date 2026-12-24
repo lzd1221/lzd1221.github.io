@@ -1313,6 +1313,10 @@
       this.found = 0;
       this.auto = false;
       this.revision = 0;
+      this.follow = false;
+      this.pinned = null;
+      // Minimise the total remaining ground distance, including the final boss leg.
+      this.costs = /* @__PURE__ */ new Map();
       this.land = lands[(tier - 1) % lands.length];
       const rand2 = randomStream(seed2 ^ Math.imul(tier, 7919));
       const start2 = [0, 3, 12, 15][rand2(4)], end = 15 - start2;
@@ -1439,15 +1443,65 @@
       this.search(this.index(r.x, r.y));
       this.revision++;
     }
-    nearest(x, y) {
-      const n = this.search(this.index(x, y));
-      for (let i = 0; i < n; i++) {
-        const id = this.queue[i];
-        for (const r of this.rooms) if (!r.done && r.kind === (this.cleared === 8 ? 1 : 0) && this.index(r.x, r.y) === id) {
-          this.route(r);
-          return;
+    objective(kind, x, y) {
+      const rooms = this.rooms.filter((r) => !r.done && r.kind === kind);
+      if (!rooms.length) return false;
+      this.search(this.index(x, y));
+      const distance = (r) => {
+        let n = this.index(r.x, r.y), d = 0;
+        while (this.next[n] >= 0 && this.next[n] !== n) {
+          n = this.next[n];
+          d++;
         }
+        return d;
+      };
+      this.pinned = rooms.sort((a, b) => distance(a) - distance(b))[0];
+      this.route(this.pinned);
+      this.auto = true;
+      return true;
+    }
+    distances(from) {
+      const cached = this.costs.get(from);
+      if (cached) return cached;
+      this.search(from);
+      const result = this.rooms.map((r) => {
+        let id = this.index(r.x, r.y), n = 0;
+        while (this.next[id] >= 0 && id !== this.next[id]) {
+          n++;
+          id = this.next[id];
+        }
+        return n;
+      });
+      this.costs.set(from, result);
+      return result;
+    }
+    nearest(x, y) {
+      if (this.pinned && !this.pinned.done) {
+        this.route(this.pinned);
+        return;
       }
+      this.pinned = null;
+      const left2 = this.rooms.filter((r) => !r.done && !r.kind), boss = this.rooms.find((r) => r.kind === 1);
+      if (!left2.length) {
+        this.route(boss);
+        return;
+      }
+      const start2 = this.distances(this.index(x, y));
+      const graph = left2.map((r) => this.distances(this.index(r.x, r.y)));
+      const cache2 = /* @__PURE__ */ new Map();
+      const routeCost = (i, mask) => {
+        if (!mask) return graph[i][boss.id];
+        const key = i * 256 + mask, known = cache2.get(key);
+        if (known !== void 0) return known;
+        let best = Infinity;
+        for (let k2 = 0; k2 < left2.length; k2++) if (mask & 1 << k2)
+          best = Math.min(best, graph[i][left2[k2].id] + routeCost(k2, mask ^ 1 << k2));
+        cache2.set(key, best);
+        return best;
+      };
+      const all = (1 << left2.length) - 1;
+      const costs = left2.map((r, i) => start2[r.id] + routeCost(i, all ^ 1 << i));
+      this.route(left2[costs.indexOf(Math.min(...costs))]);
     }
     clear(x, y) {
       if (!this.active) return;
@@ -1455,13 +1509,27 @@
       this.active = null;
       this.cleared++;
       this.nearest(x, y);
+      this.auto = this.follow || !!this.pinned;
+    }
+    // Test the swept player box against solid tile corners, not just the centre ray.
+    visible(x, y, id) {
+      const u = id % cols * tile + 50, v = Math.floor(id / cols) * tile + 50;
+      const steps = Math.ceil(Math.max(Math.abs(u - x), Math.abs(v - y)) / 12);
+      for (let i = 1; i <= steps; i++) {
+        const a = x + (u - x) * i / steps, b = y + (v - y) * i / steps;
+        if (!this.valid(a, b) || !this.valid(a + Math.sign(u - x) * 5, b - Math.sign(v - y) * 5) || !this.valid(a - Math.sign(u - x) * 5, b + Math.sign(v - y) * 5)) return false;
+      }
+      return true;
     }
     waypoint(x, y) {
-      const id = this.index(x, y), n = this.next[id];
-      if (n < 0) return id;
-      const ox = id % cols * tile + 50 - x, oy = Math.floor(id / cols) * tile + 50 - y;
-      if (Math.abs(n - id) === 1 && Math.abs(oy) > 25 || Math.abs(n - id) === cols && Math.abs(ox) > 25) return id;
-      return n;
+      let n = this.index(x, y);
+      const path = [n];
+      for (let i = 0; i < 16 && this.next[n] >= 0 && this.next[n] !== n; i++) {
+        n = this.next[n];
+        path.push(n);
+      }
+      for (let i = path.length - 1; i > 0; i--) if (this.visible(x, y, path[i])) return path[i];
+      return path[0];
     }
   };
 
@@ -1518,7 +1586,10 @@
       this.jumped = true;
       this.drop = false;
       this.grace = 0;
-      if (this.atlas) this.atlas.auto = false;
+      if (this.atlas?.auto) {
+        this.atlas.auto = this.atlas.follow = false;
+        this.atlas.pinned = null;
+      }
     }
     // One-way decks catch descending feet, leaving the ground lane open below.
     gravity(k2, canJump) {
@@ -1582,8 +1653,10 @@
       if (this.cool && !--this.cool && ++this.charges < cfg.charges) this.cool = cfg.recharge;
       let vx = k2.x, vy = k2.y;
       if (this.atlas?.auto) {
-        if (vx || vy || this.atlas.active) this.atlas.auto = false;
-        else {
+        if (vx || vy || this.atlas.active) {
+          this.atlas.auto = this.atlas.follow = false;
+          this.atlas.pinned = null;
+        } else {
           const bridge = this.atlas.terraces.crossing(this.x, this.y);
           if (bridge && !this.atlas.valid(this.x, this.y)) {
             const t = this.atlas.target;
@@ -1611,6 +1684,7 @@
       }
       this.immune = this.dash > cfg.dashFrames - cfg.invincible;
       let speed = len ? cfg.speed * moveScale : 0;
+      if (this.atlas?.auto) speed = Math.min(len, speed * 1.25);
       if (this.dash) {
         const g2 = this.trail[k2.frame % cfg.trail];
         g2.x = this.x;
@@ -2071,19 +2145,80 @@
     g.restore();
   }
 
+  // src/rpg/letters.ts
+  var letters = [
+    { item: "半只瓷勺", kind: 2, subject: "缺口朝左", scene: "江遥在海图背面画了半只勺子，忽然笑了。「你还记得吗？咱俩小时候总抢这只。你娘在勺沿磕了个口，缺口朝左归你，朝右归我。」", memory: "瓷勺背面有两道极小的刻痕。她竟然量过，你俩的嘴一样大。", a: "今晚再分一碗吧。", b: "我怕我记错了她的样子。", yes: "「我去添水。」她把缺口轻轻转向你。", no: "她找来炭笔。「你说，我画。画错了就重来。」" },
+    { item: "退回的信", kind: 3, subject: "查无此人", scene: "船舱里压着七年的退信。每一封都寄往你家，收件人那一栏却是空的。江遥认得信封上的油点。「婶婶总在灶台边写信。海把她的名字吃掉了。」", memory: "最早的一封只有一句话。盐放在蓝罐里，白罐是糖。", a: "陪我拆完它们，好吗？", b: "先送其他人的信。", yes: "两个人拆到天亮。念到那句「少放盐」，你们一起笑出了声。", no: "江遥递来一件雨披。另一件她已经穿好了。" },
+    { item: "学徒铜牌", kind: 4, subject: "灯匠的手", scene: "江遥摘下左手的皮套。她的两根手指弯不回去了。「七年前那晚，我拼命去拧生锈的灯轴。灯亮了，最后一班船却没回来。」", memory: "铜牌背面刻着她入行的日期。沉船的第二天，她就来报了到。", a: "把手给我，我帮你暖一暖。", b: "明天我来换灯轴。", yes: "她把手搁进你掌心。你们谁也没再说对不起。", no: "「成。你修，我在下面扶梯子。」" },
+    { item: "渡船账簿", kind: 2, subject: "多出来的一人", scene: "账簿上写着，末班船满载四十人，岸上却清点出四十一个孩子。船夫喊你「小满」。那是娘小时候的乳名。你终于知道是谁把座位让给了你。", memory: "第四十一行的墨迹很浅。客人一栏填着「背着另一个孩子的孩子」。", a: "那天我背着的是你。", b: "去给船夫添一盏灯。", yes: "「嗯。」江遥低下头。「你那时一直骗我说，不重。」", no: "你们在灯下补上第四十一行。" },
+    { item: "焦黑围裙", kind: 3, subject: "她也会害怕", scene: "王庭的灰里有娘的字。「我下船时腿软得很，怕得连鞋都穿反了。等他长大，别告诉他我是个英雄。他会以为我舍得。」", memory: "围裙里还缝着一枚铜子。那是她留给自己坐下一班船的钱。", a: "江遥，我有点撑不住了。", b: "把这句话念给我听。", yes: "她移到你身边，让你把额头抵在她的肩上。", no: "她读得很慢。在「舍得」两个字之间，换了好几次气。" },
+    { item: "抄写员的笔", kind: 4, subject: "七年里的每一天", scene: "倒着读那本书，你看见江遥的笔迹。七年来她每天写一件关于娘的小事。「怕有一天你问起，我只剩一句，她是个好人。」", memory: "第九十页，婶婶打喷嚏会连打三下。第二百页，她讨厌鱼汤，怕刺。", a: "那你自己的事，谁来写？", b: "我们一起把书抄完。", yes: "「你来。」她把笔递给你。「从今天起。」", no: "你写左页，她写右页。两行字在书脊上碰了头。" },
+    { item: "蓝玻璃片", kind: 2, subject: "另一扇窗", scene: "蓝焰照出另一个明天。娘在窗下择菜，问你怎么才回来。你伸手推窗，江遥却从玻璃里一点点淡去。「你可以多看一会儿，我在这边等。」", memory: "隔着玻璃，娘指了指你身后。她在用口型说「别叫人等」。", a: "我想要有你的明天。", b: "让我再看她一眼。", yes: "窗子暗下去。江遥的手还在发抖，却牢牢握着你的。", no: "江遥替你举着那片玻璃，直到最后一点蓝光熄灭。" },
+    { item: "两张旧票", kind: 3, subject: "回程", scene: "祭坛只肯吐出一张回程票。背面写着，把名字还给海里的人，就能换一个人上岸。你在票角看见娘画的小鱼，那条鱼的尾巴永远只有一半。", memory: "两张票拼在一起，鱼尾刚好完整。票背另有一行字，「别拿你的明天换我的昨天」。", a: "回去以后，咱们开间面馆吧。", b: "先把大家的名字带回去。", yes: "「我只负责洗碗。」江遥说，「你知道我煮的面有多难吃。」", no: "她把空灯一盏盏搬上船。「总得有地方让他们落脚。」" },
+    { item: "门环", kind: 4, subject: "寄给昨日的我", scene: "你终于追上那个送信人。他有你的脸，已经走了同一条街无数次。每一次，他都用自己的名字换娘回来。每一次，娘都回到空屋，等一个再也记不起的孩子。", memory: "门环内侧被磨得发亮。原来每一回，她都站在门里，握着门环等你敲门。", a: "江遥，叫一声我的名字。", b: "把海图寄给昨天的我。", yes: "她贴着你耳朵喊了一声。长街尽头，另一个你终于停了下来。", no: "你把海图撕成两半，信封里添了一句「这回记得回家」。" },
+    { item: "另一半瓷勺", kind: 2, subject: "第三副碗筷", scene: "钟楼里响起娘最后的留言。「别再给我摆空碗啦。真想我的话，就多下一把面，开着门。夜里靠岸的人，饿起来都像你。」江遥站在门口，手里提着一袋面粉。", memory: "两片瓷勺拼好，里面刻着三个字。慢些吃。", a: "江遥，往后的日子，和我一起过吧。", b: "老朋友，帮我把门撑开。", yes: "她笑着把面粉塞进你怀里。「先说好，缺口朝右的日子归我。」", no: "「好。」她把门撑得很开。第一位客人是个淋透了的送信人。" }
+  ];
+  var sites = ["", "", "宝匣", "涌泉", "祭台"];
+  var keeps = (d, i) => d.records["keepsake" + i] === 1;
+  var reply = (d, i) => d.records["reply" + i] || 0;
+  function bond(d) {
+    let trust = 0, heart = 0, count = 0, items = 0;
+    letters.forEach((_, i) => {
+      if (keeps(d, i)) {
+        trust += 4;
+        items++;
+      }
+      const r = reply(d, i);
+      if (r) {
+        count++;
+        trust += 6;
+        if (r === 1) heart++;
+      }
+    });
+    return { trust, heart, count, items };
+  }
+  function epilogue(d) {
+    const { heart, items } = bond(d);
+    if (!reply(d, 9)) return "";
+    const home = reply(d, 9) === 2 ? "港口多了一间通宵面馆。老友轮着值夜，给晚归的人留一口热汤。" : heart >= 5 ? "第二年春天，你和江遥成了家。她在门框上刻了两个名字，这次谁也不必怕海。" : "江遥答应先一起守过这个冬天。每天收摊，你们都会沿着堤岸多走一段。";
+    return home + (items >= 7 && keeps(d, 0) && keeps(d, 9) ? " 开张那晚，一个小孩举起拼好的勺子。你脱口而出「慢些吃」，才发现自己说话的腔调和娘一模一样。" : " 海潮退去，又有人来敲门。你掀起帘子说，进来吧，锅里还有。");
+  }
+  function remembered(d, i) {
+    if (!i || !reply(d, i - 1)) return "";
+    return [
+      ["汤还热着，她把碗往你这里推了推。", "她带来了那张炭笔画，眼角新添了两道笑纹。"],
+      ["拆开的信封晒满了窗台。", "雨披晾在灯塔门口，信都送到了。"],
+      ["她这次主动牵住了你的手。", "新灯轴转得很轻，连她的左手也能摇动。"],
+      ["她说，今天换我背你吧。", "你们添的灯还亮着，照着河心的小船。"],
+      ["她拍拍身边的位置，等你坐下。", "那页纸被她折好，装进了贴身的口袋。"],
+      ["你写下第一行。江遥紧张时，会用右手摸左手的小指。", "书抄完了。她特意空出两页，说要等你回来填。"],
+      ["她问你，那句关于明天的话还算不算数。", "她的掌心还留着玻璃的印子。"],
+      ["她拿来一张小小的铺面图，窗边只画了两把椅子。", "港口的灯排成一条长街，一盏一个名字。"],
+      ["你第一次听清自己的名字，原来她一直是这样叫你的。", "门下塞进半张海图，背后多了两个字，收到。"]
+    ][i - 1][reply(d, i - 1) - 1];
+  }
+  function answer(d, i, n) {
+    if (!letters[i] || i >= d.cleared || reply(d, i) || i && !reply(d, i - 1) || ![1, 2].includes(n)) return false;
+    d.records["reply" + i] = n;
+    d.dust += 3;
+    return true;
+  }
+
   // src/ui/hud.ts
   var red = "#ff5471";
   var gold3 = "#ffcb72";
   var bar = [0, 4 /* Heavy */, 5 /* Wave */, 6 /* Swallow */, 7 /* Rise */, 9 /* Finish */, 14 /* Storm */];
   var trim = layer(1280, 720, () => {
     g.drawImage(vignette, 0, 0);
-    poly("#060814ed", 0, 0, 339, 0, 303, 83, 0, 100);
-    poly("#ffcd29", 0, 89, 305, 77, 296, 85, 0, 95);
-    poly("#08091af2", 457, 18, 839, 18, 812, 57, 436, 57);
-    poly("#fa384a", 455, 18, 472, 18, 450, 57, 435, 57);
-    poly("#070917ec", 0, 604, 355, 597, 331, 720, 0, 720);
-    poly("#070917e8", 1052, 608, 1280, 594, 1280, 720, 1020, 720);
-    poly("#f2c334", 0, 601, 348, 592, 336, 598, 0, 608);
+    const edge = g.createLinearGradient(0, 0, 335, 0);
+    edge.addColorStop(0, "#060d18f5");
+    edge.addColorStop(0.75, "#08111bdc");
+    edge.addColorStop(1, "#12182400");
+    g.fillStyle = edge;
+    g.fillRect(0, 0, 335, 181);
+    line(32, 88, 271, 88, "#b49358", 1);
+    poly("#070e19dc", 433, 16, 847, 16, 811, 60, 469, 60);
+    line(468, 60, 812, 60, "#cba46e99");
     const shade = g.createLinearGradient(0, 595, 0, 720);
     shade.addColorStop(0, "#05061a00");
     shade.addColorStop(1, "#040516f7");
@@ -2098,9 +2233,9 @@
     }
     diamond(0, 0, 4, 4, c.light);
     g.restore();
-    label(ui.title, 104, 49, 27, "#ffdf58", "left", "Microsoft YaHei", 900);
+    label(ui.title, 104, 49, 25, "#ffe7b0", "left", "SimSun", 700);
     label(ui.sub, 105, 77, 10, c.gold, "left", "Georgia");
-    label("Tab  全图    ·    H  招式表    ·    Esc  暂停", 1230, 48, 15, c.light, "right");
+    label("− / +  镜头    ·    Tab  全图    ·    H  招式    ·    Esc  暂停", 1230, 48, 15, c.light, "right");
     label("WASD 移动   L 跳跃", 1075, 640, 15, c.dim, "left");
     label("SPACE  闪避", 1075, 670, 15, c.light, "left");
   });
@@ -2144,6 +2279,15 @@
     if (f2.j) {
       label((f2.j.endless ? "深海 " + (f2.j.tier - 10) : missions[f2.j.tier - 1][0]) + "   ·   1 药剂 ×" + f2.potions, 44, 111, 15, c.light, "left");
       label("I 行囊  ·  " + f2.j.data.bag.length + " / 60", 44, 168, 15, gold3, "left");
+      if (f2.atlas && !f2.j.endless) {
+        const a = f2.atlas;
+        g.fillStyle = "#070d19d4";
+        g.fillRect(31, 192, 237, 82);
+        line(31, 192, 31, 274, gold3, 2);
+        label("主线   " + (a.cleared < 8 ? "肃清战区  " + a.cleared + " / 8" : "击败" + f2.title), 45, 211, 15, gold3, "left");
+        label(f2.errand ? "江遥   " + letters[f2.chapter].item + " · " + sites[f2.errand] : "信物   " + letters[f2.chapter].item + "  ✓", 45, 235, 14, c.light, "left");
+        label(a.follow ? "X  关闭连续引路" : f2.errand ? "Y  清场后寻物    X  引路" : "X  连续引路    − / +  镜头", 45, 258, 13, c.ice, "left");
+      }
       label("寻宝 +" + (f2.j.stats.寻宝 + rules.loot[f2.rank] + f2.j.reward) + "%", 1185, 248, 14, gold3);
       if (f2.runes || f2.shield) label(f2.runes + (f2.shield ? "  护盾 " + f2.shield : ""), 175, 590, 17, gold3);
     }
@@ -2173,14 +2317,16 @@
     }
     g.save();
     g.translate(1185, 115);
-    for (let i = 0; i < 12; i++) {
-      g.rotate(tau / 12);
-      poly("#0b0d1c", -24, -19, 3, -51, 23, -12, 0, 14);
+    ellipse(0, 0, 41, 41, "#0d1420da");
+    ellipse(0, 0, 41, 41, "#d2a964", 1);
+    for (let i = 0; i < 24; i++) {
+      g.rotate(tau / 24);
+      line(0, 41, 0, i % 6 ? 44 : 50, "#d2a964", 1.4);
     }
     g.restore();
     const color = f2.rank >= 4 ? gold3 : c.ice;
-    label(rules.ranks[f2.rank], 1185, 118, 49, color, "center", "Georgia", 700);
-    meter(1136, 152, 98, Math.min(1, (f2.score - rules.thresholds[f2.rank]) / ((rules.thresholds[f2.rank + 1] ?? 261) - rules.thresholds[f2.rank])), color, 3);
+    label(rules.ranks[f2.rank], 1185, 113, 42, color, "center", "Georgia", 700);
+    meter(1136, 160, 98, Math.min(1, (f2.score - rules.thresholds[f2.rank]) / ((rules.thresholds[f2.rank + 1] ?? 261) - rules.thresholds[f2.rank])), color, 3);
     label(rules.bonusLabel + " +" + Math.round(rules.bonus[f2.rank] * 100) + "%", 1185, 174, 14, c.light);
     if (f2.combo) label(f2.combo + " " + rules.hit, 1185, 212, 22, gold3);
     label("战区 " + f2.wave + " / 9      ·     击破 " + f2.kills, 640, 41, 19, c.light);
@@ -2413,6 +2559,10 @@
         this.moves = j.moves();
         this.hp = j.hp;
         this.potions = j.hazard(4) ? 1 : 3;
+        const trust = bond(j.data).trust;
+        if (trust >= 20) this.shield = Math.round(j.hp * 0.15);
+        if (trust >= 50) this.potions++;
+        if (trust >= 80) this.energy = 35;
       }
       this.spawn(p2);
     }
@@ -2423,6 +2573,9 @@
     }
     get chapter() {
       return ((this.j?.tier ?? 1) - 1) % 10;
+    }
+    get errand() {
+      return this.j && !this.j.endless && !keeps(this.j.data, this.chapter) ? letters[this.chapter].kind : 0;
     }
     explore(p2, k2) {
       const a = this.atlas, j = this.j;
@@ -2472,8 +2625,13 @@
           }
           this.ripple(r.x, r.y * 0.7, a.land.tone, 170, true);
           this.sound("rank", 3);
+          if (this.errand === r.kind) {
+            j.record("keepsake" + this.chapter);
+            j.data.dust += 5;
+            this.tell("江遥的信物  ·  " + letters[this.chapter].item + "    星砂 +5", 160);
+          }
           if (a.target === r) {
-            a.auto = false;
+            a.auto = a.follow;
             a.nearest(p2.x, p2.y);
           }
         }
@@ -3326,7 +3484,7 @@
         if (this.atlas) {
           this.frost = 0;
           this.atlas.clear(p2.x, p2.y);
-          this.tell("战区肃清   ·   X 引路    Tab 地图", 90);
+          this.tell(this.atlas.auto ? "战区肃清   ·   引路中    WASD 接管" : "战区肃清   ·   X 连续引路    Tab 地图", 90);
           this.move = this.queued = -1;
           this.air = this.charge = 0;
           for (const t of this.traps) t.life = 0;
@@ -3975,6 +4133,7 @@
     });
     if (pose !== 2) {
       const ctx4 = result.getContext("2d");
+      ctx4.resetTransform();
       ctx4.globalCompositeOperation = "source-atop";
       const tint = ctx4.createLinearGradient(45, 34, 115, 150);
       tint.addColorStop(0, "#ffeab964");
@@ -4286,6 +4445,21 @@
     g.globalAlpha = 1;
   }
 
+  // src/ui/post.ts
+  var number = (n) => String(n + 1).padStart(2, "0");
+  var button = (act, label2, cls = "") => '<button data-do="' + act + '" class="' + cls + '">' + label2 + "</button>";
+  function dusk(count) {
+    const lights = Array.from({ length: 45 }, (_, n) => '<path stroke="#ffcf80" opacity="' + (0.19 + n % 4 * 0.11) + '" d="M' + (142 + n * 71 % 69 - 33) + " " + (89 + n * 1.6) + "h" + (2 + n % 11) + '"/>').join("");
+    const stars = Array.from({ length: 55 }, (_, n) => '<circle cx="' + n * 223 % 355 + '" cy="' + n * 97 % 76 + '" r="' + (0.4 + n % 3 * 0.28) + '" fill="#ffe6bd" opacity=".66"/>').join("");
+    return '<svg class="dusk" viewBox="0 0 360 168" aria-hidden="true"><defs><linearGradient id="night" x2="0" y2="1"><stop stop-color="#111e38"/><stop offset=".51" stop-color="#b47065"/><stop offset=".52" stop-color="#394055"/><stop offset="1" stop-color="#0b2033"/></linearGradient><radialGradient id="ember"><stop stop-color="#ffd580"/><stop offset="1" stop-color="#ffaf5800"/></radialGradient></defs><path fill="url(#night)" d="M0 0h360v168H0z"/>' + stars + '<circle cx="145" cy="69" r="64" fill="url(#ember)"/><circle cx="145" cy="69" r="22" fill="#ffe0a1"/>' + lights + '<path fill="#24283c" d="M0 54l22 4 15 11 18-7 25 10 23-4 50 19H0M360 45l-63 25-24-8-46 18-49 7h182"/><path fill="#111b30" d="M0 67L62 56l28 35 25 4H0M360 53l-45 19-64 13-38 11h147"/><path fill="#0e1626" d="M40 69l6-40h12l5 37M40 29l12-13 13 13z"/><path fill="#ffdc92" d="M47 31h10v7H47zM57 32l201 17v29L57 37z" opacity=".32"/><circle cx="53" cy="34" r="21" fill="url(#ember)"/><path fill="#13192a" d="M160 109h46l-10 7h-26zM182 108V75l-16 29zM185 83v21h14z"/><path fill="#080e1b" d="M360 110l-156 23v10h38v25h8v-25h58v25h52M258 132l7-31 7-5 7 6 6 27M287 130l4-35 9-6 9 9 8 30"/><g fill="#080e1b"><circle cx="272" cy="93" r="7"/><circle cx="300" cy="85" r="8"/></g><path d="M267 100l-28 13 21-2-20 10 31-9" fill="#9e4140"/>' + Array.from({ length: count }, (_, i) => '<circle cx="' + (14 + i * 19) + '" cy="' + (148 - i % 3 * 8) + '" r="12" fill="url(#ember)"/><circle cx="' + (14 + i * 19) + '" cy="' + (148 - i % 3 * 8) + '" r="2" fill="#ffe8a5"/>').join("") + "</svg>";
+  }
+  function inbox(d, index) {
+    const { count, trust, items } = bond(d), l = letters[index], r = reply(d, index);
+    const open = index < d.cleared, found = keeps(d, index), next = index === count;
+    const relation = reply(d, 9) === 2 ? "挚友" : reply(d, 9) === 1 ? "相伴" : trust >= 50 ? "知己" : trust >= 20 ? "交心" : "故人";
+    return '<div class="layout post"><section class="panel">' + dusk(count) + "<h3>江遥　<span>灯匠 · " + relation + "</span></h3><div>信任 " + trust + " / 100　 ·　 信物 " + items + ' / 10</div><div class="bar"><i style="width:' + trust + '%"></i></div><small>找回信物 +4　回信 +6 并获 3 星砂</small>' + ["20　启航护盾 +15% 生命", "50　初始药剂 +1", "80　初始职业资源 +35"].map((x, i) => '<small style="color:' + (trust >= 20 + i * 30 ? "#87f3cd" : "#9caabe") + '">' + (trust >= 20 + i * 30 ? "◆ " : "◇ ") + x + "</small>").join("") + '</section><section class="panel letters">' + letters.map((a, i) => button("letter" + i, number(i) + "　" + (i <= d.cleared ? a.subject : "未抵达") + (reply(d, i) ? "　✓" : i < d.cleared ? "　●" : ""), index === i ? "on" : "")).join("") + '</section><section class="panel paper list"><small>第三副碗筷　 /　 第 ' + number(index) + " 封　 ·　 " + missions[index][0] + "</small><h2>" + l.subject + "</h2>" + (index > d.cleared ? "<p>抵达本章后，江遥会托你寻找一件旧物。</p>" : open ? "<p>" + remembered(d, index) + l.scene + "</p>" : "<p>「七年前，末班船没靠岸。昨晚我听见水底的钟响了。要是你去，替我捎一样东西回来，好吗？」</p><p>主线　肃清八处战区，击败" + missions[index][3] + "后读信。</p>") + (index > d.cleared ? "" : found ? '<p class="memory">' + l.item + "　·　" + l.memory + "</p>" : '<p class="memory">寻物　' + l.item + "　 /　 清场后按 Y 前往" + sites[l.kind] + "，获得 5 星砂。</p>") + (r ? "<p>你说　「" + (r === 1 ? l.a : l.b) + "」<br>" + (r === 1 ? l.yes : l.no) + "</p>" + (index === 9 ? '<p class="memory">' + epilogue(d) + "</p>" : "") + (index < 9 ? button("letter" + (index + 1), "下一封　→") : "") : open && next ? "<small>回信后会记住你的选择</small>" + button("answer1", l.a) + button("answer2", l.b) : open ? button("letter" + count, "先回复第 " + number(count) + " 封信") : "") + (index <= d.cleared && (!found || !open) ? button("mapstory" + index, "前往 " + missions[index][0] + "　→") : "") + "</section></div>";
+  }
+
   // src/rpg/save.ts
   function check(ok) {
     if (!ok) throw Error("存档格式无效");
@@ -4357,7 +4531,7 @@
   resize();
   window.addEventListener("resize", resize);
   var prefix = "riftEchoes.v2.";
-  var tabs = ["航图", "天赋", "符印", "装备与锻造", "委托", "角色"];
+  var tabs = ["航图", "天赋", "符印", "装备与锻造", "任务", "角色", "书信与羁绊"];
   var pinX = [94, 217, 340, 463, 586, 586, 463, 340, 217, 94];
   var pinY = [144, 190, 126, 179, 130, 289, 335, 277, 328, 280];
   var num = (n) => String(n).padStart(2, "0");
@@ -4434,6 +4608,7 @@
       this.go = () => {
       };
       this.result = null;
+      this.letter = 0;
       this.preview = 0;
       this.previewFrame = 0;
       for (let i = 0; i < 3; i++) try {
@@ -4520,7 +4695,7 @@
         this.act(this.page === -1 ? "" : this.page === 0 ? "roles" : "camp");
         return true;
       }
-      const hot = ["KeyM", "KeyT", "KeyG", "KeyI", "KeyL", "KeyC"].indexOf(code);
+      const hot = ["KeyM", "KeyT", "KeyG", "KeyI", "KeyL", "KeyC", "KeyN"].indexOf(code);
       if (hot >= 0 && this.page >= 0) {
         this.act("tab" + hot);
         return true;
@@ -4562,7 +4737,29 @@
           this.preview = (this.preview + 1) % 3;
           break;
         case "tab":
-          this.page = n;
+          this.page = n === 6 ? 7 : n;
+          if (n === 6) {
+            this.letter = Math.min(9, bond(d).count);
+            this.focus = "letter" + this.letter;
+          }
+          break;
+        case "letter":
+          this.letter = n;
+          this.page = 7;
+          break;
+        case "mapstory":
+          if (n <= d.cleared) {
+            this.page = 0;
+            j.tier = n + 1;
+            j.endless = false;
+            this.focus = "launch";
+          }
+          break;
+        case "answer":
+          if (answer(d, this.letter, n)) {
+            this.msg = "江遥收下了你的回信　 ·　 信任 +6　星砂 +3";
+            this.focus = "letter" + this.letter;
+          }
           break;
         case "camp":
           this.page = 0;
@@ -4713,8 +4910,8 @@
         });
       } else {
         const ready = tasks.filter((t, i) => !d.claimed.includes(i) && d.records[t[2]] >= t[3]).length;
-        const content = [this.map, this.tree, this.gems, this.bag, this.quests, this.character, this.summary][this.page].call(this);
-        root.innerHTML = '<header><div class="row"><h2>' + role.name + "</h2><strong>Lv. " + d.level + '</strong><div style="width:145px"><small>' + (d.level === 30 ? "满级" : d.xp + " / " + needed(d.level) + " 经验") + "</small>" + meter2(d.xp, needed(d.level)) + '</div></div><div class="row"><b>金币　' + d.gold + "　</b><strong>星砂　" + d.dust + "　</strong>" + btn("roles", "切换角色") + "</div></header><nav>" + tabs.map((t, i) => btn("tab" + i, t + " " + ["M", "T", "G", "I", "L", "C"][i] + (i === 1 && j.free ? " · " + j.free : i === 4 && ready ? " · " + ready : ""), this.page === i ? "on" : "")).join("") + "</nav>" + content + '<footer><span id="toast">' + (this.msg || this.warning || "方向键 / Tab 选择　 ·　 Enter 确认　 ·　 Esc 返回") + '</span><div class="row">' + (this.page === 0 ? "<small>回响营地　 /　 进度自动保存</small>" : btn("camp", "返回航图")) + "</div></footer>";
+        const content = [this.map, this.tree, this.gems, this.bag, this.quests, this.character, this.summary, this.post][this.page].call(this);
+        root.innerHTML = '<header><div class="row"><h2>' + role.name + "</h2><strong>Lv. " + d.level + '</strong><div style="width:145px"><small>' + (d.level === 30 ? "满级" : d.xp + " / " + needed(d.level) + " 经验") + "</small>" + meter2(d.xp, needed(d.level)) + '</div></div><div class="row"><b>金币　' + d.gold + "　</b><strong>星砂　" + d.dust + "　</strong>" + btn("roles", "切换角色") + "</div></header><nav>" + tabs.map((t, i) => btn("tab" + i, t + " " + ["M", "T", "G", "I", "L", "C", "N"][i] + (i === 1 && j.free ? " · " + j.free : i === 4 && ready ? " · " + ready : i === 6 && d.cleared > bond(d).count ? " ●" : ""), this.page === (i === 6 ? 7 : i) ? "on" : "")).join("") + "</nav>" + content + '<footer><span id="toast">' + (this.msg || this.warning || "方向键 / Tab 选择　 ·　 Enter 确认　 ·　 Esc 返回") + '</span><div class="row">' + (this.page === 0 ? "<small>回响营地　 /　 进度自动保存</small>" : btn("camp", "返回航图")) + "</div></footer>";
         if (this.page === 0) root.querySelector("canvas").getContext("2d").drawImage(chart(), 0, 0);
         if (this.page === 0) {
           const row = root.querySelector("#lineup"), ctx4 = row.getContext("2d");
@@ -4736,7 +4933,7 @@
     map() {
       const j = this.run, d = this.d, m = j.endless ? ["无尽深海", "回声未息", "深入海床。每深入一层，敌人都会变强，装备以最高档位掉落。", "深海守望者"] : missions[j.tier - 1];
       const pack2 = foes[(j.tier - 1) % 10];
-      return '<div class="layout"><div class="panel map"><canvas width="720" height="478"></canvas><div class="row spread"><h3>失名之海</h3><span class="eyebrow">' + num(d.cleared) + " / 10</span></div>" + missions.map((m2, i) => btn("map" + (i + 1), "<i><span>" + (i < d.cleared ? "✓" : num(i + 1)) + "</span></i>" + m2[0], "pin " + (i === j.tier - 1 ? "on" : ""), i > d.cleared).replace("<button", '<button style="left:' + (pinX[i] - 54) + "px;top:" + (pinY[i] - 31) + 'px"')).join("") + '<div class="row push spread"><small>主线航程　·　随机地图 · 八处战区 · 三次选路 · 一场首领战</small>' + btn("map" + (d.depth + 11), d.cleared === 10 ? "深海 " + (d.depth + 1) + " 层" : "通关解锁深海", j.endless ? "on" : "", d.cleared < 10) + '</div></div><div class="panel dossier"><div class="eyebrow">' + (j.endless ? "深海 " + (j.tier - 10) : "第 " + num(j.tier) + " 章") + "　 /　" + m[0] + "</div><h2>" + m[1] + "</h2><p>" + m[2] + '</p><canvas width="400" height="92" id="lineup"></canvas><div class="roster">' + [...pack2.names, m[3]].map((n) => "<b>" + n + "</b>").join("") + '</div><small style="color:' + pack2.color + '">' + pack2.signature + " · " + pack2.hint + "</small><small>物品等级 " + j.ilvl + " ± 2　 ·　 " + (j.tier > d.cleared ? "首通必出传奇" : "首领保底稀有") + '</small><hr><div class="risks">' + hazards.slice(1).map(([name, desc], i) => btn("risk" + (i + 1), name, j.hazard(i + 1) ? "on" : "").replace("<button", '<button title="' + desc + '"')).join("") + "</div><small>词缀可叠加　 ·　 寻宝 +" + j.reward + "%　 ·　 四条额外掉传奇</small>" + btn("launch", "进入裂隙　→", "cta push") + "</div></div>";
+      return '<div class="layout"><div class="panel map"><canvas width="720" height="478"></canvas><div class="row spread"><h3>失名之海</h3><span class="eyebrow">' + num(d.cleared) + " / 10</span></div>" + missions.map((m2, i) => btn("map" + (i + 1), "<i><span>" + (i < d.cleared ? "✓" : num(i + 1)) + "</span></i>" + m2[0], "pin " + (i === j.tier - 1 ? "on" : ""), i > d.cleared).replace("<button", '<button style="left:' + (pinX[i] - 54) + "px;top:" + (pinY[i] - 31) + 'px"')).join("") + '<div class="row push spread">' + btn("tab6", d.cleared > bond(d).count ? "江遥有新信　·　回信 →" : j.endless ? "江遥的信　·　信任 " + bond(d).trust : "江遥　·　" + (keeps(d, j.tier - 1) ? "已寻回 " : "寻物 ") + letters[j.tier - 1].item + "　 N", "postlink") + btn("map" + (d.depth + 11), d.cleared === 10 ? "深海 " + (d.depth + 1) + " 层" : "通关解锁深海", j.endless ? "on" : "", d.cleared < 10) + '</div></div><div class="panel dossier"><div class="eyebrow">' + (j.endless ? "深海 " + (j.tier - 10) : "第 " + num(j.tier) + " 章") + "　 /　" + m[0] + "</div><h2>" + m[1] + "</h2><p>" + m[2] + '</p><canvas width="400" height="92" id="lineup"></canvas><div class="roster">' + [...pack2.names, m[3]].map((n) => "<b>" + n + "</b>").join("") + '</div><small style="color:' + pack2.color + '">' + pack2.signature + " · " + pack2.hint + "</small><small>物品等级 " + j.ilvl + " ± 2　 ·　 " + (j.tier > d.cleared ? "首通必出传奇" : "首领保底稀有") + '</small><hr><div class="risks">' + hazards.slice(1).map(([name, desc], i) => btn("risk" + (i + 1), name, j.hazard(i + 1) ? "on" : "").replace("<button", '<button title="' + desc + '"')).join("") + "</div><small>词缀可叠加　 ·　 寻宝 +" + j.reward + "%　 ·　 四条额外掉传奇</small>" + btn("launch", "进入裂隙　→", "cta push") + "</div></div>";
     }
     presets() {
       return '<div class="row"><small>配置</small>' + ["一", "二"].map((n, i) => btn("spec" + i, n, this.d.active === i ? "on" : "")).join("") + "<small>天赋和符印独立，装备与专精共享</small></div>";
@@ -4774,9 +4971,12 @@
       }
       return '<div class="layout" style="grid-template-columns:1.18fr 1fr"><div class="panel"><div class="row spread"><h3>穿戴中</h3>' + btn("pose", "动作预览　" + ["待机", "奔跑", "出招"][this.preview] + " ›", "cell") + '</div><div class="row"><canvas width="232" height="208" style="width:216px;height:194px"></canvas><div class="grid fill" style="grid-template-columns:1fr 1fr">' + d.gear.map((v, i) => cell(v, -1 - i)).join("") + '</div></div><div class="row spread"><h3>背包　' + d.bag.length + ' / 60</h3><small>满包自动分解低价值未锁装备</small></div><div class="grid list" style="grid-template-columns:1fr 1fr">' + d.bag.map(cell).join("") + '</div></div><div class="panel list details" style="gap:8px;padding:16px">' + info + "</div></div>";
     }
+    post() {
+      return inbox(this.d, this.letter);
+    }
     quests() {
       const d = this.d;
-      return '<div class="panel" style="height:480px"><div class="row spread"><h3>港口委托</h3><p>每项额外奖励 1 天赋点、4 星砂和等额经验</p></div><div class="grid list" style="grid-template-columns:repeat(3,1fr)">' + tasks.map(([name, desc, key, total, gold7], i) => {
+      return '<div class="panel" style="height:480px"><div class="row spread"><h3>任务簿</h3>' + btn("mapstory" + Math.min(9, d.cleared), d.cleared === 10 ? "主线已完成" : "主线　" + missions[d.cleared][1] + " · 击败" + missions[d.cleared][3]) + btn("tab6", "江遥的信物　" + bond(d).items + "/10") + '<small>以下委托各奖励 1 天赋点、4 星砂与经验</small></div><div class="grid list" style="grid-template-columns:repeat(3,1fr)">' + tasks.map(([name, desc, key, total, gold7], i) => {
         const have = Math.min(total, d.records[key] || 0), done = d.claimed.includes(i);
         return '<div class="task"><div class="row spread"><b>' + name + "</b><small>" + have + " / " + total + "</small></div><p>" + desc + "</p>" + meter2(have, total) + '<div class="row spread" style="margin-top:10px"><small>' + gold7 + " 金币</small>" + btn("claim" + i, done ? "已交付" : have === total ? "领取" : "进行中", "cell", done || have < total) + "</div></div>";
       }).join("") + "</div></div>";
@@ -4787,7 +4987,7 @@
     }
     summary() {
       const f2 = this.result, j = f2.j, won = j.finished;
-      return '<div class="layout" style="grid-template-columns:1fr 1fr"><div class="panel dossier"><div class="eyebrow">R I F T　/　' + num(j.tier) + "</div><h2>" + (won ? j.tier === 10 ? "终章 · 失名之海" : "航线已清除" : f2.hp ? "提前返航" : "潮水淹没了航迹") + "</h2><p>" + (won ? j.tier === 10 ? ending : j.tier === 1 ? "第一盏航灯重新亮起。职业专精现已解锁，前往天赋页选择你的道路。" : "海图上又出现了一条银线。回到营地整备，继续航行。" : "已保留本场经验、装备和金币。穿戴战利品、分配天赋后可再次挑战。") + "</p><hr><p>击破 " + f2.kills + "　最高 " + f2.best + " 连击　用时 " + Math.round(j.frames / 60) + " 秒<br>金币 +" + j.earned + "　自动分解 " + j.sold + ' 件</p><div class="row push">' + btn("camp", "返回航图", "cta") + btn("tab3", "整理装备") + btn("tab1", "天赋 +" + j.free) + '</div></div><div class="panel"><h3>战利品　' + j.loot.length + '</h3><div class="list stack">' + j.loot.map((i) => '<div class="row spread"><span style="color:' + colors[i.quality] + '">' + rarities[i.quality] + " · " + nameOf(i) + "</span><small>" + slots[i.slot] + "　Lv." + i.level + "</small></div>").join("") + "</div></div></div>";
+      return '<div class="layout" style="grid-template-columns:1fr 1fr"><div class="panel dossier"><div class="eyebrow">R I F T　/　' + num(j.tier) + "</div><h2>" + (won ? j.tier === 10 ? "终章 · 失名之海" : "航线已清除" : f2.hp ? "提前返航" : "潮水淹没了航迹") + "</h2><p>" + (won ? j.tier === 10 ? ending : j.tier === 1 ? "第一盏航灯重新亮起。职业专精现已解锁，前往天赋页选择你的道路。" : "海图上又出现了一条银线。回到营地整备，继续航行。" : "已保留本场经验、装备和金币。穿戴战利品、分配天赋后可再次挑战。") + "</p>" + (!j.endless ? '<div class="afterword"><small>灯匠 · 江遥</small><p>' + (won ? letters[j.tier - 1].scene : f2.hp ? "「回来就好。明天潮水还会再涨。你想先拆信，还是喝口汤？」" : "「我把灯芯剪短了半寸。这样烧得久些，你走得再慢，也能看见岸。」") + "</p>" + btn("tab6", won ? "去读信与回信　N" : "看看江遥的信　N") + "</div>" : "") + "<hr><p>击破 " + f2.kills + "　最高 " + f2.best + " 连击　用时 " + Math.round(j.frames / 60) + " 秒<br>金币 +" + j.earned + "　自动分解 " + j.sold + ' 件</p><div class="row push">' + btn("camp", "返回航图", "cta") + btn("tab3", "整理装备") + btn("tab1", "天赋 +" + j.free) + '</div></div><div class="panel"><h3>战利品　' + j.loot.length + '</h3><div class="list stack">' + j.loot.map((i) => '<div class="row spread"><span style="color:' + colors[i.quality] + '">' + rarities[i.quality] + " · " + nameOf(i) + "</span><small>" + slots[i.slot] + "　Lv." + i.level + "</small></div>").join("") + "</div></div></div>";
     }
   };
 
@@ -4871,7 +5071,7 @@
     g.restore();
   }
   function galleries(a, cx, cy, t, x, y, z, tiles) {
-    const decks = a.terraces.decks.filter((d) => Math.abs(d.x - cx - 640) < d.w + 680 && Math.abs(d.y * 0.7 - cy - 360) < d.h * 0.7 + 590);
+    const decks = a.terraces.decks.filter((d) => Math.abs(d.x - cx - 640) < d.w + 1e3 && Math.abs(d.y * 0.7 - cy - 360) < d.h * 0.7 + 760);
     for (const d of decks) {
       g.fillStyle = "#06061947";
       g.fillRect(d.x - d.w - 8, (d.y - d.h) * 0.7 + 7, d.w * 2 + 16, d.h * 1.4 + 12);
@@ -4892,7 +5092,7 @@
     }
     for (const b of a.terraces.bridges) {
       const u = b.x, v = b.y * 0.7 - 168;
-      if (b.claimed || Math.abs(u - cx - 640) > 760 || Math.abs(v - cy - 360) > 495) continue;
+      if (b.claimed || Math.abs(u - cx - 640) > 1080 || Math.abs(v - cy - 360) > 680) continue;
       ellipse(u, v, 58, 26, dark);
       ellipse(u, v, 55, 23, gold6, 2);
       const h = v - 45 + 5 * Math.sin(t * 0.07);
@@ -5394,6 +5594,12 @@
       const { land, cells } = map, t = (map.tier - 1) % 10, rand2 = randomStream(map.seed);
       this.tone = land.tone;
       this.sprites = [0, 1, 2, 3, 4, 5, 6].map((i) => scenery(i < 4 ? t * 4 + i : i + 36, i < 4 ? this.tone : colors2[i - 2]));
+      this.shadows = this.sprites.map((img) => layer(260, 280, () => {
+        g.drawImage(img, 0, 0);
+        g.globalCompositeOperation = "source-in";
+        g.fillStyle = "#030617";
+        g.fillRect(0, 0, 260, 280);
+      }));
       this.textures = Array.from({ length: 24 }, (_, id) => layer(100, 70, () => {
         const voided = id < 8;
         g.fillStyle = voided ? land.void : land.ground;
@@ -5426,13 +5632,13 @@
           g.fillRect(x, y, rand2(6), rand2(3));
           if (i < 7 && voided) line(x, y, x + rand2(34), y - 2, land.tone + "39", 2);
         }
-        for (let j = 0; j < 14; j++) for (let i = 0; i < 20; i++) {
+        for (let j = 0; j < 14; j += 2) for (let i = 0; i < 20; i += 2) {
           const r = 0.4 + Math.sin((i + j) * 0.2) ** 2;
           ellipse(i * 5 + j % 2 * 2.5, j * 5, r, r, "#08051746");
         }
         if (t === 8) for (let i = 0; i < 6; i++) ellipse(rand2(100), rand2(70), 3, 1.6, "#ff949784");
         if (t === 1 || t === 7 || t === 3) for (let i = 0; i < 6; i++) diamond(rand2(100), rand2(70), 2, 3, land.tone + "64");
-        g.fillStyle = "#05091a" + (25 + rand2(23)).toString(16);
+        g.fillStyle = "#05091a" + (35 + rand2(15)).toString(16);
         g.fillRect(0, 0, 100, 70);
       }));
       this.seal = inlay(map);
@@ -5445,16 +5651,16 @@
           put(sign * r.w * (0.64 + rand2(12) / 100), -r.h * (0.24 + rand2(10) / 100), sign < 0 ? 1 : 3, 0.78);
           put(sign * r.w * 0.83, r.h * 0.17, 2, 0.67);
           put(sign * r.w * 0.67, r.h * 0.32, rand2(2) + 2, 0.49);
-          for (let j = 0; j < 5; j++) put(sign * (r.w + rand2(60)), rand2(r.h) - r.h * 0.6, rand2(4), 0.45 + rand2(56) / 100);
+          for (let j = 0; j < 5; j++) put(sign * (r.w + rand2(60)), rand2(r.h) - r.h * 0.6, 1 + rand2(3), 0.45 + rand2(45) / 100);
         }
       }
       this.decor.sort((a, b) => a.y - b.y);
     }
     draw(cx, cy, time2, x, y, z) {
       const a = this.map, { land, cells } = a;
-      for (let j = Math.floor(cy / 70); j <= Math.floor(cy / 70) + 11; j++) for (let i = Math.floor(cx / 100); i <= Math.floor(cx / 100) + 13; i++) {
-        const id = i + j * cols, u = i * 100, v = j * 70, kind = i < cols ? cells[id] || 0 : 0;
-        g.drawImage(this.textures[kind * 8 + ((id * 13 ^ id >> 4 ^ a.seed) & 7)], u, v);
+      for (let j = Math.floor(cy / 70) - 3; j <= Math.floor(cy / 70) + 14; j++) for (let i = Math.floor(cx / 100) - 4; i <= Math.floor(cx / 100) + 17; i++) {
+        const id = i + j * cols, u = i * 100, v = j * 70, kind = i >= 0 && i < cols ? cells[id] || 0 : 0;
+        g.drawImage(this.textures[kind * 8 + ((id * 13 ^ id >> 4 ^ a.seed) & 7)], u, v, 100.6, 70.6);
         if (!kind) continue;
         if (!cells[id - 1]) line(u, v, u, v + 70, land.edge, 8);
         if (!cells[id + 1]) line(u + 98, v, u + 98, v + 70, land.edge, 6);
@@ -5467,7 +5673,28 @@
       for (const r of a.rooms) {
         const u = r.x, v = r.y * 0.7;
         if (Math.abs(u - cx - 640) > 1450 || Math.abs(v - cy - 360) > 920) continue;
-        if (r.kind < 2) g.drawImage(this.seal, u - 605, v - 425);
+        if (r.kind < 2) {
+          g.globalAlpha = 0.59;
+          g.drawImage(this.seal, u - 605, v - 425);
+          g.globalAlpha = 1;
+          const wet = (a.tier - 1) % 10 === 0 || a.tier === 2;
+          for (const sign of [-1, 1]) {
+            const lx = u + sign * r.w * 0.62, ly = v + r.h * 0.7 * 0.68;
+            const tint = wet ? "#ffae51" : this.tone;
+            glow(lx, ly, 232, tint + "35");
+            ellipse(lx, ly, 24, 7, "#0607199c");
+            line(lx, ly, lx, ly - 60, "#090d1b", 10);
+            line(lx - 2, ly, lx - 2, ly - 60, "#926944", 2);
+            diamond(lx, ly - 66, 16, 22, "#090c16");
+            diamond(lx, ly - 66, 10, 14, tint);
+            glow(lx, ly - 66, 74 + 7 * Math.sin(time2 * 0.09 + lx), tint + "a4");
+            diamond(lx, ly - 66, 4, 11, "#fff5d6");
+            for (let m = 0; m < 17; m++) {
+              const w = 3 + Math.sin(m * 65 + time2 * 0.02) * 7;
+              line(lx - w, ly + 8 + m * 3, lx + w, ly + 8 + m * 3, tint + "69", 1.5);
+            }
+          }
+        }
         if (a.active === r) {
           g.strokeStyle = this.tone + "97";
           g.lineWidth = 3;
@@ -5482,21 +5709,51 @@
         }
       }
       const upper = z >= 158;
+      for (const o of this.decor) if (o.x > cx - 360 && o.x < cx + 1650 && o.y > cy - 240 && o.y < cy + 1010) {
+        g.save();
+        g.translate(o.x, o.y);
+        g.transform(o.s, 0, -0.78 * o.s, -0.34 * o.s, 0, 0);
+        g.globalAlpha = 0.28;
+        g.drawImage(this.shadows[o.i], -130, -242);
+        g.restore();
+      }
       if (!upper) galleries(a, cx, cy, time2, x, y, z, this.textures);
       for (const o of this.decor) {
-        if (o.x < cx - 140 || o.x > cx + 1420 || o.y < cy - 45 || o.y > cy + 980) continue;
+        if (o.x < cx - 475 || o.x > cx + 1755 || o.y < cy - 245 || o.y > cy + 1180) continue;
         g.globalAlpha = Math.abs(o.x - x) < 116 * o.s && y - z < o.y + 132 && y - z > o.y - 225 * o.s ? 0.17 : 1;
+        if (!o.i && (a.tier - 1) % 10 === 0) {
+          const h = o.y - 175 * o.s, dx = Math.cos(time2 * 9e-3 + o.x) * 580, dy = 150 + Math.sin(time2 * 9e-3 + o.x) * 220;
+          const lamp = g.createLinearGradient(o.x, h, o.x + dx, h + dy);
+          lamp.addColorStop(0, "#fff3ba88");
+          lamp.addColorStop(1, "#ffcc7400");
+          g.fillStyle = lamp;
+          g.beginPath();
+          g.moveTo(o.x, h - 7);
+          g.lineTo(o.x + dx - dy * 0.25, h + dy + dx * 0.17);
+          g.lineTo(o.x + dx + dy * 0.25, h + dy - dx * 0.17);
+          g.lineTo(o.x, h + 7);
+          g.fill();
+        }
         g.drawImage(this.sprites[o.i], o.x - 130 * o.s, o.y - 242 * o.s, 260 * o.s, 280 * o.s);
       }
       g.globalAlpha = 1;
+      for (let i = 0; i < 10; i++) {
+        const u = cx - 300 + ((2101 + i * 639 + time2 * 0.24 - cx * 0.63) % 2120 + 2120) % 2120;
+        const v = cy - 260 + ((i * 817 - cy * 0.67) % 1250 + 1250) % 1250;
+        g.save();
+        g.translate(u, v);
+        g.scale(1, 0.25);
+        glow(0, 0, 410, (a.tier === 1 ? "#aedee9" : this.tone) + "18");
+        g.restore();
+      }
       if (upper) galleries(a, cx, cy, time2, x, y, z, this.textures);
       if (!a.active && !upper) {
-        let n = a.index(x, y / 0.7);
-        for (let j = 0; j < 16 && a.next[n] >= 0 && a.next[n] !== n; j++) {
-          n = a.next[n];
-          const u = n % cols * 100 + 50, v = Math.floor(n / cols) * 70 + 35;
-          glow(u, v, 26, "#77ffe590");
-          diamond(u, v, 5, 6 + 3 * Math.sin(time2 * 0.09 - j), "#dbfff7");
+        const n = a.waypoint(x, y / 0.7), dx = n % cols * 100 + 50 - x, dy = Math.floor(n / cols) * 70 + 35 - y;
+        const d = Math.hypot(dx, dy);
+        for (let i = 45 + time2 * 0.9 % 46; i < d; i += 46) {
+          const u = x + dx * i / d, v = y + dy * i / d;
+          glow(u, v, 21, "#65e6cb88");
+          diamond(u, v, 4, 6, "#e3fff8");
         }
       }
     }
@@ -5547,6 +5804,12 @@
 
   // src/main.ts
   var bagIndex = 0;
+  var view = 0.8;
+  try {
+    const z = Number(localStorage.getItem("rift.camera"));
+    if ([0.7, 0.8, 0.9, 1].includes(z)) view = z;
+  } catch {
+  }
   var sea;
   var camp = new Camp();
   var p = new Player();
@@ -5631,6 +5894,24 @@
       return;
     }
     const a = f.atlas;
+    if (a && ["Minus", "Equal", "KeyY"].includes(e.code) && !pause) {
+      e.preventDefault();
+      if (e.type === "keydown" && !e.repeat) {
+        if (e.code === "KeyY") {
+          const kind = f.errand;
+          if (a.active) f.tell("清场后按 Y 追踪信物");
+          else if (!kind || !a.objective(kind, p.x, p.y)) f.tell("本章没有待寻信物");
+        } else {
+          view = Math.max(0.7, Math.min(1, Math.round((view + (e.code === "Minus" ? -0.1 : 0.1)) * 10) / 10));
+          try {
+            localStorage.setItem("rift.camera", String(view));
+          } catch {
+          }
+          f.tell("镜头  " + Math.round(view * 100) + "%");
+        }
+      }
+      return;
+    }
     if (a && (e.code === "Tab" || e.code === "KeyX")) {
       e.preventDefault();
       if (e.type === "keydown" && !e.repeat) {
@@ -5638,7 +5919,16 @@
           pause = pause ? 0 : 3;
           k.clear();
         }
-        if (e.code === "KeyX" && !a.active && !pause) a.auto = !a.auto;
+        if (e.code === "KeyX" && !pause) {
+          const enabled = !(a.auto || a.follow || a.pinned);
+          a.follow = enabled;
+          a.auto = enabled && !a.active;
+          if (!enabled) {
+            a.pinned = null;
+            if (!a.active) a.nearest(p.x, p.y);
+          }
+          f.tell(enabled ? "连续引路开启 · 遇敌停步" : "引路已关闭");
+        }
       }
       return;
     }
@@ -5678,10 +5968,12 @@
     camp.save();
   }
   var surface = document.querySelector("canvas");
+  var cursorX = 0;
+  var cursorY = 0;
   function pointer(e) {
     const r = surface.getBoundingClientRect();
-    k.mx = p.cx + (e.clientX - r.left) * 1280 / r.width - 640;
-    k.my = (p.cy + (e.clientY - r.top) * 720 / r.height - 360 + p.floor + 38) / cfg.projection;
+    cursorX = (e.clientX - r.left) * 1280 / r.width - 640;
+    cursorY = (e.clientY - r.top) * 720 / r.height - 360;
   }
   surface.oncontextmenu = (e) => e.preventDefault();
   surface.onpointermove = (e) => {
@@ -5710,6 +6002,7 @@
     if (pause === 3 && f.atlas && !f.atlas.active) {
       const r = destination(f.atlas, x, y);
       if (r) {
+        f.atlas.pinned = r;
         f.atlas.route(r);
         f.atlas.auto = true;
         pause = 0;
@@ -5755,6 +6048,10 @@
       return;
     }
     const before = f.kills, found = f.atlas?.found, treasures = f.atlas?.treasures;
+    if (k.mouse || k.frame < k.aimUntil) {
+      k.mx = p.cx + cursorX / view;
+      k.my = (p.cy + cursorY / view + p.floor + 38) / cfg.projection;
+    }
     f.step(p, k);
     motion.tick(p, f);
     time++;
@@ -5771,7 +6068,7 @@
     const cx = Math.round(mix(p.pcx, p.cx, a)) - 640, cy = Math.round(mix(p.pcy, p.cy, a)) - 360;
     const scale2 = 1;
     const impulse = shake ? f.power * (f.shake / 14) ** 2 * Math.cos((14 - f.shake) * 2.65) : 0;
-    const zoom = 1 + (shake ? f.shake * f.power * 21e-5 : 0) + (f.move === 14 /* Storm */ ? 0.035 : 0);
+    const zoom = (sea ? view : 1) + (shake ? f.shake * f.power * 21e-5 : 0) + (f.move === 14 /* Storm */ ? 0.035 : 0);
     g.save();
     g.translate(640 + impulse * Math.cos(f.shakeAngle), 360 + impulse * Math.sin(f.shakeAngle + 0.4));
     g.scale(zoom, zoom);
@@ -5780,8 +6077,12 @@
     g.translate(-cx, -cy);
     sea?.draw(cx, cy, time, x, y, z);
     if (f.j) {
-      g.fillStyle = ["#ff813d12", "#46baff13", "#bc67ff14"][f.j.tier % 3];
-      g.fillRect(cx, cy, 1280, 720);
+      const light = g.createRadialGradient(x, y - z, 75, x, y - z, 875);
+      light.addColorStop(0, "#ffe7af0b");
+      light.addColorStop(0.54, "#07152c35");
+      light.addColorStop(1, "#030812ac");
+      g.fillStyle = light;
+      g.fillRect(cx - 300, cy - 170, 1880, 1060);
       for (const t of f.traps) if (t.life) sigil(f.chapter, t.x, t.y - t.z / 0.7, t.radius, 1 - t.life / t.total);
       for (const a2 of f.beams) if (a2.life) {
         g.globalAlpha = Math.min(1, a2.life / 25);
@@ -5796,7 +6097,7 @@
     }
     if (f.move === 14 /* Storm */ || f.slow || f.move === 9 /* Finish */) {
       g.fillStyle = f.slow ? "#00438766" : f.move === 14 /* Storm */ ? "#100526bd" : "#16091f77";
-      g.fillRect(cx, cy, 1280, 720);
+      g.fillRect(cx - 300, cy - 170, 1880, 1060);
     }
     if (f.j) {
       glow(x, y - z - 48, 168, "#ffda912b");
