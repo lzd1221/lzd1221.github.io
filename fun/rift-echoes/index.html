@@ -76,6 +76,25 @@ button.cta,nav button.on{color:#0a0b19;background:#ffd548;font-weight:900;box-sh
 .specs{grid-template-columns:repeat(3,1fr);gap:4px}.specs button{padding:5px}
 .specs button.on{background:#ffe053;color:#070714}
 .specs+.list p{margin:0;line-height:1.58}
+#game,#game.start{background:radial-gradient(ellipse at 50% 34%,#253346,#101621 56%,#060910);--gold:#efcf91}
+#game.start{padding:32px 87px 0}
+#game.start:before{content:'';position:absolute;inset:16px;pointer-events:none;border:1px solid #d9ae664a}
+.start>.eyebrow,.start>p{transform:none;background:none;color:#e3c899;font:14px Georgia,SimSun;letter-spacing:2px}
+.start>p{color:#bed0db;letter-spacing:1px}
+.start h1{font:700 54px SimSun,serif;letter-spacing:14px;padding-left:14px;color:#ffe9bb;transform:none;text-shadow:0 4px 22px #000;margin:6px auto!important}
+.cards{margin:23px auto 14px;gap:25px}
+.cards button,.cards button:hover,.cards button:focus-visible{background:#080d16;padding:0 0 16px;position:relative;height:492px;transform:none;border:1px solid #957847;box-shadow:0 16px 36px #020610a1;transition:.24s}
+.cards button:hover,.cards button:focus-visible{transform:translateY(-6px);box-shadow:0 0 26px var(--a);border-color:var(--col)}
+.cards canvas{width:100%;height:330px;border:0;position:absolute;left:0;top:0}
+.cards h2{margin:4px auto 0;color:#fff1d9;width:auto;background:none;box-shadow:none;transform:none;font:700 32px SimSun,serif;letter-spacing:6px}
+.cards .archetype{display:block;margin:290px auto 0;position:relative;color:var(--col);font-size:14px;letter-spacing:2px}
+.cards p{font:15px/1.6 "Microsoft Yahei",sans-serif;color:#bec7d5;margin:11px 23px 13px;height:50px}
+.cards b{display:inline-block;color:#efcf91;font-size:15px;border-top:1px solid #97754280;padding:11px 29px 0}
+.panel{background:linear-gradient(138deg,#162235fa,#090e19fa);border:1px solid #49515c;box-shadow:0 10px 30px #06091377}
+.risks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.risks button{padding:7px;font-size:15px}
+.risks button.on{background:#672e31;color:#ffda96;border-color:#fc925e}
+body>canvas{cursor:crosshair}
 </style></head><body>
 <canvas width="1280" height="720" aria-label="裂隙回响"></canvas>
 <main id="game" hidden></main>
