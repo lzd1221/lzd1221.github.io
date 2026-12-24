@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s),canvas=$('canvas'),c=canvas.getContext('2d'
 const main=$('main'),go=$('#go'),mode=$('#mode'),home=$('#home'),pause=$('#pause'),pad=$('#pad')
 const img=name=>{let a=new Image();a.src=name;return a}
 const backgrounds=['178','b59','94e4','8b64','b05','cfba','c52']
-const scenes=backgrounds.map(()=>new Image()),rock=img('cefd.webp')
+const scenes=backgrounds.map(()=>new Image())
 function loadScene(i){
  if(scenes[i]&&!scenes[i].src)scenes[i].src=backgrounds[i]+'.webp'
 }
@@ -22,9 +22,8 @@ const memories=[
 ['“医生，他还能醒来吗？明天是他的生日。”','病床上是我。那天以后，妈妈再没拉开过窗帘。'],
 ['原来，是妈妈每晚都在梦里等我。','“我快记不起你的声音了。能再抱我一次吗？”'],
 ['我扑进她怀里。这一次，我摸到了她的手。','天快亮了。我们之间，只剩最后一圈围巾。']]
-const tips=['方向 + 空格蓄力 · 松开空格斜跳','落地瞬间起跳可连跳 · 金色花台会弹起','空中按 X 牵住金星，借力飞跃','蓝色浮岛会移动 · 留意风向','白色浮岛会消散 · 迅速起跳','按 ↓ 俯冲，着地时按跳跃反弹','带妈妈一起，向晨光跳去']
-// Each chapter comprises six twelve-jump passages. Keep routes stable across saves.
-const span=72, sections=[
+const tips=['方向 + 空格蓄力 · 松开空格斜跳','花盘随风摆动 · 金色花心能弹射','沿瓦片走上屋脊 · 屋脊起跳更高','看准转向 · 齿轮转动时会带动你','按 X 暂停升降台 · 趁机登顶','按 X 翻开记忆 · 让书页显形','在空中按 X · 牵手再跳一次']
+const span=288, sections=[
  ['苔岸','萤火渡','古树洞','垂藤涧','水灯街','树冠之上'],
  ['麦浪','风车丘','蜜蜂谷','向阳坡','金色花桥','夏末'],
  ['旧校门','风筝线','樱花巷','屋瓦间','天台','末班电车'],
@@ -40,43 +39,127 @@ const fragments=[
  ['她握着我的手，一遍遍唱着生日歌。','蜡烛烧尽了，我也没能吹灭它。'],
  ['信纸上的铅笔字，已经淡得看不清了。','“等我长大，换我带你去看日出。”'],
  ['“这次，我一定能赶上。”','她把手放进我的手心。天边有了一点点红。']]
-const P=[]
+// Each score describes a twelve-step contour. A turn reverses the horizontal run.
+// The four passes through each area use different combinations of these contours.
+const scores=[
+ '>>>><<<>>><<','>><<>>><<<>>','><><<<>>><>>','>>>>>><<<<<<',
+ '>><>>><<><<<','>><<<>>>>><<','><><><>>><<<','>>><<<>>>>><',
+ '>>>><<><<><<','><<><>>>><<<','>><><<<><>>>','>>><><<<>><<']
+const motifs=[
+ ['.....b...b..','..b...bb....','...b.b..b.b.','..b..b..bb..'],
+ ['..f....f..f.','.ff...f..f..','...f.f.f.f..','..ff..ff.ff.'],
+ ['...k....k...','..k..k....k.','....kk...k..','..k.k..kk.k.'],
+ ['..g..g.g.g..','.gg...gg..g.','..ggg...ggg.','.gg.ggg.ggg.'],
+ ['...l...l.l..','..ll..ll..l.','.l.l.ll.ll..','..lll.l.lll.'],
+ ['...p...p..p.','..pp..p..pp.','.p..pp.pp.p.','.ppp.pp.ppp.'],
+ ['...s...s.s..','..ss..s..ss.','.s..ss.ss.s.','.sss.ss.sss.']]
+const P=[],world=1960,total=span*7,interval=24
 let seed=1221
 function random(){seed=seed*16807%2147483647;return seed/2147483647}
 let side=1
-for(let i=0;i<=7*span;i++){
- const prev=P.at(-1),ch=Math.min(6,Math.floor(i/span)),n=i%12,zone=Math.floor(i%span/12)
- // Vary the rhythm in each passage. A launch flower always has a clear landing.
- const cp=!n,pattern=(zone+ch*2)%6
- const star=ch>=2&&[[6],[4,10],[7],[3,9],[5,9],[4,8,11]][pattern].includes(n)
- const spring=ch>=1&&[[3,8],[2,6],[4,9],[1,6],[2,7],[1,6,9]][pattern].includes(n)
- const move=ch>=2&&!cp&&!star&&!spring&&[[1,7],[1,5,8],[2,5,8,10],[4,7],[1,3,6,10],[2,5,7,10]][pattern].includes(n)
- const fade=ch>=4&&!cp&&!move&&!spring&&!star&&(n+pattern)%3!==0
- const narrow=zone===2||zone===5
- let w=cp?194:Math.round(148-10*ch-18*narrow+random()*17)
- let gap=star?370+random()*43:prev?.spring?205+random()*68:
-   144+ch*6+random()*66+(zone===1?26:0)
- let rise=star?253:prev?.spring?242:
-   Math.floor(104+ch*8+random()*24+(zone===3?10:0))
- if(i&&(zone===2&&n%3!==0||i%4===2&&random()<.54))side*=-1
- if(prev&&(prev.x+side*gap<111||prev.x+side*gap>849))side*=-1
- if(star)side=prev.x<480?1:-1
- let x=i?Math.round(Math.max(111,Math.min(849,prev.x+side*gap))):280
- if(i===1){x=547;w=188}
- P.push({x,i,ch,y:i?prev.y+rise:0,w,move,fade,spring,star,cp,zone})
+for(let i=0;i<=total;i++){
+ const prev=P.at(-1),ch=Math.min(6,Math.floor(i/span)),n=i%12,zone=i===total?5:Math.floor(i%span/48)
+ const pass=Math.floor(i/12)%4,cp=i%interval===0
+ const pattern=(zone*5+pass*3+ch*7)%scores.length
+ let kind=cp?'.':motifs[ch][(pass+zone+ch)%4][n]
+ const star=kind==='k',spring=kind==='f',gear=kind==='g',lift=kind==='l',page=kind==='p'
+ const high=prev?.kind==='b'||prev?.spring
+ let w=cp?236:Math.floor(177-ch*7+random()*52-zone*5)
+ if(gear)w=128
+ if(page)w=125
+ if(ch===2)w+=40
+ const traverse=pattern===3||pattern===7,steep=pattern===2||pattern===6
+ let gap=star||kind==='s'?345+random()*63:traverse?246+random()*33:steep?120+random()*40:176+random()*52
+ let rise=star||kind==='s'?263:high?242+random()*19:traverse?85+random()*23:steep?146+random()*17:108+random()*39
+ if(ch===2&&!star)rise=Math.min(135,rise)
+ if(ch===3||ch===4)rise=Math.min(rise,128)
+ if(gear||prev?.gear||lift||prev?.lift)gap=Math.min(gap,197)
+ if(ch===1)gap=Math.min(gap,224)
+ const sign=scores[pattern][n]==='>'?1:-1
+ if(prev&&(prev.x+sign*side*gap<146||prev.x+sign*side*gap>world-146))side*=-1
+ let x=i?Math.round(prev.x+sign*side*gap):280
+ if(i===1){x=547;w=202}
+ const p={x,i,ch,y:i?Math.round(prev.y+rise):0,w,cp,zone,kind,gear,lift,page,star,spring,
+    omega:(i%2?1:-1)*(.54+zone*.055),radius:99+i%4*6}
+ P.push(p)
+}
+// Search only the stretch near the camera or the player's feet.
+function atHeight(z){
+ let lo=0,hi=total
+ while(lo<hi){let m=(lo+hi+1)>>1;if(P[m].y>z)hi=m-1;else lo=m}
+ return lo
+}
+// Optional detours. A bird waits on the opposite side of the next jump.
+const detours=[]
+for(let base=0;base<total;base+=interval){
+ let best=null
+ for(let k=3;k<=16;k++){
+  let p=P[base+k],n=P[p.i+1]
+  if(p.spring||p.gear||p.lift||p.page||p.kind==='b')continue
+  let bx=p.x+Math.sign(p.x-n.x)*(236+((base+k)*23%47))
+  if(bx<96||bx>world-96)continue
+  for(let skip=4;skip<=7&&k+skip<interval;skip++){
+   const end=P[p.i+skip]
+   if(end.spring||end.lift||end.page||end.gear)continue
+   let cost=Math.abs(end.x-bx)+((base+k*29)%80)
+   if(!best||cost<best.cost)best={from:p,to:end,x:bx,y:p.y+143,cost}
+  }
+ }
+ if(best){detours.push(best);best.from.bird=best}
+}
+
+let ride=null
+function glide(dt){
+ ride.time+=dt
+ const a=ride,b=a.to,h=Math.min(1,a.time/a.duration),ease=h*h*(3-2*h)
+ x=a.startX+(pos(b)-a.startX)*ease+Math.sin(h*6.28)*36
+ y=a.startY+(surface(b,x)-a.startY)*ease+Math.sin(h*Math.PI)*90
+ cameraX+=(clamp(x-480,0,world-960)-cameraX)*(1-Math.exp(-7*dt))
+ cam+=(y-cam)*(1-Math.exp(-8*dt))
+ tail.unshift([x,y]);tail.length=Math.min(17,tail.length)
+ if(h===1){ride=null;y+=1;v=-110;u=0;keys.j=false;burst(x,y,'#fff1af',24)}
+}
+let cameraX=0,origin=0,extra=false,freeze=0,liftTime=0,openTime=0
+const pos=(p,time=t)=>p.x+(p.ch===1&&!p.cp?Math.sin(time*1.85+p.i)*23:0)
+function altitude(p){
+ if(p.lift)return p.y+Math.sin(liftTime*2.4+p.i)*28
+ if(p===land&&p.kind==='b')return p.y-power()*16
+ return p.y
+}
+function surface(p,a){
+ const dx=Math.min(p.w/2,Math.abs(a-pos(p)))
+ if(p.gear)return p.y+Math.sqrt(p.radius**2-dx**2)-p.radius
+ if(p.ch===2)return p.y-dx*.185
+ if(p.ch===1)return p.y-13*(dx*2/p.w)**2
+ return altitude(p)
+}
+const wind=()=>chapter===3?Math.sin(t*2)*32:0
+const available=p=>!p.page||openTime>0||p===land
+function mechanicHint(p){
+ const next=P[p.i+1]
+ if(!next)return ''
+ if(p.kind==='b')return '金叶枝 · 按满空格，借枝条反弹'
+ if(next.spring)return '向日葵会自动弹射 · 看好下一跳方向'
+ if(next.star)return '跳向风筝 · 在空中按 X 牵引'
+ if(next.gear||p.gear)return '齿轮会带你转动 · 按住空格稳住脚步'
+ if(next.lift||p.lift)return freeze>0?'升降台暂停中 · 抓紧起跳':'按 X 暂停升降台 2 秒'
+ if(next.page)return openTime>0?'书页已展开 · 落在发光的字迹上':'按 X 展开虚线处的书页'
+ if(next.kind==='s')return '跳到最高处时按 X · 和妈妈一起再跳一次'
+ return ''
 }
 const summit=P.at(-1),abs=Math.abs,sin=Math.sin,clamp=(a,b,d)=>Math.min(d,Math.max(b,a))
 let aim=0,aimTime=0,coast=0,flight=0,steered=false
 const direction=()=>Number(!!keys.r)-Number(!!keys.l)
 const power=()=>Math.min(1,charge/.39)
-const jumpSpeed=()=>land&&age<.19&&land.i?748:556+power()*199
+const jumpSpeed=()=>land?.kind==='b'?556+power()*361:land&&age<.19&&land.i?748:556+power()*199
 const diagonal=()=>direction()||(t-aimTime<.095?aim:0)
 const sideways=()=>diagonal()*(239+power()*99)
 let state='title',hard=false,t=0,age=0,cam=0,x,y,v,u,land,face=1,charge=0,combo=0,peak=0,check=0,chapter=0,spent=0,falls=0,fallT=0,buf=0,hook=null,dive=false,grace=0,story='',timer=0,shake=0,rope=0,lastY=0,keys={},dust=[],tail=[],best=0
-const pos=p=>p.x+(p.move?sin(t*2.3+p.i)*48:0)
-function save(){if(!hard)try{localStorage.hugSave=JSON.stringify([check,spent,falls,best,2])}catch{}}
+
+function save(){if(!hard)try{localStorage.hugSave=JSON.stringify([check,spent,falls,best,3])}catch{}}
 function read(){try{let [index,time,count,record,version]=JSON.parse(localStorage.hugSave)
  if(!version)index=Math.floor(index/7)*span
+ if(version===2)index*=4
  if(!P[index]?.cp||P[index]===summit)throw Error()
  return [index,time,count,record]}catch{return [0,0,0,0]}}
 function panel(title,body,label){
@@ -86,15 +169,15 @@ function panel(title,body,label){
 }
 function title(){
  state='title';let n=read()[0]
- panel('再抱我一次','妈妈说，跳得够高，就能再见到她。\n'+(hard?'失足会一路坠落 · 不存档':n?'上次抵达　'+titles[P[n].ch]+' · '+sections[P[n].ch][P[n].zone]:'七章　·　四十二段旅途　·　504 次起跳'),n&&!hard?'继续旅程':'进入梦境')
+ panel('再抱我一次','妈妈说，跳得够高，就能再见到她。\n'+(hard?'失足会一路坠落 · 不存档':n?'上次抵达　'+titles[P[n].ch]+' · '+sections[P[n].ch][P[n].zone]:'七章　·　四十二段旅途　·　2,016 段攀登'),n&&!hard?'继续旅程':'进入梦境')
  mode.textContent=hard?'模式 · 挑战':'模式 · 普通'
 }
 function resume(){state='play';main.hidden=true;pause.hidden=pad.hidden=false;play(music)}
 function say(s){story=s;timer=4.2}
 function spawn(){
- land=P[check];x=land.x;y=cam=land.y;peak=check;chapter=land.ch
+ land=P[check];x=land.x;y=cam=land.y;origin=peak=check;cameraX=clamp(x-480,0,world-960);freeze=openTime=0;extra=true;ride=null;chapter=land.ch
  aim=coast=flight=u=v=combo=charge=grace=buf=age=rope=0;dive=false;hook=null;tail=[];dust=[]
- for(let p of P)p.until=0
+
  say(check%span?sections[chapter][land.zone]:memories[chapter][0])
 }
 function begin(){
@@ -105,11 +188,12 @@ function begin(){
 }
 function toggle(){if(state==='paused')resume();else if(state==='play'){
  state='paused';music.pause()
- panel('梦境暂停','A / D 或 ← → 移动　·　方向 + 空格蓄力斜跳\nX 牵星　·　↓ 俯冲　·　R '+(hard?'回到起点':'回到灯塔')+'\n'+tips[chapter]+'\n'+story,'继续攀登')
+ panel('梦境暂停','A / D 或 ← → 移动　·　方向 + 空格蓄力斜跳\nX 章节能力　·　↓ 俯冲　·　R '+(hard?'回到起点':'回到灯塔')+'\n'+tips[chapter]+'\n'+story,'继续攀登')
 }}
 home.onclick=title;go.onclick=begin;mode.onclick=()=>{hard=!hard;title()};pause.onclick=toggle
 function burst(a,b,col,n=18){for(let i=0;i<n;i++)dust.push({x:a,y:b,u:Math.random()*330-165,v:Math.random()*260-65,life:.25+Math.random()*.5,col})}
 function launch(speed){
+ if(land){origin=land.i;extra=land.ch===6}
  flight=0;steered=false;coast=0
  if(charge||land){
    u=charge?sideways():direction()*330
@@ -120,20 +204,23 @@ function launch(speed){
  burst(x,y,combo?'#ffc676':'#99fff7');shake=combo?4:1
  whoosh.currentTime=0;play(whoosh)
 }
-function anchor(){return P.find(p=>p.star&&p.i>0&&p.y>lastY&&p.y-lastY<290&&abs((p.x+P[p.i-1].x)/2-x)<220&&abs(p.y+50-y)<202)}
+function anchor(){const p=P[origin+1];return p?.star&&abs((p.x+P[origin].x)/2-x)<235&&abs(p.y+50-y)<206?p:null}
 function input(k,on){
  if(on&&keys[k])return
  if(!on&&(k==='r'||k==='l')&&charge){aim=direction();aimTime=t}
  keys[k]=on
  if(on&&(k==='r'||k==='l')){aim=direction();aimTime=t}
- if(!on&&k==='j'&&state==='release'){if(age<.55){state='play';say('按住跳跃，等围巾发光再松手');return}state='fall';fallT=0;u=0;keys={};return}
- if(state!=='play')return
+ if(!on&&k==='j'&&state==='release'){if(age<.55){state='play';say('按住跳跃，等围巾发光再松手');return}state='fall';fallT=0;x-=cameraX;cameraX=0;u=0;keys={};return}
+ if(state!=='play'||ride)return
  if(k==='j'){
  if(on){if(land===summit){state='release';age=0;return}
  if(land||grace){charge=.01;u=0;aim=direction();aimTime=t}else if(v<0)buf=.18}
  else if(charge&&(land||grace))launch(jumpSpeed())
  }
  if(on&&k==='d'&&!land){v=-940;dive=true}
+ if(on&&k==='x'&&chapter===4){freeze=2;burst(x,y,'#9beeff')}
+ if(on&&k==='x'&&chapter===5){openTime=2.8;burst(x,y,'#d4baff')}
+ if(on&&k==='x'&&!land&&chapter===6&&extra){extra=false;launch(678);burst(x,y,'#ffb75e')}
  if(on&&k==='x'&&!land){let p=anchor();if(p){hook=p;rope=.22;u=Math.sign(p.x-x)*355;launch(660)}}
  if(on&&k==='reset'){falls++;spawn()}
 }
@@ -157,8 +244,8 @@ function step(dt){
  if(dir)face=dir
  if(state==='fall'){
  for(let i=0;i<7;i++)loadScene(i)
- fallT+=dt;y=cam=summit.y*(1-clamp((fallT-1)/15,0,1));x=clamp(x+dir*300*dt,25,935)
- chapter=P.findLast(p=>p.y<=y).ch
+ fallT+=dt;cameraX=0;y=cam=summit.y*(1-clamp((fallT-1)/15,0,1));x=clamp(x+dir*300*dt,25,935)
+ chapter=P[atHeight(y)].ch
  if(fallT>20){
  state='end';if(!hard)try{localStorage.removeItem('hugSave')}catch{}
  panel('天亮了','妈妈拉开了久未打开的窗帘。\n她把围巾绕了两圈，最后一圈，留给了小熊。\n\n'+clock(spent)+'　·　重试 '+falls+' 次　·　最高 '+best+' 连跳','回到标题');home.hidden=true
@@ -167,7 +254,13 @@ function step(dt){
  age+=dt;if(state==='release')return
  spent+=dt;timer-=dt;rope-=dt;shake*=.92;buf=Math.max(0,buf-dt);grace=Math.max(0,grace-dt)
  if(charge)charge+=dt
- if(land&&land.move)x+=pos(land)-land.x-sin((t-dt)*2.3+land.i)*48
+ freeze-=dt;openTime-=dt
+ if(freeze<=0)liftTime+=dt
+ if(ride){glide(dt);return}
+ if(land){
+   x+=pos(land)-pos(land,t-dt)
+   if(land.gear&&!charge)x+=land.omega*land.radius*dt
+ }
  if(charge&&land)u=0
  else if(land)u+=((age<.075?0:dir*277)-u)*Math.min(1,dt*22)
  else if(rope<=0){
@@ -175,32 +268,39 @@ function step(dt){
    if(dir&&(flight>.12||dir*u<0))steered=true
    if(steered||flight>coast||!coast)u+=(dir*(354+Math.min(50,combo*8))-u)*Math.min(1,dt*14)
  }
- x=clamp(x+(u+(!land&&chapter===3?sin(t*2)*54:0))*dt,14,946)
- if(land)lastY=land.y
- if(land&&(abs(x-pos(land))>land.w/2+8||land.until>t&&land.until-t<1.55)){land=null;grace=.1}
+ x=clamp(x+(u+(!land?wind():0))*dt,14,world-14)
+ if(land){y=lastY=surface(land,x);origin=land.i}
+ if(land&&(abs(x-pos(land))>land.w/2+8)){land=null;grace=.1}
  if(!land){
  let prev=y;v-=1350*dt;y+=v*dt
  if(!grace)charge=0
- if(v<0)for(let p of P){
- if(p.y>prev||p.y<y||abs(x-pos(p))>p.w/2+8||p.until>t)continue
- let impact=-v;if(p.y<=lastY)combo=0;land=p;y=p.y;age=u=v=coast=0;burst(x,y,'#fff5c3',8)
- if(p.fade)p.until=t+2.55
+ let bird=P[origin].bird
+ if(bird&&abs(x-bird.x)<40&&abs(y-bird.y)<44&&v<0&&!dive){
+  ride={...bird,startX:x,startY:y,time:0,duration:1.15+abs(bird.to.x-x)/820}
+  u=v=buf=0;dust=[];burst(x,y,'#fff2a9',24);say('白鸟带你越过了这段路。');return
+ }
+ if(v<0)for(let i=atHeight(prev+55);i>=0&&P[i].y>=y-55;i--){
+ const p=P[i],h=surface(p,x)
+ if(h>prev+1.2||h<y||abs(x-pos(p))>p.w/2+5||!available(p))continue
+ let impact=-v;if(p.y<=lastY)combo=0;land=p;origin=p.i;y=h;age=u=v=coast=0;burst(x,y,'#fff5c3',8)
+ if(p.page)openTime=Math.max(openTime,1.5)
  chapter=p.ch
  if(p.i>peak){
  peak=p.i
  if(p!==summit){
- const cp=Math.floor(peak/12)*12
+ const cp=Math.floor(peak/interval)*interval
  if(!hard&&cp>check){check=cp;save()}
- if(p.cp)say([memories[chapter][0],fragments[chapter][0],sections[chapter][2],memories[chapter][1],fragments[chapter][1],sections[chapter][5]][p.zone])
+ if(p.i%48===0)say([memories[chapter][0],fragments[chapter][0],sections[chapter][2],memories[chapter][1],fragments[chapter][1],sections[chapter][5]][p.zone])
  }
  if(p===summit)say('“再抱我一次，好吗？”')
  }
- if(p.spring||buf&&p!==summit)launch(p.spring?910:dive?Math.min(960,impact*.84):748)
+ if(p.spring||buf&&p!==summit)launch(p.spring?930:dive?Math.min(960,impact*.84):748)
  else {combo=age===0&&p.y>lastY?combo:0;dive=false}
  break
  }
  if(y<(hard?-300:P[check].y-265)||(!hard&&land&&land.i<check)){falls++;spawn()}
  }else if(age>.19)combo=0
+ cameraX+=(clamp(x-480+clamp(u*.18,-60,60),0,world-960)-cameraX)*(1-Math.exp(-6*dt))
  cam+=(y-cam)*(1-Math.exp(-7*dt))
  for(let a of dust){a.life-=dt;a.x+=a.u*dt;a.y+=a.v*dt;a.v-=410*dt}
  dust=dust.filter(a=>a.life>0)
@@ -260,50 +360,184 @@ function hero(X,Y,scale,f=1,mom=false){
  }
  c.restore()
 }
-function isle(X,Y,w,p={}){
- let hue=p.spring?'#ffda70':p.fade?'#f8f2ff':p.move?'#7ebaff':'#8affdf'
- c.save()
- if(p.until>t)c.globalAlpha=p.until-t<1.55?.15:.55+.35*sin(32*t)
- const tile=[0,0,1,2,3,3,3][p.ch||0]
- if(rock.naturalWidth){
-   const sx=rock.width/2,sh=rock.height/2,dh=w*.55
-   c.drawImage(rock,(tile%2)*sx,tile>1?sh:0,sx,sh,X-w*.52,Y-dh*(tile>1?.255:.345),w*1.04,dh)
- }else{dot(X,Y+9,w/2,'#13364d',12)}
- if(p.move){
-   let reach=48,dy=Y+9
-   for(let k of [-1,1]){
-    let end=p.x+k*(w*.5+reach)
-    line([[X+k*w/2,dy],[end,dy]],'#9edaff75',1.5)
-    dot(end,dy,2.5,'#a2eaff')
+// Terrain occupies world coordinates. Use the same surface function for feet, rims and lights.
+const art={},sets=[['trunk','branch'],['sun'],['house'],['gear'],['hospital'],['shelf'],['bridge']]
+function prepare(ch){
+ for(let key of sets[ch]||[])if(!art[key])art[key]=img(key+'.webp')
+}
+prepare(0)
+function sprite(key,left,top,w,h){
+ const a=art[key]
+ if(a?.naturalWidth){c.drawImage(a,left,top,w,h);return true}
+ return false
+}
+function terrainBack(ch,sy){
+ prepare(ch)
+ if(scenes[ch].naturalWidth&&P[origin].zone>=4)prepare(ch+1)
+ const bottom=630+offset
+ if(ch===0){
+  for(let i=0;i<5;i++){
+   let x=44+468*i
+   if(x<cameraX-150||x>cameraX+1110)continue
+   let start=sy(0)%800-1600
+   for(let y=start;y<bottom;y+=400){
+    c.save();c.globalAlpha=i===0||i===4?.98:.78
+    c.translate(x,y)
+    if(Math.round((y-start)/400)%2){c.translate(0,400);c.scale(1,-1)}
+    sprite('trunk',-98,0,196,401);c.restore()
+   }
+  }
+ }
+ if(ch===3){
+  const shift=sy(0)%520
+  for(let a=100;a<world;a+=457){
+   line([[a,-offset],[a,bottom]],'#171829a3',15)
+   line([[a-6,-offset],[a-6,bottom]],'#a7784955',2)
+   for(let b=shift-540;b<bottom+130;b+=520){
+    c.save();c.globalAlpha=.46;c.translate(a,b);c.rotate(t*.17)
+    sprite('gear',-170,-170,340,340);c.restore()
+   }
+  }
+ }
+ if(ch===5){
+   c.save();c.globalAlpha=.49
+   for(let a=18;a<world;a+=605)for(let b=sy(0)%372-760;b<bottom;b+=372)sprite('shelf',a,b,172,373)
+   c.restore()
+ }
+}
+function birdAt(a,b){
+ c.save();c.translate(a,b+sin(t*5)*5)
+ glow(0,0,48,'#ffe99ac9')
+ const wing=sin(t*11)*11
+ for(let j of [-1,1]){
+   c.save();c.scale(j,1);c.fillStyle='#ffffef'
+   c.beginPath();c.moveTo(0,3);c.quadraticCurveTo(6,-12,28,wing-9);c.quadraticCurveTo(19,wing+1,4,6);c.fill()
+   c.restore()
+ }
+ dot(0,1,4,'#ffe3a7',8);dot(2,-6,4,'#fffcee')
+ for(let j=0;j<5;j++)dot(sin(t+j)*6,14+j*5,2-j*.3,'#ffefa2')
+ c.restore()
+}
+function kite(a,b,p,sy){
+ const prev=P[p.i-1]
+ line([[prev.x,sy(prev.y)],[a,b]],'#ffebcc66',1)
+ c.save();c.translate(a,b);c.rotate(.23*sin(t*3));glow(0,0,43,'#ffcc58ae')
+ for(let j of [-1,1]){
+  c.fillStyle=j===1?'#ff5141':'#ffca6c'
+  c.beginPath();c.moveTo(0,-20);c.lineTo(j*16,-5);c.lineTo(0,23);c.fill()
+ }
+ line([[0,21],[sin(t)*6,31],[sin(t+2)*10,46]],'#ff6741',2)
+ c.restore()
+}
+function facade(key,X,Y,w,top,ratio){
+ // Continue the brickwork down behind the closer roofs, without repeating the roof.
+ let h=w*ratio,artwork=art[key],bottom=670+offset
+ if(!sprite(key,X-w/2,Y,w,h)){
+  c.fillStyle='#13243e';c.fillRect(X-w*.42,Y,w*.84,bottom-Y);return
+ }
+ const sh=artwork.height*(1-top)
+ for(let y=Y+h-1;y<bottom;y+=h*(1-top)-1)
+  c.drawImage(artwork,0,artwork.height*top,artwork.width,sh,X-w/2,y,w,h*(1-top))
+ const shade=c.createLinearGradient(0,Y,0,Y+270)
+ shade.addColorStop(0,'#07132900');shade.addColorStop(1,'#07132aab')
+ if(key!=='bridge'){c.fillStyle=shade;c.fillRect(X-w*.395,Y+h*top,w*.79,Math.max(0,bottom-Y-h*top))}
+}
+function terrain(p,sy){
+ const X=pos(p),Y=sy(altitude(p)),w=p.w,L=X-w/2,R=X+w/2
+ const lit=p.kind==='b'||p.spring, rim=lit?'#ffe176':p.gear?'#ffd38c':p.page?'#f6bcff':p.lift?'#8afffc':'#bdfff2'
+ c.save();prepare(p.ch)
+ if(p.ch===0){
+   // Anchor the bough to the nearest old tree outside the landing interval.
+   const left=44+468*Math.floor((L-44)/468),right=44+468*Math.ceil((R-44)/468)
+   const root=left<0?right:right>world-30?left:X-left<right-X?left:right
+   const side=root<X?1:-1,len=abs(X-root)+w*.5
+   const h=Math.min(114,len*.28)
+   c.save();c.translate(root,sy(p.y));c.scale(side,1)
+   const bend=land===p&&p.kind==='b'?16*power():0
+   c.transform(1,bend/abs(X-root),0,1,0,0)
+   if(!sprite('branch',-32,-h*.405,len+57,h))line([[0,0],[len,0]],'#3f5341',18)
+   c.restore()
+   if(lit){
+    glow(X,Y-10,66,'#ffba3699')
+    for(let a=L+9;a<R;a+=18){c.save();c.translate(a,Y-6);c.rotate(.6*sin(a+t));dot(0,0,3.5,'#ffcb53',8);c.restore()}
+   }
+ }else if(p.ch===1){
+   let dx=p.x-X
+   c.beginPath();c.moveTo(X,Y+20);c.bezierCurveTo(X+dx*2,Y+160,p.x-40,Y+280,p.x,780+offset)
+   c.strokeStyle='#21392c';c.lineWidth=15;c.stroke();c.strokeStyle='#637c35';c.lineWidth=5;c.stroke()
+
+   sprite('sun',L-6,Y-12,w+12,w*.57)
+   if(p.spring){glow(X,Y,57,'#ffd638ae');label('⇈',X,Y-7,27,'#fff7ab')}
+ }else if(p.ch===2){
+   facade('house',X,Y-2,w*1.04,.28,.49)
+ }else if(p.ch===3){
+   if(p.gear){
+    const r=p.radius
+    line([[X,Y+r],[X,-offset-55]],'#281b24aa',10)
+    line([[X-4,Y+r],[X-4,-offset-55]],'#ffbc5555',2)
+    c.save();c.translate(X,Y+r);c.rotate(p.omega*t)
+    sprite('gear',-r-3,-r-3,2*r+6,2*r+6);c.restore()
+    glow(X,Y+r,32,'#ffc05e88')
+    label(p.omega>0?'↻':'↺',X,Y+r+8,25)
+   }else{
+    for(let a of [L+10,R-10]){
+     line([[a,Y],[a,-offset-40]],'#281d23',5)
+     for(let b=Y;b> -offset-40;b-=15)line([[a-2,b],[a+1,b-9]],'#bb9157',2)
+     line([[a,Y],[a,Y+75],[X,Y+105]],'#51403b',7)
+    }
+    line([[L,Y+9],[R,Y+9]],'#3b2631',18)
+    line([[L,Y+3],[R,Y+3]],'#c5924d',4)
+    for(let a=L+8;a<R;a+=16)dot(a,Y+11,2,'#dea754')
+    c.save();c.translate(X,Y+59);c.rotate(-t*.35);sprite('gear',-46,-46,92,92);c.restore()
+   }
+ }else if(p.ch===4){
+   if(p.lift){
+    for(let a of [L+8,R-8]){
+     line([[a,-offset],[a,Y]],'#192846',4)
+     line([[a+1,Y+35],[a+1,680+offset]],'#bdffff51',2)
+    }
+    c.fillStyle='#17283f';c.fillRect(L,Y,w,34)
+    line([[L,Y+28],[R,Y+28]],'#8aa8c1',3)
+    line([[L+14,Y+17],[X-19,Y+17],[X-9,Y+6],[X,Y+25],[X+7,Y+13],[R-14,Y+13]],freeze>0?'#ffd472':'#63ffde',2)
+    label(freeze>0?'Ⅱ':'↕',X,Y-10,18)
+   }else facade('hospital',X,Y-w*.049,w,.1,1.42)
+ }else if(p.ch===5){
+   if(!p.page)facade('shelf',X,Y-2,w,.12,1.28)
+   else{
+    if(!available(p)){c.globalAlpha=.55;c.setLineDash([6,5])}
+    glow(X,Y,56,'#bd85ff80')
+    for(let sign of [-1,1]){
+     c.save();c.translate(X,Y);c.scale(sign,1)
+     c.beginPath();c.moveTo(0,3);c.quadraticCurveTo(w*.17,-9,w*.5,0);c.lineTo(w*.48,14);c.lineTo(1,19);c.closePath()
+     c.fillStyle=available(p)?'#ffecc0':'#9063df66';c.fill();c.strokeStyle='#ebb4ff';c.lineWidth=2;c.stroke()
+     c.restore()
+    }
+    if(!available(p))label('X',X,Y-12,16)
+   }
+ }else{
+   facade('bridge',X,Y-1,w,.33,1.5)
+   if(p.kind==='s'){
+    let prev=P[p.i-1]
+    const ax=(p.x+prev.x)/2,ay=sy(prev.y+180)
+    glow(ax,ay,38,'#ff948499');label('✦',ax,ay,23,'#ffd893')
    }
  }
+ // Lit sections indicate the parts of the silhouette that can hold weight.
+ const pts=[]
+ for(let i=0;i<=16;i++){let a=L+w*i/16;pts.push([a,sy(surface(p,a))])}
+ line(pts,rim+'55',3);line(pts,rim+'ca',1.2)
+ for(let j of [0,16]){
+  let [a,b]=pts[j];glow(a,b,16,rim+'b0');dot(a,b,2.5,'#fff5bb')
+ }
  if(p.cp){
-   let a=X-w*.38,b=Y-28
-   line([[a,Y],[a,b-14]],'#8c6b46',4)
-   glow(a,b,50,'#ffbf3fb0')
-   dot(a,b,7,'#ffdb81',11);dot(a,b,3,'#fffcdc',8)
-   for(let i of [-1,1])line([[a+i*9,b-7],[a,b-14],[a-i*9,b-7]],'#57322a',3)
- }
- if(p.ch===1)for(let j=0;j<3;j++){
-   let a=X-w*.35+j*10,b=Y-14-j%2*10
-   line([[a,Y],[a,b]],'#839439',2)
-   for(let k=0;k<8;k++)dot(a+Math.cos(k*.785)*4,b+sin(k*.785)*4,2.4,'#ffcc3b')
-   dot(a,b,3.5,'#7c341f')
- }
- line([[X-w/2,Y],[X+w/2,Y]],hue,2)
- for(let j=0;j<w/6;j++){
- let a=X-w/2+j*6,b=sin(j*143)*4
- line([[a,Y],[a+sin(t+j)*3,Y-5+b]],hue+'8c',1)
- if(j%4===0){glow(a,Y-5+b,13,hue+'aa');dot(a,Y-5+b,1.8,hue)}
- }
- if(p.cp){glow(X,Y-5,60,'#ffdc7890');line([[X-13,Y-2],[X,Y-9],[X+13,Y-2]],'#fff6b7',2)}
- if(p.spring)label('✿',X,Y-9,31,hue)
- if(p.fade){
-   label('◇',X,Y+22,16)
-   if(p.until>t+1.55)line([[X-w*.5,Y],[X-w*.5+w*(p.until-t-1.55),Y]],'#ffac79',4)
+   let a=X-w*.31,b=sy(surface(p,a))
+   line([[a,b],[a,b-41]],'#906c43',4)
+   glow(a,b-29,54,'#ffc25099');dot(a,b-29,8,'#ffe491',11)
+   line([[a-11,b-36],[a,b-44],[a+11,b-36]],'#6e4528',4)
  }
  c.restore()
 }
+
 let W,H,S,offset
 function resize(){
  let d=Math.min(2,devicePixelRatio,2200/innerWidth)
@@ -315,7 +549,7 @@ function paint(){
  const cover=state==='title',ending=state==='end',ch=cover?0:ending?6:chapter
  c.setTransform(1,0,0,1,0,0);c.fillStyle='#061628';c.fillRect(0,0,W,H)
  loadScene(ch)
- if(scenes[ch].naturalWidth)loadScene(ch+1)
+ if(!cover&&scenes[ch].naturalWidth)loadScene(ch+1)
  let a=scenes[ch].naturalWidth?scenes[ch]:scenes.slice(0,ch+1).reverse().find(z=>z.naturalWidth)||scenes[0]
  if(a.naturalWidth){
  let z=Math.max(W/a.width,H/a.height)*1.13
@@ -323,6 +557,10 @@ function paint(){
  }
  c.fillStyle=cover?'#00213b17':['#00132d44','#12203e5c','#36194477','#0a133b55','#20344962','#1309328c','#21163355'][ch]
  c.fillRect(0,0,W,H)
+ if(!cover&&!ending){
+ const phases=['#04152a06','#ff92421f','#21125e35','#287b8d23','#721c5e27','#ffc06324']
+ c.fillStyle=phases[P[origin].zone];c.fillRect(0,0,W,H)
+ }
  let shade=c.createRadialGradient(W*.5,H*.43,H*.2,W*.5,H*.43,Math.max(H,W)*.7)
  shade.addColorStop(0,'#00001100');shade.addColorStop(1,'#01081be0')
  c.fillStyle=shade;c.fillRect(0,0,W,H)
@@ -366,7 +604,15 @@ function paint(){
   c.restore()
  }
  if(cover||ending){
- isle(717,451,363);hero(720,448,2.35,-1,ending)
+ if(ending){
+    prepare(6);sprite('bridge',530,447,395,540)
+   }else{
+    sprite('trunk',885,-45,272,790)
+    c.save();c.translate(1020,451);c.scale(-1,1)
+    sprite('branch',0,-70,505,173);c.restore()
+   }
+   glow(721,437,115,'#ffed8e45')
+   hero(720,448,2.35,-1,ending)
  return
  }
  let fall=state==='fall',base=fall?286:415,sy=b=>base+cam-b
@@ -376,17 +622,21 @@ function paint(){
  line([[a,b],[a-7,b+19]],'#bbedff55',1)
  }
  if(!fall){
- for(let p of P){
+ c.save();c.translate(-cameraX,0);terrainBack(ch,sy)
+ for(let i=atHeight(cam+620+offset);i>=0&&P[i].y>=cam-350-offset;i--){
+ const p=P[i]
  let b=sy(p.y)
- if(b< -offset-130||b>670+offset)continue
- isle(pos(p),b,p.w,p)
+ if(pos(p)<cameraX-330||pos(p)>cameraX+1290)continue
+ terrain(p,sy)
  if(p.star){
  let ax=(p.x+P[p.i-1].x)/2,ay=b-50
- glow(ax,ay,50,'#ffbd41f0');label('✦',ax,ay+10,32,'#fff3b5')
- if(p.y>=y-140)label('X · 牵',ax,ay-25,15)
+ kite(ax,ay,p,sy)
+ if(p.y>=y-140)label('X',ax,ay-25,15)
  if(rope>0&&hook===p)line([[x,sy(y)-20],[ax,ay]],'#ff4b4b',4)
  }
  }
+ if(ride)birdAt(x,sy(y)-59)
+ else for(let d of detours)if(abs(d.y-cam)<620+offset&&abs(d.x-cameraX-480)<535)birdAt(d.x,sy(d.y))
  for(let a of dust)dot(a.x,sy(a.y),a.life*4,a.col)
  if(!land&&tail.length>1){
   for(let i=1;i<tail.length;i++){
@@ -408,9 +658,9 @@ function paint(){
  let q=power()
  let vx=sideways(),vy=jumpSpeed()
  for(let j=1;j<=13;j++){
-   let h=j*.052,wind=chapter===3?27*(Math.cos(2*t)-Math.cos(2*t+2*h)):0
+   let h=j*.052,wind=chapter===3?16*(Math.cos(2*t)-Math.cos(2*t+2*h)):0
    let a=x+vx*h+wind,b=sy(y+h*(vy-675*h))
-   if(a<12||a>948)break
+   if(a<12||a>world-12)break
    c.globalAlpha=1-j*.044
    glow(a,b,10,'#ffd486ad');dot(a,b,3-j*.1,'#fff6bd')
  }
@@ -424,29 +674,36 @@ function paint(){
  for(let i=0;i<30;i++){let b=(i*137-t*650)%700+600;line([[i*71%960,b],[i*71%960,b-67]],'#fff9dc50',1)}
  }
  hero(x,sy(y),1.1,face)
+ if(!fall)c.restore()
  if(fall){
  label(fallT<6?'妈妈，这次换我送你回家。':fallT<12?'风里有雨水和向日葵的味道。':'谢谢你，陪我走了这么远。',480,410,24)
  return
  }
  let topY=35-offset
- const current=land||P.findLast(p=>p.y<=lastY)||P[0]
+ const current=land||P[origin]
  let idx=current.i
+ const next=P[idx+1]
+ if(next&&!fall){
+ const dx=pos(next)-cameraX
+ if(dx<50||dx>910)label(dx<50?'◀':'▶',dx<50?34:926,210,25,'#ffd685')
+ }
  line([[20,topY-25],[940,topY-25]],'#061425b3',4)
- if(idx)line([[20,topY-25],[20+920*idx/504,topY-25]],'#ffe4a7',3)
+ if(idx)line([[20,topY-25],[20+920*idx/total,topY-25]],'#ffe4a7',3)
  for(let i=0;i<=7;i++)dot(20+920*i/7,topY-25,3.4,i*span<=idx?'#ffda88':'#a8cdd6')
- label(idx+' / 504',480,topY,15,'#fff7de')
+ label(idx+' / '+total,480,topY,15,'#fff7de')
  label('0'+(chapter+1)+'   /   '+titles[chapter]+' · '+sections[chapter][current.zone],28,topY,19,'#fff6dd','left')
  label(Math.max(0,Math.floor(y/10))+' m   ·   '+clock(spent)+'   ·   ↻ '+falls,28,topY+26,14,'#cafff4','left')
  if(combo)label(combo+' × 连跳',480,topY+29,21,'#ffdc81')
  if(timer>0&&land!==summit){dot(480,topY+68,275,'#01152688',23);label(story,480,topY+74,19)}
  let tip=land===summit?(state==='release'?(age<.55?'继续按住，托起妈妈…':'松开围巾，送妈妈回家'):'按住跳跃，托起妈妈'):tips[chapter]
- if(land?.cp&&land!==summit&&land.i&&age<3)tip=hard?'挑战模式 · 无存档':'灯塔已点亮 · 进度已保存'
- else if(land&&P[land.i+1]?.star)tip='跳向金星 · 在空中按 X 牵引'
- else if(land?.fade)tip='浮岛即将消散，快起跳！'
- else if(land&&P[land.i+1]?.spring)tip='金色花台会自动弹起'
+ if(land?.i===1)tip='沿发光边缘落脚 · 亮点之间都能站'
+ else if(land?.cp&&land!==summit&&land.i&&age<1.7)tip=hard?'挑战模式 · 无存档':'灯塔已点亮 · 进度已保存'
+ else if(land!==summit)tip=mechanicHint(current)||tip
+ if(land?.bird)tip=(land.bird.x<x?'← ':'→ ')+'岔路 · 跳向白鸟，落下时靠近它搭乘'
+ if(ride)tip='白鸟捷径 · 飞往第 '+ride.to.i+' 段'
  if(chapter===3)tip+=sin(t*2)>0?'   →':'   ←'
  const touch=matchMedia('(pointer:coarse)').matches
- if(touch)tip=tip.replaceAll('空格','「跃」').replace('X','「牵」')
+ if(touch)tip=tip.replaceAll('空格','「跃」').replace('X','「灵」')
  const ty=touch?Math.min(550,590+offset-72*(H/innerHeight)/S):564+offset
  c.fillStyle='#02111ec9';c.beginPath();c.roundRect(226,ty-25,508,39,20);c.fill()
  label(tip,480,ty,touch?22:17)
@@ -459,5 +716,3 @@ function frame(now){
  paint();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-
-
