@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>再抱我一次 · One Last Hug</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}
+body{margin:0;background:#030d19;color:#fffaf0;font-family:STKaiti,KaiTi,"Songti SC",serif;overflow:hidden}
+canvas,main{position:absolute;inset:0;width:100%;height:100%}
+main{display:flex;align-items:center;background:linear-gradient(90deg,#020d1ce6,transparent 80%);padding:0 10vw}
+[hidden]{display:none!important}h1{font-size:min(7.3vw,12vh);font-weight:500;letter-spacing:.08em;margin:.17em 0 .34em;text-shadow:0 0 25px #95faff77}
+small{font:12px Georgia;letter-spacing:.48em;color:#f3d79f}
+p{line-height:2;letter-spacing:.11em;white-space:pre-line;text-shadow:0 2px 5px #001122;margin:0 0 4vh}
+button{background:#041928b0;color:inherit;border:1px solid #acf6ef69;border-radius:40px;padding:.7em 1.5em;font:inherit;letter-spacing:.12em;cursor:pointer;margin:.25em}
+button:hover,button:active{background:#20636a}
+#go{background:#ffe5ab;color:#192331;border-color:#ffedc3;box-shadow:0 0 24px #ffcc6440}
+aside{position:absolute;right:2%;top:2%;font:14px sans-serif}
+#pad{position:fixed;bottom:3%;width:100%;display:flex;justify-content:space-between;padding:0 3%}
+#pad button{width:clamp(46px,8vw,78px);height:clamp(46px,8vw,78px);padding:0;font:18px sans-serif}
+@media(pointer:fine){#pad{display:none}}
+@media(max-height:530px),(max-width:600px){main{padding:0 5vw;font-size:13px}p{margin-bottom:2vh;letter-spacing:.02em}button{padding:.65em 1em}small{font-size:10px}h1{font-size:min(12vw,11vh)}}
+</style></head><body>
+<canvas></canvas>
+<main><section><small>ONE LAST HUG</small><h1>再抱我一次</h1><p></p><button id="go"></button><button id="mode"></button><button id="home">回到标题</button></section></main>
+<aside><button id="sound">♪ 开</button><button id="pause" hidden>Ⅱ</button></aside>
+<div id="pad" hidden><div><button data-k="l">◀</button><button data-k="r">▶</button></div><div><button data-k="d">↓</button><button data-k="x">牵</button><button data-k="j">跃</button></div></div>
+<script src="game.js"></script></body></html>
