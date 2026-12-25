@@ -156,10 +156,16 @@ function touchTip(tip){
  if(tip===tips[0])return '左半屏向左，右半屏向右 · 长按松手跳更高'
  return tip.replace('按满空格','按住屏幕蓄满力').replace('空格','屏幕').replace('按住跳跃','按住屏幕').replace('X','「灵」')
 }
-const power=()=>Math.min(1,charge/.39)
-const jumpSpeed=()=>land?.kind==='b'?556+power()*361:!finger&&land&&age<.19&&land.i?748:556+power()*199
+// A short tap has a stable minimum. Full charge preserves the original reach.
+const power=()=>finger?.jump?clamp((charge-.04)/.58,0,1):Math.min(1,charge/.39)
+function jumpSpeed(){
+ const max=land?.kind==='b'?917:755
+ if(!finger&&land&&land.kind!=='b'&&age<.19&&land.i)return 748
+ const min=finger?.jump?515:556
+ return min+(max-min)*power()
+}
 const diagonal=()=>direction()||(t-aimTime<.095?aim:0)
-const sideways=()=>diagonal()*(239+power()*99)
+const sideways=()=>diagonal()*(finger?.jump?198+power()*140:239+power()*99)
 let state='title',hard=false,t=0,age=0,cam=0,x,y,v,u,land,face=1,charge=0,combo=0,peak=0,check=0,chapter=0,spent=0,falls=0,fallT=0,buf=0,hook=null,dive=false,grace=0,story='',timer=0,shake=0,rope=0,lastY=0,keys={},dust=[],tail=[],best=0
 
 function save(){if(!hard)try{localStorage.hugSave=JSON.stringify([check,spent,falls,best,3])}catch{}}
@@ -301,7 +307,7 @@ function step(dt){
  else if(rope<=0){
    flight+=dt
    if(dir&&(flight>.12||dir*u<0))steered=true
-   if(steered||flight>coast||!coast)u+=(dir*(354+Math.min(50,combo*8))-u)*Math.min(1,dt*14)
+   if(steered||flight>coast||!coast)u+=(dir*(354+Math.min(50,combo*8))-u)*Math.min(1,dt*(finger?7:14))
  }
  x=clamp(x+(u+(!land?wind():0))*dt,14,world-14)
  if(land){y=lastY=surface(land,x);origin=land.i}
