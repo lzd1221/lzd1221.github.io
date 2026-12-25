@@ -149,9 +149,15 @@ function mechanicHint(p){
 }
 const summit=P.at(-1),abs=Math.abs,sin=Math.sin,clamp=(a,b,d)=>Math.min(d,Math.max(b,a))
 let aim=0,aimTime=0,coast=0,flight=0,steered=false
-const direction=()=>Number(!!keys.r)-Number(!!keys.l)
+let finger=null
+const direction=()=>finger?finger.dir:Number(!!keys.r)-Number(!!keys.l)
+const touchMode=()=>matchMedia('(any-pointer:coarse)').matches
+function touchTip(tip){
+ if(tip===tips[0])return '左半屏向左，右半屏向右 · 长按松手跳更高'
+ return tip.replace('按满空格','按住屏幕蓄满力').replace('空格','屏幕').replace('按住跳跃','按住屏幕').replace('X','「灵」')
+}
 const power=()=>Math.min(1,charge/.39)
-const jumpSpeed=()=>land?.kind==='b'?556+power()*361:land&&age<.19&&land.i?748:556+power()*199
+const jumpSpeed=()=>land?.kind==='b'?556+power()*361:!finger&&land&&age<.19&&land.i?748:556+power()*199
 const diagonal=()=>direction()||(t-aimTime<.095?aim:0)
 const sideways=()=>diagonal()*(239+power()*99)
 let state='title',hard=false,t=0,age=0,cam=0,x,y,v,u,land,face=1,charge=0,combo=0,peak=0,check=0,chapter=0,spent=0,falls=0,fallT=0,buf=0,hook=null,dive=false,grace=0,story='',timer=0,shake=0,rope=0,lastY=0,keys={},dust=[],tail=[],best=0
@@ -163,7 +169,7 @@ function read(){try{let [index,time,count,record,version]=JSON.parse(localStorag
  if(!P[index]?.cp||P[index]===summit)throw Error()
  return [index,time,count,record]}catch{return [0,0,0,0]}}
 function panel(title,body,label){
- main.hidden=false;pad.hidden=pause.hidden=true
+ finger=null;main.hidden=false;pad.hidden=pause.hidden=true
  $('h1').textContent=title;$('p').textContent=body;go.textContent=label
  mode.hidden=state!=='title';home.hidden=state==='title';keys={};charge=0
 }
@@ -175,6 +181,7 @@ function title(){
 function resume(){state='play';main.hidden=true;pause.hidden=pad.hidden=false;play(music)}
 function say(s){story=s;timer=4.2}
 function spawn(){
+ if(finger){finger=null;keys.j=false}
  land=P[check];x=land.x;y=cam=land.y;origin=peak=check;cameraX=clamp(x-480,0,world-960);freeze=openTime=0;extra=true;ride=null;chapter=land.ch
  aim=coast=flight=u=v=combo=charge=grace=buf=age=rope=0;dive=false;hook=null;tail=[];dust=[]
 
@@ -188,7 +195,7 @@ function begin(){
 }
 function toggle(){if(state==='paused')resume();else if(state==='play'){
  state='paused';music.pause()
- panel('梦境暂停','A / D 或 ← → 移动　·　方向 + 空格蓄力斜跳\nX 章节能力　·　↓ 俯冲　·　R '+(hard?'回到起点':'回到灯塔')+'\n'+tips[chapter]+'\n'+story,'继续攀登')
+ panel('梦境暂停',touchMode()?'按左半屏向左跳，右半屏向右跳。松手起跳。\n按得越久跳得越高，空中按左右侧微调。\n「灵」章节能力　·　↓ 俯冲\n'+touchTip(tips[chapter]):'A / D 或 ← → 移动　·　方向 + 空格蓄力斜跳\nX 章节能力　·　↓ 俯冲　·　R '+(hard?'回到起点':'回到灯塔')+'\n'+tips[chapter]+'\n'+story,'继续攀登')
 }}
 home.onclick=title;go.onclick=begin;mode.onclick=()=>{hard=!hard;title()};pause.onclick=toggle
 function burst(a,b,col,n=18){for(let i=0;i<n;i++)dust.push({x:a,y:b,u:Math.random()*330-165,v:Math.random()*260-65,life:.25+Math.random()*.5,col})}
@@ -233,14 +240,42 @@ onkeydown=e=>{
  input(map[e.code],true)
  }}
 onkeyup=e=>input(map[e.code],false)
+// Lock the jump direction at first contact, even if the finger drifts.
+canvas.onpointerdown=e=>{
+ if(e.pointerType==='mouse'||finger||ride||keys.j||!['play','fall'].includes(state))return
+ e.preventDefault()
+ canvas.setPointerCapture(e.pointerId)
+ const dir=e.clientX<innerWidth/2?-1:1
+ const jump=state==='play'&&!!(land||grace)
+ finger={id:e.pointerId,dir,jump,start:e.timeStamp}
+ face=dir
+ if(jump)input('j',true)
+}
+function finishTouch(e,cancel=false){
+ if(!finger||e&&finger.id!==e.pointerId)return
+ if(finger.jump){
+  if(cancel){
+   keys.j=false;charge=0
+   if(state==='release')state='play'
+  }else{
+   // Use elapsed touch time even when rendering slows down.
+   if(charge)charge=Math.max(.01,(e.timeStamp-finger.start)/1000)
+   input('j',false)
+  }
+ }
+ finger=null
+}
+canvas.onpointerup=e=>finishTouch(e)
+canvas.onpointercancel=canvas.onlostpointercapture=e=>finishTouch(e,true)
+canvas.oncontextmenu=e=>e.preventDefault()
 for(let b of pad.querySelectorAll('button')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);input(b.dataset.k,true)}
  b.onlostpointercapture=()=>input(b.dataset.k,false)
 }
-onblur=()=>{if(state==='play')toggle();keys={}}
+onblur=()=>{finishTouch(null,true);if(state==='play')toggle();keys={}}
 function step(dt){
  if(!main.hidden){if(state!=='paused')t+=dt;return}t+=dt
- let dir=(+!!keys.r)-(+!!keys.l)
+ let dir=direction()
  if(dir)face=dir
  if(state==='fall'){
  for(let i=0;i<7;i++)loadScene(i)
@@ -294,6 +329,7 @@ function step(dt){
  }
  if(p===summit)say('“再抱我一次，好吗？”')
  }
+ if(finger&&!finger.jump&&!p.spring)finger=null
  if(p.spring||buf&&p!==summit)launch(p.spring?930:dive?Math.min(960,impact*.84):748)
  else {combo=age===0&&p.y>lastY?combo:0;dive=false}
  break
@@ -704,11 +740,12 @@ function paint(){
  if(land?.bird)tip=(land.bird.x<x?'← ':'→ ')+'岔路 · 跳向白鸟，落下时靠近它搭乘'
  if(ride)tip='白鸟捷径 · 飞往第 '+ride.to.i+' 段'
  if(chapter===3)tip+=sin(t*2)>0?'   →':'   ←'
- const touch=matchMedia('(pointer:coarse)').matches
- if(touch)tip=tip.replaceAll('空格','「跃」').replace('X','「灵」')
+ const touch=touchMode()
+ if(touch)tip=touchTip(tip)
+ const compact=touch&&innerWidth<560
  const ty=touch?Math.min(550,590+offset-72*(H/innerHeight)/S):564+offset
- c.fillStyle='#02111ec9';c.beginPath();c.roundRect(226,ty-25,508,39,20);c.fill()
- label(tip,480,ty,touch?22:17)
+ c.fillStyle='#02111ec9';c.beginPath();c.roundRect(compact?46:226,ty-(compact?37:25),compact?868:508,compact?56:39,20);c.fill()
+ label(tip,480,ty,compact?31:touch?22:17)
 }
 title()
 let last=performance.now(),acc=0

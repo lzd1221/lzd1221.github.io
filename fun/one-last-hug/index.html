@@ -13,13 +13,14 @@ button{background:#041928b0;color:inherit;border:1px solid #acf6ef69;border-radi
 button:hover,button:active{background:#20636a}
 #go{background:#ffe5ab;color:#192331;border-color:#ffedc3;box-shadow:0 0 24px #ffcc6440}
 aside{position:absolute;right:2%;top:2%;font:14px sans-serif}
-#pad{position:fixed;bottom:3%;width:100%;display:flex;justify-content:space-between;padding:0 3%}
-#pad button{width:clamp(46px,8vw,78px);height:clamp(46px,8vw,78px);padding:0;font:18px sans-serif}
-@media(pointer:fine){#pad{display:none}}
+#pad{position:fixed;bottom:3%;width:100%;display:flex;pointer-events:none;justify-content:center;padding:0 3%}
+#pad button{pointer-events:auto;width:clamp(46px,6vw,58px);height:clamp(46px,6vw,58px);padding:0;font:18px sans-serif}
+canvas{-webkit-touch-callout:none}aside{pointer-events:none}aside button{pointer-events:auto}
+@media not all and (any-pointer:coarse){#pad{display:none}}
 @media(max-height:530px),(max-width:600px){main{padding:0 5vw;font-size:13px}p{margin-bottom:2vh;letter-spacing:.02em}button{padding:.65em 1em}small{font-size:10px}h1{font-size:min(12vw,11vh)}}
 </style></head><body>
 <canvas></canvas>
 <main><section><small>ONE LAST HUG</small><h1>再抱我一次</h1><p></p><button id="go"></button><button id="mode"></button><button id="home">回到标题</button></section></main>
 <aside><button id="sound">♪ 开</button><button id="pause" hidden>Ⅱ</button></aside>
-<div id="pad" hidden><div><button data-k="l">◀</button><button data-k="r">▶</button></div><div><button data-k="d">↓</button><button data-k="x">灵</button><button data-k="j">跃</button></div></div>
-<script src="game.js?v=3.1"></script></body></html>
+<div id="pad" hidden><button data-k="d" aria-label="俯冲">↓</button><button data-k="x" aria-label="章节能力">灵</button></div>
+<script src="game.js?v=3.2"></script></body></html>
