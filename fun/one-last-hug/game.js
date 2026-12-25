@@ -656,15 +656,17 @@ function paint(){
  }
  if(charge){
  let q=power()
- let vx=sideways(),vy=jumpSpeed()
- for(let j=1;j<=13;j++){
-   let h=j*.052,wind=chapter===3?16*(Math.cos(2*t)-Math.cos(2*t+2*h)):0
-   let a=x+vx*h+wind,b=sy(y+h*(vy-675*h))
-   if(a<12||a>world-12)break
-   c.globalAlpha=1-j*.044
-   glow(a,b,10,'#ffd486ad');dot(a,b,3-j*.1,'#fff6bd')
+ if(peak<interval){
+  let vx=sideways(),vy=jumpSpeed()
+  for(let j=1;j<=13;j++){
+    let h=j*.052,wind=chapter===3?16*(Math.cos(2*t)-Math.cos(2*t+2*h)):0
+    let a=x+vx*h+wind,b=sy(y+h*(vy-675*h))
+    if(a<12||a>world-12)break
+    c.globalAlpha=1-j*.044
+    glow(a,b,10,'#ffd486ad');dot(a,b,3-j*.1,'#fff6bd')
+  }
+  c.globalAlpha=1
  }
- c.globalAlpha=1
  if(q===1)glow(x,sy(y)-17,72,'#ffe59588')
  line([[x-25,sy(y)-64],[x+25,sy(y)-64]],'#122640',6)
  line([[x-25,sy(y)-64],[x-25+50*q,sy(y)-64]],q===1?'#ffcb76':'#89fff4',4)
