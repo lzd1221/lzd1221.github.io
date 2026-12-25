@@ -177,9 +177,12 @@ body.curbside :is(#hud,#bar,#pad,#fringe,#toast,#inspect,#alertMsg,#audio){displ
 #curbTime{position:absolute;height:3px;background:#ffcf62;bottom:0;left:0;width:100%;transform-origin:left}
 @media(orientation:portrait) and (pointer:coarse){#curbLine{width:89vw;font-size:39px;border-radius:32px;bottom:9vh}#curbSkip{font-size:32px;padding:.6em 1em}#curbAnswer{font-size:.75em}}
 @media(max-height:500px){#curbLine{font-size:15px;bottom:2vh;padding:.6em 1em}}
+#watch{display:inline-flex;align-items:center;gap:.42em;vertical-align:middle;margin-left:1.2em;font:bold 14px "Microsoft YaHei",sans-serif;letter-spacing:0;color:#fff5cf;border:1px solid #ffe49e99;border-radius:2em;background:#101927cc;text-decoration:none;padding:.54em 1em}
+#watch:hover,#watch:focus-visible{background:#ffce46;color:#101827}
+@media(orientation:portrait) and (pointer:coarse){#watch{font-size:30px;margin-left:.7em}}
 </style>
 <body><div id="shade"></div><section id="home">
-<div class="en">▰▰▰　SHANGHAI TAXI SIMULATOR</div>
+<div class="en">▰▰▰　SHANGHAI TAXI SIMULATOR<a id="watch" href="trailer/index.html"><span aria-hidden="true">▶</span>看宣传片</a></div>
 <h1>上海打车<br><em>模拟器</em></h1>
 <div id="modes" role="group" aria-label="游戏模式"><button>单局模拟</button><button>七天生存</button><button>噩梦模式</button><button>无尽等待</button></div>
 <p id="summary"></p>
