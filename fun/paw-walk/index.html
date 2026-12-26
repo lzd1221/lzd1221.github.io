@@ -15,6 +15,29 @@
 @media(max-width:1030px){#info{bottom:18%;font-size:12px}#extras{bottom:18%}}
 @media(max-width:690px){#talk{top:23%;font-size:13px;max-width:80%}footer button{padding:9px 12px;font-size:12px}footer{gap:0}#info,#extras{bottom:17%}#extras button{padding:7px 11px;font-size:12px}.brand{font-size:17px;padding:2px 5px}#hint{font-size:11px}#summary{font-size:12px}}
 @media(max-height:610px){#info,#extras{bottom:23%}#talk{top:22%;max-width:46%;font-size:12px}#credit{font-size:9px}footer{bottom:3%}}
+
+#fun,#sound,#loading{position:fixed;z-index:3}
+#fun{left:3%;bottom:18%;display:flex;gap:6px}
+#fun button{padding:11px 15px;background:#255e4b;color:white}
+#sound{right:3%;top:151px;font-size:12px;padding:9px 14px}
+#loading{top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 8px 26px #0002}
+@media(max-width:1030px){#fun{bottom:30%;flex-direction:column;align-items:start}#fun button{font-size:12px;padding:9px 11px}}
+@media(max-width:690px){#sound{top:126px}#fun{bottom:26%}#talk{max-width:75%}#gear{font-size:10px}}
+@media(max-height:580px){#fun{bottom:40%}#sound{top:105px}}
+
+#talk{transition:opacity .6s}
+#quiet{position:fixed;top:196px;right:3%;font-size:12px;padding:9px 14px}
+.quiet :is(header,#info,#buddy,#hint,#sound,#extras,footer,#fun){display:none}
+.quiet #quiet{opacity:.65;top:16px}
+#walk{touch-action:none;user-select:none}
+.outside #gear{display:none}
+#author{position:fixed;left:10px;bottom:4px;font-size:11px;background:#fff9;padding:1px 5px;color:#32412a}
+@media(max-width:690px){#quiet{top:169px}#fun{bottom:25%}#author,#credit{font-size:9px}.outside #talk{top:26%}}
+@media(max-height:580px){#quiet{top:145px}}
+
+#hint,#buddy,#sound,#info,header,#extras{transition:opacity .55s}
+.walking :is(#hint,#buddy,#sound,#info,header,#extras):not(:hover){opacity:.16}
+@media(max-width:690px){#quiet{top:165px}#talk{top:25%}}
 </style>
 <canvas id="view" aria-label="点击小路散步，点击狗狗摸摸头"></canvas>
 <header><div class="brand"><i data-i="paw"></i><div>慢慢走<small>上海遛狗日记</small></div></div><button id="place"><i data-i="pin"></i><span></span>⌄</button><button id="album" aria-label="散步日记"><i data-i="book"></i><span>散步日记</span></button></header>
@@ -22,6 +45,6 @@
 <footer><button class="primary" id="walk"><i data-i="paw"></i><span>出发散步</span></button><button id="sniff"><i data-i="leaf"></i>闻一闻</button><button id="pat"><i data-i="heart"></i>摸摸头</button><button id="photo"><i data-i="cam"></i>拍照</button></footer>
 <dialog id="panel"><button id="close">✕</button><h2></h2><section></section></dialog><div id="flash"></div>
 <button id="hint">拖动环顾 · 点此回正</button><div id="info"><span id="summary"></span><small id="gear"></small></div>
-<div id="extras"><button id="again" hidden>再逛逛</button><button id="leash" hidden>收短牵绳</button><button id="pace" hidden>散步 ×1</button><button id="map" hidden>路线与地标</button></div>
-<a id="credit" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
-<script src="game.js?v=walk2"></script></html>
+<button id="loading">去接狗狗…</button><div id="fun"><button id="call">叫奶糖</button><button id="toss" hidden>扔球</button><button id="ready">一键备好</button></div><button id="quiet">沉浸模式</button><button id="sound">声音开</button><div id="extras"><button id="again" hidden>再逛逛</button><button id="leash" hidden>收短牵绳</button><button id="pace" hidden>散步 ×1</button><button id="map" hidden>路线与地标</button></div>
+<a id="author" href="credits.html" target="_blank" rel="noopener">犬模型 · Polyfork</a><a id="credit" target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
+<script src="game.js?v=walk3"></script></html>
