@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>裂隙回响 · 失名之海 · 第三人称 3D</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050710;height:100vh;display:grid;place-items:center;overflow:hidden;color:#eae8df;font:16px "Microsoft YaHei",sans-serif}
@@ -116,8 +116,107 @@ button.cta,nav button.on{background:linear-gradient(#fae2ac,#d8ad6f);transform:n
 .afterword button{font-size:15px;padding:6px 14px}
 button.cta{transition:none}
 .paper h2,.post h3{font-style:normal;transform:none}
+
+.phone body{height:100dvh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+.phone body>canvas{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(100vw,177.7778dvh);touch-action:none}
+.phone #game,.phone #game.start,#pad{position:fixed;inset:0;height:100dvh;width:100%;transform:none!important;padding:max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto;font-size:14px}
+.phone #game.start:before{display:none}
+.phone .start h1{font-size:clamp(24px,5vmin,36px);margin:3px auto!important}
+.phone .start>.eyebrow{display:none}
+.phone .cards{gap:10px;margin:10px auto;max-width:1000px}
+.phone .cards button{height:auto;min-width:0;padding:0 0 6px;transform:none}
+.phone .cards canvas{position:static;height:clamp(110px,39dvh,280px);object-position:50% 26%}
+.phone .cards .archetype{margin:4px 0;font-size:12px}
+.phone .cards h2,.phone h2{font-size:20px}
+.phone .cards p{font-size:13px;margin:5px 9px;height:auto;min-height:42px;line-height:1.4}
+.phone .cards b{padding:4px;font-size:14px}
+.phone header,.phone footer,.phone .row{height:auto;flex-wrap:wrap;gap:6px}
+.phone header .row>div,.phone .map canvas{display:none}
+.phone header{font-size:12px}
+.phone footer{position:static;margin:14px 0}
+.phone nav{position:sticky;top:-10px;z-index:4;height:auto;background:#0c1422;margin:6px 0;overflow:auto}
+.phone nav button{height:40px;font-size:14px;min-width:44px}
+.phone button{padding:7px 8px;min-height:38px;touch-action:manipulation}
+.phone .layout{height:auto!important;gap:10px;grid-template-columns:1fr!important}
+.phone .panel{height:auto!important;padding:12px;gap:9px;overflow:auto}
+.phone .list{max-height:58dvh;flex:auto}
+.phone .grid{grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))!important}
+.phone .stack:has(.node){overflow:auto;flex:none}
+.phone .row:has(.node){flex-wrap:nowrap;width:max-content}
+.phone .node{padding:3px;flex:none}
+.phone .panel canvas{max-width:100%;object-fit:contain}
+.phone .map{display:grid;grid-template-columns:repeat(2,1fr);align-content:start;gap:6px}
+.phone .map .row{grid-column:1/-1}
+.phone .pin{position:static;width:auto;height:auto;text-align:left;background:#ffffff08;font-size:13px;padding:5px}
+.phone .pin i{display:inline-block;width:auto;height:auto;transform:none;margin:0 6px 0 0;padding:4px;font-size:13px}
+.phone .dossier{grid-row:1}
+.phone .dossier .cta{order:-1}
+.phone #lineup{height:72px}
+.phone .risks button{font-size:13px;padding:2px}
+.phone .panel p{font-size:14px}
+@media(min-width:700px){.phone .layout:has(.map){grid-template-columns:1fr 1.1fr!important}.phone .dossier{grid-column:2}}
+#pad{--s:clamp(39px,min(7vw,13dvh),64px);--left:max(14px,env(safe-area-inset-left));--right:max(14px,env(safe-area-inset-right));--bottom:max(12px,env(safe-area-inset-bottom));--top:max(9px,env(safe-area-inset-top));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;text-shadow:0 1px 3px #000;color:#fff4dc}
+#pad button{background:linear-gradient(#243953de,#080f20eb);color:#fff6dc;border:1px solid #d7bb88ac;border-radius:50%;width:var(--s);height:var(--s);padding:0;font-size:clamp(13px,3vmin,16px);box-shadow:inset 0 0 0 3px #06091355,0 2px 8px #05081366;touch-action:none}
+#pad button.held{background:#f5d193;color:#101527;transform:scale(.95)}
+#pad .dim{opacity:.62}
+#pad [data-key=move]{width:calc(var(--s)*2.55);aspect-ratio:1;border:1px solid #dbedff69;background:radial-gradient(#070c1a22,#070c1a8c);position:absolute;bottom:calc(var(--bottom) + 12px);left:calc(var(--left) + 18px);display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 8px #eefaff12}
+#pad [data-key=move] i{background:#b9d4e57a;width:39%;height:39%;border:2px solid #eaf9ff9c;border-radius:50%}
+#tools,#meds,#actions,#skills,#vitals,#goal,#tip{position:absolute}
+#tools,#meds,#skills{display:flex;gap:5px}
+#tools{right:var(--right);top:var(--top)}
+#pad #tools button,#pad #meds button,#pad.chart button{border-radius:7px;min-width:40px;width:auto;padding:0 7px;height:38px}
+#meds{left:var(--left);bottom:calc(var(--bottom) + var(--s)*2.55 + 22px)}
+#meds button:first-child{color:#ffa8a1}
+#skills{bottom:var(--bottom);right:var(--right)}
+#pad #skills button{border-color:#88dff8cc}
+#actions{right:var(--right);bottom:calc(var(--bottom) + var(--s) + 8px);width:calc(var(--s)*3.65);height:calc(var(--s)*2.4)}
+#actions button{position:absolute;bottom:0;right:0}
+#actions [data-key=KeyJ]{width:calc(var(--s)*1.42);height:calc(var(--s)*1.42);font-size:17px;background:radial-gradient(#895539,#321f21df);border:2px solid #ffd498}
+#actions [data-key=KeyK]{bottom:calc(var(--s)*1.48);right:calc(var(--s)*.3)}
+#actions [data-key=KeyL]{right:calc(var(--s)*1.42);bottom:calc(var(--s)*1.17)}
+#actions [data-key=KeyT]{right:calc(var(--s)*2.61);bottom:calc(var(--s)*.57)}
+#actions [data-key=Space]{right:calc(var(--s)*1.51)}
+#vitals{left:var(--left);top:var(--top);width:clamp(125px,21vw,220px);font-size:12px;background:#080d1ac9;padding:6px 10px;border-left:2px solid #debc84}
+#vitals i{display:block;background:#e75b4a;height:6px;margin:4px 0}
+#vitals i+i{background:#51ccea;height:3px}
+#goal,#tip{left:50%;transform:translateX(-50%);background:#081221bc;padding:5px 9px;white-space:nowrap;font-size:13px}
+#goal{top:var(--top)}
+#tip{top:calc(var(--top) + 36px);color:#ffe3a1;white-space:normal;text-align:center}
+#tip:empty{display:none}
+#pad.chart{pointer-events:none;text-align:right}
+#pad.chart button{pointer-events:auto}
+#pad.sheet{background:#060d1bf7;display:grid;place-items:center;overflow:auto;touch-action:pan-y;text-align:center}
+#pad[hidden]{display:none!important}
+#pad.sheet>div{max-width:810px}
+#pad.sheet section{display:flex;gap:8px;margin:12px 0}
+#pad.sheet button{border-radius:8px;width:auto;height:auto;min-height:42px;padding:9px;margin:4px}
+#pad.sheet section>*{flex:1;margin:0;background:#182437;padding:10px;line-height:1.6}
+#pad.sheet p{font-size:14px;margin:6px 0}
+#pad.sheet h3{font-size:17px}
+@media(orientation:portrait){
+.phone .cards{grid-template-columns:1fr;max-width:560px}
+.phone .cards button{padding:10px 6px 10px 44%;min-height:clamp(154px,24dvh,235px)}
+.phone .cards canvas{position:absolute;width:43%;height:100%;object-position:50% 25%}
+.phone .cards p{margin:7px 2px}
+.phone header .row:last-child{margin-left:auto}
+.phone nav button{font-size:13px;min-width:39px}
+.phone body.playing>canvas{width:min(186vw,91dvh);top:45%}
+#pad{--s:clamp(40px,min(12vw,6.2dvh),62px);--left:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right))}
+#tools{top:calc(var(--top) + 77px);left:var(--left);justify-content:center}
+#goal{left:auto;right:var(--right);transform:none;white-space:normal;max-width:48%}
+#tip{top:calc(var(--top) + 122px);width:max-content;max-width:95%}
+#pad [data-key=move]{left:var(--left);bottom:calc(var(--bottom) + var(--s)*1.25)}
+#meds{bottom:calc(var(--bottom) + var(--s)*3.8 + 4px)}
+#skills{left:var(--left);justify-content:space-evenly}
+#pad.sheet section{flex-direction:column}
+}
+.phone nav button,.phone nav button:last-child{flex:1;padding:0 1px;min-width:0;font-size:clamp(12px,3.4vw,15px)}
+.phone body.playing{background:radial-gradient(ellipse,#294054,#080f1c 70%)}
+@media(orientation:landscape) and (min-aspect-ratio:16/9){.phone body.playing>canvas{width:min(100vw,216dvh)}}
+@media(max-height:345px) and (orientation:landscape){#pad{--s:37px}#pad #tools button{font-size:12px;padding:1px;min-width:36px}#goal{left:45%}}
+@media(max-width:374px) and (orientation:portrait){#pad{--s:min(11vw,6.3dvh)}#pad #meds button{padding:2px}#pad.sheet button{padding:6px}}
+#pad.sheet button{touch-action:pan-y}
 </style></head><body>
 <canvas width="1280" height="720" aria-label="裂隙回响"></canvas>
 <main id="game" hidden></main>
 <script src="./game.js"></script></body></html>
-
