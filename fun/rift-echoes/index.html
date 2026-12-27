@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>裂隙回响 · 失名之海 · 第三人称 3D</title>
+<link rel="icon" href="data:,"><title>裂隙回响 · 失名之海 · 第三人称 3D</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050710;height:100vh;display:grid;place-items:center;overflow:hidden;color:#eae8df;font:16px "Microsoft YaHei",sans-serif}
 body>canvas{width:min(100vw,177.77778vh);height:auto;display:block}
@@ -216,6 +216,11 @@ button.cta{transition:none}
 @media(max-height:345px) and (orientation:landscape){#pad{--s:37px}#pad #tools button{font-size:12px;padding:1px;min-width:36px}#goal{left:45%}}
 @media(max-width:374px) and (orientation:portrait){#pad{--s:min(11vw,6.3dvh)}#pad #meds button{padding:2px}#pad.sheet button{padding:6px}}
 #pad.sheet button{touch-action:pan-y}
+body>canvas:first-child{position:relative;z-index:1}
+body>canvas#world{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+#game,#pad{z-index:2}
+body>canvas[hidden]{display:none!important}
+.phone body>canvas:first-child{position:fixed}
 </style></head><body>
 <canvas width="1280" height="720" aria-label="裂隙回响"></canvas>
 <main id="game" hidden></main>
