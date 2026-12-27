@@ -75,8 +75,26 @@ footer{font-size:12px}.tools{margin-top:24px}
 </main>
 <dialog></dialog>
 <script>
-const levels=
+const classicLevels=
 [{"n":5,"w":[[10,22,7,18,0],[15,10,3,7,16]],"g":[3,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[15,7,16,23,5],[6,17,23,14,8]],"g":[9,0],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[21,19,23,2,13],[23,5,6,16,17]],"g":[4,8],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[18,23,21,0,9],[6,17,10,22,14]],"g":[3,9],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[7,6,4,3,10],[22,14,16,7,2]],"g":[9,9],"f":[16,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[4,5,14,2,6],[11,5,12,14,21]],"g":[7,6],"f":[24,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":6,"w":[[26,10,28,29,5,25,12,8,15],[20,24,31,26,12,13,16,25,27]],"g":[0,7],"f":[33,-1],"c":[-1,-1],"s":[30,35,0,3]},{"n":6,"w":[[25,17,34,9,14,21,23,16,27],[6,22,30,0,15,23,16,9,13]],"g":[5,4],"f":[28,-1],"c":[-1,-1],"s":[30,35,0,3]},{"n":6,"w":[[10,28,27,4,34,25,3,12,29],[15,10,5,0,8,26,9,17,18]],"g":[1,4],"f":[8,-1],"c":[20,1],"s":[30,35,0,0]},{"n":6,"w":[[19,14,33,6,32,34,11,23,7],[6,17,18,30,11,31,5,0,33]],"g":[0,7],"f":[21,-1],"c":[1,12],"s":[30,35,0,0]},{"n":6,"w":[[20,12,6,24,17,22,1,26,23],[34,8,20,23,11,13,3,9,25]],"g":[11,1],"f":[25,-1],"c":[31,18],"s":[30,35,0,0]},{"n":6,"w":[[23,2,1,24,15,17,7,21,14],[30,31,18,20,0,22,3,10,34]],"g":[10,5],"f":[13,-1],"c":[12,24],"s":[30,35,0,0]},{"n":6,"w":[[32,14,35,17,12,19,9,5,21],[11,20,10,12,26,19,6,5,27]],"g":[10,9],"f":[22,34],"c":[7,23],"s":[30,35,0,0]},{"n":6,"w":[[3,22,31,27,17,21,2,10,34],[8,4,9,12,17,27,20,3,6]],"g":[1,11],"f":[33,21],"c":[32,2],"s":[30,35,0,0]},{"n":6,"w":[[17,13,7,25,20,28,31,26,27],[10,14,9,18,30,7,15,4,29]],"g":[11,0],"f":[19,3],"c":[33,19],"s":[30,35,0,0]},{"n":6,"w":[[0,7,14,10,2,34,15,31,29],[7,20,1,22,4,32,27,33,11]],"g":[6,2],"f":[17,13],"c":[3,26],"s":[30,35,0,0]}]
+const journey=[
+{"n":5,"w":[[4,9],[0,5]],"g":[12,12],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[15,10,19],[19,14,15]],"g":[7,7],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[15,10,1,23],[19,14,3,21]],"g":[8,6],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[22,10,7],[22,14,7]],"g":[3,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[10,22,7,18,0],[14,22,7,16,4]],"g":[3,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[10,17,8],[14,17,0]],"g":[4,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[10,17,8],[14,17,0]],"g":[4,5],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[15,22,12],[19,22,12,5,1]],"g":[4,6],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[10,17,8],[14,17,6]],"g":[4,0],"f":[-1,-1],"c":[21,18],"s":[20,24,0,0]},
+{"n":5,"w":[[17,12,5],[17,12,0]],"g":[4,5],"f":[-1,-1],"c":[10,7],"s":[20,24,0,0]},
+{"n":5,"w":[[12,16,8],[12,18,6]],"g":[3,1],"f":[-1,-1],"c":[4,0],"s":[20,24,0,0]},
+{"n":5,"w":[[17,12,6],[17,12,8]],"g":[9,5],"f":[-1,-1],"c":[0,4],"s":[20,24,0,0]},
+{"n":5,"w":[[10,17,13],[14,17,11]],"g":[2,2],"f":[-1,-1],"c":[19,0],"s":[20,24,0,0]},
+{"n":5,"w":[[15,11,6,23,18],[19,13,8,21,16]],"g":[4,24],"f":[12,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[15,11,6,23,18],[19,13,8,21,16]],"g":[3,23],"f":[12,-1],"c":[4,24],"s":[20,24,0,0]},
+{"n":5,"w":[[15,11,6,23,18,8],[19,13,8,21,16]],"g":[2,22],"f":[12,-1],"c":[4,24],"s":[20,24,0,0]}
+]
 function step(l,s,d){
  const n=l.n,t=s[2],a=s.slice()
  for(let i=0;i<2;i++){
@@ -103,20 +121,50 @@ function solve(l,start){
  return null
 }
 const $=q=>document.querySelector(q), boards=[...document.querySelectorAll('.board')],dlg=$('dialog')
-const names='初映 错身 回廊 相望 转轴 逆流 折光 星移 拾梦 双生 绕月 孤星 交错 潮汐 无间 归一'.split(' ')
+const classicNames='初映 错身 回廊 相望 转轴 逆流 折光 星移 拾梦 双生 绕月 孤星 交错 潮汐 无间 归一'.split(' ')
 const icon=(path,cls='')=>'<svg class="'+cls+'" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'
 for(let [id,path] of Object.entries({levels:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3v.2',undo:'M9 4 3 10l6 6M3 10h11q7 0 7 6v3',reset:'M4 10a9 9 0 1 1 1 7M4 4v6h6',hint:'M9 18h6c0-4 4-4 4-9a7 7 0 1 0-14 0c0 5 4 5 4 9M10 21h4'})){
  $('#'+id).insertAdjacentHTML('afterbegin',icon(path))
 }
 const spirit='<svg viewBox="0 0 64 64"><ellipse cx="32" cy="55" rx="19" ry="4" fill="#030c19" opacity=".6"/><path fill="currentColor" d="M32 5Q7 20 15 37L9 51Q32 60 55 51L49 37Q57 20 32 5"/><path fill="#fff" opacity=".45" d="M32 5Q7 20 15 37Q13 23 32 5"/><rect fill="#122034" x="18" y="22" width="28" height="18" rx="9"/><path stroke="white" stroke-width="3.7" d="M27 29v4M37 29v4"/><path fill="white" d="M32 42l4 5-4 5-4-5"/></svg>'
-let data={},idx,l,hist
-try{data=JSON.parse(localStorage.mirrorCity||'{}')}catch{}
-data.scores??={}
-function save(){try{localStorage.mirrorCity=JSON.stringify(data)}catch{}}
+const journeyNames='初映 同行 转角 小径 阶梯 停步 等候 相守 拾光 星路 回望 落日 归途 转轴 月升 合璧'.split(' ')
+const lessons=[
+ '向右走，月境就向左走。让两人同时站上菱形。',
+ '两人会一起向上走。试试先向右绕开墙。',
+ '只用向右和向上就能过关。遇到墙就转弯。',
+ '沿着墙边向上走，找到向右的缺口。',
+ '把空格想成台阶，交替向右、向上走。',
+ '月境到达菱形后，左边的墙会帮它停住。',
+ '这次让月境停在墙下，日境继续向上。',
+ '月境的菱形靠着两面墙，可以在这里等两步。',
+ '沿途收集两枚粉色碎片，再走到菱形。',
+ '先向上找日境碎片，再向右带月境收集另一枚。',
+ '先经过菱形，拿到角落的碎片后再向左一步。',
+ '先向上收集碎片，沿顶边走，再向下一步。',
+ '沿外圈收集碎片，最后从角落向左回到菱形。',
+ '走到中央的紫色机关，左右就会同步，上下变为反向。',
+ '用机关让两人一起向右收集碎片，再往回走。',
+ '观察镜轴，找一条能同时抵达两枚碎片的路。'
+]
+let store={},data,idx,l,hist,levels,names
+try{store=JSON.parse(localStorage.mirrorCity||'{}')}catch{}
+if(!store.journey){
+ const legacy=store
+ store={journey:{level:legacy.level||0,scores:{}},classic:legacy,mode:'journey'}
+}
+function selectMode(mode){
+ store.mode=mode
+ data=store[mode]
+ data.scores??={}
+ levels=mode==='classic'?classicLevels:journey
+ names=mode==='classic'?classicNames:journeyNames
+}
+selectMode(store.mode)
+function save(){try{localStorage.mirrorCity=JSON.stringify(store)}catch{}}
 const num=i=>String(i+1).padStart(2,'0')
 function start(i){
  dlg.close();idx=data.level=i;l=levels[i];hist=[l.s];save()
- $('#title').innerHTML='<b>'+num(i)+'</b>　'+names[i]
+ $('#title').innerHTML='<b>'+(levels===journey?'':'★ ')+num(i)+'</b>　'+names[i]
  $('#best').textContent=solve(l,l.s).length
  boards.forEach((b,k)=>{
  b.style.setProperty('--n',l.n)
@@ -133,7 +181,13 @@ function render(){
  $('#undo').disabled=!m
  $('#dir').textContent=s[2]?'↕':'↔'
  $('#mode').textContent=s[2]?'上下反向':'左右反向'
- $('#status').textContent=idx<4?'两人须同时站上各自的菱形。撞墙的一方会停下。':idx<8?'踏入紫色机关会切换镜像方向。留意两界之间的箭头。':(s[3]===3?'碎片已集齐，让两位旅人同时抵达菱形。':'收集两枚粉色碎片，再同时抵达菱形。　已收集 '+(s[3]?1:0)+' / 2')
+ let tip=levels===journey?lessons[idx]:'两人须同时站上各自的菱形。撞墙的一方会停下。'
+ if(l.f[0]>=0 && (s[2]||levels===classicLevels))tip=s[2]?'镜轴已切换。两人左右同步，上下反向。':'踏入紫色机关会切换镜像方向。'
+ if(l.c[0]>=0){
+  if(s[3]===3)tip='碎片已集齐，让两位旅人同时抵达菱形。'
+  else tip=(levels===classicLevels?'收集两枚粉色碎片，再同时抵达菱形。':tip)+'　'+(s[3]?1:0)+' / 2'
+ }
+ $('#status').textContent=tip
  boards.forEach((b,k)=>{
  b.lastChild.style.transform='translate('+s[k]%l.n*100+'%,'+Math.floor(s[k]/l.n)*100+'%)'
  b.children[l.g[k]].classList.toggle('arrived',s[k]===l.g[k])
@@ -158,17 +212,19 @@ function modal(title,msg,action,fn,back='返回',cancel=()=>dlg.close()){
  dlg.showModal()
 }
 dlg.oncancel=e=>{if(won(l,hist.at(-1)))e.preventDefault()}
-function choose(){
+function choose(mode=store.mode){
  if(won(l,hist.at(-1)))start(idx)
- modal('选择关卡','数字下方为个人最佳步数<div id="grid"></div>')
- levels.forEach((v,i)=>{
+ const normal=mode==='journey',scores=store[mode].scores||{}
+ modal(normal?'渐进篇':'挑战篇 · 原版',(normal?'从同步移动开始，逐步学会折返与转轴。':'保留原版关卡和成绩，适合进阶挑战。')+'<div id="grid"></div>',normal?'查看挑战篇':'查看渐进篇',()=>choose(normal?'classic':'journey'))
+ const titles=normal?journeyNames:classicNames
+ titles.forEach((title,i)=>{
  let b=document.createElement('button')
- b.innerHTML=num(i)+'<small>'+(data.scores[i]?data.scores[i]+' 步':names[i])+'</small>'
- if(i===idx)b.className='active'
- b.onclick=()=>start(i);$('#grid').append(b)
+ b.innerHTML=num(i)+'<small>'+(scores[i]?scores[i]+' 步':title)+'</small>'
+ if(i===idx&&mode===store.mode)b.className='active'
+ b.onclick=()=>{selectMode(mode);start(i)};$('#grid').append(b)
  })
 }
-$('#levels').onclick=choose
+$('#levels').onclick=()=>choose()
 $('#help').onclick=()=>modal('两界法则','方向键、WASD 或在任意棋盘滑动，都会控制金色旅人。点击任一棋盘的格子，该界旅人会向它走一步。\n\n↔ 左右反向，上下同步。\n↕ 上下反向，左右同步。\n只有撞墙或到达边界的一方停下。\n\n踏入紫色机关切换方向，两人同时触发则抵消。粉色碎片拾取后保留至本关结束。集齐碎片后，两人须同时站在各自的发光菱形上。\n\n提示按当前局面计算，允许无限撤销。')
 $('#undo').onclick=()=>{if(hist.length>1){hist.pop();render()}}
 $('#reset').onclick=()=>start(idx)
