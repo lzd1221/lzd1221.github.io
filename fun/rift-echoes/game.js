@@ -29,8 +29,13 @@ varying vec3 pigment,world;
 varying float distanceZ,style;
 uniform vec3 eye,haze,origin;
 uniform sampler2D shadow;
-uniform float time;
+uniform float time,climate;
 uniform vec2 cut;
+float swells(vec2 p){
+ vec2 a=vec2(p.x+.22*p.y,p.y-.2*p.x);
+ float t=time*.012;
+ return .28*sin(a.x*2.+t)+.16*sin(a.x*3.5+a.y*2.-t*1.2)+.09*sin(a.y*6.+t*.78)+.055*sin(a.x*12.+a.y*4.-t*2.)+.026*sin(a.y*22.+a.x*6.+t*2.6);
+}
 float shadowTap(vec2 uv,float h){
  vec2 d=texture2D(shadow,uv).rg;
  return step(h+0.0034,d.r+d.g/255.);
@@ -50,24 +55,33 @@ void main(){
  if(style<0.){
    vec3 ray=normalize(world-eye);
    float h=ray.z;
-   vec3 sun=normalize(vec3(1.,-.04,.078));
+   vec3 sun=normalize(vec3(1.,.085,.050));
    float r=length(ray-sun);
-   vec2 uv=ray.xy/(.11+max(h,0.));
-   float cloud=noise(uv*1.3+time*.00016)*.65+noise(uv*4.)*.25+noise(uv*11.)*.1;
+   vec2 uv=ray.xy/(.13+abs(h));
+   uv.y*=.68;
+   float cloud=noise(uv*1.3+time*.00016)*.52+noise(uv*3.7)*.27+noise(uv*10.)*.14+noise(uv*25.)*.07;
    c=mix(haze,vec3(.04,.095,.225),smoothstep(-.06,.42,h+cloud*.065));
    c+=vec3(.92,.48,.18)*exp(-r*4.)*(.9+cloud*.6);
-   c+=vec3(1.,.93,.67)*(1.-smoothstep(.054,.056,r));
-   c=mix(c,vec3(.17,.22,.35)+.32*haze,smoothstep(.52,.74,cloud)*.68);
+   c+=vec3(1.,.93,.67)*(1.-smoothstep(.042,.045,r));
+   c+=vec3(1.,.39,.08)*exp(-r*8.)*.61;
+   c=mix(c,vec3(.17,.22,.35)+.32*haze,smoothstep(.52,.74,cloud)*.68*smoothstep(-.035,.07,h));
    float a=atan(ray.y,ray.x);
    float m=.078+.034*sin(a*15.)+.017*sin(a*26.)+.009*sin(a*58.)+.006*sin(a*115.);
-   if(h<m)c=mix(c,haze*.75,.59);
-   if(h<m*.55+.02*cos(a*19.))c=mix(c,haze*.58,.7);
+   if(h<m)c=mix(c,haze*.76,.5*smoothstep(.035,.24,r));
+   c=mix(c,haze*.86,smoothstep(.0,.11,-h));
+   if(h<m*.55+.02*cos(a*19.))c=mix(c,haze*.58,.66*smoothstep(.045,.21,r));
  }else{
    if(style<4.){
      if(style>2.5){
-       vec2 p=world.xy*.014;float n=noise(p*vec2(1.,8.)+time*.014);
-       c+=vec3(.09,.22,.23)*smoothstep(.52,.92,n);
-       c+=vec3(.42,.24,.08)*pow(max(0.,dot(normalize(world.xy-eye.xy),vec2(.94,-.34))),22.)*n;
+       vec2 p=world.xy*.015;
+       float n=swells(p);
+       vec3 N=normalize(vec3((n-swells(p+vec2(.051,0)))*5.,(n-swells(p+vec2(0,.051)))*4.,1.));
+       vec3 V=normalize(eye-world),R=reflect(-V,N);
+       float fres=pow(1.-clamp(dot(N,V),0.,1.),3.);
+       float glare=max(0.,dot(R,normalize(vec3(.96,.085,.13))));
+       c=mix(c*(.63+n*.36),haze*vec3(.78,.9,1.),fres*.8);
+       c+=vec3(1.,.74,.37)*(.58*pow(glare,30.)+2.4*pow(glare,330.));
+       c+=vec3(.15,.22,.22)*smoothstep(.34,.66,n);
      }else if(style>1.8){
        vec2 p=world.xy;
        float row=floor(p.y/24.);
@@ -76,7 +90,21 @@ void main(){
        c*=.85+.25*hash(floor(st))+.12*noise(p*vec2(.035,.62));
        if(min(f.x,1.-f.x)<.006||f.y<.05)c*=.53;
        if(f.y>.963)c+=.045;
-       c+=vec3(.1,.16,.17)*pow(noise(p*.008),4.);
+       float grain=noise(vec2(p.x*.022,p.y*.72+sin(p.x*.06)*.8));
+       c*=.80+.34*grain;
+       float wet=smoothstep(.34,.72,noise(p*.012)+grain*.12);
+       vec3 v=normalize(eye-world);
+       float shine=max(0.,dot(normalize(vec3(-v.x,-v.y,v.z)),normalize(vec3(.95,.1,.43))));
+       c+=vec3(.85,.54,.24)*pow(shine,14.)*wet*.58;
+       c+=haze*wet*.2;
+       if(length((min(f,1.-f)-vec2(.045,.22))*vec2(7.75,1.))<.047)c*=.43;
+       if(climate==1.||climate==3.||climate==4.||climate==7.){
+          vec2 cell=vec2((p.x+floor(p.y/72.)*59.)/121.,p.y/72.);
+          vec2 r=fract(cell);
+          c=pigment*(.77+.21*hash(floor(cell))+.14*grain);
+          if(min(min(r.x,1.-r.x),min(r.y,1.-r.y))<.017)c*=.46;
+          c+=haze*wet*.23;
+       }
      }else c*=style;
      vec2 q=(world.xy-origin.xy-world.z*vec2(.86,-.48))/2680.+.5;
      if(min(min(q.x,q.y),min(1.-q.x,1.-q.y))>.002){
@@ -86,7 +114,7 @@ void main(){
          shade+=shadowTap(q+vec2(float(i),float(j))*.00082,h)/9.;
        c*=mix(vec3(1.09,1.02,.94),vec3(.47,.57,.76),shade);
      }
-     c=mix(c,haze,smoothstep(210.,3280.,distanceZ)*.97);
+     c=mix(c,haze,smoothstep(350.,2980.,distanceZ)*.97);
    }
  }
  gl_FragColor=vec4(c,1.);
@@ -153,7 +181,7 @@ void main(){
         gl.enableVertexAttribArray(id);
       }
     }
-    camera(eye, yaw, pitch, t, haze) {
+    camera(eye, yaw, pitch, t, haze, chapter) {
       this.n = 0;
       this.eye = eye;
       this.front = [cos(yaw) * cos(pitch), sin(yaw) * cos(pitch), -sin(pitch)];
@@ -164,6 +192,7 @@ void main(){
       this.origin = plus(eye, this.front, 535);
       gl.uniform3fv(gl.getUniformLocation(this.program, "origin"), this.origin);
       gl.uniform1f(gl.getUniformLocation(this.program, "time"), t);
+      gl.uniform1f(gl.getUniformLocation(this.program, "climate"), chapter);
       const far = plus(eye, this.front, 4400);
       const sky = (i, j) => plus(plus(far, this.right, i * 4600), this.up, j * 2600);
       this.quad(sky(-1, -1), sky(1, -1), sky(1, 1), sky(-1, 1), 0, -1);
@@ -595,10 +624,17 @@ void main(){
         const w = 71 - i * 5;
         p2(x, y, z + 32 + 64 * i, w, w - 5, 64, i % 2 ? 12009780 : ivory, 12);
         b(x - w + 2, y, z + 46 + 64 * i, 6, 16, 30, roof);
+        b(x - w - 1, y, z + 49 + 64 * i, 3, 9, 23, i % 2 ? flame : 2437703, 5);
+        p2(x, y, z + 31 + 64 * i, w + 3, w + 3, 6, 6308668, 12);
       }
       p2(x, y, z + 416, 62, 62, 16, black, 12);
       p2(x, y, z + 432, 38, 38, 70, flame, 8, 5);
       for (let i = 0; i < 8; i++) p2(x + 40 * cos(i * TAU / 8), y + 40 * sin(i * TAU / 8), z + 432, 5, 5, 70, black, 4);
+      for (let i = 0; i < 12; i++) {
+        const pt = (j, h) => [x + 61 * cos(j * TAU / 12), y + 61 * sin(j * TAU / 12), z + h];
+        s.limb(pt(i, 432), pt(i, 459), 2, black);
+        s.limb(pt(i, 459), pt(i + 1, 459), 2, gold);
+      }
       p2(x, y, z + 502, 68, 5, 71, roof);
       p2(x, y, z + 570, 6, 2, 55, gold);
       return;
@@ -641,9 +677,15 @@ void main(){
     for (const i of [-1, 1]) {
       const v = y + 85 * i, h = z + 360 + i * 38;
       s.cone(x, v, z + 82, 8, 5, h - z, wood, 6);
+      for (const sign of [-1, 1]) {
+        s.limb([x, v, h + 41], [x + sign * 78, y + sign * 180, z + 76], 2.1, black);
+        s.limb([x + sign * 121, v, h], [x + sign * 78, y + sign * 180, z + 76], 1.4, ivory);
+        s.limb([x + sign * 121, v, h], [x, v, h + 44], 1.4, black);
+        for (let n = 0; n < 8; n++) s.box(x + sign * 76, y - 164 + n * 45, z + 47, 3, 18, 22, n % 3 ? roof : flame);
+      }
       s.limb([x - 121, v, h], [x + 121, v, h], 8, wood);
       for (let j = 0; j < 8; j++) {
-        const edge = (n, r) => [x + r * (108 - n * 3), v + sin(n * 0.39) * 34, h - 5 - n * 22];
+        const edge = (n, r) => [x + r * (108 - n * 3), v + sin(n * 0.39) * 34 + r * (108 - n * 3) * 0.61, h - 5 - n * 22];
         s.quad(edge(j, -1), edge(j, 1), edge(j + 1, 1), edge(j + 1, -1), j === 3 ? 11815225 : 15978648, 0.95);
       }
       s.tri([x, v, h + 72], [x, v, h + 31], [x + 95, v + sin(t * 0.08) * 12, h + 59], 14307894, 1);
@@ -653,7 +695,9 @@ void main(){
     const k2 = (a.tier - 1) % 10, c2 = rgb(a.land.tone), ground = rgb(a.land.ground), edge = rgb(a.land.edge);
     const X = p2.x, Y = p2.y;
     for (let i = 0; i < 39; i++) {
-      const a2 = i * TAU / 39, r = 2780 + sin(i * 937) * 340, h = 170 + 110 * cos(i * 27) + 50 * sin(i * 17);
+      const a2 = i * TAU / 39;
+      if ((i < 3 || i > 37) && !k2) continue;
+      const r = 2780 + sin(i * 937) * 340, h = 170 + 110 * cos(i * 27) + 50 * sin(i * 17);
       const u = X + cos(a2) * r, v = Y + sin(a2) * r;
       s.cone(u, v, -90, 309, 117, h, 2108742, 6);
       if (i % 3 === 0 || k2 === 5 || k2 === 8) {
@@ -721,6 +765,21 @@ void main(){
           for (let j = -1; j <= 1; j++) s.box(u + j * 26, v - 59, size2 * 1.8 - 111, 12, 3, 29, c2);
         }
       }
+      if (!k2) {
+        for (const side of [-1, 1]) {
+          const u = x + w * 0.74, v = y + h * side * 0.72;
+          if (hidden(u, v, 60)) continue;
+          for (let i = 0; i < 3; i++) {
+            const px = u + 33 * i, py = v + 19 * (i % 2);
+            s.cone(px, py, 0, 16, 19, 23, wood);
+            s.cone(px, py, 23, 19, 16, 22, wood);
+            for (const z of [5, 33]) s.cone(px, py, z, 19, 19, 4, black);
+          }
+          s.box(u - 50, v, 0, 16, 16, 151, wood);
+          s.limb([u - 50, v, 145], [u - 50, v - 52, 145], 5, black);
+          s.cone(u - 50, v - 43, 108, 10, 14, 30, flame, 6, 5);
+        }
+      }
       if (!hidden(x + w, y - h * 0.52, 132)) beacon(s, x + w, y - h * 0.52, -50, k2, t, c2);
       if (!k2 && !hidden(x + w + 160, y + h * 0.55, 190)) ship(s, x + w + 160, y + h * 0.55, t);
       for (const sign of [-1, 1]) {
@@ -732,8 +791,10 @@ void main(){
           s.cone(u, v, 187, 37, 18, 43, c2, 6, 5);
           s.cone(u, v, 230, 48, 0, 56, roof, 6);
           if (j === 0 || j === 3) {
-            s.limb([u, v, 123], [u + w * 0.4, v, 123], 7, edge);
-            s.limb([u, v, 78], [u + w * 0.4, v, 78], 6, wood);
+            for (let n = 0; n < 9; n++) {
+              const rope = (q, h2) => [u + w * 0.4 * q / 9, v, h2 - 34 * sin(q * PI / 9)];
+              for (const h2 of [119, 80]) s.limb(rope(n, h2), rope(n + 1, h2), 3, ivory);
+            }
           }
         }
       }
@@ -1164,6 +1225,7 @@ void main(){
       this.face = 1;
       this.moving = false;
       this.stride = 0;
+      this.sprint = 0;
       this.dash = 0;
       this.immune = false;
       this.charges = cfg.charges;
@@ -1287,7 +1349,9 @@ void main(){
         this.cool || (this.cool = cfg.recharge);
       }
       this.immune = this.dash > cfg.dashFrames - cfg.invincible;
-      let speed = len ? cfg.speed * moveScale : 0;
+      const sprint = this.atlas && !this.atlas.auto && !this.falling && !this.dash && moveScale >= 1 && len && k2.down[12] && k2.until[19] <= k2.frame;
+      this.sprint = mix(this.sprint, sprint ? 1 : 0, sprint ? 0.095 : 0.26);
+      let speed = len ? cfg.speed * moveScale * (1 + 0.38 * this.sprint) : 0;
       if (this.atlas?.auto) speed = Math.min(len, speed * 1.25);
       if (this.dash) {
         const g2 = this.trail[k2.frame % cfg.trail];
@@ -1541,6 +1605,9 @@ void main(){
   var { sin: sin2, cos: cos2, PI: PI2 } = Math;
   var Motion = class {
     constructor() {
+      this.leanSide = 0;
+      this.sideStep = 0;
+      this.forwardStep = 1;
       this.arc = 0;
       this.phase = 0;
       this.weight = 0;
@@ -1640,12 +1707,13 @@ void main(){
     const breath = sin2(clock * 0.057 + role), walk = cos2(phase) * run;
     const side = spatial2 ? 0 : motion2 ? motion2.turn : face * 0.47;
     const d = spatial2 ? 1 : clamp(side * 2.35, -1, 1);
-    const bank = spatial2 ? 0 : motion2?.bank ?? 0;
+    const bank = spatial2 ? motion2?.leanSide ?? 0 : motion2?.bank ?? 0;
     const sweep2 = id === 1 /* Spin */ || id === 11 /* Sky2 */ ? -1 : 1;
     const twist = walk * 0.24 + sweep2 * (wind * 0.57 - strike * (role === 0 && slash2 ? 0.85 : 0.42)) + 0.12 * repeat + 0.25 * bank;
     const arcLift = motion2?.arc ?? 0;
     const lean = 0.04 - 0.18 * arcLift + run * 0.26 + dash * 0.61 + (cast ? -0.23 : heavy ? 0.48 : spell ? 0.11 : 0.26) * strike - 0.24 * wind - 0.48 * hurt + 0.32 * surge;
-    const hips = 64 - 9 * (motion2?.landing ?? 0) - 3 * run - 2.6 * run * cos2(phase * 2) - dash * 17 - (bash ? 13 : cast ? -2 : heavy ? 11 : 5) * strike - (rise2 ? 13 : 4) * wind - 6 * hurt - 3 * Math.abs(bank);
+    const brace = f2?.parry ? sin2(PI2 * f2.parry / 15) : 0;
+    const hips = 64 - 7 * brace - 9 * (motion2?.landing ?? 0) - 3 * run - 2.6 * run * cos2(phase * 2) - dash * 17 - (bash ? 13 : cast ? -2 : heavy ? 11 : 5) * strike - (rise2 ? 13 : 4) * wind - 6 * hurt - 3 * Math.abs(bank);
     const armor = gear2[3]?.base ?? -1, head = gear2[2]?.base ?? -1;
     const quality = (i, fallback) => gear2[i] ? colors[gear2[i].quality] : fallback;
     const garment = ["#206880", "#db2546", "#533780"][armor] ?? ["#0075cc", "#8230ce", "#bf2932"][role];
@@ -1662,20 +1730,21 @@ void main(){
     g.translate(x, y);
     g.scale(scale2, scale2);
     const root2 = joint(base, 0, 0, 0, spatial2 ? 0 : 0.105);
-    const pivot = joint(root2, 0, hips, 0, 0, side);
-    const torso = joint(pivot, 0, breath * 1.25, 0, lean, twist, -0.055 * walk + d * (0.075 * wind - 0.09 * strike) - 0.12 * bank);
+    const pivot = joint(root2, spatial2 ? walk * 2.6 : 0, hips, 0, 0, side + 0.115 * walk, spatial2 ? -0.04 * walk : 0);
+    const torso = joint(pivot, 0, breath * 1.25, 0, lean + brace * 0.21, twist - 0.34 * brace, -0.055 * walk + d * (0.075 * wind - 0.09 * strike) - 0.12 * bank);
     const skull = joint(torso, 0, 53, 0, -lean * 0.68 + 0.038 * sin2(clock * 0.054), -twist * 0.68 + 0.18 * run * d + 0.34 * bank, 0.032 * breath);
     mantle(torso[9] + torso[3] * 36, -torso[10] - torso[4] * 36, d, clock, flow, garment, trim2, role);
     if (immune || charge) glow(0, -65, 89, charge ? "#ffac3360" : "#3eeeff58");
     for (const sign of [-1, 1]) {
       const cycle = phase + (sign === 1 ? 0 : PI2);
       const lift = Math.max(0, -sin2(cycle));
-      const forward = sign * (11 + strike * 13 + dash * 17) * (1 - run) + 27 * run * cos2(cycle) + air * sign * 12;
+      const lateral = spatial2 ? run * cos2(cycle) * 21 * (motion2?.sideStep ?? 0) : 0;
+      const forward = sign * (11 + strike * 13 + dash * 17) * (1 - run) + 26 * run * cos2(cycle) * (spatial2 ? motion2?.forwardStep ?? 1 : 1) + air * sign * 12;
       const down = hips - 6 - lift * run * 22 - air * (sign === 1 ? 21 + arcLift * 6 : 10 - arcLift * 6) - dash * (sign === 1 ? 2 : 12);
-      const len = clamp(Math.hypot(forward, down), 8, 61.96);
+      const len = clamp(Math.hypot(forward, down, lateral), 8, 61.96);
       const upper = -Math.atan2(forward, down) - Math.acos(clamp((len * len + 124) / (64 * len), -1, 1));
       const flex = Math.acos(clamp((len * len - 1924) / 1920, -1, 1));
-      const hip = joint(pivot, sign * 7, 0, 0, upper, 0, sign * (0.077 + 0.105 * strike + 0.1 * dash));
+      const hip = joint(pivot, sign * 7, 0, 0, upper, 0, Math.atan2(lateral, down) + sign * (0.077 + 0.105 * strike + 0.1 * dash));
       const shin = joint(hip, 0, -32, 0, flex);
       const foot = joint(shin, 0, -30, 0, -upper - flex + lift * run * 0.65 + air * 0.27);
       part("thigh", hip);
@@ -1695,9 +1764,9 @@ void main(){
       const lift = main ? wind * (heavy ? 1.94 : spell ? 1.55 : 1.2) : 0;
       const raise = cast ? 2.45 : spell ? 1.69 : bash ? 0.52 : rise2 ? 2.28 : heavy ? 1.03 : 1.39;
       const swing = -0.14 + sign * walk * 0.83 - lift - follow * (raise - aim * 0.54) + (!main ? (spell ? -1.3 : 0.51) * strike - wind * 0.52 : 0);
-      const pitch = mix(swing + 0.07 * breath + dash * (main ? 0.84 : -0.51) + hurt * 0.77 + repeat * 0.17, -1.18, block);
+      const pitch = mix(swing - 1.48 * brace + 0.07 * breath + dash * (main ? 0.84 : -0.51) + hurt * 0.77 + repeat * 0.17, -1.18, block);
       const elbow = main ? -0.95 + 0.76 * follow - 0.26 * wind - 0.22 * run : -0.43 - 0.63 * run - 0.07 * block;
-      const roll = sign * (0.24 + 0.15 * run + 0.19 * wind + strike * (cast ? 0.64 : 0.1) + 0.08 * breath + air * (0.36 - 0.2 * arcLift)) + (main ? 0 : 0.36 * air) + block * 0.38;
+      const roll = -sign * 0.48 * brace + sign * (0.24 + 0.15 * run + 0.19 * wind + strike * (cast ? 0.64 : 0.1) + 0.08 * breath + air * (0.36 - 0.2 * arcLift)) + (main ? 0 : 0.36 * air) + block * 0.38;
       const upper = joint(torso, sign * [15, 13, 18][role], 32, 0, pitch, 0, roll);
       const lower = joint(upper, 0, -21, 0, elbow);
       const hand = joint(lower, 0, -20, 0);
@@ -1709,7 +1778,7 @@ void main(){
         const rest = weapon === 1 ? 0.34 : weapon === 2 ? 0.64 : 0.94;
         const arc = cast ? -1.45 + 0.28 * repeat : spell ? -0.82 + 0.93 * release2 : rise2 ? 1.35 - release2 * 2.47 : heavy ? -1.76 + release2 * 3.09 : slash2 ? sweep2 * (-1.03 + 1.67 * release2) : bash ? -0.63 : -1.06 + release2 * 1.98;
         const angle = mix(rest, 1.17 + aim * 0.72 + arc, prep * (1 - end)) + 0.13 * walk + dash * 0.88 + 0.04 * breath;
-        const grip = spatial2 ? joint(base, hand[9], hand[10], hand[11], (weapon === 1 ? 0.38 : 1.04) - wind * 0.94 + strike * (0.7 + arc * 0.28), 0.15 + twist, -0.36 + strike * (release2 - 0.5) * 2.65) : joint(base, hand[9], hand[10], hand[11], 0.09, twist * 0.71 + 0.15, -angle * d + 0.22 * repeat + (orbit && !role ? release2 * PI2 * 4 : 0));
+        const grip = spatial2 ? joint(base, hand[9], hand[10], hand[11], -0.64 * brace + (weapon === 1 ? 0.38 : 1.04) - wind * 0.94 + strike * (0.7 + arc * 0.28), 0.15 + twist, -0.36 + brace * 1.47 + strike * (release2 - 0.5) * 2.65) : joint(base, hand[9], hand[10], hand[11], 0.09, twist * 0.71 + 0.15, -angle * d + 0.22 * repeat + (orbit && !role ? release2 * PI2 * 4 : 0));
         part(["blade", "staff", "maul"][weapon], grip);
         if (gear2[4]) {
           part("ring", hand);
@@ -1768,7 +1837,7 @@ void main(){
     const boss = e.type === 2, id = e.chapter * 4 + e.form, x = e.x, y = e.y;
     const scale2 = (boss ? 1.73 : e.type ? 1.12 : 0.96) * (e.hp ? 1 : e.fall / 36);
     const a = e.wind || e.swipe || e.reel ? e.angle : Math.atan2(p2.y - y, p2.x - x), c2 = cos(a), d = sin(a);
-    const beat = sin(t * 0.18 + x), raise = e.wind ? 1 - e.wind / e.action.wind : 0, hit = e.swipe ? sin(PI * e.swipe / 10) : 0;
+    const beat = sin(t * 0.18 + e.form * 2.3), raise = e.wind ? 1 - e.wind / e.action.wind : 0, hit = e.swipe ? sin(PI * e.swipe / 10) : 0;
     const z = e.z + (e.broken ? -18 : 0) + sin(t * 0.075 + y) * 2;
     const pt = (r, h, u = 0) => {
       const v = (u + hit * 24 - raise * 9 - e.reel * 0.019 * h) * scale2;
@@ -1806,6 +1875,11 @@ void main(){
         }
       }
       shell(0, 30, 0, 33, 22, 30, body);
+      if (crab) for (const i of [-1, 1]) {
+        for (let j = 0; j < 4; j++) limb(pt(i * (9 + j * 5), 31 - j * 2, 26 - j * 2), pt(i * (15 + j * 4), 42 - j * 2, 11 - j * 3), 2.3, black);
+        limb(pt(i * 7, 22, 28), pt(i * 5, 15, 36), 3, bone2);
+        limb(pt(i * 43, 39 + raise * 32, 22), pt(i * 38, 68 + raise * 33, 29), 3, gold);
+      }
       for (let j = -2; j <= 2; j++) limb(pt(j * 10, 42), pt(j * 14, 62 - (crab ? 8 : 0), -10), 6, id === 4 ? light : gold);
       if (!crab) shell(0, 48, -7, 26, id === 4 ? 37 : 22, 22, id === 12 ? bone2 : black);
       eyes(34, 29);
@@ -1832,7 +1906,11 @@ void main(){
       eyes(49, 44);
     } else {
       for (const i of [-1, 1]) {
-        limb(pt(i * 11, 55), pt(i * 15, 4, i * beat * 14), 10, black);
+        const step2 = e.wind || e.reel || e.swipe ? 0 : beat * i;
+        const knee = pt(i * 11, 29, step2 * 10 + 8), foot = pt(i * 13, 6 + Math.max(0, step2) * 9, step2 * 18);
+        limb(pt(i * 11, 55), knee, 11, black);
+        limb(knee, foot, 8, body);
+        limb(foot, pt(i * 13, 7 + Math.max(0, step2) * 9, step2 * 18 + 13), 8, black);
         const arm = pt(i * 32, 70 + raise * 36 - hit * 20, 24 + hit * 21);
         limb(pt(i * 22, 86), arm, 11, body);
         shell(i * 24, 87, 0, 14, 13, 15, boss ? gold : body);
@@ -1843,7 +1921,13 @@ void main(){
       }
       shell(0, 68, 0, 26, 37, 17, body);
       shell(0, 107, 0, 17, 19, 16, id === 2 ? bone2 : black);
-      if (id === 2 || id === 34) limb(pt(-20, 117), pt(20, 117), 9, 12526656);
+      if (id === 2 || id === 34) {
+        limb(pt(-20, 117), pt(20, 117), 9, 12526656);
+        s.cone(x, y, z + 119 * scale2, 21 * scale2, 10 * scale2, 14 * scale2, black, 8);
+        limb(pt(-15, 83, 10), pt(12, 54, 17), 5, black);
+        for (let j = 0; j < 4; j++) limb(pt(-6 + j * 4, 93, 14), pt(-5 + j * 4, 99, 15), 1.3, black);
+        for (const side of [-1, 1]) limb(pt(side * 5, 113, 17), pt(side * 13, 117, 12), 4, black);
+      }
       if (boss) {
         for (let i = -2; i <= 2; i++) limb(pt(i * 8, 116), pt(i * 14, 141 + 8 * cos(i * 3) + e.chapter * 2, 0), 6, gold);
         for (const j of [-1, 1]) limb(pt(23 * j, 90), pt(52 * j, 130, -12), 11, light);
@@ -1864,9 +1948,24 @@ void main(){
       this.pitch = 0.36;
       this.facing = 0;
       this.lock = false;
+      this.bank = 0;
+      this.runPull = 0;
+      this.lift = 0;
+      this.pull = 0;
+      this.stride = 0;
+      this.forward = 1;
+      this.lateral = 0;
       this.keys = /* @__PURE__ */ new Set();
     }
+    cycle(p2, f2) {
+      const choices = f2.ghosts.filter((e) => e.hp && Math.abs(e.level - p2.floor) < 45).sort((a, b) => Math.atan2(a.y - p2.y, a.x - p2.x) - Math.atan2(b.y - p2.y, b.x - p2.x));
+      if (!choices.length) return;
+      this.target = choices[(choices.indexOf(this.target) + 1) % choices.length];
+      this.lock = true;
+    }
     reset() {
+      this.bank = this.runPull = this.lift = this.pull = this.stride = this.lateral = 0;
+      this.forward = 1;
       this.keys.clear();
       this.target = void 0;
       this.yaw = -0.19;
@@ -1914,14 +2013,28 @@ void main(){
         p2.dx = cos(this.yaw);
         p2.dy = sin(this.yaw);
       }
-      const angle = f2.move >= 0 || f2.charge ? f2.angle : p2.moving ? Math.atan2(p2.dy, p2.dx) : this.lock ? this.yaw : this.facing;
-      this.facing = turn(this.facing, angle, f2.move >= 0 ? 0.52 : 0.28);
+      const movement = Math.atan2(p2.dy, p2.dx);
+      const guard = f2.parry && f2.ghosts.find((e) => e.hp && e.wind);
+      const angle = guard ? Math.atan2(guard.y - p2.y, guard.x - p2.x) : f2.move >= 0 || f2.charge ? f2.angle : this.lock && this.target && !p2.dash ? this.yaw : p2.moving ? movement : this.facing;
+      if (f2.freeze) return;
+      const before = this.facing;
+      this.facing = turn(this.facing, angle, f2.move >= 0 || guard ? 0.53 : 0.28);
+      this.bank += (clamp((this.facing - before) * 3, -1.15, 1.15) - this.bank) * 0.28;
+      this.lateral += (sin(movement - this.facing) - this.lateral) * 0.32;
+      this.forward += (cos(movement - this.facing) - this.forward) * 0.32;
+      this.runPull += ((p2.dash ? 54 : p2.moving ? 18 + p2.sprint * 41 : 0) - this.runPull) * 0.15;
+      this.pull += ((f2.clash ? 61 : this.lock && this.target ? 24 : 0) - this.pull) * 0.21;
+      this.lift += (p2.floor + p2.height * 0.43 - this.lift) * 0.22;
+      this.stride += Math.hypot(p2.x - p2.px, p2.y - p2.py) * 0.049;
     }
     draw(p2, f2, m, x, y, z, t, view2, shake2) {
       const s = this.s, a = f2.atlas, c2 = cos(this.yaw), d = sin(this.yaw);
-      const distance = 375 / view2, up = sin(this.pitch), forward = cos(this.pitch);
+      m.leanSide = this.bank;
+      m.sideStep = this.lateral;
+      m.forwardStep = this.forward;
+      const distance = 375 / view2 + this.runPull - this.pull, up = sin(this.pitch), forward = cos(this.pitch);
       const arm = forward * distance - 74 * up;
-      s.camera([x - c2 * arm - 76 * d, y - d * arm + 76 * c2, 55 + p2.floor + p2.height * 0.42 + distance * up + 74 * forward + shake2], this.yaw, this.pitch, t, fog[f2.chapter]);
+      s.camera([x - c2 * arm - 76 * d, y - d * arm + 76 * c2, 55 + this.lift + distance * up + 74 * forward + shake2 + sin(this.stride * 2) * 1.75 * m.weight], this.yaw, this.pitch, t, fog[f2.chapter], f2.chapter);
       coast(s, a, p2, t);
       const scenery2 = s.n;
       const hazard = 16734520;
@@ -1931,7 +2044,7 @@ void main(){
       }
       for (const e of f2.ghosts) if (e.hp || e.fall) {
         if (e.wind || e.swipe) {
-          const { shape, angle, range, wind } = e.action, h = e.level + 4, col = e.swipe ? 16777215 : hazard;
+          const { shape, angle, range, wind } = e.action, h = e.level + 4, col = e.swipe ? 16777215 : e.wind <= 12 ? 16767831 : hazard;
           const q = (u, v) => [e.x + u * cos(e.angle) - v * sin(e.angle), e.y + u * sin(e.angle) + v * cos(e.angle), h];
           const amount = 1 - e.wind / wind;
           if (shape === "rect") {
@@ -1952,12 +2065,34 @@ void main(){
         if (progress >= 0 && progress < 1) {
           const hue = rgb(b.color), q = f2.angle + progress * 3.6 - 1.8, r = Math.min(184, b.range) * (0.74 + 0.26 * sin(progress * PI));
           if (b.shape === "circle") s.ring(x, y, p2.floor + 9, b.range * progress, 9, hue);
-          if (b.shape === "rect" && b.range > 240) {
+          if (f2.role === 1 && f2.move < 4) {
+            const dist = f2.target ? Math.min(b.range, Math.hypot(f2.target.x - x, f2.target.y - y)) : b.range;
+            const bolt3 = (j) => {
+              const r2 = dist * j / 10, w = j % 10 ? sin(j * 96 + t * 0.83) * 11 : 0;
+              return [x + r2 * cos(f2.angle) - w * sin(f2.angle), y + r2 * sin(f2.angle) + w * cos(f2.angle), z + 94 - j * 3.5 + w];
+            };
+            for (let i = 0; i < 10; i++) {
+              s.limb(bolt3(i), bolt3(i + 1), 5, 9983487, 5);
+              s.limb(bolt3(i), bolt3(i + 1), 2, 15005951, 5);
+            }
+          } else if (b.shape === "rect" && b.range > 240) {
             const ray = (r2) => [x + cos(f2.angle) * r2, y + sin(f2.angle) * r2, z + 77];
             s.limb(ray(38), ray(b.range), 9, hue, 5);
             s.limb(ray(42), ray(b.range), 4, 16777215, 5);
           }
-          for (let j = 0; j < 14; j++) {
+          if (f2.role === 2 && (b.shape === "circle" || f2.move === 3 || f2.move === 4)) {
+            for (let j = 0; j < 14; j++) {
+              const a2 = f2.angle + j * 0.449, r2 = Math.min(244, b.range) * progress;
+              s.cone(x + cos(a2) * r2, y + sin(a2) * r2, p2.floor + 3, 15, 3, (25 + 29 * sin(j * 67) ** 2) * sin(progress * PI), j % 2 ? 13273159 : 7493712, 5);
+            }
+          }
+          if (f2.role === 1 && f2.move === 6) {
+            for (let i = 0; i < 18; i++) {
+              const angle = i * PI / 9 + t * 0.023, rad = progress * b.range;
+              s.cone(x + cos(angle) * rad, y + sin(angle) * rad, p2.floor + 4, 13, 0, 78 * sin(progress * PI), i % 2 ? 7982847 : 12121599, 5);
+            }
+          }
+          if (f2.role === 0 || f2.move >= 10 || f2.role === 2 && f2.move < 3) for (let j = 0; j < 14; j++) {
             const pt = (i, radius) => [x + radius * cos(q - i * 0.105), y + radius * sin(q - i * 0.105), z + 75 + 38 * sin(4 * progress - i * 0.16)];
             const w = 24 - j * 1.6;
             s.quad(pt(j, r), pt(j + 1, r), pt(j + 1, r - w), pt(j, r - w), hue, 5);
@@ -1967,6 +2102,16 @@ void main(){
       }
       for (const u of f2.beams) if (u.life) s.cone(u.x, u.depth, u.height, 5, 1, 123, rgb(colors[u.q]), 6, 5);
       for (const r of f2.arcs) s.limb([r.x, (r.y + p2.floor + 46) / 0.7, p2.floor + 50], [r.u, (r.v + p2.floor + 40) / 0.7, p2.floor + 50], 4, rgb(r.color), 5);
+      if (f2.parry || f2.clash) {
+        const radius = f2.parry ? 57 : 60 + 5 * (33 - f2.clash);
+        for (let j = 0; j < 31; j++) {
+          const a2 = j * PI * 2 / 31;
+          const pos = (r, h2) => [x + cos(a2) * r, y + sin(a2) * r, z + h2];
+          const h = 40 + 31 * sin(j * 23.8 + t * 0.14);
+          if (f2.parry) s.limb(pos(radius, h), pos(radius + 3, h + 14), 2, gold, 5);
+          else s.limb(pos(radius * 0.75, h), pos(radius, h + 19), 2, j % 2 ? gold : 16774613, 5);
+        }
+      }
       if (f2.charge || f2.shield || f2.guard) {
         const hue = f2.charge ? gold : 6481663;
         for (let j = 0; j < 6; j++) s.ring(x, y, z + 16 + 15 * j, 41 + sin(t * 0.12 + j) * 4, 3, hue, t * 0.05 + j, t * 0.05 + j + 1.2);
@@ -1980,9 +2125,22 @@ void main(){
           if (f2.role === 1 && j % 3 === 0) s.limb([u, v, z + h], [u + 30, v - 56, z + 515], 4, 16777215, 5);
         }
       }
-      for (const r of p2.trail) if (r.age) s.ring(r.x, r.y, r.z + 4, 32, 3, 7338751);
+      for (const r of p2.trail) if (r.age) {
+        const color = [6549503, 15047679, 16761184][f2.role];
+        for (const side of [-1, 1]) s.limb([r.x + side * p2.dy * 17, r.y - side * p2.dx * 17, r.z + 26], [r.x + side * p2.dy * 17 + p2.dx * 21, r.y - side * p2.dx * 17 + p2.dy * 21, r.z + 30], r.age * 0.22, color, 5);
+      }
       s.draw(scenery2, distance - 8, p2.floor);
       g.drawImage(s.canvas, 0, 0);
+      if ([0, 1, 2, 4, 6, 8].includes(f2.chapter)) {
+        const rain = f2.chapter === 0 || f2.chapter === 6, snow = f2.chapter === 1;
+        for (let i = 0; i < (rain ? 152 : 67); i++) {
+          const n = i * 39.58, h = i % 4 + 1;
+          const v = ((i * 191 + t * (rain ? 9 + h * 2 : snow ? h * 0.43 : -h * 0.43) + this.pitch * 600) % 800 + 800) % 800 - 40;
+          const u = ((n * 81 - this.yaw * 720 + v * (rain ? -0.21 : 0.06) + sin(i + t * 0.023) * 12) % 1370 + 1370) % 1370 - 45;
+          if (rain) line(u, v, u - h * 0.63, v + h * 3, "#bce3ff30", 1);
+          else diamond(u, v, h * 0.48, h * 0.81, snow ? "#f4faffb0" : f2.chapter === 8 ? "#f78d9baf" : "#ffb650bc");
+        }
+      }
       for (const e of f2.ghosts) if (e.hp) {
         const boss = e.type === 2, u = s.project(e.x, e.y, e.z + (boss ? 297 : e.form === 2 ? 161 : 123));
         if (!live(u)) {
@@ -1994,6 +2152,10 @@ void main(){
         const [i, j] = u, w = boss ? 54 : 34;
         line(i - w, j, i + w, j, "#100e18", 9);
         line(i - w, j, i - w + 2 * w * e.hp / e.max, j, "#fd5461", 5);
+        if (e.wind && e.wind <= 12) {
+          diamond(i, j - 41, 14, 14, "#ffd059");
+          label("T", i, j - 41, 14, "#06071b");
+        }
         const title2 = e.wind ? e.action.name + " !" : boss ? f2.title : (e.elite ? elites[e.elite] + " · " : "") + foes[f2.chapter].names[e.form];
         label(title2, i, j - 17, 14, e.wind || e.elite ? "#ffcb70" : "#fff1d5");
         if (this.lock && this.target === e) diamond(i, j + 14, 5, 7, "#ffdd83");
@@ -2017,6 +2179,13 @@ void main(){
           label(b.name, u[0], u[1] - 12, 15, colors[b.q]);
         }
       }
+      if (f2.clash) {
+        const grad = g.createRadialGradient(640, 360, 180, 640, 360, 700);
+        grad.addColorStop(0, "#ffe09a00");
+        grad.addColorStop(1, "#ffbc562f");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 1280, 720);
+      }
       if (!a.active) {
         const n = a.waypoint(x, y), angle = Math.atan2(Math.floor(n / 92) * 100 + 50 - y, n % 92 * 100 + 50 - x) - this.yaw;
         g.save();
@@ -2026,7 +2195,7 @@ void main(){
         line(9, 8, 0, -8, "#84ffde", 4);
         g.restore();
       }
-      label("方向键 / 中键拖动 旋转　·　C 鼠标环视　·　Z " + (this.lock ? "解除锁定" : "锁定目标") + "　·　F2 切换视角", 640, 598, 14, "#f8dfb4");
+      label("方向键 / 中键拖动 旋转　·　C 鼠标环视　·　Z " + (this.lock ? "解锁" : "锁定") + "　·　G 换目标　·　F2 视角", 640, 598, 14, "#f8dfb4");
     }
   };
 
@@ -3032,7 +3201,7 @@ void main(){
     label(ui.title, 104, 49, 25, "#ffe7b0", "left", "SimSun", 700);
     label(ui.sub, 105, 77, 10, c.gold, "left", "Georgia");
     label("− / +  镜头    ·    Tab  全图    ·    H  招式    ·    Esc  暂停", 1230, 48, 15, c.light, "right");
-    label("WASD 移动   L 跳跃", 1075, 640, 15, c.dim, "left");
+    label("Shift 奔跑   L 跳跃", 1075, 640, 15, c.dim, "left");
     label("SPACE  闪避", 1075, 670, 15, c.light, "left");
   });
   function meter(x, y, width, value, color, h = 6) {
@@ -3148,8 +3317,13 @@ void main(){
       if (f2.chainAir && f2.airStyle) label("AIR  × " + f2.chainAir + (f2.rebound ? "   L 踏空" : ""), 1180, 284, 17, gold4);
     }
     if (f2.frost) label("霜冻  ·  移速 -40%", 640, 519, 17, c.ice);
-    if (f2.slow) {
-      label("完美闪避   ·   J 一闪", 640, 567, 20, c.ice);
+    if (f2.atlas?.active) {
+      label(f2.parry ? "截潮架势" : f2.parryCD ? "T 截潮  " + (f2.parryCD / 60).toFixed(1) + " s" : "T  截潮格挡", 1185, 308, 15, f2.parryCD && !f2.parry ? c.dim : gold4);
+      meter(1135, 325, 100, f2.parry ? f2.parry / 12 : 1 - f2.parryCD / 78, f2.parry ? c.ice : gold4, 3);
+    }
+    if (f2.clash) label("截 潮   ·   J 追击", 640, 554, 23, gold4);
+    else if (f2.slow) {
+      label(f2.counter ? "完美防守   ·   J 一闪" : "", 640, 567, 20, c.ice);
     } else if (!f2.started || f2.duration) {
       g.fillStyle = "#0b0c20de";
       g.fillRect(410, 548, 460, 37);
@@ -3177,7 +3351,7 @@ void main(){
           label(f2.role && i < 7 ? (f2.role === 1 ? ["远程电弧，按住连续施法", "蓄力范围轰击", "穿透直线，附加灼印", "周身三段冰霜，减速敌人", "震起附近敌人", "积累两枚符文后引爆，三系齐全伤害更高", "满法力时全屏雷暴"] : ["近身四段重击", "按下前 12 帧格挡，成功后 J 反击", "远程穿透", "连续三次盾冲", "震起附近敌人", "五颗星发动山崩", "满怒发动，获得 5 秒无敌"])[i] : rules.help[i][1], 507, y, 16, c.light, "left");
           line(278, y + 22, 1004, y + 22, "#42456777");
         }
-        label("L 跳跃　·　Shift + L 下落　·　空中 J J K　·　空斩命中按 L 踏空续连　·　H / Esc 返回", 640, 656, 16, gold4);
+        label("黄光时按 T 截潮，成功接 J　·　Z 锁定，G 换目标　·　L 跳跃，Shift + L 下落　·　H / Esc 返回", 640, 656, 16, gold4);
       } else {
         label(ui.rest, 640, 277, 38, c.light);
         label("H  招式表     M  声音 " + (mute2 ? "关" : "开") + "     B  震屏 " + (shake2 ? "开" : "关") + "     F1  性能", 640, 360, 17, c.ice);
@@ -3338,6 +3512,10 @@ void main(){
       this.pulses = 0;
       this.arcs = [];
       this.fork = -1;
+      this.parry = 0;
+      this.parryCD = 0;
+      this.clash = 0;
+      this.replyTo = null;
       this.shield = 0;
       this.guard = 0;
       this.potions = 3;
@@ -3567,6 +3745,8 @@ void main(){
     }
     spawn(p2) {
       for (const e of this.ghosts) e.zone = this.atlas?.active ?? void 0;
+      this.parry = this.clash = this.counter = 0;
+      this.replyTo = null;
       this.chainAir = 0;
       this.frost = 0;
       this.wave++;
@@ -3709,6 +3889,11 @@ void main(){
         this.pendingDive = false;
       }
       this.aim(p2, k2, id === 6 /* Swallow */ || id === 13 /* Dash */ ? 440 : s.range + s.step + 60);
+      if (id === 15 /* Counter */ && this.replyTo?.hp) {
+        this.target = this.replyTo;
+        this.angle = Math.atan2(this.target.y - p2.y, this.target.x - p2.x);
+      }
+      if (id === 15 /* Counter */) this.replyTo = null;
       if (id === 8 /* Retreat */ && this.target === null) this.angle += Math.PI;
       if (id === 7 /* Rise */) {
         this.airQueue = 0;
@@ -4030,7 +4215,8 @@ void main(){
       if (t === -3) this.sound("swing", s.stop);
       if (t < 0 && t >= -4 && s.step) {
         const d = this.target ? Math.hypot(p2.x - this.target.x, p2.y - this.target.y) : 200;
-        p2.slide(this.angle, Math.max(0, Math.min(s.step / 4, d - 60)));
+        const chase2 = this.j && this.role !== 1 && id < 4 && this.target && d < 224 && !k2.x && !k2.y;
+        p2.slide(this.angle, Math.max(0, Math.min(chase2 ? 19 : s.step / 4, d - (chase2 ? 91 : 60))));
       }
       if (id === 14 /* Storm */ || id === 9 /* Finish */ || id === 15 /* Counter */) p2.immune = true;
       if (t >= 0 && t < s.active) {
@@ -4120,14 +4306,39 @@ void main(){
             const escaped = p2.dash && p2.immune && touches(this.dodgeX - e.x, this.dodgeY - e.y);
             if (move2.effect === "rush") e.place(e.x + Math.cos(e.angle) * move2.range * 0.72, e.y + Math.sin(e.angle) * move2.range * 0.72);
             if (move2.effect === "mine") this.trap(e.x + x, e.y + y, boss ? 106 : 72);
-            if (hit && this.guard) {
+            if (hit && this.parry && !p2.dash) {
+              this.parry = 0;
+              this.parryCD = 18;
+              this.clash = 33;
+              this.replyTo = e;
+              this.defend();
+              this.freeze = 7;
+              this.shake = 13;
+              this.power = 6;
+              this.shakeAngle = e.angle;
+              this.hurt = 0;
+              this.guard = this.charge = 0;
+              this.move = this.queued = -1;
+              e.reel = 22;
+              e.cool = Math.max(e.cool, 45);
+              if (e.armor > 0) {
+                e.armor = Math.max(0, e.armor - (boss ? 45 : 60));
+                if (!e.armor) {
+                  e.broken = rules.breakTime[e.type];
+                  this.j?.record("break");
+                }
+              }
+              this.tell("截潮成功   ·   J 反击", 50);
+              this.sound("break", 1);
+              this.scatter(p2.x, p2.y * 0.7 - p2.z - 47, "#ffe5a4", e.angle, 27, true);
+            } else if (hit && this.guard) {
               this.defend();
               this.guard = 0;
               this.charge = 0;
               this.move = this.queued = -1;
             } else if ((hit || escaped) && p2.immune && p2.dash && !this.slow) {
               this.defend();
-            } else if (hit && !p2.immune && !this.hurt) {
+            } else if (hit && !p2.immune && !this.hurt && this.clash < 24) {
               if (Math.random() < Math.min(0.6, (this.j?.stats.格挡率 || 0) / 100)) {
                 this.tell("格挡");
                 continue;
@@ -4196,6 +4407,7 @@ void main(){
       if (this.arcs.length) this.arcs = this.arcs.filter((a) => --a.life > 0);
       for (const a of this.beams) if (a.life) a.life--;
       if (!this.started) {
+        if (k2.until[16] > k2.frame) this.started = true;
         for (let i = 0; i <= 11; i++) if (k2.down[i] || k2.until[i] > k2.frame) this.started = true;
         if (k2.until[19] > k2.frame) this.started = true;
         if (!this.started) return;
@@ -4239,11 +4451,20 @@ void main(){
       if (this.j) this.environment(p2, k2);
       if (!this.hp) return;
       if (this.hurt) this.hurt--;
+      if (this.parryCD) this.parryCD--;
+      if (this.parry) this.parry--;
+      if (this.clash) this.clash--;
       if (this.atlas && !this.atlas.active) {
         this.explore(p2, k2);
         return;
       }
-      if (this.counter) this.counter--;
+      if (this.counter && !--this.counter) this.replyTo = null;
+      if (k2.take(16) && !this.parryCD && !this.hurt && !p2.falling && !p2.dash && !this.charge && (this.move < 0 || this.move < 4 && this.connected)) {
+        this.parry = 12;
+        this.parryCD = 78;
+        this.move = this.queued = -1;
+        this.sound("swing", 3);
+      }
       if (this.air) this.air--;
       if (!p2.falling && this.connected && this.move >= 0 && this.move <= 4 /* Heavy */ && k2.until[19] > k2.frame) {
         this.move = this.queued = -1;
@@ -4270,7 +4491,7 @@ void main(){
         this.dodgeX = p2.px;
         this.dodgeY = p2.py;
       }
-      if (dashing || p2.dash || this.hurt) {
+      if (dashing || p2.dash || this.hurt || this.parry) {
         this.move = this.queued = -1;
         this.charge = this.grace = this.air = 0;
       } else this.attack(p2, k2);
@@ -5705,7 +5926,7 @@ void main(){
         root.innerHTML = '<div class="eyebrow">◆　 R I F T　 E C H O E S　 ·　 失 名 之 海　 ◆</div><h1 style="margin-top:15px">裂隙回响</h1><div class="cards">' + classes.map((r, i) => {
           const save = this.saves[i];
           return btn("role" + i, '<canvas></canvas><small class="archetype">' + ["I　 /　 近战 · 空中追斩", "II　 /　 远程 · 元素引爆", "III　 /　 重甲 · 格挡反击"][i] + "</small><h2>" + r.name + "</h2><p>" + r.intro + "</p><b>" + (save ? "继续旅程 · Lv." + save.level + " / 已通关 " + save.cleared + " 章" : "开启旅程　→") + "</b>");
-        }).join("") + "</div><p>第三人称 3D　 ·　 每个职业独立存档　 ·　 ← → 选择　 Enter 确认</p><small>" + this.warning + "</small>";
+        }).join("") + "</div><p>第三人称 3D　 ·　 截潮　 ·　 每个职业独立存档　 ·　 ← → 选择　 Enter 确认</p><small>" + this.warning + "</small>";
         root.querySelectorAll("canvas").forEach((el, i) => {
           el.width = 350;
           el.height = 330;
@@ -6711,6 +6932,10 @@ void main(){
       if (spatial && e.code.startsWith("Arrow")) {
         e.preventDefault();
         if (e.type === "keydown") chase.keys.add(e.code);
+        return;
+      }
+      if (spatial && e.code === "KeyG" && e.type === "keydown" && !e.repeat) {
+        chase.cycle(p, f);
         return;
       }
       if (spatial && e.code === "KeyZ" && e.type === "keydown" && !e.repeat) {
