@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>镜像迷城 · Mirror City</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f1eddf;background:#0b1423;font:15px system-ui,"Microsoft Yahei";min-height:100svh;display:grid;place-items:center;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{width:min(94%,1040px);padding:20px 0;text-align:center}
+header,nav,.line,.tools,.worlds,.label{display:flex;align-items:center;justify-content:center;gap:12px}
+header,.line{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid #ffffff1f}
+h1,h2,.label{font-family:Georgia,"SimSun",serif;letter-spacing:.18em;margin:0}
+h1{font-size:25px;display:flex;align-items:center;gap:12px}
+small{font:11px Georgia;letter-spacing:.26em;color:#a8b4c4}
+button{cursor:pointer;background:#111f31db;color:inherit;border:1px solid #93acc444;border-radius:9px;padding:10px 17px;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover,button:focus-visible,.active{border-color:#efd398;color:#ffe2a3;background:#293442}button:disabled{opacity:.42;cursor:default}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.line{margin:clamp(18px,3vh,35px) auto 0;max-width:860px}
+h2{font-size:23px}b{color:#f5d295;font:22px Georgia;letter-spacing:.05em}
+.line span{color:#bdc8d4;font-size:14px}#status{margin:13px 0 19px;color:#d2deea;min-height:23px;line-height:1.6}
+.worlds{gap:0;touch-action:none;--size:min(40vw,49vh,390px)}
+section{--ink:#ffcf81;--rgb:255,186,88}
+section:last-child{--ink:#7deada;--rgb:83,230,220}
+.label{font-size:18px;font-weight:bold;color:var(--ink);margin-bottom:13px}
+.label:before,.label:after{content:"";height:1px;width:18%;background:linear-gradient(90deg,transparent,var(--ink));opacity:.55}
+.label:after{transform:rotate(180deg)}
+.board{width:var(--size);aspect-ratio:1;display:grid;grid-template-columns:repeat(var(--n),1fr);position:relative;background:#09121e;border-radius:5%;box-shadow:0 20px 50px #030a1680,0 0 0 1px rgba(var(--rgb),.5),0 0 0 6px #101b29,0 0 0 7px rgba(var(--rgb),.25);overflow:hidden}
+.cell{display:grid;place-items:center;position:relative;background:linear-gradient(145deg,rgba(var(--rgb),.115),rgba(var(--rgb),.045));border:.5px solid rgba(var(--rgb),.115)}
+.cell:before{content:"";width:4%;aspect-ratio:1;background:var(--ink);opacity:.23;transform:rotate(45deg)}
+.wall:after{content:"";position:absolute;inset:6% 6% 14%;border-radius:13%;background:linear-gradient(145deg,rgba(var(--rgb),.27),rgba(var(--rgb),.07)),#1b2531;box-shadow:inset 0 2px 1px rgba(var(--rgb),.26),inset 0 0 0 1px rgba(var(--rgb),.2),0 calc(var(--size)*.014) #070f18,0 7px 9px #0006}
+.goal:after,.goal:before{content:"";position:absolute;width:40%;aspect-ratio:1;border:2px solid var(--ink);transform:rotate(45deg);box-shadow:0 0 13px rgba(var(--rgb),.45),inset 0 0 14px rgba(var(--rgb),.4);border-radius:12%}
+.goal:before{opacity:1;width:15%;background:var(--ink)}
+.hero{position:absolute;width:calc(100% / var(--n));height:calc(100% / var(--n));transition:transform .14s ease-out;display:grid;place-items:center;color:var(--ink);filter:drop-shadow(0 0 10px rgba(var(--rgb),.85))}
+.hero svg{width:86%;height:86%;stroke:none}
+.arrived{background:rgba(var(--rgb),.38)}
+.cell svg{position:absolute;width:65%;height:65%;color:#c99aff;filter:drop-shadow(0 0 6px currentColor)}
+.cell .gem{color:#ff92b9;width:50%;fill:#bd406f}
+.axis{width:min(12vw,116px);font-size:13px;color:#bcccdb;letter-spacing:.1em}
+.axis:before,.axis:after{content:"";display:block;height:calc(var(--size)*.3);width:1px;background:linear-gradient(transparent,#ddcdad88);margin:15px auto}
+.axis:after{transform:rotate(180deg)}
+#dir{font:32px Georgia;color:#efd39e;display:block;margin-bottom:6px}
+.tools{margin:32px 0 16px}.hint{color:#ffdb96;border-color:#ddb67c80}
+footer{font-size:13px;color:#a6b6c9}
+dialog{color:inherit;background:#111e30;border:1px solid #647589;border-radius:20px;padding:26px;width:min(92%,440px);text-align:center;line-height:1.85}
+dialog::backdrop{background:#040a16bb;backdrop-filter:blur(6px)}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:16px 0}
+#grid button{padding:8px 0;flex-direction:column;gap:0}
+#grid small{letter-spacing:0;font:11px system-ui;color:#94dacc}
+p{white-space:pre-line}.gold{background:#f1d29a;color:#152030}
+@media(max-width:720px){
+main{width:95%;padding:14px 0}h1{font-size:19px;gap:6px}h1 small{display:none}button{padding:9px 11px;font-size:14px}nav,.tools{gap:7px}
+.worlds{--size:min(42vw,48vh)}.axis{width:8vw;font-size:0}#dir{font-size:19px}.label{font-size:15px}
+.line{padding:0 6px}.line span,#status{font-size:13px}h2,b{font-size:18px}
+.board{box-shadow:0 0 0 1px rgba(var(--rgb),.6),0 0 0 4px #09131d}
+footer{font-size:12px}.tools{margin-top:24px}
+}
+@media(max-width:600px) and (orientation:portrait){
+.worlds{flex-direction:column;--size:min(65vw,31svh)}.label{position:absolute;left:-35px;top:35%;writing-mode:vertical-rl}section{position:relative}
+.axis{width:auto;height:36px;display:flex;align-items:center;gap:5px;font-size:12px}.axis:before,.axis:after{display:none}#dir{margin:0}
+.line{margin-top:10px}#status{margin:5px 0 10px}header{padding-bottom:9px}.tools{margin:15px 0 7px}
+}
+</style>
+<canvas></canvas>
+<main>
+<header><h1><svg style="width:34px;height:34px;color:#f6d298" viewBox="0 0 36 36"><path d="M16 3 2 18l14 15V3M11 13l-5 5 5 5"/><path stroke="#78dfd3" d="M20 3l14 15-14 15V3m5 10 5 5-5 5"/></svg>镜像迷城<small>MIRROR CITY</small></h1>
+<nav><button id="levels">关卡</button><button id="help">玩法</button></nav></header>
+<div class="line"><h2 id="title"></h2><span>步数　<b id="moves"></b>　 /　最优　<b id="best"></b></span></div>
+<div id="status" aria-live="polite"></div>
+<div class="worlds">
+<section><div class="label">☀ 日境</div><div class="board"></div></section>
+<div class="axis"><strong id="dir"></strong><span id="mode"></span></div>
+<section><div class="label">☾ 月境</div><div class="board"></div></section>
+</div>
+<div class="tools"><button id="undo">撤销</button><button id="reset">重来</button><button class="hint" id="hint">提示</button></div>
+<footer>方向键 / WASD 或滑动棋盘移动　 ·　 Z 撤销　 R 重来</footer>
+</main>
+<dialog></dialog>
+<script>
+const levels=
+[{"n":5,"w":[[10,22,7,18,0],[15,10,3,7,16]],"g":[3,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[15,7,16,23,5],[6,17,23,14,8]],"g":[9,0],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[21,19,23,2,13],[23,5,6,16,17]],"g":[4,8],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[18,23,21,0,9],[6,17,10,22,14]],"g":[3,9],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[7,6,4,3,10],[22,14,16,7,2]],"g":[9,9],"f":[16,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":5,"w":[[4,5,14,2,6],[11,5,12,14,21]],"g":[7,6],"f":[24,-1],"c":[-1,-1],"s":[20,24,0,3]},{"n":6,"w":[[26,10,28,29,5,25,12,8,15],[20,24,31,26,12,13,16,25,27]],"g":[0,7],"f":[33,-1],"c":[-1,-1],"s":[30,35,0,3]},{"n":6,"w":[[25,17,34,9,14,21,23,16,27],[6,22,30,0,15,23,16,9,13]],"g":[5,4],"f":[28,-1],"c":[-1,-1],"s":[30,35,0,3]},{"n":6,"w":[[10,28,27,4,34,25,3,12,29],[15,10,5,0,8,26,9,17,18]],"g":[1,4],"f":[8,-1],"c":[20,1],"s":[30,35,0,0]},{"n":6,"w":[[19,14,33,6,32,34,11,23,7],[6,17,18,30,11,31,5,0,33]],"g":[0,7],"f":[21,-1],"c":[1,12],"s":[30,35,0,0]},{"n":6,"w":[[20,12,6,24,17,22,1,26,23],[34,8,20,23,11,13,3,9,25]],"g":[11,1],"f":[25,-1],"c":[31,18],"s":[30,35,0,0]},{"n":6,"w":[[23,2,1,24,15,17,7,21,14],[30,31,18,20,0,22,3,10,34]],"g":[10,5],"f":[13,-1],"c":[12,24],"s":[30,35,0,0]},{"n":6,"w":[[32,14,35,17,12,19,9,5,21],[11,20,10,12,26,19,6,5,27]],"g":[10,9],"f":[22,34],"c":[7,23],"s":[30,35,0,0]},{"n":6,"w":[[3,22,31,27,17,21,2,10,34],[8,4,9,12,17,27,20,3,6]],"g":[1,11],"f":[33,21],"c":[32,2],"s":[30,35,0,0]},{"n":6,"w":[[17,13,7,25,20,28,31,26,27],[10,14,9,18,30,7,15,4,29]],"g":[11,0],"f":[19,3],"c":[33,19],"s":[30,35,0,0]},{"n":6,"w":[[0,7,14,10,2,34,15,31,29],[7,20,1,22,4,32,27,33,11]],"g":[6,2],"f":[17,13],"c":[3,26],"s":[30,35,0,0]}]
+function step(l,s,d){
+ const n=l.n,t=s[2],a=s.slice()
+ for(let i=0;i<2;i++){
+  let k=i && (d<2)==!t?d^1:d
+  let p=s[i],q=p+[-1,1,-n,n][k]
+  if(q<0||q>=n*n||k<2&&Math.floor(q/n)!=Math.floor(p/n)||l.w[i].includes(q))continue
+  a[i]=q
+  if(q===l.f[i])a[2]^=1
+  if(q===l.c[i])a[3]|=1<<i
+ }
+ return a
+}
+function won(l,s){return s[0]===l.g[0]&&s[1]===l.g[1]&&s[3]===3}
+function solve(l,start){
+ const queue=[[start,'']],seen=new Set([start.join()])
+ for(let j=0;j<queue.length;j++){
+  let [s,path]=queue[j]
+  if(won(l,s))return path
+  for(let d=0;d<4;d++){
+   let a=step(l,s,d),key=a.join()
+   if(!seen.has(key)){seen.add(key);queue.push([a,path+d])}
+  }
+ }
+ return null
+}
+const $=q=>document.querySelector(q), boards=[...document.querySelectorAll('.board')],dlg=$('dialog')
+const names='初映 错身 回廊 相望 转轴 逆流 折光 星移 拾梦 双生 绕月 孤星 交错 潮汐 无间 归一'.split(' ')
+const icon=(path,cls='')=>'<svg class="'+cls+'" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'
+for(let [id,path] of Object.entries({levels:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3v.2',undo:'M9 4 3 10l6 6M3 10h11q7 0 7 6v3',reset:'M4 10a9 9 0 1 1 1 7M4 4v6h6',hint:'M9 18h6c0-4 4-4 4-9a7 7 0 1 0-14 0c0 5 4 5 4 9M10 21h4'})){
+ $('#'+id).insertAdjacentHTML('afterbegin',icon(path))
+}
+const spirit='<svg viewBox="0 0 64 64"><ellipse cx="32" cy="55" rx="19" ry="4" fill="#030c19" opacity=".6"/><path fill="currentColor" d="M32 5Q7 20 15 37L9 51Q32 60 55 51L49 37Q57 20 32 5"/><path fill="#fff" opacity=".45" d="M32 5Q7 20 15 37Q13 23 32 5"/><rect fill="#122034" x="18" y="22" width="28" height="18" rx="9"/><path stroke="white" stroke-width="3.7" d="M27 29v4M37 29v4"/><path fill="white" d="M32 42l4 5-4 5-4-5"/></svg>'
+let data={},idx,l,hist
+try{data=JSON.parse(localStorage.mirrorCity||'{}')}catch{}
+data.scores??={}
+function save(){try{localStorage.mirrorCity=JSON.stringify(data)}catch{}}
+const num=i=>String(i+1).padStart(2,'0')
+function start(i){
+ dlg.close();idx=data.level=i;l=levels[i];hist=[l.s];save()
+ $('#title').innerHTML='<b>'+num(i)+'</b>　'+names[i]
+ $('#best').textContent=solve(l,l.s).length
+ boards.forEach((b,k)=>{
+ b.style.setProperty('--n',l.n)
+ b.innerHTML=Array.from({length:l.n*l.n},(_,p)=>{
+ let obj=p===l.f[k]?icon('M4 12a8 8 0 0 1 14-5l2 3m0-6v6h-6M20 12A8 8 0 0 1 6 17l-2-3m0 6v-6h6'):p===l.c[k]?icon('M12 1 20 9 12 23 4 9Z M4 9h16M12 1v22','gem'):''
+ return '<div class="cell '+(l.w[k].includes(p)?'wall':p===l.g[k]?'goal':'')+'">'+obj+'</div>'
+ }).join('')+'<div class="hero">'+spirit+'</div>'
+ })
+ render()
+}
+function render(){
+ let s=hist.at(-1),m=hist.length-1
+ $('#moves').textContent=m
+ $('#undo').disabled=!m
+ $('#dir').textContent=s[2]?'↕':'↔'
+ $('#mode').textContent=s[2]?'上下反向':'左右反向'
+ $('#status').textContent=idx<4?'两人须同时站上各自的菱形。撞墙的一方会停下。':idx<8?'踏入紫色机关会切换镜像方向。留意两界之间的箭头。':(s[3]===3?'碎片已集齐，让两位旅人同时抵达菱形。':'收集两枚粉色碎片，再同时抵达菱形。　已收集 '+(s[3]?1:0)+' / 2')
+ boards.forEach((b,k)=>{
+ b.lastChild.style.transform='translate('+s[k]%l.n*100+'%,'+Math.floor(s[k]/l.n)*100+'%)'
+ b.children[l.g[k]].classList.toggle('arrived',s[k]===l.g[k])
+ if(l.c[k]>=0)b.querySelector('.gem').style.display=s[3]&(1<<k)?'none':''
+ })
+ if(won(l,s)){
+ data.scores[idx]=Math.min(m,data.scores[idx]||Infinity);save()
+ let end=idx===15
+ modal(m==+$('#best').textContent?'完美同步':'两界相逢','本次 '+m+' 步　·　个人最佳 '+data.scores[idx]+' 步\n已完成 '+Object.keys(data.scores).length+' / 16 关',end?'查看关卡':'下一关',()=>end?choose():start(idx+1),'再试一次',()=>start(idx))
+ }
+}
+function move(d){
+ if(dlg.open||won(l,hist.at(-1)))return
+ const s=step(l,hist.at(-1),d)
+ if(s.join()!==hist.at(-1).join()){hist.push(s);render()}
+ else $('#status').textContent='两边都被挡住了，换个方向试试。'
+}
+function modal(title,msg,action,fn,back='返回',cancel=()=>dlg.close()){
+ dlg.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button>'+back+'</button> '+(action?'<button class="gold">'+action+'</button>':'')
+ dlg.querySelector('button').onclick=cancel
+ if(action)dlg.lastChild.onclick=fn
+ dlg.showModal()
+}
+dlg.oncancel=e=>{if(won(l,hist.at(-1)))e.preventDefault()}
+function choose(){
+ if(won(l,hist.at(-1)))start(idx)
+ modal('选择关卡','数字下方为个人最佳步数<div id="grid"></div>')
+ levels.forEach((v,i)=>{
+ let b=document.createElement('button')
+ b.innerHTML=num(i)+'<small>'+(data.scores[i]?data.scores[i]+' 步':names[i])+'</small>'
+ if(i===idx)b.className='active'
+ b.onclick=()=>start(i);$('#grid').append(b)
+ })
+}
+$('#levels').onclick=choose
+$('#help').onclick=()=>modal('两界法则','方向键、WASD 或在任意棋盘滑动，都会控制金色旅人。点击任一棋盘的格子，该界旅人会向它走一步。\n\n↔ 左右反向，上下同步。\n↕ 上下反向，左右同步。\n只有撞墙或到达边界的一方停下。\n\n踏入紫色机关切换方向，两人同时触发则抵消。粉色碎片拾取后保留至本关结束。集齐碎片后，两人须同时站在各自的发光菱形上。\n\n提示按当前局面计算，允许无限撤销。')
+$('#undo').onclick=()=>{if(hist.length>1){hist.pop();render()}}
+$('#reset').onclick=()=>start(idx)
+$('#hint').onclick=()=>{
+ let p=solve(l,hist.at(-1))
+ $('#status').textContent=p?'日境下一步　'+['← 向左','→ 向右','↑ 向上','↓ 向下'][p[0]]+'　·　距通关最少 '+p.length+' 步':'当前局面无解，请撤销或重来。'
+}
+document.onkeydown=e=>{
+ if(dlg.open||e.ctrlKey||e.altKey||e.metaKey)return
+ let k=e.key.toLowerCase(),d=['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s'].indexOf(k)
+ if(d>=0){e.preventDefault();move(d%4)}
+ if(k==='z')$('#undo').click()
+ if(k==='r')start(idx)
+}
+boards.forEach((b,i)=>{
+ let down
+ b.onpointerdown=e=>{down=[e.clientX,e.clientY];b.setPointerCapture(e.pointerId)}
+ b.onpointercancel=()=>down=null
+ b.onpointerup=e=>{
+ if(!down)return
+ let x=e.clientX-down[0],y=e.clientY-down[1],s=hist.at(-1);down=null
+ if(Math.hypot(x,y)<12){
+ let r=b.getBoundingClientRect()
+ x=Math.floor((e.clientX-r.left)*l.n/r.width)-s[i]%l.n
+ y=Math.floor((e.clientY-r.top)*l.n/r.height)-Math.floor(s[i]/l.n)
+ if(!x&&!y)return
+ if(i){if(s[2])y=-y;else x=-x}
+ }
+ move(Math.abs(x)>Math.abs(y)?+(x>0):2+ +(y>0))
+ }
+})
+start(data.level||0)
+</script>
+<script>
+function sky(){
+ const canvas=$('canvas'),c=canvas.getContext('2d'),w=canvas.width=innerWidth,h=canvas.height=innerHeight
+ let seed=543,r=()=> (seed=seed*16807%2147483647)/2147483647
+ let g=c.createLinearGradient(0,0,0,h)
+ ;['#080f1e','#172840','#304059','#0a1627'].forEach((col,i)=>g.addColorStop([0,.44,.73,1][i],col))
+ c.fillStyle=g;c.fillRect(0,0,w,h)
+ for(let i=0;i<w*.55;i++){
+ let x=r()*w,y=r()*h*.74,a=r()
+ c.fillStyle='rgba(226,235,255,'+a*.7+')';c.fillRect(x,y,a*1.9,a*1.9)
+ if(a>.97){c.fillRect(x-2,y,6,1);c.fillRect(x,y-2,1,6)}
+ }
+ for(let i of [0,1]){
+ let x=w*(i?.90:.10),y=h*.31,R=Math.min(w*.029,h*.046),col=i?'#96f7f3':'#ffce85'
+ let glow=c.createRadialGradient(x,y,0,x,y,h*.55)
+ glow.addColorStop(0,col+'55');glow.addColorStop(1,col+'00')
+ c.fillStyle=glow;c.fillRect(0,0,w,h)
+ if(w<980)continue
+ c.strokeStyle=col+'50';c.fillStyle=col
+ for(let k of [1.23,1.48,2.4]){
+ c.beginPath();c.arc(x,y,R*k,0,7);c.stroke()
+ }
+ c.beginPath()
+ if(i){c.arc(x,y,R,-1.57,0.45*Math.PI,true);c.quadraticCurveTo(x-R*1.25,y+R*.18,x,y-R)}
+ else c.arc(x,y,R,0,7)
+ c.fill()
+ }
+ for(let j=0;j<5;j++){
+ c.fillStyle=['#31435c','#243650','#192a41','#101e33','#091424'][j]
+ c.beginPath();c.moveTo(0,h)
+ for(let x=0;x<=w+3;x+=3){
+ let y=h*(.44+j*.099+.18*Math.sin(Math.PI*x/w)+.054*Math.sin(x/57+j*5)+.026*Math.sin(x/20+j*7)+.01*Math.sin(x/6)+r()*.014)
+ c.lineTo(x,y)
+ if(j>=2&&r()<.43){
+ let a=r()*h*.065
+ for(let k=0;k<3;k++){c.lineTo(x-a*.18,y-k*a*.24);c.lineTo(x,y-a*(.6+k*.24));c.lineTo(x+a*.18,y-k*a*.24)}
+ c.lineTo(x,y)
+ }
+ }
+ c.lineTo(w,h);c.fill()
+ }
+}
+sky();window.onresize=sky
+</script></html>
+
