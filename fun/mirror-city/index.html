@@ -34,6 +34,18 @@ section:last-child{--ink:#7deada;--rgb:83,230,220}
 .arrived{background:rgba(var(--rgb),.38)}
 .cell svg{position:absolute;width:65%;height:65%;color:#c99aff;filter:drop-shadow(0 0 6px currentColor)}
 .cell .gem{color:#ff92b9;width:50%;fill:#bd406f}
+.cell .portal{color:#71bcff;width:81%;height:81%;animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cell .key{color:#adff96;stroke-width:2.3}
+.cell .lock{color:#adff96;fill:#223839}
+.gate{background:#273e39;box-shadow:inset 0 0 0 2px #93fa8966}
+.unlocked .gate{background:#85ff8212;box-shadow:none}
+.unlocked .lock,.unlocked .key{display:none}
+.jump{transition:none;animation:warp .32s ease-out}
+@keyframes warp{from{opacity:.25;filter:brightness(3)}}
+@media(prefers-reduced-motion:reduce){.cell .portal,.jump{animation:none}}
+#chapters{display:flex;gap:6px;margin-top:10px}
+#chapters button{flex:1;padding:7px 0;font-size:13px}
 .axis{width:min(12vw,116px);font-size:13px;color:#bcccdb;letter-spacing:.1em}
 .axis:before,.axis:after{content:"";display:block;height:calc(var(--size)*.3);width:1px;background:linear-gradient(transparent,#ddcdad88);margin:15px auto}
 .axis:after{transform:rotate(180deg)}
@@ -95,12 +107,51 @@ const journey=[
 {"n":5,"w":[[15,11,6,23,18],[19,13,8,21,16]],"g":[3,23],"f":[12,-1],"c":[4,24],"s":[20,24,0,0]},
 {"n":5,"w":[[15,11,6,23,18,8],[19,13,8,21,16]],"g":[2,22],"f":[12,-1],"c":[4,24],"s":[20,24,0,0]}
 ]
+// New chapters follow the original 16 so saved level indices remain stable.
+journey.push(...[
+{"n":5,"w":[[13,8,12,10],[15,21,3,20]],"g":[4,14],"f":[7,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[10,6,0,11,8,5],[20,18,15,1,3,0]],"g":[4,23],"f":[-1,11],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[5,24,22,2,0],[1,22,5,20]],"g":[9,10],"f":[14,-1],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[12,11,13,2],[1,8,20,2]],"g":[3,16],"f":[-1,6],"c":[-1,-1],"s":[20,24,0,3]},
+{"n":5,"w":[[1,3,10,12,6,15],[13,17,1,3,12,15]],"g":[4,16],"f":[8,-1],"c":[23,20],"s":[20,24,0,0]},
+{"n":5,"w":[[13,24,4,1,10],[0,8,18,3,16,14]],"g":[3,17],"f":[-1,12],"c":[18,20],"s":[20,24,0,0]},
+{"n":6,"w":[[23,32,11,22,6,20,7,16,12],[22,18,5,19,10,9,3]],"g":[35,14],"f":[28,-1],"c":[29,17],"s":[30,35,0,0]},
+{"n":6,"w":[[28,18,33,21,34,4,24,27,10],[30,8,32,28,16,15,12]],"g":[16,26],"f":[-1,25],"c":[23,33],"s":[30,35,0,0]},
+{"n":5,"w":[[10,11,12,13,14,0],[12,14,22,4,21]],"g":[3,10],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3],"portal":[[17,5],[]]},
+{"n":5,"w":[[5,4,16,6,19],[10,11,12,13,14,7]],"g":[8,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3],"portal":[[],[15,5]]},
+{"n":5,"w":[[10,11,12,13,14],[9,22,6,17]],"g":[8,5],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3],"portal":[[16,5],[]]},
+{"n":5,"w":[[1,10,3,0],[10,11,12,13,14]],"g":[8,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3],"portal":[[],[17,8]]},
+{"n":5,"w":[[10,11,12,13,14,8],[16,22,8,3,2,1]],"g":[9,5],"f":[-1,-1],"c":[2,14],"s":[20,24,0,0],"portal":[[16,5],[]]},
+{"n":5,"w":[[16,5,23,11],[10,11,12,13,14]],"g":[13,6],"f":[-1,-1],"c":[18,22],"s":[20,24,0,0],"portal":[[],[17,9]]},
+{"n":6,"w":[[12,13,14,15,16,17,18,27],[25,17,15,31,4,24,0,9,10]],"g":[10,7],"f":[-1,-1],"c":[33,22],"s":[30,35,0,0],"portal":[[21,9],[]]},
+{"n":6,"w":[[32,23,35,12,0,24,28,16],[12,13,14,15,16,17,28,23,22]],"g":[3,9],"f":[-1,-1],"c":[19,30],"s":[30,35,0,0],"portal":[[],[20,10]]},
+{"n":5,"w":[[0,13,4,3],[11,12,13,14,7]],"g":[8,6],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3,0],"key":[18,-1],"lock":[-1,10]},
+{"n":5,"w":[[10,11,13,14],[3,8,5,11]],"g":[3,1],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3,0],"key":[-1,21],"lock":[12,-1]},
+{"n":5,"w":[[3,23,9,2],[11,12,13,14]],"g":[7,2],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3,0],"key":[19,-1],"lock":[-1,10]},
+{"n":5,"w":[[10,11,12,14,4],[1,17,4,6,5]],"g":[3,2],"f":[-1,-1],"c":[-1,-1],"s":[20,24,0,3,0],"key":[-1,15],"lock":[13,-1]},
+{"n":5,"w":[[3,2,0,17],[10,11,13,14,9,18]],"g":[9,5],"f":[-1,-1],"c":[24,23],"s":[20,24,0,0,0],"key":[18,-1],"lock":[-1,12]},
+{"n":5,"w":[[10,11,13,14],[5,1,18,7]],"g":[1,3],"f":[-1,-1],"c":[17,14],"s":[20,24,0,0,0],"key":[-1,16],"lock":[12,-1]},
+{"n":6,"w":[[8,27,9,13,32,12,31,0],[12,13,14,16,17,34,1,31]],"g":[15,3],"f":[-1,-1],"c":[18,4],"s":[30,35,0,0,0],"key":[22,-1],"lock":[-1,15]},
+{"n":6,"w":[[12,13,14,16,17,6,8],[5,1,28,3,16,26,4,23,27]],"g":[10,6],"f":[-1,-1],"c":[9,29],"s":[30,35,0,0,0],"key":[-1,18],"lock":[15,-1]},
+{"n":6,"w":[[12,13,14,15,16,17,31],[12,14,15,16,17,23,34,22]],"g":[2,6],"f":[-1,-1],"c":[-1,-1],"s":[30,35,0,3,0],"key":[29,-1],"lock":[-1,13],"portal":[[23,8],[]]},
+{"n":6,"w":[[12,13,14,15,16,18,3,0],[12,13,14,15,16,17,0,2]],"g":[11,4],"f":[-1,-1],"c":[24,34],"s":[30,35,0,0,0],"key":[-1,21],"lock":[17,-1],"portal":[[],[18,11]]},
+{"n":6,"w":[[34,4,15,29,16,14,33,19],[12,13,14,15,17,11,18,5]],"g":[10,9],"f":[-1,8],"c":[-1,-1],"s":[30,35,0,3,0],"key":[26,-1],"lock":[-1,16]},
+{"n":6,"w":[[12,13,14,15,16,34,29,1],[28,21,8,25,9,32,20]],"g":[5,24],"f":[23,-1],"c":[11,22],"s":[30,35,0,0,0],"key":[-1,34],"lock":[17,-1]},
+{"n":6,"w":[[12,13,14,15,16,17,5,21,26],[12,13,14,16,17,28,25]],"g":[10,4],"f":[-1,7],"c":[-1,-1],"s":[30,35,0,3,0],"key":[27,-1],"lock":[-1,15],"portal":[[22,7],[]]},
+{"n":6,"w":[[12,13,15,16,17,11,24,0,23],[12,13,14,15,16,17,18,33,25]],"g":[4,10],"f":[25,-1],"c":[7,23],"s":[30,35,0,0,0],"key":[-1,26],"lock":[14,-1],"portal":[[],[34,7]]},
+{"n":6,"w":[[12,13,14,15,16,17,32,20],[12,14,15,16,17,26,5]],"g":[5,10],"f":[-1,18],"c":[-1,-1],"s":[30,35,0,3,0],"key":[18,-1],"lock":[-1,13],"portal":[[23,1],[]]},
+{"n":6,"w":[[12,14,15,16,17,25,11,6],[12,13,14,15,16,17,8]],"g":[3,10],"f":[19,-1],"c":[21,23],"s":[30,35,0,0,0],"key":[-1,33],"lock":[13,-1],"portal":[[],[18,0]]}
+])
 function step(l,s,d){
  const n=l.n,t=s[2],a=s.slice()
  for(let i=0;i<2;i++){
   let k=i && (d<2)==!t?d^1:d
   let p=s[i],q=p+[-1,1,-n,n][k]
   if(q<0||q>=n*n||k<2&&Math.floor(q/n)!=Math.floor(p/n)||l.w[i].includes(q))continue
+  if(l.lock?.[i]===q&&!s[4])continue
+  if(l.key?.[i]===q)a[4]=1
+  const pair=l.portal?.[i]
+  if(pair?.includes(q))q=pair[1-pair.indexOf(q)]
   a[i]=q
   if(q===l.f[i])a[2]^=1
   if(q===l.c[i])a[3]|=1<<i
@@ -128,6 +179,7 @@ for(let [id,path] of Object.entries({levels:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3
 }
 const spirit='<svg viewBox="0 0 64 64"><ellipse cx="32" cy="55" rx="19" ry="4" fill="#030c19" opacity=".6"/><path fill="currentColor" d="M32 5Q7 20 15 37L9 51Q32 60 55 51L49 37Q57 20 32 5"/><path fill="#fff" opacity=".45" d="M32 5Q7 20 15 37Q13 23 32 5"/><rect fill="#122034" x="18" y="22" width="28" height="18" rx="9"/><path stroke="white" stroke-width="3.7" d="M27 29v4M37 29v4"/><path fill="white" d="M32 42l4 5-4 5-4-5"/></svg>'
 const journeyNames='初映 同行 转角 小径 阶梯 停步 等候 相守 拾光 星路 回望 落日 归途 转轴 月升 合璧'.split(' ')
+journeyNames.push(...'晨辉 望舒 逐影 斜照 游星 交辉 远岫 天衡 星门 对岸 环流 换渡 流萤 渡星 银河 飞桥 青钥 启明 双岸 回廊 翠影 引路 云关 长明 渡口 遥寄 晷影 转圜 天河 流光 夜航 同归'.split(' '))
 const lessons=[
  '向右走，月境就向左走。让两人同时站上菱形。',
  '两人会一起向上走。试试先向右绕开墙。',
@@ -170,7 +222,10 @@ function start(i){
  b.style.setProperty('--n',l.n)
  b.innerHTML=Array.from({length:l.n*l.n},(_,p)=>{
  let obj=p===l.f[k]?icon('M4 12a8 8 0 0 1 14-5l2 3m0-6v6h-6M20 12A8 8 0 0 1 6 17l-2-3m0 6v-6h6'):p===l.c[k]?icon('M12 1 20 9 12 23 4 9Z M4 9h16M12 1v22','gem'):''
- return '<div class="cell '+(l.w[k].includes(p)?'wall':p===l.g[k]?'goal':'')+'">'+obj+'</div>'
+ if(l.portal?.[k].includes(p))obj=icon('M12 2A10 10 0 0 1 22 12M12 22A10 10 0 0 1 2 12M5 12a7 7 0 1 1 7 7c-7 0-7-10 0-10 4 0 4 6 0 6','portal')
+ if(l.key?.[k]===p)obj=icon('M14 10a5 5 0 1 0-1 2L4 21l-2-2 2-2 2 2m1-5 2 2','key')
+ if(l.lock?.[k]===p)obj=icon('M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 4v3','lock')
+ return '<div class="cell '+(l.w[k].includes(p)?'wall':p===l.g[k]?'goal':p===l.lock?.[k]?'gate':'')+'">'+obj+'</div>'
  }).join('')+'<div class="hero">'+spirit+'</div>'
  })
  render()
@@ -182,21 +237,27 @@ function render(){
  $('#dir').textContent=s[2]?'↕':'↔'
  $('#mode').textContent=s[2]?'上下反向':'左右反向'
  let tip=levels===journey?lessons[idx]:'两人须同时站上各自的菱形。撞墙的一方会停下。'
- if(l.f[0]>=0 && (s[2]||levels===classicLevels))tip=s[2]?'镜轴已切换。两人左右同步，上下反向。':'踏入紫色机关会切换镜像方向。'
+ if(levels===journey&&idx>=16){
+  tip=l.portal?'踏入蓝色漩涡，传送到同一棋盘的另一端。':'紫色机关在'+(l.f[0]>=0?'日境':'月境')+'，踏入后切换镜轴。'
+  if(l.key)tip=s[4]?'锁已打开，通道会保持畅通。':(l.key[0]>=0?'日境':'月境')+'拿到绿钥匙，另一边的锁就会打开。'
+ }
+ if(l.f.some(p=>p>=0) && (s[2]||levels===classicLevels))tip=s[2]?'镜轴已切换。两人左右同步，上下反向。':'踏入紫色机关会切换镜像方向。'
  if(l.c[0]>=0){
   if(s[3]===3)tip='碎片已集齐，让两位旅人同时抵达菱形。'
-  else tip=(levels===classicLevels?'收集两枚粉色碎片，再同时抵达菱形。':tip)+'　'+(s[3]?1:0)+' / 2'
+  else tip=(levels===classicLevels?'收集两枚粉色碎片，再同时抵达菱形。':tip)+'　碎片 '+(s[3]?1:0)+' / 2'
  }
  $('#status').textContent=tip
  boards.forEach((b,k)=>{
+ b.classList.toggle('unlocked',!!s[4])
+ b.lastChild.classList.toggle('jump',!!(l.portal?.[k].includes(s[k])&&hist.at(-2)?.[k]!==s[k]))
  b.lastChild.style.transform='translate('+s[k]%l.n*100+'%,'+Math.floor(s[k]/l.n)*100+'%)'
  b.children[l.g[k]].classList.toggle('arrived',s[k]===l.g[k])
  if(l.c[k]>=0)b.querySelector('.gem').style.display=s[3]&(1<<k)?'none':''
  })
  if(won(l,s)){
  data.scores[idx]=Math.min(m,data.scores[idx]||Infinity);save()
- let end=idx===15
- modal(m==+$('#best').textContent?'完美同步':'两界相逢','本次 '+m+' 步　·　个人最佳 '+data.scores[idx]+' 步\n已完成 '+Object.keys(data.scores).length+' / 16 关',end?'查看关卡':'下一关',()=>end?choose():start(idx+1),'再试一次',()=>start(idx))
+ let end=idx===levels.length-1
+ modal(m==+$('#best').textContent?'完美同步':'两界相逢','本次 '+m+' 步　·　个人最佳 '+data.scores[idx]+' 步\n已完成 '+Object.keys(data.scores).length+' / '+levels.length+' 关',end?'查看关卡':'下一关',()=>end?choose():start(idx+1),'再试一次',()=>start(idx))
  }
 }
 function move(d){
@@ -212,12 +273,21 @@ function modal(title,msg,action,fn,back='返回',cancel=()=>dlg.close()){
  dlg.showModal()
 }
 dlg.oncancel=e=>{if(won(l,hist.at(-1)))e.preventDefault()}
-function choose(mode=store.mode){
+function choose(mode=store.mode,page=Math.floor((store[mode].level||0)/16)){
  if(won(l,hist.at(-1)))start(idx)
  const normal=mode==='journey',scores=store[mode].scores||{}
- modal(normal?'渐进篇':'挑战篇 · 原版',(normal?'从同步移动开始，逐步学会折返与转轴。':'保留原版关卡和成绩，适合进阶挑战。')+'<div id="grid"></div>',normal?'查看挑战篇':'查看渐进篇',()=>choose(normal?'classic':'journey'))
+ const chapters=['初识双境','镜轴与星门','钥匙与联动']
+ modal(normal?'渐进篇 · '+chapters[page]:'挑战篇 · 原版',(normal?'<span id="chapters"></span>':'保留原版关卡和成绩，适合进阶挑战。')+'<div id="grid"></div>',normal?'查看挑战篇':'查看渐进篇',()=>choose(normal?'classic':'journey'))
+ if(normal)chapters.forEach((_,j)=>{
+  const tab=document.createElement('button')
+  tab.textContent=num(j*16)+' – '+num(j*16+15)
+  tab.classList.toggle('active',j===page)
+  tab.onclick=()=>choose(mode,j)
+  $('#chapters').append(tab)
+ })
  const titles=normal?journeyNames:classicNames
  titles.forEach((title,i)=>{
+ if(Math.floor(i/16)!==page)return
  let b=document.createElement('button')
  b.innerHTML=num(i)+'<small>'+(scores[i]?scores[i]+' 步':title)+'</small>'
  if(i===idx&&mode===store.mode)b.className='active'
@@ -225,7 +295,7 @@ function choose(mode=store.mode){
  })
 }
 $('#levels').onclick=()=>choose()
-$('#help').onclick=()=>modal('两界法则','方向键、WASD 或在任意棋盘滑动，都会控制金色旅人。点击任一棋盘的格子，该界旅人会向它走一步。\n\n↔ 左右反向，上下同步。\n↕ 上下反向，左右同步。\n只有撞墙或到达边界的一方停下。\n\n踏入紫色机关切换方向，两人同时触发则抵消。粉色碎片拾取后保留至本关结束。集齐碎片后，两人须同时站在各自的发光菱形上。\n\n提示按当前局面计算，允许无限撤销。')
+$('#help').onclick=()=>modal('两界法则','方向键、WASD 或在任意棋盘滑动，都会控制金色旅人。点击任一棋盘的格子，该界旅人会向它走一步。\n\n↔ 左右反向，上下同步。\n↕ 上下反向，左右同步。\n只有撞墙或到达边界的一方停下。\n\n蓝色漩涡成对出现，踩入一端会从同一棋盘的另一端出来。绿色钥匙会永久打开另一边的锁，下一步就能通过。\n\n踏入紫色机关切换方向，两人同时触发则抵消。粉色碎片拾取后保留至本关结束。集齐碎片后，两人须同时站在各自的发光菱形上。\n\n提示按当前局面计算，允许无限撤销。')
 $('#undo').onclick=()=>{if(hist.length>1){hist.pop();render()}}
 $('#reset').onclick=()=>start(idx)
 $('#hint').onclick=()=>{
@@ -256,7 +326,17 @@ boards.forEach((b,i)=>{
  move(Math.abs(x)>Math.abs(y)?+(x>0):2+ +(y>0))
  }
 })
-start(data.level||0)
+function openEntry(){
+const entry=Number(location.hash.slice(1))
+if(Number.isInteger(entry)&&entry>0&&entry<=journey.length){
+ selectMode('journey')
+ start(entry-1)
+ history.replaceState(null,'',location.pathname+location.search)
+ return true
+}
+}
+if(!openEntry())start(data.level||0)
+window.addEventListener("hashchange",openEntry)
 </script>
 <script>
 function sky(){
