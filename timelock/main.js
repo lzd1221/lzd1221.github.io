@@ -1,11 +1,15 @@
 // TIMELOCK · 零号实验室 — single-player 3D FPS puzzle (three.js r160, no build step)
 import * as THREE from './three.module.js';
 import { SFX } from './audio.js';
-import { createTitleScene } from './titleScene.js';
+import { createTitleScene } from './titleScene.js?v=02';
 import {
   createSharedTextures, makeFloorMaterial, makeWallMaterial, makeHazardMaterial,
   makeSignPlane, makeSignMaterial, glowSprite, makeDustPoints,
-} from './gfx.js';
+} from './gfx.js?v=02';
+import * as ART from './art.js';
+import { installSurfaces } from './surfaces.js';
+import { createFilm } from './film.js';
+import { RoundedBoxGeometry } from './RoundedBoxGeometry.js';
 
 // ============================================================================
 // 0. Constants / utilities / DOM
@@ -183,11 +187,12 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const title = createTitleScene();
+const renderFilm = createFilm(renderer);
 title.resize(window.innerWidth, window.innerHeight);
 
 const gameScene = new THREE.Scene();
@@ -208,7 +213,11 @@ const PICK_MAT = new THREE.MeshBasicMaterial({
 });
 
 function stdMat(color, metalness = 0.75, roughness = 0.38, emissive = 0x000000, ei = 0) {
-  return new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity: ei });
+  const m = new THREE.MeshStandardMaterial({ color, metalness, roughness, emissive, emissiveIntensity: ei });
+  const metallic = metalness >= 0.35 && ei < 1.2;
+  m.envMapIntensity = metallic ? 0.85 : 0.4;
+  if (metallic) m.userData.surface = 'metal';
+  return m;
 }
 
 const MAT = {
@@ -347,7 +356,8 @@ function addCylinderBetween(a, b, radius, mat, radial = 10, hit = false) {
 function addLightStrip(x, y, z, w, h, d, mat, glow = 0) {
   const m = addDecoBox(w, h, d, x, y, z, mat);
   if (glow > 0) {
-    const s = glowSprite(T, mat.color.getHex(), glow, 0.3);
+    // restrained bloom: fixtures carry the glow now, strips only add a faint halo
+    const s = glowSprite(T, mat.color.getHex(), glow * 0.78, 0.15);
     s.position.set(x, y, z);
     gameScene.add(s);
   }
@@ -394,9 +404,11 @@ function addPointLight(color, intensity, distance, x, y, z, decay = 2) {
 }
 
 function buildLighting() {
-  gameScene.add(new THREE.HemisphereLight(0x7db4e8, 0x070b11, 0.95));
+  // Base ambient is intentionally modest: the PMREM environment + local practicals carry mid-tones,
+  // while shadowed areas keep a cool, readable floor instead of crushing to black.
+  gameScene.add(new THREE.HemisphereLight(0x7ea6d0, 0x070a0f, 0.62));
 
-  const dir = new THREE.DirectionalLight(0xd2e8ff, 2.15);
+  const dir = new THREE.DirectionalLight(0xc6dcf5, 2.15);
   dir.position.set(8, 18, 8);
   dir.castShadow = true;
   dir.shadow.mapSize.set(2048, 2048);
@@ -412,26 +424,34 @@ function buildLighting() {
   gameScene.add(dir.target);
   shadowDir = dir;
 
+  // low warm counter-light for form separation and a hint of amber on steel edges
+  const rim = new THREE.DirectionalLight(0xffa66b, 0.34);
+  rim.position.set(-8, 7, -12);
+  rim.target.position.set(0, 0, 8);
+  gameScene.add(rim, rim.target);
+
   tutorialLights = [
-    addPointLight(0x7fe0ff, 82, 20, 0.0, 4.5, 9.4),
-    addPointLight(0xffb36b, 46, 15, -4.2, 3.8, 6.4),
+    addPointLight(0xa9dcff, 76, 22, 0, 4.65, 9.4, 2),
+    addPointLight(0xffb877, 44, 15, 0, 3.5, 5.1, 2),
   ];
-  // corridor
-  addPointLight(0xffb060, 62, 15, 0, 4.1, 2.6);
-  addPointLight(0x6fdcff, 64, 16, 0, 4.1, -4.0);
+  // corridor (amber at the entrance, cold light beyond the big fan)
+  addPointLight(0xffb060, 42, 14, 0, 3.9, 2.6, 2);
+  addPointLight(0x6fdcff, 56, 16, 0, 3.9, -4.2, 2);
   // arena
-  addPointLight(0x69d6ff, 105, 24, 0, 4.9, -14.5);
-  addPointLight(0xff8d4a, 62, 20, 0, 4.6, -21.0);
+  addPointLight(0x69d6ff, 100, 27, 0, 4.7, -14.6, 2);
+  addPointLight(0x86ddff, 38, 18, 0, 4.7, -9.4, 2);
+  addPointLight(0xff8d4a, 44, 18, 0, 4.7, -20.6, 2);
   // abyss
-  addPointLight(0x4fbdff, 95, 30, 0, 5.2, -31.0);
+  addPointLight(0x58b8ff, 82, 30, 0, 5.8, -31.0, 2);
   // mirror room
-  addPointLight(0xb393ff, 72, 22, 0, 4.9, -42.5);
-  addPointLight(0x5fdcff, 36, 16, -4.0, 3.8, -41.0);
+  addPointLight(0xa98cff, 62, 22, 0, 4.8, -42.5, 2);
+  addPointLight(0x5fdcff, 24, 14, 0, 4.7, -40.4, 2);
   // boss arena
-  addPointLight(0xff7448, 135, 32, 0, 7.2, -62.5);
-  addPointLight(0x65dcff, 72, 24, 0, 5.0, -50.5);
+  addPointLight(0xff8a55, 118, 34, 0, 7.8, -60.6, 2);
+  addPointLight(0x8bdcff, 58, 24, 0, 5.2, -50.8, 2);
+  addPointLight(0xff5a3a, 42, 20, 0, 6.8, -67.2, 2);
   // weapon fill (keeps the hero pistol readable in dark corners)
-  const fill = addPointLight(0xbfe8ff, 1.15, 4.0, 0, 0, 0);
+  const fill = addPointLight(0xcfe6ff, 0.78, 4.2, 0, 0, 0);
   fill.position.set(0.12, 0.22, 0.3);
   camera.add(fill);
 }
@@ -439,41 +459,55 @@ function buildLighting() {
 // ============================================================================
 // 6. Lab architecture
 // ============================================================================
-function createDoor({ x, y, z, w, h, d, accent }) {
+function createDoor({ x, y, z, w, h, d, accent, label = '01' }) {
+  const P = ART.getArtPalette(T);
   const group = new THREE.Group();
   group.position.set(x, y, z);
-  const panelMat = stdMat(0x33434f, 0.82, 0.36, 0x061018, 0.6);
+  const panelMat = stdMat(0x2b3844, 0.72, 0.4, 0x050b11, 0.35);
   const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), panelMat);
   panel.castShadow = true;
   panel.receiveShadow = true;
   group.add(panel);
-  worldHits.push(panel);
+  worldHits.push(panel); // only the base slab joins bullet raycasts; the layered detail is visual only
 
-  const bandMat = makeHazardMaterial(T, 3, 1, { emissiveIntensity: 0.22 });
-  const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.98, 0.3, d + 0.02), bandMat);
-  band.position.y = -h * 0.26;
-  group.add(band);
-
-  for (const sx of [-w * 0.22, w * 0.22]) {
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(0.055, h * 0.92, d + 0.026), MAT.metalDark);
-    seam.position.x = sx;
-    group.add(seam);
-  }
-  for (const sx of [-w * 0.36, w * 0.36]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, h * 0.55, d + 0.03), accent);
-    strip.position.set(sx, 0.04, 0);
-    group.add(strip);
-  }
-  for (const sx of [-w * 0.43, w * 0.43]) {
-    for (const sy of [-h * 0.36, h * 0.36]) {
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 8), MAT.metalLight);
-      bolt.rotation.x = Math.PI / 2;
-      bolt.position.set(sx, sy, d / 2 + 0.012);
-      group.add(bolt);
+  const batch = new ART.DecorBatch();
+  for (const s of [-1, 1]) {
+    // stepped, chamfered armour leaves on both faces
+    ART.addArmorPlate(group, P.armorLight, { w: w * 0.86, h: h * 0.8, d: 0.055, bevel: 0.022, cut: 0.05, x: 0, y: 0.03, z: s * (d / 2 + 0.032), ry: s > 0 ? 0 : Math.PI });
+    ART.addArmorPlate(group, P.armor, { w: w * 0.56, h: h * 0.56, d: 0.045, bevel: 0.018, cut: 0.04, x: 0, y: 0.03, z: s * (d / 2 + 0.072), ry: s > 0 ? 0 : Math.PI });
+    batch.box(P.hazard, 0, h * 0.3, s * (d / 2 + 0.066), w * 0.68, h * 0.085, 0.028);
+    batch.box(P.hazard, 0, -h * 0.3, s * (d / 2 + 0.066), w * 0.68, h * 0.085, 0.028);
+    for (const sx of [-w * 0.445, w * 0.445]) {
+      batch.box(P.gunmetal, sx, 0, s * (d / 2 + 0.07), w * 0.055, h * 0.88, 0.08);
+      batch.box(accent, sx * 0.9, 0, s * (d / 2 + 0.114), w * 0.017, h * 0.62, 0.028);
     }
+    for (const sy of [-h * 0.42, h * 0.42]) {
+      for (const sx of [-w * 0.36, -w * 0.18, w * 0.18, w * 0.36]) {
+        batch.cyl(P.steel, sx, sy, s * (d / 2 + 0.045), sx, sy, s * (d / 2 + 0.092), 0.034);
+      }
+    }
+    for (const k of [-1, 1]) batch.box(P.gunmetal, k * w * 0.27, 0, s * (d / 2 + 0.098), w * 0.035, h * 0.36, 0.035, 0, 0, k * 0.55);
+    // central lock block + status pip
+    batch.box(P.deeper, 0, -h * 0.03, s * (d / 2 + 0.096), w * 0.16, h * 0.13, 0.02);
+    batch.box(accent, 0, -h * 0.03, s * (d / 2 + 0.109), w * 0.075, h * 0.035, 0.022);
+    batch.box(P.steel, 0, -h * 0.03, s * (d / 2 + 0.115), w * 0.03, h * 0.01, 0.014);
+    batch.cyl(P.gunmetal, 0, h * 0.0, s * (d / 2 + 0.03), 0, h * 0.0, s * (d / 2 + 0.13), 0.085);
   }
-  const halo = glowSprite(T, accent.color.getHex(), 2.4, 0.25);
-  halo.position.set(0, 0.1, 0.35);
+  for (const sx of [-w * 0.47, w * 0.47]) {
+    for (const sy of [-h * 0.455, 0, h * 0.455]) batch.box(P.armorLight, sx, sy, 0, w * 0.045, h * 0.11, d * 1.16);
+  }
+  batch.build(group, { name: 'door-detail', castShadow: false, receiveShadow: true });
+
+  const labMat = ART.makeStencilMaterial(label, { color: '204,218,226', opacity: 0.34, aspect: (w * 0.44) / (h * 0.17), weight: 900, worn: 0.55, spacing: 0.05 });
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.44, h * 0.17), labMat);
+    m.position.set(0, h * 0.15, s * (d / 2 + 0.102));
+    m.rotation.y = s > 0 ? 0 : Math.PI;
+    m.renderOrder = 2;
+    group.add(m);
+  }
+  const halo = glowSprite(T, accent.color.getHex(), 1.8, 0.1);
+  halo.position.set(0, 0.1, d / 2 + 0.15);
   group.add(halo);
 
   gameScene.add(group);
@@ -523,9 +557,7 @@ function buildLab() {
     addLightStrip(-3.4, 3.3, z, 0.12, 2.4, 0.05, MAT.cyanDim);
     addLightStrip(3.4, 3.3, z, 0.12, 2.4, 0.05, MAT.cyanDim);
   }
-  for (const z of [7.2, 11.4]) {
-    addLightStrip(0, 5.3, z, 2.6, 0.06, 0.26, MAT.whiteEdge, 2.4);
-  }
+  // ceiling light bars are now real suspended fixtures added by the art pass (art.js)
   addCylinderBetween(new THREE.Vector3(-6.8, 4.55, 4.4), new THREE.Vector3(-6.8, 4.55, 14.7), 0.075, MAT.metalLight, 10);
   addCylinderBetween(new THREE.Vector3(-6.62, 4.82, 4.4), new THREE.Vector3(-6.62, 4.82, 14.7), 0.045, MAT.darkCable, 8);
   addCylinderBetween(new THREE.Vector3(6.8, 4.5, 4.4), new THREE.Vector3(6.8, 4.5, 14.7), 0.09, MAT.metalMid, 10);
@@ -541,7 +573,7 @@ function buildLab() {
   addDecoBox(0.3, 3.76, 0.52, 1.62, 1.88, 4.0, MAT.metalMid);
   addDecoBox(0.055, 3.4, 0.08, -1.44, 1.8, 3.74, MAT.cyanEdge);
   addDecoBox(0.055, 3.4, 0.08, 1.44, 1.8, 3.74, MAT.cyanEdge);
-  tutorialDoor = createDoor({ x: 0, y: 1.8, z: 4.0, w: 3.0, h: 3.6, d: 0.22, accent: MAT.cyanEdge });
+  tutorialDoor = createDoor({ x: 0, y: 1.8, z: 4.0, w: 3.0, h: 3.6, d: 0.22, accent: MAT.cyanEdge, label: '01' });
   setDoorOpen(tutorialDoor, false, true);
 
   // tutorial crates
@@ -579,7 +611,6 @@ function buildLab() {
   }
   addDecoBox(0.06, 0.02, 9.4, -2.48, 0.012, -1.0, MAT.amberDim);
   addDecoBox(0.06, 0.02, 9.4, 2.48, 0.012, -1.0, MAT.amberDim);
-  addLightStrip(0, 4.9, 2.85, 1.5, 0.06, 0.2, MAT.amberEdge, 1.6);
   addCylinderBetween(new THREE.Vector3(-2.6, 4.62, -5.6), new THREE.Vector3(-2.6, 4.62, 3.7), 0.07, MAT.metalLight, 10);
   addCylinderBetween(new THREE.Vector3(2.6, 4.68, -5.6), new THREE.Vector3(2.6, 4.68, 3.7), 0.055, MAT.metalMid, 8);
 
@@ -598,9 +629,6 @@ function buildLab() {
   for (const z of [-8.4, -12.6, -16.8, -21.0]) {
     addLightStrip(-7.985, 2.9, z, 0.05, 2.6, 0.13, MAT.cyanEdge);
     addLightStrip(7.985, 2.9, z - 1.1, 0.05, 2.6, 0.13, MAT.amberEdge);
-  }
-  for (const z of [-9.5, -15.0, -20.5]) {
-    addLightStrip(0, 5.7, z, 2.8, 0.06, 0.26, z === -15.0 ? MAT.whiteEdge : MAT.cyanEdge, 2.4);
   }
   addCylinderBetween(new THREE.Vector3(-7.75, 4.75, -23.2), new THREE.Vector3(-7.75, 4.75, -6.7), 0.085, MAT.metalMid, 10);
   addCylinderBetween(new THREE.Vector3(-7.52, 5.05, -23.2), new THREE.Vector3(-7.52, 5.05, -6.7), 0.045, MAT.darkCable, 8);
@@ -674,7 +702,6 @@ function buildLab() {
     addLightStrip(-7.985, 2.8, z, 0.05, 2.4, 0.11, MAT.violetEdge);
     addLightStrip(7.985, 2.8, z - 0.8, 0.05, 2.4, 0.11, MAT.cyanEdge);
   }
-  addLightStrip(0, 5.7, -42.5, 3.0, 0.06, 0.24, MAT.violetEdge, 2.2);
   addCylinderBetween(new THREE.Vector3(-7.75, 4.8, -46.5), new THREE.Vector3(-7.75, 4.8, -38.5), 0.08, MAT.metalMid, 10);
   addCylinderBetween(new THREE.Vector3(7.75, 4.8, -46.5), new THREE.Vector3(7.75, 4.8, -38.5), 0.08, MAT.metalMid, 10);
   for (let i = 0; i < 4; i++) {
@@ -726,7 +753,7 @@ function buildLab() {
   bossCollider = boxCollider(-3.0, 3.0, 0, 6.0, -66.7, -62.2);
   bossCollider.skipProjectile = true;
   // boss door
-  bossDoor = createDoor({ x: 0, y: 1.85, z: -47.0, w: 3.2, h: 3.7, d: 0.24, accent: MAT.amberEdge });
+  bossDoor = createDoor({ x: 0, y: 1.85, z: -47.0, w: 3.2, h: 3.7, d: 0.24, accent: MAT.amberEdge, label: '05' });
   setDoorOpen(bossDoor, false, true);
   addDecoBox(0.28, 3.86, 0.5, -1.72, 1.93, -47.0, MAT.metalMid);
   addDecoBox(0.28, 3.86, 0.5, 1.72, 1.93, -47.0, MAT.metalMid);
@@ -1745,6 +1772,8 @@ function createGroundEnemy(def) {
   const proxy = new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 10), PICK_MAT);
   proxy.position.set(0, 1.08, 0.08);
   g.add(proxy);
+  // extra armour, power pack, pistons & cables (reuses this enemy's unique materials for freeze tinting)
+  ART.decorateGroundEnemy(g, { body: mBody, dark: mDark, trim: mTrim, eye: mEye });
   gameScene.add(g);
 
   const e = {
@@ -1829,6 +1858,8 @@ function createDrone(def) {
   const proxy = new THREE.Mesh(new THREE.SphereGeometry(0.92, 12, 10), PICK_MAT);
   proxy.position.y = 0.04;
   g.add(proxy);
+  // layered carapace, engine pods, fins & sensor cluster
+  ART.decorateDrone(g, { body: mBody, dark: mDark, trim: mTrim, eye: mEye });
   gameScene.add(g);
 
   const e = {
@@ -2108,6 +2139,8 @@ function buildBoss() {
   const proxy = new THREE.Mesh(new THREE.BoxGeometry(8.3, 7.8, 4.6), PICK_MAT);
   proxy.position.set(0, 3.95, 0.3);
   g.add(proxy);
+  // extra armour, hydraulics, vents, cooling stacks and stencils (visual only; pick proxy untouched)
+  ART.decorateBoss(g, T);
   gameScene.add(g);
 
   boss = {
@@ -2394,19 +2427,30 @@ function buildWeapon() {
   weaponRoot = new THREE.Group();
   weaponRoot.position.set(WEAPON_BASE.px, WEAPON_BASE.py, WEAPON_BASE.pz);
   weaponRoot.rotation.set(WEAPON_BASE.rx, WEAPON_BASE.ry, WEAPON_BASE.rz);
-  weaponRoot.scale.setScalar(0.78);
+  weaponRoot.scale.setScalar(0.88);
   camera.add(weaponRoot);
 
-  const mSteelDark = stdMat(0x34434f, 0.62, 0.36, 0x0a1822, 0.75);
-  const mSteel = stdMat(0xa9bccb, 0.72, 0.24, 0x0e1c25, 0.55);
-  const mDark = stdMat(0x161e26, 0.38, 0.58, 0x03080c, 0.4);
+  const mSteelDark = stdMat(0x364654, 0.66, 0.34, 0x091620, 0.6);
+  const mSteel = stdMat(0xaec1d0, 0.8, 0.22, 0x0e1c25, 0.45);
+  const mChrome = stdMat(0xc2d0dc, 0.96, 0.14, 0x0c1a23, 0.3);
+  const mBrass = stdMat(0x9c7e4c, 0.9, 0.32, 0x1a1206, 0.25);
+  const mDark = stdMat(0x161e26, 0.44, 0.54, 0x03080c, 0.35);
   const mRubber = stdMat(0x161b21, 0.06, 0.9, 0x020406, 0.3);
   const mCyan = stdMat(0x0c2f3a, 0.35, 0.3, 0x40ebff, 2.4);
   const mAmber = stdMat(0x3a2208, 0.35, 0.3, 0xff9a3a, 1.8);
   const mGlove = stdMat(0x1d2732, 0.08, 0.85, 0x030609, 0.3);
   const mSleeve = stdMat(0x121a22, 0.06, 0.92, 0x020406, 0.25);
+  // stronger studio reflections on the close-up hero metal
+  mSteelDark.envMapIntensity = 1.0;
+  mSteel.envMapIntensity = 1.2;
+  mChrome.envMapIntensity = 1.35;
+  mBrass.envMapIntensity = 1.05;
 
   const wadd = (parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+    if (geo.type === 'BoxGeometry') {
+      const {width:w,height:h,depth:d}=geo.parameters;
+      geo = new RoundedBoxGeometry(w,h,d,1,Math.min(.006,.27*Math.min(w,h,d)));
+    }
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     m.rotation.set(rx, ry, rz);
@@ -2428,23 +2472,45 @@ function buildWeapon() {
   // ejection port (right side)
   wadd(weaponRoot, new THREE.BoxGeometry(0.006, 0.03, 0.08), mDark, 0.045, 0.064, -0.025);
   wadd(weaponRoot, new THREE.BoxGeometry(0.007, 0.012, 0.075), mSteel, 0.0465, 0.048, -0.025);
-  // side plates + cyan accent lines
+  // chamfered side armour plates, accent channels, clock emblem & engraved lettering
   for (const sx of [-1, 1]) {
-    wadd(weaponRoot, new THREE.BoxGeometry(0.0075, 0.044, 0.22), mSteel, sx * 0.0455, 0.036, -0.08);
-    wadd(weaponRoot, new THREE.BoxGeometry(0.0032, 0.011, 0.15), mCyan, sx * 0.0502, 0.038, -0.09);
-    wadd(weaponRoot, new THREE.BoxGeometry(0.0032, 0.008, 0.03), mAmber, sx * 0.0502, 0.06, 0.035);
-  }
-  // clock emblem on the slide (both sides)
-  for (const sx of [-1, 1]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.021, 0.0045, 8, 22), mCyan);
-    ring.position.set(sx * 0.0505, 0.043, 0.02);
+    ART.addArmorPlate(weaponRoot, mSteel, {
+      w: 0.245, h: 0.062, d: 0.012, bevel: 0.0045, cut: 0.008,
+      x: sx * 0.0562, y: 0.037, z: -0.075, ry: sx > 0 ? Math.PI / 2 : -Math.PI / 2, cast: false, receive: false,
+    });
+    wadd(weaponRoot, new THREE.BoxGeometry(0.0028, 0.009, 0.112), mCyan, sx * 0.0642, 0.041, -0.098);
+    wadd(weaponRoot, new THREE.BoxGeometry(0.0028, 0.007, 0.028), mAmber, sx * 0.0642, 0.061, 0.032);
+    // clock emblem
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.004, 8, 22), mCyan);
+    ring.position.set(sx * 0.0648, 0.041, 0.03);
     ring.rotation.y = Math.PI / 2;
     weaponRoot.add(ring);
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.015, 0.003), mCyan);
-    hand.position.set(sx * 0.052, 0.047, 0.02);
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.0028, 0.0125, 0.0028), mCyan);
+    hand.position.set(sx * 0.0662, 0.044, 0.03);
     hand.rotation.x = 0.6;
     weaponRoot.add(hand);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0032, 8, 6), mAmber);
+    dot.position.set(sx * 0.0666, 0.041, 0.03);
+    weaponRoot.add(dot);
+    // engraved slide markings
+    const eng = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.09, 0.015),
+      ART.makeEngravingMaterial('TIMELOCK · T-0', { aspect: 0.09 / 0.015, color: '216,230,238', opacity: 0.9 })
+    );
+    eng.position.set(sx * 0.0631, 0.059, -0.082);
+    eng.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+    eng.renderOrder = 3;
+    weaponRoot.add(eng);
   }
+  // top-rib engraving (readable from the first-person angle)
+  const engTop = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.11, 0.0145),
+    ART.makeEngravingMaterial('停摆 · T-0 · 0160', { aspect: 0.11 / 0.0145, color: '212,228,238', opacity: 0.82, family: '"Microsoft YaHei","Consolas",sans-serif', weight: 800 })
+  );
+  engTop.position.set(0, 0.1025, -0.055);
+  engTop.rotation.x = -Math.PI / 2;
+  engTop.renderOrder = 3;
+  weaponRoot.add(engTop);
   // frame
   wadd(weaponRoot, new THREE.BoxGeometry(0.08, 0.052, 0.26), mDark, 0, -0.024, -0.045);
   // under-barrel rail
@@ -2471,6 +2537,23 @@ function buildWeapon() {
   bore.position.set(0, 0.038, -0.3955);
   bore.rotation.y = Math.PI;
   weaponRoot.add(bore);
+  // compensator ports, chrome crown, collar & barrel bands
+  for (const z of [-0.335, -0.36, -0.383]) {
+    wadd(weaponRoot, new THREE.BoxGeometry(0.02, 0.012, 0.015), mDark, 0, 0.069, z);
+    wadd(weaponRoot, new THREE.BoxGeometry(0.012, 0.02, 0.015), mDark, -0.032, 0.04, z);
+    wadd(weaponRoot, new THREE.BoxGeometry(0.012, 0.02, 0.015), mDark, 0.032, 0.04, z);
+  }
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.0275, 0.0052, 8, 22), mChrome);
+  crown.position.set(0, 0.038, -0.391);
+  weaponRoot.add(crown);
+  const brakeCollar = new THREE.Mesh(new THREE.TorusGeometry(0.034, 0.006, 8, 22), mChrome);
+  brakeCollar.position.set(0, 0.038, -0.322);
+  weaponRoot.add(brakeCollar);
+  for (const z of [-0.285, -0.305]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.0255, 0.0045, 6, 20), mChrome);
+    band.position.set(0, 0.038, z);
+    weaponRoot.add(band);
+  }
 
   // --- rear & front sights ---
   wadd(weaponRoot, new THREE.BoxGeometry(0.02, 0.03, 0.016), mDark, -0.024, 0.118, 0.085);
@@ -2478,6 +2561,11 @@ function buildWeapon() {
   wadd(weaponRoot, new THREE.BoxGeometry(0.03, 0.012, 0.018), mDark, 0, 0.112, 0.085);
   wadd(weaponRoot, new THREE.BoxGeometry(0.013, 0.03, 0.02), mDark, 0, 0.114, -0.252);
   wadd(weaponRoot, new THREE.BoxGeometry(0.009, 0.009, 0.006), mCyan, 0, 0.132, -0.258);
+  // fibre-optic rear dots & protective front sight wings
+  wadd(weaponRoot, new THREE.BoxGeometry(0.0085, 0.0085, 0.006), mCyan, -0.021, 0.132, 0.076);
+  wadd(weaponRoot, new THREE.BoxGeometry(0.0085, 0.0085, 0.006), mCyan, 0.021, 0.132, 0.076);
+  wadd(weaponRoot, new THREE.BoxGeometry(0.006, 0.034, 0.028), mSteelDark, -0.028, 0.122, -0.252, 0, 0, 0.22);
+  wadd(weaponRoot, new THREE.BoxGeometry(0.006, 0.034, 0.028), mSteelDark, 0.028, 0.122, -0.252, 0, 0, -0.22);
   // hammer
   wadd(weaponRoot, new THREE.BoxGeometry(0.04, 0.036, 0.05), mSteel, 0, 0.064, 0.127, -0.25);
   const hammerRing = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.005, 6, 18), mSteel);
@@ -2491,6 +2579,19 @@ function buildWeapon() {
   guard.rotation.y = Math.PI / 2;
   weaponRoot.add(guard);
   wadd(weaponRoot, new THREE.BoxGeometry(0.018, 0.046, 0.012), mSteel, 0, -0.068, 0.0, 0.3);
+  // controls, slide-stop lever, take-down pin, magazine release & a hint of brass in the port
+  wadd(weaponRoot, new THREE.BoxGeometry(0.006, 0.018, 0.05), mBrass, 0.0405, 0.063, -0.026);
+  wadd(weaponRoot, new THREE.BoxGeometry(0.0055, 0.014, 0.075), mSteel, -0.0632, 0.012, -0.02);
+  wadd(weaponRoot, new THREE.BoxGeometry(0.008, 0.026, 0.02), mSteel, -0.0642, 0.018, 0.026);
+  const takePin = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.008, 14), mChrome);
+  takePin.rotation.z = Math.PI / 2;
+  takePin.position.set(-0.0638, -0.009, 0.018);
+  weaponRoot.add(takePin);
+  wadd(weaponRoot, new THREE.BoxGeometry(0.007, 0.011, 0.034), mAmber, -0.0636, 0.066, 0.046);
+  const magRelease = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 12), mSteel);
+  magRelease.rotation.z = Math.PI / 2;
+  magRelease.position.set(-0.053, -0.075, 0.052);
+  weaponRoot.add(magRelease);
 
   // --- grip (angled) ---
   const grip = new THREE.Group();
@@ -2506,7 +2607,16 @@ function buildWeapon() {
   for (const sx of [-1, 1]) {
     wadd(grip, new THREE.BoxGeometry(0.0045, 0.105, 0.014), mCyan, sx * 0.039, -0.115, -0.01);
     wadd(grip, new THREE.BoxGeometry(0.0045, 0.05, 0.06), mSteelDark, sx * 0.039, -0.07, 0.02);
+    for (const gy of [-0.036, -0.168]) {
+      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0105, 0.011, 12), mSteel);
+      screw.rotation.z = Math.PI / 2;
+      screw.position.set(sx * 0.0405, gy, 0.007);
+      grip.add(screw);
+    }
   }
+  const lanyard = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.0042, 6, 16), mChrome);
+  lanyard.position.set(0, -0.204, 0.035);
+  grip.add(lanyard);
   // --- magazine (animated) ---
   weaponMag = new THREE.Group();
   weaponMag.position.set(0, -0.145, 0.0);
@@ -2539,6 +2649,9 @@ function buildWeapon() {
   glove.scale.set(0.85, 1.08, 1.0);
   glove.position.set(0.012, -0.155, 0.1);
   weaponRoot.add(glove);
+  // knuckle guard plate & seam on the glove
+  wadd(weaponRoot, new THREE.BoxGeometry(0.05, 0.02, 0.058), mSteelDark, 0.022, -0.089, 0.088, 0.16);
+  wadd(weaponRoot, new THREE.BoxGeometry(0.016, 0.009, 0.032), mCyan, 0.04, -0.075, 0.088, 0.16);
   // fingers wrapping the grip front
   for (let i = 0; i < 4; i++) {
     const finger = wadd(weaponRoot, new THREE.BoxGeometry(0.072, 0.024, 0.032), mGlove, 0.006, -0.105 - i * 0.032, 0.004, -0.12);
@@ -2548,6 +2661,19 @@ function buildWeapon() {
   wadd(weaponRoot, new THREE.BoxGeometry(0.03, 0.07, 0.035), mGlove, -0.045, -0.095, 0.05, -0.25, 0, 0.25);
 
   // muzzle marker + flash
+  // The rear of the slide stays in view even during recoil.
+  wadd(weaponRoot,new THREE.BoxGeometry(.068,.072,.009),mSteelDark,0,.038,.113);
+  wadd(weaponRoot,new THREE.BoxGeometry(.052,.057,.004),mDark,0,.038,.119);
+  for(const x of [-.021,.021]) for(const y of [.015,.061]) {
+    wadd(weaponRoot,new THREE.CylinderGeometry(.0036,.0036,.003,10),mSteel,x,y,.122,Math.PI/2);
+    wadd(weaponRoot,new THREE.CylinderGeometry(.0018,.0018,.003,6),mDark,x,y,.1225,Math.PI/2);
+  }
+  for(let i=0;i<6;i++){
+    wadd(weaponRoot,new THREE.BoxGeometry(.045,.003,.004),mDark,0,.103,-.192+i*.012);
+  }
+  wadd(weaponRoot,new THREE.PlaneGeometry(.034,.019),
+    ART.makeEngravingMaterial('T–0',{aspect:1.8,opacity:.94}),0,.042,.122);
+  wadd(weaponRoot,new THREE.BoxGeometry(.02,.0025,.002),mCyan,0,.028,.122);
   weaponMuzzle = new THREE.Object3D();
   weaponMuzzle.position.set(0, 0.038, -0.42);
   weaponRoot.add(weaponMuzzle);
@@ -3879,7 +4005,7 @@ function animate(now) {
   const dt = clamp(Number.isFinite(raw) && raw > 0 ? raw : 0.016, 0, 0.05);
   if (state.screen === 'menu') {
     title.update(dt);
-    renderer.render(title.scene, title.camera);
+    renderFilm(title.scene, title.camera);
     return;
   }
   if (state.screen === 'playing' && !debugHold) {
@@ -3887,7 +4013,13 @@ function animate(now) {
   } else if (state.screen === 'victory') {
     updateVictoryFx(dt);
   }
-  renderer.render(gameScene, camera);
+  const far = tutorialDoor.amount < .001 && camera.position.z > 4.1 ? 17 :
+    bossDoor.amount < .001 && camera.position.z > -46.8 ? Math.max(26,camera.position.z+53) : 105;
+  if (far !== camera.far) {
+    camera.far = far;
+    camera.updateProjectionMatrix();
+  }
+  renderFilm(gameScene, camera);
 }
 
 // ============================================================================
@@ -3904,6 +4036,25 @@ function boot() {
   buildBoss();
   buildWeapon();
   initFx();
+
+  // --- cinematic environment reflections: procedural studio -> PMREM (shared by game + title) ---
+  const envTex = ART.createEnvironment(renderer);
+  gameScene.environment = envTex;
+  title.scene.environment = envTex;
+
+  // --- layered hard-surface architecture, fixtures, markings & contact shadows (visual only) ---
+  ART.buildGameArchitecture(gameScene, T);
+  ART.decorateCrates(crateList, T);
+
+  // --- external PBR surface pack (./surfaces.js), installed synchronously once the scenes are fully built ---
+  if (typeof installSurfaces === 'function') {
+    try {
+      installSurfaces(THREE, gameScene, title.scene, renderer).catch(console.error);
+    } catch (err) {
+      console.error('installSurfaces failed:', err);
+    }
+  }
+
   restoreAtCheckpoint(0);
   state.screen = 'menu';
   UI.hud.classList.add('hidden');
