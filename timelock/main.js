@@ -2395,7 +2395,7 @@ function buildWeapon() {
   weaponRoot = new THREE.Group();
   weaponRoot.position.set(WEAPON_BASE.px, WEAPON_BASE.py, WEAPON_BASE.pz);
   weaponRoot.rotation.set(WEAPON_BASE.rx, WEAPON_BASE.ry, WEAPON_BASE.rz);
-  weaponRoot.scale.setScalar(0.8);
+  weaponRoot.scale.setScalar(0.78);
   camera.add(weaponRoot);
 
   const mSteelDark = stdMat(0x34434f, 0.62, 0.36, 0x0a1822, 0.75);
@@ -2487,8 +2487,8 @@ function buildWeapon() {
   weaponRoot.add(hammerRing);
 
   // --- trigger guard & trigger ---
-  const guard = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.007, 8, 24), mDark);
-  guard.position.set(0, -0.078, -0.008);
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.006, 8, 24), mSteelDark);
+  guard.position.set(0, -0.072, -0.022);
   guard.rotation.y = Math.PI / 2;
   weaponRoot.add(guard);
   wadd(weaponRoot, new THREE.BoxGeometry(0.018, 0.046, 0.012), mSteel, 0, -0.068, 0.0, 0.3);
@@ -2524,19 +2524,18 @@ function buildWeapon() {
   const sleeveEnd = new THREE.Vector3(0.025, -0.17, 0.11);
   const sleeveStart = new THREE.Vector3(0.16, -0.55, 0.32);
   const dir = sleeveEnd.clone().sub(sleeveStart);
-  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.085, dir.length(), 14), mSleeve);
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.078, dir.length(), 14), mSleeve);
   sleeve.position.copy(sleeveStart).addScaledVector(dir, 0.5);
   sleeve.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
   weaponRoot.add(sleeve);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.05, 14), mDark);
-  cuff.position.copy(sleeveEnd).addScaledVector(dir.clone().normalize(), -0.03);
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.06, 14), mDark);
+  cuff.position.copy(sleeveEnd).addScaledVector(dir.clone().normalize(), -0.035);
   cuff.quaternion.copy(sleeve.quaternion);
   weaponRoot.add(cuff);
-  const cuffLamp = new THREE.Mesh(new THREE.TorusGeometry(0.063, 0.006, 6, 22), mCyan);
-  cuffLamp.position.copy(cuff.position);
-  cuffLamp.quaternion.copy(cuff.quaternion);
-  cuffLamp.rotateX(Math.PI / 2);
-  weaponRoot.add(cuffLamp);
+  const cuffStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.0595, 0.0595, 0.012, 14), mCyan);
+  cuffStripe.position.copy(cuff.position);
+  cuffStripe.quaternion.copy(cuff.quaternion);
+  weaponRoot.add(cuffStripe);
   const glove = new THREE.Mesh(new THREE.SphereGeometry(0.078, 16, 12), mGlove);
   glove.scale.set(0.85, 1.08, 1.0);
   glove.position.set(0.012, -0.155, 0.1);
@@ -2697,7 +2696,9 @@ function resolveVertical(wasGrounded) {
   let best = null;
   for (const s of solids) {
     if (!s.enabled || !overlapsAABB(s)) continue;
-    if (!best || s.maxY > best.maxY + 1e-5 || (Math.abs(s.maxY - best.maxY) <= 1e-5 && s.owner && !best.owner)) best = s;
+    // when a moving platform slides level with static ground, prefer the static ground so the player
+    // is never accidentally carried away from an island/ledge; the platform takes over once it is the only support
+    if (!best || s.maxY > best.maxY + 1e-5 || (Math.abs(s.maxY - best.maxY) <= 1e-5 && !s.owner && best.owner)) best = s;
   }
   if (best) {
     player.pos.y = best.maxY;
