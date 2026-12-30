@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 ｜ 多模型协作的经济学：拆解一次 Codex × DeepSeek 的 Token 账本 · Jack 的学习笔记</title><meta name="description" content="约 30 分钟发布一篇 1.27 万字、6 张 SVG 的长文：三个会话、五次派单。把 Codex 与 DeepSeek Harness 的 usage 摊开，算清协作省在哪里、贵在哪里。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="08 ｜ 多模型协作的经济学：拆解一次 Codex × DeepSeek 的 Token 账本">
+<meta property="og:description" content="约 30 分钟发布一篇 1.27 万字、6 张 SVG 的长文：三个会话、五次派单。把 Codex 与 DeepSeek Harness 的 usage 摊开，算清协作省在哪里、贵在哪里。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/08-orca-agent-economics/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> ·
+      <span>2026-12-30</span>
+    </p>
+    <h1>08 ｜ 多模型协作的经济学：拆解一次 Codex × DeepSeek 的 Token 账本</h1>
+    <div class="article-meta">
+      <span>📅 2026-12-30</span>
+      <span>⏱ 6 分钟</span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#一三会话五次派单">一、三会话，五次派单</a></li>
+    <li><a href="#二调度其实只有几条命令">二、调度其实只有几条命令</a></li>
+    <li><a href="#三把本地日志摊开">三、把本地日志摊开</a></li>
+    <li><a href="#四如果只看输出能少多少">四、如果只看输出，能少多少</a></li>
+    <li><a href="#五38kb-合并脚本的代价">五、38KB 合并脚本的代价</a></li>
+    <li><a href="#六再发一篇怎么少跑几趟">六、再发一篇，怎么少跑几趟</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <p>发布前，我以为画图和写正文会吃掉几乎所有的输出。翻完日志才发现，光是为了把新文章放进博客，合并脚本那一单就用掉了 DeepSeek 四分之一的输出。</p>
+<p>那天发布 <a href="/llm/07-llm-history/">《从下一个词到推理》</a>，从任务开始计时，到线上检查完，时间戳是 15:26:45 到 15:57:08，不到 31 分钟。产出的是一篇 16 节、约 1.27 万汉字、带 6 张 SVG 的长文。这次我没有让一个模型从头干到尾，而是让 Codex 做调度、审查和验收，把写正文、画图、合并这些活派给本机 Orca 里的 DeepSeek Harness（DSH）。事后我把两边的本地 usage 日志导出来，才有了这篇文章的账单。可以对照<a href="https://github.com/lzd1221/lzd1221.github.io/commit/2bb8af74b3e61fac7d2d66a3b8717cb10d7fccf4">这次发布的文件差异</a>。</p>
+<h2 id="一三会话五次派单">一、三会话，五次派单</h2>
+<p>整个过程用了三个 DSH 会话、五次派单。正文一个会话，返工一次，共两单；6 张 SVG 一个会话，返工一次，也是两单；最后一个会话只做一次增量合并。三个会话共享同一份工作区文件，所以每单我都写明允许动哪些文件、验收标准是什么，并尽量让返工回到原会话，而不是重开一个从零读上下文的会话。</p>
+<p>正文第一单下来结构已经齐全，细查后仍有一轮返工。图的第一单也能看，但 Codex 验收时把页面在 Chrome 里按 320、390、1366 三个宽度打开，发现 SVG 里的文字有重叠，于是返工重排。合并那单更特殊：为了把增量改动并进共享文件，DSH 写了一个 38KB 的合并脚本，这也是后文要专门算的一笔账。</p>
+<p>Codex 在这轮里没有只当传声筒。它查论文出处时发现 GPT-1 那处链接指错了；日期曾写成次日，而 Hugo 会默认跳过未来日期的文章，是它在验收时抓出来改掉的；学习路线页还有被旧版覆盖的风险，更新时必须确认没有整块盖掉；打卡入口也没被改动挤掉，最后再由它推送并检查线上。三个会话能同时推进，是因为正文、图和合并各自落在不同的交付物上；但只要碰到共享文件，我就同一时间只让一个会话写，避免两边互相覆盖。</p>
+<h2 id="二调度其实只有几条命令">二、调度其实只有几条命令</h2>
+<p>如果你也想这样分工，调度部分很短。在 PowerShell 里用本地 Orca CLI 就够了：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-powershell" data-lang="powershell"><span style="display:flex;"><span>$o = <span style="color:#e6db74">&#34;</span>$env:LOCALAPPDATA<span style="color:#e6db74">\Programs\Orca\resources\bin\orca.cmd&#34;</span>
+</span></span><span style="display:flex;"><span>$root = git rev-parse --show-toplevel
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> ($LASTEXITCODE <span style="color:#f92672">-ne</span> <span style="color:#ae81ff">0</span>) { <span style="color:#66d9ef">throw</span> <span style="color:#e6db74">&#39;请确认工作区&#39;</span> }
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>$launch = &amp; $o agent launch --worktree <span style="color:#e6db74">&#34;path:</span>$root<span style="color:#e6db74">&#34;</span> --agent dsh --surface chat --json | ConvertFrom-Json
+</span></span><span style="display:flex;"><span>$sid = $launch.result.outcome.sessionId
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> (!$sid) { <span style="color:#66d9ef">throw</span> <span style="color:#e6db74">&#39;DSH 未启动&#39;</span> }
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>$task = <span style="color:#e6db74">&#39;只改指定 Markdown：补完第四节并自测，返回变更路径与结论&#39;</span>
+</span></span><span style="display:flex;"><span>$sent = &amp; $o agent send $sid $task --json | ConvertFrom-Json
+</span></span><span style="display:flex;"><span>$rid = $sent.result.receipt.requestId
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> (!$rid) { <span style="color:#66d9ef">throw</span> <span style="color:#e6db74">&#39;请检查派单状态，避免重复发送&#39;</span> }
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>$status = &amp; $o agent wait $rid --timeout <span style="color:#ae81ff">300</span>
+</span></span><span style="display:flex;"><span>$status
+</span></span><span style="display:flex;"><span><span style="color:#75715e"># 超时就用同一个 $rid 继续 wait；只有 done 后才读摘要</span>
+</span></span><span style="display:flex;"><span><span style="color:#66d9ef">if</span> ($status <span style="color:#f92672">-match</span> <span style="color:#e6db74">&#39;^done:&#39;</span>) { &amp; $o agent read $sid --limit <span style="color:#ae81ff">6</span> }
+</span></span></code></pre></div><p>要点只有三条：返工复用原会话；超时用原请求 ID 继续等，避免重复派单；每单都回读实际文件、Git 差异和检查结果，不只看 DSH 的总结。更完整的背景可以看同系列的 <a href="/llm/06-orca-codex-dsh/">Orca、Codex 与 DSH 分工笔记</a>。</p>
+<h2 id="三把本地日志摊开">三、把本地日志摊开</h2>
+<p>以下单位均为 token，步数单列。手机上可以左右滑动表格。</p>
+<table>
+	<thead>
+			<tr>
+					<th>执行者 / 任务</th>
+					<th style="text-align: right">步数</th>
+					<th style="text-align: right">未缓存输入</th>
+					<th style="text-align: right">缓存读取</th>
+					<th style="text-align: right">输出</th>
+					<th style="text-align: right">总量</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Codex（调度、审查、推送）</td>
+					<td style="text-align: right">—</td>
+					<td style="text-align: right">62,115</td>
+					<td style="text-align: right">6,270,138</td>
+					<td style="text-align: right">14,975</td>
+					<td style="text-align: right">6,347,228</td>
+			</tr>
+			<tr>
+					<td>DSH 写正文</td>
+					<td style="text-align: right">144</td>
+					<td style="text-align: right">144,342</td>
+					<td style="text-align: right">24,411,008</td>
+					<td style="text-align: right">154,901</td>
+					<td style="text-align: right">24,710,251</td>
+			</tr>
+			<tr>
+					<td>DSH 画 6 张 SVG</td>
+					<td style="text-align: right">105</td>
+					<td style="text-align: right">83,035</td>
+					<td style="text-align: right">15,797,760</td>
+					<td style="text-align: right">175,389</td>
+					<td style="text-align: right">16,056,184</td>
+			</tr>
+			<tr>
+					<td>DSH 合并脚本</td>
+					<td style="text-align: right">61</td>
+					<td style="text-align: right">73,466</td>
+					<td style="text-align: right">7,922,304</td>
+					<td style="text-align: right">111,133</td>
+					<td style="text-align: right">8,106,903</td>
+			</tr>
+			<tr>
+					<td><strong>DSH 合计</strong></td>
+					<td style="text-align: right"><strong>310</strong></td>
+					<td style="text-align: right"><strong>300,843</strong></td>
+					<td style="text-align: right"><strong>48,131,072</strong></td>
+					<td style="text-align: right"><strong>441,423</strong></td>
+					<td style="text-align: right"><strong>48,873,338</strong></td>
+			</tr>
+	</tbody>
+</table>
+<figure style="margin:1.4em 0;padding:1em;border:1px solid #8596a566;border-radius:12px;font-variant-numeric:tabular-nums"><figcaption><strong>DeepSeek 的 441,423 个输出 token 花在哪儿？</strong></figcaption><div style="margin-top:12px">绘制六张图 · 175,389（39.7%）<div style="height:10px;background:#8899aa25;border-radius:6px"><div style="width:39.73%;height:100%;background:#197d82;border-radius:6px"></div></div></div><div style="margin-top:12px">写作与修订 · 154,901（35.1%）<div style="height:10px;background:#8899aa25;border-radius:6px"><div style="width:35.09%;height:100%;background:#5072b0;border-radius:6px"></div></div></div><div style="margin-top:12px">增量合并 · 111,133（25.2%）<div style="height:10px;background:#8899aa25;border-radius:6px"><div style="width:25.18%;height:100%;background:#cb812c;border-radius:6px"></div></div></div></figure>
+<p>Codex 日志给的是一份包含缓存的总输入，表中的未缓存输入 62,115 是总输入减去缓存读取得到的；DSH 日志本身就把未缓存输入和缓存读取分列。所有数字只取成功返回 usage 的记录，没回 usage 的调用没有计入。DSH 三行相加就是合计数，两边加在一起，这一轮本地日志总量约 5522 万 token。</p>
+<p>表里最扎眼的是缓存读取占了大头。同一会话反复读工作区、反复带历史，大量上下文会以缓存形式重复出现，所以它远大于未缓存输入，却也不能简单理解成“同一份内容又按原价读了一遍”。另一个坑是分词：Codex 和 DeepSeek 的 tokenizer 对同一段中文、同一段代码的切法不同，输出 token 只能各自纵向比较，不能横向换算成钱，更不能把“输出占比低”直接当成“省了很多”。</p>
+<h2 id="四如果只看输出能少多少">四、如果只看输出，能少多少</h2>
+<p>那如果这些活都让 Codex 一个人干呢？没人做过这个实验，也没有同条件对照。唯一能不编造输入数据、只靠现有记录做的，是一个极简的输出算术：用本轮 Codex 实际输出 14,975 token，对比假设它单干时的输出 $O$，看后者比前者多出多少，即协作下“少输出”的比例：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>(O − 14,975) / O
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th style="text-align: right">单干假设输出 O</th>
+					<th style="text-align: right">少输出的 token</th>
+					<th style="text-align: right">比例</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">34,000</td>
+					<td style="text-align: right">19,025</td>
+					<td style="text-align: right">56.0%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">43,000</td>
+					<td style="text-align: right">28,025</td>
+					<td style="text-align: right">65.2%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">53,000</td>
+					<td style="text-align: right">38,025</td>
+					<td style="text-align: right">71.7%</td>
+			</tr>
+	</tbody>
+</table>
+<p>先说清楚：34,000、43,000、53,000 只是三档假设，65.2% 是把 43,000 代入公式算出来的，没有实测依据。没有对照实验，我不知道 Codex 单干实际会输出多少；不同模型的分词器也不一样，输出 token 不能横向比大小。这几个比例只描述输出 token 的算术差，不涉及输入和缓存，也不换算成费用——本地日志没有价格，我也无法确定各自套餐。它能提醒我的只有一件事：成本账不能只盯输出，省下的输出也可能换来更多步骤和返工。</p>
+<h2 id="五38kb-合并脚本的代价">五、38KB 合并脚本的代价</h2>
+<p>这次最值得复盘的是合并。为了把增量改动并进共享文件，Codex 为 DSH 单独开了一个会话，写出一份 38KB 的合并脚本。日志里这一单走了 61 步：未缓存输入 73,466、缓存读取 7,922,304、输出 111,133、总量 8,106,903。放进 DSH 合计 48,873,338 里，一单“合并”占了约 16.6%；按输出算，111,133 占 441,423 的约 25.2%。</p>
+<p>它不是白花：合并脚本让增量改动可重复、可检查，也保住了共享文件的一致性。但为了几十 KB 的合并动作走 61 步、带上七百多万缓存读取，明显偏贵。贵的原因不难想：合并要读多个来源、对照结构、反复验证边界，每一步都把前文重新带进上下文。</p>
+<p>更麻烦的是，合并脚本本身也要被验证。脚本越大，越容易把“合并正确”变成“脚本跑通”，而这两件事并不等价。这一单的输出 token 达到 11.1 万，已经接近写正文输出 15.5 万的七成；如果下次还遇到类似需求，我会先问一句：这次增量真的需要一个通用脚本吗？如果只是几处替换，直接改文件、再用 diff 复核，成本会低得多，也更容易一眼看懂。合并脚本适合反复发生、边界清楚、值得复用的场景；一次性动作为它单独开一个会话，往往不划算。</p>
+<h2 id="六再发一篇怎么少跑几趟">六、再发一篇，怎么少跑几趟</h2>
+<p>写这篇复盘时，我把规则改在了本地的 <code>AGENTS.md</code> 里。这次只开一个 DSH 会话，把已核对的数字、文章路径、格式和自测要求一次给齐。第一稿把单干时的缓存读取量也按比例推算了出来。单干时少了调度消息，多了写作过程，这个比例根本没有理由保持不变。于是 Codex 把问题交回原会话，删掉那几列，只留下能复算的输出对照。</p>
+<p>还有三处值得省。</p>
+<ul>
+<li><strong>少开会话。</strong> 两件事能独立验收，写入的文件也不重叠，并行才有价值。写一篇短文和校对它的数字，放在一单里就够了。</li>
+<li><strong>少读中间稿。</strong> DSH 先自测，结束时交回路径、验证结果和未解决的问题。超时继续等原请求。检查失败时，再打开对应的日志片段。</li>
+<li><strong>复用已有工具。</strong> 这次用 Git 自带的三方合并，比较加文章前后的 Hugo 构建结果和当前线上版本。最后仍由 Codex 检查差异、旧入口和实际发布页。</li>
+</ul>
+<p>要知道到底省了多少，下一步得拿同一份材料、同一个仓库快照，分别跑单模型和协作两组。两组都要过相同的验收清单，再比较耗时、返工次数和各自的计费用量。如果有一组把每日打卡入口弄丢了，那一组还没做完，计时也不该停。</p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/01-%E4%BB%8E%E9%9B%B6%E5%AE%9E%E7%8E%B0miniGPT/">← 上一篇：01 · 项目实践：从零实现 miniGPT</a>
+    <a class="pager right" href="/llm/01-%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B/">下一篇：01 · 广告算法与大模型：应用地图与落地路径 →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>
