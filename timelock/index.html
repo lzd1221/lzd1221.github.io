@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="color-scheme" content="dark">
+  <title>停摆 TIMELOCK · 零号实验室</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="gl" aria-label="停摆 TIMELOCK 实时 3D 场景"></canvas>
+
+  <!-- ====================== HUD ====================== -->
+  <div id="hud" class="hidden">
+    <div id="vignette"></div>
+    <div id="dmg"></div>
+    <div id="freezeTint"></div>
+
+    <div id="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="hitmark" aria-hidden="true"></div>
+
+    <div class="hud-top-left">
+      <div class="hud-tag"><span class="tick"></span>当前目标</div>
+      <div id="objective">—</div>
+      <div id="area">零号实验室 · 训练区</div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="hud-tag">检查点</div>
+      <div id="cpInfo">00 / 05</div>
+    </div>
+
+    <div id="bossBar" class="hidden">
+      <div class="boss-head"><span class="boss-name">零号守卫 <em>UNIT ZERO</em></span><span id="bossHpText">3 / 3</span></div>
+      <div class="boss-track"><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="hint"></div>
+    <div id="prompt"></div>
+    <div id="lockHint" class="hidden">点击画面以锁定鼠标</div>
+
+    <div class="hud-bottom-left">
+      <div class="hud-tag">生命 <span class="en">VITALS</span></div>
+      <div class="hp-row">
+        <div class="hp-track"><i id="hpFill"></i></div>
+        <span id="hpNum">100</span>
+      </div>
+    </div>
+
+    <div class="hud-bottom-right">
+      <div class="nail-box">
+        <div class="hud-tag">停摆钉 <span class="en">MAX 2</span></div>
+        <div class="nail-row">
+          <div id="nails"><i></i><i></i></div>
+          <span id="nailInfo">就绪</span>
+        </div>
+      </div>
+      <div class="ammo-box">
+        <span id="ammo">12</span><small>/ ∞</small>
+        <span id="reloadTip" class="hidden">换弹中…</span>
+      </div>
+    </div>
+
+    <div class="hud-bottom-center">
+      <span><b>左键</b>射击 / 解除</span>
+      <span><b>右键</b>冻结</span>
+      <span><b>Q</b>全解</span>
+      <span><b>E</b>交互</span>
+      <span><b>R</b>换弹</span>
+      <span><b>Shift</b>冲刺</span>
+      <span><b>Space</b>跳跃</span>
+    </div>
+  </div>
+
+  <!-- ====================== TITLE / MENU ====================== -->
+  <div id="menu" class="overlay">
+    <div class="menu-left">
+      <div class="eyebrow"><span class="live-dot"></span>TIMELOCK PROTOCOL <span class="sep">/</span> LAB 00</div>
+      <h1 class="title">停摆</h1>
+      <div class="title-en">T I M E L O C K</div>
+      <div class="title-sub">零号实验室 <span class="slash">/</span> LAB ZERO</div>
+      <p class="tagline">时间正在泄漏。用一枚停摆的秒，把实验停下来。</p>
+      <div class="menu-actions">
+        <button id="btnStart" class="btn primary" type="button"><span id="btnStartText">开始实验</span><i>→</i></button>
+        <button id="btnReset" class="btn ghost hidden" type="button">从头开始</button>
+      </div>
+      <div class="menu-keys">WASD 移动 · 鼠标瞄准 · 左键射击 · 右键冻结 · Q 全解 · E 交互 · R 换弹</div>
+    </div>
+    <div class="menu-right">
+      <div class="live-badge"><i></i>LIVE · 实时 3D 渲染</div>
+      <div class="menu-ver">BUILD 0.1 <span>/</span> THREE r160</div>
+    </div>
+  </div>
+
+  <!-- ====================== PAUSE ====================== -->
+  <div id="pause" class="overlay dim hidden">
+    <div class="panel">
+      <div class="eyebrow">PAUSED <span class="sep">/</span> TIME HELD</div>
+      <h2>时间已停摆</h2>
+      <p id="pauseInfo" class="panel-sub">检查点 00 / 05</p>
+      <div class="panel-actions">
+        <button id="btnResume" class="btn primary" type="button"><span>继续实验</span><i>→</i></button>
+        <button id="btnRestart" class="btn ghost" type="button">重新开始</button>
+        <button id="btnMenu" class="btn ghost" type="button">返回标题</button>
+      </div>
+      <div class="panel-keys">WASD 移动 · Space 跳跃 · Shift 冲刺 · 左键射击 · 右键冻结 · Q 全解 · E 交互 · R 换弹</div>
+    </div>
+  </div>
+
+  <!-- ====================== DEATH ====================== -->
+  <div id="death" class="overlay dim hidden">
+    <div class="panel danger">
+      <div class="eyebrow">SIGNAL LOST <span class="sep">/</span> REWINDING</div>
+      <h2>时间回流</h2>
+      <p class="panel-sub">正在回到最近的检查点…</p>
+      <div class="panel-actions">
+        <button id="btnRespawn" class="btn ghost" type="button">立即重生</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== VICTORY ====================== -->
+  <div id="victory" class="overlay dim hidden">
+    <div class="panel">
+      <div class="eyebrow">TIME RESTORED <span class="sep">/</span> LAB 00 SECURED</div>
+      <h2>实验完成</h2>
+      <p class="panel-sub">零号守卫已停摆。实验室的时间，重新开始流动。</p>
+      <p id="victoryStats" class="stats"></p>
+      <div class="panel-actions">
+        <button id="btnAgain" class="btn primary" type="button"><span>再次挑战</span><i>→</i></button>
+        <button id="btnVictoryMenu" class="btn ghost" type="button">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bootError" class="hidden">
+    <strong>无法启动实时 3D 场景</strong>
+    <span id="bootErrorMsg">请确认 three.module.js 位于 timelock/ 目录，并使用支持 WebGL 的桌面浏览器打开。</span>
+  </div>
+
+  <script>
+    // Boot watchdog: show a readable message if modules / WebGL fail to start.
+    setTimeout(function () {
+      if (!window.__timelockReady) {
+        var el = document.getElementById('bootError');
+        if (el) el.classList.remove('hidden');
+      }
+    }, 5000);
+  </script>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
