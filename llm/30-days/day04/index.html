@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 4 · 手写单头注意力：爱到底在看谁？ · Jack 的学习笔记</title><meta name="description" content="手算「我爱猫」的缩放点积、稳定 softmax 与加权输出，用可编辑 Python 真跑单头注意力，分清 Embedding、线性投影与注意力权重里的可训练参数。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="Day 4 · 手写单头注意力：爱到底在看谁？">
+<meta property="og:description" content="手算「我爱猫」的缩放点积、稳定 softmax 与加权输出，用可编辑 Python 真跑单头注意力，分清 Embedding、线性投影与注意力权重里的可训练参数。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/30-days/day04/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/llm/index.xml">
+<style>
+.d4{margin:1.2em 0}
+.d4 .card{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:14px 16px;margin:1em 0;max-width:100%}
+.d4 .kicker{margin:0 0 4px;font-size:12.5px;font-weight:700;letter-spacing:.06em;color:#138674}
+.d4 .muted{color:var(--text-soft);font-size:13.5px}
+.d4 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.d4 button{font:inherit;font-size:14px;min-height:40px;padding:7px 13px;border-radius:9px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;touch-action:manipulation}
+.d4 button:hover:not(:disabled){border-color:#138674;color:#0f6b5d}
+.d4 button.primary{background:#138674;border-color:#138674;color:#fff;font-weight:600}
+.d4 button.primary:hover:not(:disabled){background:#0f6b5d;color:#fff}
+.d4 button.ghost{background:transparent}
+.d4 button:disabled{opacity:.55;cursor:not-allowed}
+.d4 button.chip[aria-pressed="true"]{background:#e6f4f1;border-color:#138674;color:#0f6b5d;font-weight:600}
+.d4 .btnrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.d4 .steps{list-style:none;padding:0;margin:10px 0 0}
+.d4 .step{margin:.7em 0;padding:.55em .8em;border-left:3px solid #138674;background:var(--bg);border-radius:0 8px 8px 0}
+.d4 .step h4{margin:0 0 4px;font-size:14.5px}
+.d4 .step p{margin:.3em 0}
+.d4 .calc{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--mono);font-size:13px;background:var(--dark);color:#e6edf3;border-radius:8px;padding:10px 12px;margin:.45em 0;line-height:1.55}
+.d4 .answer{border-left:4px solid #138674;background:#e6f4f1;border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0 0}
+.d4 .answer p{margin:.3em 0}
+.d4 .lab{padding:0;overflow:hidden}
+.d4 .lab-head{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--border-soft)}
+.d4 .lab-head strong{font-size:14px}
+.d4 .status{font-size:12.5px;color:var(--text-soft);font-variant-numeric:tabular-nums}
+.d4 .status.err{color:#cf222e}
+.d4 .status.ok{color:#138674}
+.d4 .lab-body{padding:12px 14px 14px}
+.d4 textarea{display:block;width:100%;max-width:100%;min-height:360px;margin:0;padding:12px 14px;border:1px solid #30363d;border-radius:10px;background:var(--dark);color:#e6edf3;font-family:var(--mono);font-size:13px;line-height:1.55;white-space:pre;overflow:auto;resize:vertical;tab-size:4}
+.d4 textarea:focus{outline:2px solid #138674;outline-offset:2px}
+.d4 .hint{font-size:12.5px;color:var(--text-soft);margin:8px 0 0}
+.d4 .out{margin:10px 0 0;background:var(--dark);color:#e6edf3;border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:auto;display:none}
+.d4 .out.show{display:block}
+.d4 .out.err{color:#ffb4a9;border:1px solid rgba(207,34,46,.45)}
+.d4 .heatbox{margin:12px 0 0}
+.d4 .heat-title{font-size:13px;color:var(--text-soft);margin:0 0 6px}
+.d4 .heat-scroll{overflow-x:auto;max-width:100%}
+.d4 .heat{display:table;width:100%;border-collapse:collapse;font-size:13px;margin:0;overflow:visible}
+.d4 .heat th,.d4 .heat td{border:1px solid #d0d7de;padding:7px 4px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d4 .heat th{background:var(--bg);font-weight:600}
+.d4 .heat td{font-weight:600;min-width:56px}
+.d4 .legend{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-soft);margin-top:6px;flex-wrap:wrap}
+.d4 .legend i{display:inline-block;width:44px;height:10px;border-radius:3px;background:linear-gradient(90deg,rgba(19,134,116,.10),rgba(19,134,116,.90));vertical-align:middle;margin:0 4px}
+.d4 details.qa{border:1px solid var(--border-soft);border-radius:10px;background:var(--card);padding:10px 14px;margin:.7em 0}
+.d4 details.qa summary{cursor:pointer;font-weight:600}
+.d4 details.qa[open] summary{margin-bottom:6px}
+.d4 details.qa p{margin:.4em 0}
+@media (max-width:720px){
+  .d4 .card{padding:12px}
+  .d4 .lab-body{padding:10px}
+  .d4 .lab-head{padding:8px 10px}
+  .d4 textarea{font-size:16px;min-height:320px;line-height:1.45}
+  .d4 button{min-height:44px}
+  .d4 .heat{font-size:12.5px}
+}
+</style>
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+
+<main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
+<a href="/llm/30-days/#item4">← 每日打卡</a>
+<h1>Day 4 · 手写单头注意力：爱到底在看谁？</h1>
+<p>2026 年 12 月 25 日 · 大模型学习日记</p>
+<p>昨天我能看着形状说出哪两个轴在相乘，也解释了多头为什么先投影再拆头；但训练过程还没亲手跑过。今天先只留一个头：从「我爱猫」的三个字里，看「爱」把目光分给谁；再用标量平方梯度、Embedding 查表和线性投影，分清哪些数在训练时会变。</p>
+<p>先别急着看答案：如果只看 <code>Q[爱]=[1,0]</code> 和下面三行 K，直觉上「爱」会最关注哪个字？</p>
+<p><a href="/llm/30-days/day03/">前一天 · Tensor 与多头注意力</a> · <a href="/llm/30-days/#item5">下一天 · 让模型看不到未来</a></p>
+<nav aria-label="文章目录"><strong>复习目录</strong><ol><li><a href="#s1">先猜：我爱猫，爱在看谁？</a></li><li><a href="#s2">可训练参数：一步梯度、查表与投影</a></li><li><a href="#s3">动手：真实运行可编辑 Python</a></li><li><a href="#s4">三个实验：温度、V 与错轴自查</a></li><li><a href="#s5">为什么除以 √32，为什么先不加遮罩</a></li><li><a href="#s6">带答案自测</a></li><li><a href="#s7">回打卡与明天</a></li></ol></nav>
+
+<h2 id="s1" style="scroll-margin-top:90px">01　先猜：我爱猫，爱在看谁？</h2>
+<p>手算例只取 2 维向量，方便把每一步写出来。三个位置「我、爱、猫」的 K（用来被匹配）和 V（用来取回内容）如下，Query 只看「爱」这一行：</p>
+<div class="d4">
+<div class="calc">位置：我、爱、猫
+Q[爱] = [1, 0]
+K = [[1, 0], [0, 1], [1, 1]]
+V = [[1, 0], [0, 2], [2, 1]]</div>
+</div>
+<p>这里 d = 2，所以缩放除以 √2；第 3 节的真实代码 d = 32，除以 √32。两者是同一个公式：<code>分数 = QKᵀ / √d</code>。</p>
+
+<div class="d4 card" id="guess-box">
+  <p class="kicker">先猜后算</p>
+  <p>softmax 之后，「爱」分给哪个字的注意力权重最大？</p>
+  <div class="chips" role="group" aria-label="猜测爱最关注哪个字">
+    <button type="button" class="chip" data-guess="我" aria-pressed="false">我</button>
+    <button type="button" class="chip" data-guess="爱" aria-pressed="false">爱</button>
+    <button type="button" class="chip" data-guess="猫" aria-pressed="false">猫</button>
+    <button type="button" class="chip" data-guess="我≈猫" aria-pressed="false">我≈猫（并列）</button>
+  </div>
+  <p class="muted" id="guess-note">先选一个直觉答案，再逐步揭晓。</p>
+  <ol class="steps">
+    <li class="step" hidden>
+      <h4>第 1 步 · 点积：Q[爱] 与每个 K 行做内积</h4>
+      <div class="calc">s = Q[爱] · Kᵀ
+  = [1×1 + 0×0, 1×0 + 0×1, 1×1 + 0×1]
+  = [1, 0, 1]        ← 对应 我、爱、猫</div>
+    </li>
+    <li class="step" hidden>
+      <h4>第 2 步 · 缩放：除以 √2（手算例 d = 2）</h4>
+      <div class="calc">logits = [1, 0, 1] / √2
+       = [0.7071, 0, 0.7071]</div>
+    </li>
+    <li class="step" hidden>
+      <h4>第 3 步 · 稳定行 softmax：先减行最大值，再 exp、归一化</h4>
+      <div class="calc">减最大值 0.7071：  [0, -0.7071, 0]
+取 exp：           [1, 0.4931, 1]      和 = 2.4931
+除以和：           [0.4011, 0.1978, 0.4011]
+每行相加 = 1</div>
+      <p class="muted">减去行最大值不改变结果，因为分子分母同乘 exp(−max)，但能避免 exp(大数) 溢出；这就是「稳定 softmax」。</p>
+    </li>
+    <li class="step" hidden>
+      <h4>第 4 步 · 加权输出：用权重把 V 的三行加起来</h4>
+      <div class="calc">0.4011×[1, 0] + 0.1978×[0, 2] + 0.4011×[2, 1]
+= [1.2033, 0.7967]</div>
+    </li>
+  </ol>
+  <div class="btnrow">
+    <button type="button" class="primary" id="reveal-btn">逐步揭晓 0/4 →</button>
+    <button type="button" class="ghost" id="guess-reset" hidden>重来</button>
+  </div>
+  <div class="answer" id="final-note" hidden>
+    <p><strong>揭晓：</strong>「爱」对「我」和「猫」并列最高（各 0.4011），对「爱」自己最低（0.1978）。</p>
+    <p class="cmp"></p>
+    <p>这个结果由 Q 和 K 的数值决定，不是汉字「爱」的含义。真实模型的 Embedding 与投影矩阵都是训练出来的。</p>
+  </div>
+</div>
+
+<p>四步的核心只有一句：<strong>注意力权重 W = softmax(QKᵀ / √d)</strong>，输出 = W V。手算例里每一行权重和都是 1：0.4011 + 0.1978 + 0.4011 = 1.0000。</p>
+
+<h2 id="s2" style="scroll-margin-top:90px">02　可训练参数：一步梯度、查表与投影</h2>
+<p>第 3 节代码里会初始化一大堆数。它们不是同一类角色：有些会被梯度更新，有些只是某一次前向算出的中间结果。先用最小例子把「训练」走一步。</p>
+<h3>标量平方：手算一次梯度更新</h3>
+<p>设参数 w = 3，损失 L = w²，学习率 lr = 0.1。梯度 dL/dw = 2w = 6，沿负梯度走一步：w ← 3 − 0.1 × 6 = 2.4，损失从 9 变成 5.76。这就是第 6 天 AdamW 训练要做的动作的最小版本：先看损失对每个参数的梯度，再更新。</p>
+<pre style="overflow-x:auto"><code class="language-python">w = 3.0
+lr = 0.1
+loss = w * w          # 9.0
+grad = 2 * w          # 6.0
+w = w - lr * grad     # 2.4
+print(loss, w * w)    # 9.0 5.76
+</code></pre>
+<p>一次更新只是朝谷底挪一小步，不会一步到位；学习率太大则可能直接越过谷底。</p>
+<h3>Embedding 查表：只有被查到的行拿到梯度</h3>
+<p>Embedding 是一张 [词表大小, 维度] 的表。在示例里是 [8, 32]，共 256 个数。输入 ID [0, 1, 2] 时，查表取出第 0、1、2 行拼成 X，形状 [3, 32]。反向传播时，只有这几行会收到梯度；没出现在当前批次里的行这次不变。被查多次的行，梯度会累加。</p>
+<h3>Linear 投影：学习的是 W，不是 Q、K、V</h3>
+<p>三个投影矩阵 Wq、Wk、Wv 各 [32, 32]，每个 1024 个数，合计 3072 个可训练参数。沿用 Day 3 的形状规则：X [3, 32] 乘 Wq [32, 32] 得到 Q [3, 32]，同样得到 K、V。Q、K、V 是这一次前向算出的激活值，不是参数；后面的注意力权重 <code>W = softmax(QKᵀ/√32)</code> 也是每次前向临时算出的 [3, 3]，不会被直接存成参数。</p>
+<p>所以这个演示一共有 256 + 3072 = 3328 个可训练参数（Embedding 表加三个投影，没算偏置）；数参数的方式和第 3 天数 [768, 768] 权重是同一套账。</p>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>对象</th><th>形状</th><th>角色</th><th>一轮更新里谁变</th></tr></thead>
+<tbody>
+<tr><td>Embedding 表 emb</td><td>[8, 32]</td><td>可训练参数</td><td>只更新被查到的行</td></tr>
+<tr><td>Wq / Wk / Wv</td><td>各 [32, 32]</td><td>可训练参数</td><td>有梯度就更新（共 3072 个）</td></tr>
+<tr><td>X = emb[ids]</td><td>[3, 32]</td><td>查表结果（激活）</td><td>跟着 emb 变</td></tr>
+<tr><td>Q / K / V</td><td>各 [3, 32]</td><td>投影结果（激活）</td><td>随 X 与 W 重新算出</td></tr>
+<tr><td>注意力权重 W</td><td>[3, 3]</td><td>前向临时计算</td><td>不存成参数</td></tr>
+<tr><td>输出 O = W·V</td><td>[3, 32]</td><td>前向结果</td><td>随 W、V 重新算出</td></tr>
+</tbody>
+</table></div>
+<p>把这条链子连起来：Embedding 查表 → X → 乘 Wq/Wk/Wv → Q/K/V → 分数 → softmax 权重 → 乘 V 得输出。明天先把因果遮罩、残差和 LayerNorm 接上，第 6 天再回来检查这些箭头的梯度与更新。</p>
+
+<h2 id="s3" style="scroll-margin-top:90px">03　动手：在浏览器里真跑可编辑 Python</h2>
+<p>下面不用安装任何东西：代码只依赖 Python 标准库（<code>math</code>、<code>random</code>），固定 <code>random.seed(1)</code>，词表 8 个、维度 D = 32。第一次点「运行」时，页面才在 Web Worker 里按需加载固定版 Pyodide v0.26.4（来自 jsDelivr），之后都在这张页面里执行。无需登录或密钥；首次加载需要联网，失败时会报错，点「重置」恢复默认代码后重试即可。</p>
+<p>代码做的事：查表得到 X，用三个 [32, 32] 的投影得到 Q、K、V；用 <code>QKᵀ / (√32 × TAU)</code> 打分，按行减最大值后做 softmax；断言每行权重和为 1、K 的转置轴正确；最后打印「爱」最关注谁、权重矩阵和加权输出的前 4 维。热图直接读取这次运行算出的 W。</p>
+
+<div class="d4 card lab" id="lab">
+  <div class="lab-head">
+    <strong>浏览器里的 Python 实验台</strong>
+    <span class="status" id="lab-status" aria-live="polite">未运行</span>
+  </div>
+  <div class="lab-body">
+    <textarea id="lab-code" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="可编辑的 Python 代码"># Day 4 实验：手写单头注意力（纯 Python，无需安装）
+import math
+import random
+
+random.seed(1)            # 固定种子：每次运行结果一致
+tokens = ["我", "爱", "猫"]
+D = 32                    # 每个字的向量维度
+TAU = 1.0                 # 温度：1.0 表示原始缩放
+
+# 1) 小词表嵌入：每行是一个字的 32 维向量（可训练参数）
+VOCAB = 8
+emb = [[random.gauss(0, 1.0) for _ in range(D)] for _ in range(VOCAB)]
+ids = [0, 1, 2]
+X = [emb[i] for i in ids]          # Embedding 查表：X 是 [3, 32]
+
+# 2) 三个线性投影：Wq、Wk、Wv 各 [32, 32]（可训练参数）
+def linear(M, W):
+    return [[sum(m * w for m, w in zip(row, col)) for col in zip(*W)] for row in M]
+
+Wq = [[random.gauss(0, 1.0 / math.sqrt(D)) for _ in range(D)] for _ in range(D)]
+Wk = [[random.gauss(0, 1.0 / math.sqrt(D)) for _ in range(D)] for _ in range(D)]
+Wv = [[random.gauss(0, 1.0 / math.sqrt(D)) for _ in range(D)] for _ in range(D)]
+Q, K, V = linear(X, Wq), linear(X, Wk), linear(X, Wv)  # 各 [3, 32]
+
+def matmul(A, B):
+    return [[sum(a * b for a, b in zip(row, col)) for col in zip(*B)] for row in A]
+
+# 3) 打分：Q Kᵀ / √32，再按行做稳定 softmax
+KT = [list(col) for col in zip(*K)]          # Kᵀ: [32, 3]
+assert len(KT) == D and len(KT[0]) == len(tokens)
+assert all(KT[i][j] == K[j][i] for i in range(D) for j in range(len(tokens)))
+scores = matmul(Q, KT)                        # [3, 3]
+scaled = [[s / (math.sqrt(D) * TAU) for s in row] for row in scores]
+
+def softmax(row):
+    m = max(row)                              # 减行最大值，防止 exp 溢出
+    exps = [math.exp(s - m) for s in row]
+    total = sum(exps)
+    return [e / total for e in exps]
+
+W = [softmax(row) for row in scaled]          # 注意力权重 [3, 3]
+for name, row in zip(tokens, W):
+    assert abs(sum(row) - 1.0) < 1e-9, (name, row)   # 每行权重和为 1
+    assert all(w >= 0.0 for w in row)
+
+# 4) 加权求和：W @ V，得到每个字的输出 [3, 32]
+out = matmul(W, V)
+
+def show(vec, n=4):
+    return "[" + ", ".join(f"{x:.3f}" for x in vec[:n]) + ", …]"
+
+print("tokens:", tokens, "| 参数量(示例):", VOCAB * D + 3 * D * D)
+print("Q[爱] 前4维:", show(Q[1]))
+print("缩放点积分数（爱这一行）:", [round(x, 3) for x in scaled[1]])
+print("注意力权重 W（行=Query，列=Key）:")
+for name, row in zip(tokens, W):
+    print(f"  {name}: " + "  ".join(f"{w:.3f}" for w in row))
+best = max(range(len(tokens)), key=lambda j: W[1][j])
+print(f"爱最关注: {tokens[best]} (权重 {W[1][best]:.3f})")
+print("爱的加权输出 前4维:", show(out[1]))
+</textarea>
+    <div class="btnrow">
+      <button type="button" class="primary" id="run-btn">▶ 运行 Python</button>
+      <button type="button" class="ghost" id="reset-btn">↺ 重置</button>
+      <span class="hint" id="run-hint">首次运行加载 Pyodide v0.26.4；Ctrl/⌘ + Enter 也可运行。</span>
+    </div>
+    <p class="hint">一键实验（会覆盖编辑框并立即运行）：</p>
+    <div class="btnrow" id="preset-row">
+      <button type="button" data-preset="tau05">温度 τ=0.5</button>
+      <button type="button" data-preset="tau2">温度 τ=2.0</button>
+      <button type="button" data-preset="v2">改 V：猫×2.5</button>
+      <button type="button" data-preset="badaxis">错轴：K 不转置</button>
+    </div>
+    <pre class="out" id="lab-out" aria-live="polite"></pre>
+    <div class="heatbox" id="heat-wrap" hidden>
+      <p class="heat-title">本次运行的注意力权重热图：行 = 提问的字（Query），列 = 被看的字（Key），每行和为 1。</p>
+      <div class="heat-scroll" id="heat-box"></div>
+      <div class="legend">浅 <i></i> 深（权重 0 → 1，数值见格内）</div>
+    </div>
+  </div>
+</div>
+<p class="d4 hint">首次加载通常需要几秒；运行报错会显示在输出区。点「重置」恢复默认代码与空白结果（若正在加载或运行，会停止本次运行），不会改动你正在读的文章。</p>
+
+<h2 id="s4" style="scroll-margin-top:90px">04　三个实验：温度、V 与错轴自查</h2>
+<h3>实验 1：改温度 TAU，看权重变尖还是变平</h3>
+<p>代码里 <code>scaled = s / (math.sqrt(D) * TAU)</code>。TAU = 0.5 相当于把分数放大一倍，softmax 更尖（更接近把全部权重给一个位置）；TAU = 2.0 把分数缩小一半，权重更平均。温度不改变 Q、K、V，也不会多出参数。点上面「温度 τ=0.5 / τ=2.0」直接对比热图。手算例里如果去掉 √2，分数从 [0.7071, 0, 0.7071] 变成 [1, 0, 1]，「爱」的权重会从 [0.4011, 0.1978, 0.4011] 变成 [0.4223, 0.1554, 0.4223]，方向就是更尖。</p>
+<h3>实验 2：改 V，看输出怎么动</h3>
+<p>把「猫」的 V 行放大 2.5 倍，Q、K 没动，所以权重 W 完全不变；但输出 = W·V，「爱」这一行的输出会更多带上猫的 V。点上面「改 V：猫×2.5」对比运行后的输出前 4 维。再想一个问题：如果把 V 的三行都改成同一个向量 [1, 0, …, 0]，W 会变吗？输出会变成什么？（答案在自测里。）</p>
+<h3>实验 3：错轴自查：形状对了、行和也对了，仍然可能算错</h3>
+<p>把 <code>KT = [list(col) for col in zip(*K)]</code> 换成 <code>KT = K</code>，代码里的手工 <code>matmul</code> 仍会算出 [3, 3] 的分数，softmax 的每一行也仍然和为 1，两个「常见断言」都会通过。但这时算的是 Q 每个位置和 K 每一行的前 3 个分量相乘，不是 QKᵀ。点上面「错轴：K 不转置」，会看到哪条断言先报错：</p>
+<pre style="overflow-x:auto"><code class="language-python">assert len(KT) == D and len(KT[0]) == len(tokens)   # K 是 [3, 32]，转置后 KT 才是 [32, 3]
+assert all(KT[i][j] == K[j][i] for i in range(D) for j in range(len(tokens)))
+</code></pre>
+<p>如果 T 恰好等于 D，第一个长度检查也会放过，所以后一个逐元素比对更可靠。这正是第 3 天「形状一样、坐标错了」的延续：先写清每个轴是谁，再断言具体元素。</p>
+
+<h2 id="s5" style="scroll-margin-top:90px">05　为什么除以 √32？这里为什么没有因果遮罩？</h2>
+<h3>缩放：把点积的量级拉回 1 附近</h3>
+<p>Q·K 是 32 项乘积之和。做个简化假设：如果参与的数值近似均值为 0、方差为 1，32 项加起来方差约 32，标准差约 √32 ≈ 5.66。分数过大会让 softmax 很陡，容易把权重压成接近 0 或 1，梯度也随之变小。除以 √32 把分数的标准差拉回约 1；它不改变 softmax 的单调性，只让它温和一点，方向上和「升温」相反。真实数值由权重决定，这个 √D 是标准做法；手算例 d = 2 就除以 √2。</p>
+<h3>没有因果遮罩：因为这是双向注意力，还不是语言模型</h3>
+<p>这里每个位置都能看到包括自己在内的所有位置，W 是一张完整的 [3, 3] 表，所以「爱」可以看「猫」。这种双向自注意力本身没有错，BERT 这类编码器就用它；只是在自回归生成中，位置 i 不能提前看到 j &gt; i 的未来字。明天 Day 5 会在 softmax 前把严格上三角设成 −∞，让「未来」的权重变成 0。若提前给手算例加上遮罩，「猫」这一列对「爱」变成 −∞，「爱」只能在「我」和「爱」之间分 1：权重从 [0.4011, 0.1978, 0.4011] 变成 [0.6698, 0.3302, 0]。第 3 天已经做过「只改最后一个位置，前两个位置输出不变」的验证，明天会把这步正式接进前向传播。</p>
+
+<h2 id="s6" style="scroll-margin-top:90px">06　带答案自测</h2>
+<div class="d4">
+<details class="qa"><summary>1. 手算例里，如果不除以 √2，直接对 [1, 0, 1] 做 softmax，「爱」对「猫」的权重怎么变？</summary>
+<p>变大。直接做得到 [0.4223, 0.1554, 0.4223]；缩放后是 [0.4011, 0.1978, 0.4011]。除以 √d 让分数差距变小，权重更温和。</p></details>
+<details class="qa"><summary>2. 示例代码里的 3328 个可训练参数怎么数？Q、K、V 和 W 算参数吗？</summary>
+<p>Embedding 表 8 × 32 = 256 个，加上 Wq、Wk、Wv 三个 [32, 32] 投影共 3 × 32 × 32 = 3072 个，合计 3328 个（未计偏置）。Q、K、V 是投影算出的 [3, 32] 激活值；注意力权重 W 是前向算出的 [3, 3]，都不是直接训练的参数。</p></details>
+<details class="qa"><summary>3. 把温度 TAU 从 1.0 改成 0.5，Q、K、V 会变吗？W 和输出会变吗？</summary>
+<p>Q、K、V 不变，因为投影和温度无关；W 会变，相当于把 logits 放大一倍，softmax 更尖；输出 W·V 也会跟着变。参数量没有增减。</p></details>
+<details class="qa"><summary>4. 把 V 的三行都改成 [1, 0, …, 0]，W 会变吗？输出变成什么？</summary>
+<p>W 不变，它只由 Q、K 决定。每一行的输出都变成 [1, 0, …, 0]：每行权重非负且和为 1，加权平均同一个向量仍是它本身。这说明注意力权重不是决定输出的唯一因素，V 同样重要。</p></details>
+<details class="qa"><summary>5. 为什么这里可以先不加因果遮罩？什么时候必须加？</summary>
+<p>这段只是演示一层双向自注意力：每个位置都能看全部位置，编码器（如 BERT）就这么用，所以不必遮。做自回归语言模型、要预测下一个字时必须加：在 softmax 前把严格上三角设成 −∞，否则位置 i 会偷看 j &gt; i 的未来；Day 5 会加遮罩并验证只改最后一个输入字时，此前位置的 logits 不变。</p></details>
+<details class="qa"><summary>6. 代码里的断言各防什么？调大温度后它们还会通过吗？</summary>
+<p>转置断言防的是轴放错（形状对但数值含义错）；每行和为 1、权重非负的断言防的是归一化或维度写错。调大温度后断言仍然通过，因为任意温度的 softmax 每行都非负且和为 1。断言保证的是「算得合法」，不保证「关注得合理」。</p></details>
+</div>
+
+<h2 id="s7" style="scroll-margin-top:90px">07　回打卡与明天</h2>
+<p>今天的最小交付：在页面上真实运行一次代码，记下「爱」最关注的字和权重；改一次温度、一次 V，再故意把 K 的转置去掉，让断言抓住错误。把两次热图和一次报错截图存进你的 day04 笔记。</p>
+<p><a href="/llm/30-days/#item4"><strong>← 回到 Day 4 打卡（#item4）</strong></a></p>
+<p><strong>明天 Day 5 · 让模型看不到未来：</strong>在 softmax 前把严格上三角设成 −∞，再加上残差、LayerNorm 和两层前馈；只改最后一个输入字，断言此前位置的 logits 不变。<a href="/llm/30-days/#item5">查看第 5 天任务 →</a></p>
+</article></main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+<script type="text/plain" id="d4-worker">
+const INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+let loading = null;
+
+function getPyodide() {
+  if (!loading) {
+    loading = (async function () {
+      importScripts(INDEX_URL + 'pyodide.js');
+      return loadPyodide({ indexURL: INDEX_URL });
+    })();
+  }
+  return loading;
+}
+
+self.onmessage = async function (event) {
+  const data = event.data || {};
+  const id = data.id;
+  const code = data.code || '';
+  const metaPy = data.metaPy || '';
+  let stdout = '';
+  let stderr = '';
+  try {
+    const py = await getPyodide();
+    py.setStdout({ batched: function (line) { stdout += line + '\n'; } });
+    py.setStderr({ batched: function (line) { stderr += line + '\n'; } });
+    try {
+      await py.runPythonAsync(code);
+      let metaRaw = 'null';
+      if (metaPy) metaRaw = await py.runPythonAsync(metaPy);
+      let result = null;
+      try { result = JSON.parse(metaRaw); } catch (e) { result = null; }
+      py.setStdout({ batched: function () {} });
+      py.setStderr({ batched: function () {} });
+      self.postMessage({ id: id, ok: true, stdout: stdout, stderr: stderr, result: result });
+    } catch (err) {
+      py.setStdout({ batched: function () {} });
+      py.setStderr({ batched: function () {} });
+      self.postMessage({ id: id, ok: false, error: String(err && err.message ? err.message : err), stdout: stdout, stderr: stderr });
+    }
+  } catch (fatal) {
+    loading = null;
+    self.postMessage({ id: id, ok: false, fatal: true, error: 'Pyodide 加载失败：' + String(fatal && fatal.message ? fatal.message : fatal), stdout: stdout, stderr: stderr });
+  }
+};
+</script>
+<script type="text/plain" id="d4-meta-py">
+import json as _json
+try:
+    _meta = _json.dumps({"tokens": tokens, "weights": W})
+except Exception:
+    _meta = "null"
+_meta
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 猜一猜 + 逐步揭晓 ---------- */
+  var guessBox = document.getElementById('guess-box');
+  if (guessBox) {
+    var chips = Array.prototype.slice.call(guessBox.querySelectorAll('[data-guess]'));
+    var guessNote = document.getElementById('guess-note');
+    var stepEls = Array.prototype.slice.call(guessBox.querySelectorAll('.step'));
+    var revealBtn = document.getElementById('reveal-btn');
+    var guessReset = document.getElementById('guess-reset');
+    var finalNote = document.getElementById('final-note');
+    var cmpNote = finalNote ? finalNote.querySelector('.cmp') : null;
+    var picked = null;
+    var revealed = 0;
+
+    function renderGuess() {
+      chips.forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-guess') === picked));
+      });
+      if (picked) guessNote.textContent = '已记下你的猜测：' + picked + '。别改，接着看四步计算。';
+      revealBtn.textContent = revealed < stepEls.length
+        ? '逐步揭晓 ' + revealed + '/' + stepEls.length + ' →'
+        : '已全部揭晓';
+    }
+
+    function compareText() {
+      if (!picked) return '没有先猜也没关系：结果是「我」和「猫」并列最高。';
+      if (picked === '我≈猫') return '猜对了！结果是「我」和「猫」并列最高，各 0.4011。';
+      return '你猜的是「' + picked + '」；实际是「我」和「猫」并列最高（各 0.4011），对「爱」自己最低（0.1978）。';
+    }
+
+    function finishGuess() {
+      revealBtn.disabled = true;
+      guessReset.hidden = false;
+      if (cmpNote) cmpNote.textContent = compareText();
+      finalNote.hidden = false;
+    }
+
+    chips.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        picked = btn.getAttribute('data-guess');
+        if (revealed < stepEls.length) {
+          guessNote.textContent = '已记下你的猜测：' + picked + '。别改，接着看四步计算。';
+        } else if (cmpNote) {
+          cmpNote.textContent = compareText();
+        }
+        renderGuess();
+      });
+    });
+
+    revealBtn.addEventListener('click', function () {
+      if (revealed >= stepEls.length) return;
+      stepEls[revealed].hidden = false;
+      revealed += 1;
+      renderGuess();
+      if (revealed === stepEls.length) finishGuess();
+    });
+
+    guessReset.addEventListener('click', function () {
+      picked = null;
+      revealed = 0;
+      stepEls.forEach(function (s) { s.hidden = true; });
+      finalNote.hidden = true;
+      guessReset.hidden = true;
+      revealBtn.disabled = false;
+      guessNote.textContent = '先选一个直觉答案，再逐步揭晓。';
+      renderGuess();
+    });
+
+    renderGuess();
+  }
+
+  /* ---------- Python 实验台 ---------- */
+  var codeEl = document.getElementById('lab-code');
+  if (!codeEl) return;
+
+  var DEFAULT_CODE = codeEl.value.trim();
+  codeEl.value = DEFAULT_CODE;
+  var statusEl = document.getElementById('lab-status');
+  var outEl = document.getElementById('lab-out');
+  var runBtn = document.getElementById('run-btn');
+  var resetBtn = document.getElementById('reset-btn');
+  var presetBtns = Array.prototype.slice.call(document.querySelectorAll('[data-preset]'));
+  var heatWrap = document.getElementById('heat-wrap');
+  var heatBox = document.getElementById('heat-box');
+  var WORKER_SRC = document.getElementById('d4-worker').textContent;
+  var META_PY = document.getElementById('d4-meta-py').textContent.trim();
+
+  var worker = null;
+  var workerUrl = null;
+  var workerReady = false;
+  var workerBroken = false;
+  var busy = false;
+  var runSeq = 0;
+
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function setBusy(value) {
+    busy = value;
+    runBtn.disabled = value;
+    presetBtns.forEach(function (btn) { btn.disabled = value; });
+  }
+
+  function showOutput(text, isError) {
+    outEl.className = 'out show' + (isError ? ' err' : '');
+    outEl.textContent = text;
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function hideHeatmap() {
+    heatWrap.hidden = true;
+    heatBox.innerHTML = '';
+  }
+
+  function renderHeat(result) {
+    if (!result || !Array.isArray(result.tokens) || !Array.isArray(result.weights) ||
+        !result.weights.length || !result.weights.every(Array.isArray)) {
+      hideHeatmap();
+      return;
+    }
+    var tokens = result.tokens;
+    var rows = result.weights;
+    var html = '<table class="heat"><thead><tr><th scope="col">Query \\ Key</th>';
+    tokens.forEach(function (token) {
+      html += '<th scope="col">' + escapeHtml(token) + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+    rows.forEach(function (row, i) {
+      var label = tokens[i] != null ? tokens[i] : String(i);
+      var best = -Infinity;
+      row.forEach(function (v) { if (Number(v) > best) best = Number(v); });
+      html += '<tr><th scope="row">' + escapeHtml(label) + '</th>';
+      row.forEach(function (v) {
+        var val = Number(v);
+        var a = Math.max(0, Math.min(1, val));
+        var bg = 'background:rgba(19,134,116,' + (0.10 + 0.80 * a).toFixed(3) + ');';
+        var fg = a > 0.55 ? 'color:#ffffff;' : 'color:#1f2328;';
+        var ring = (val === best && best > 0) ? 'outline:2px solid #0f6b5d;outline-offset:-2px;' : '';
+        html += '<td style="' + bg + fg + ring + '">' + (isFinite(val) ? val.toFixed(3) : '—') + '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    heatBox.innerHTML = html;
+    heatWrap.hidden = false;
+  }
+
+  function killWorker() {
+    if (worker) {
+      worker.terminate();
+      worker = null;
+    }
+    workerReady = false;
+    workerBroken = false;
+  }
+
+  function handleWorkerError(message) {
+    killWorker();
+    if (busy) {
+      runSeq += 1;
+      setBusy(false);
+      showOutput('[错误]\n' + message + '\n点「重置」后重试。', true);
+      hideHeatmap();
+      setStatus('运行出错', 'err');
+    }
+  }
+
+  function spawnWorker() {
+    if (worker) return worker;
+    if (!workerUrl) {
+      workerUrl = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+    }
+    worker = new Worker(workerUrl);
+    worker.onmessage = function (event) {
+      var data = event.data || {};
+      if (data.id !== runSeq || !busy) return;
+      workerReady = !data.fatal;
+      setBusy(false);
+      if (data.ok) {
+        var stdout = (data.stdout || '').replace(/\n+$/, '');
+        var stderr = (data.stderr || '').replace(/\n+$/, '');
+        var text = stdout || '(没有 print 输出)';
+        if (stderr) text += '\n[stderr]\n' + stderr;
+        showOutput(text, false);
+        renderHeat(data.result);
+        setStatus('运行完成', 'ok');
+      } else {
+        var errText = '';
+        if (data.stdout && data.stdout.trim()) errText += data.stdout.replace(/\n+$/, '') + '\n';
+        errText += '[错误]\n' + (data.error || '未知错误');
+        if (data.stderr && data.stderr.trim()) errText += '\n' + data.stderr.replace(/\n+$/, '');
+        showOutput(errText, true);
+        hideHeatmap();
+        setStatus(data.fatal ? '加载失败' : '运行出错', 'err');
+        if (data.fatal) {
+          killWorker();
+          workerBroken = true;
+        }
+      }
+    };
+    worker.onerror = function (event) {
+      if (event && event.preventDefault) event.preventDefault();
+      handleWorkerError('Worker 出错：' + ((event && event.message) || '未知错误'));
+    };
+    worker.onmessageerror = function () {
+      handleWorkerError('Worker 消息无法解析');
+    };
+    return worker;
+  }
+
+  function runCode() {
+    if (busy) return;
+    var code = codeEl.value;
+    if (!code.trim()) {
+      hideHeatmap();
+      showOutput('[错误]\n代码是空的，先写几行 Python 再运行。', true);
+      setStatus('等待代码', 'err');
+      return;
+    }
+    hideHeatmap();
+    showOutput('正在运行…', false);
+    setBusy(true);
+    setStatus(workerReady ? '运行中…' : '首次运行：正在加载 Pyodide v0.26.4…', '');
+    runSeq += 1;
+    if (workerBroken) {
+      killWorker();
+      workerBroken = false;
+    }
+    var w = spawnWorker();
+    w.postMessage({ id: runSeq, code: code, metaPy: META_PY });
+  }
+
+  function makeVariant(kind) {
+    if (kind === 'tau05') return DEFAULT_CODE.replace(/^TAU = 1\.0/m, 'TAU = 0.5');
+    if (kind === 'tau2') return DEFAULT_CODE.replace(/^TAU = 1\.0/m, 'TAU = 2.0');
+    if (kind === 'v2') {
+      return DEFAULT_CODE.replace(
+        /^(Q, K, V = linear\(X, Wq\), linear\(X, Wk\), linear\(X, Wv\).*)$/m,
+        '$1\nV = [[x * (2.5 if i == 2 else 1.0) for x in row] for i, row in enumerate(V)]  # 实验：把「猫」的 V 放大 2.5 倍'
+      );
+    }
+    if (kind === 'badaxis') {
+      return DEFAULT_CODE.replace(/^KT = \[list\(col\) for col in zip\(\*K\)\].*$/m, 'KT = K  # 实验：故意不转置（错轴）');
+    }
+    return DEFAULT_CODE;
+  }
+
+  runBtn.addEventListener('click', runCode);
+
+  resetBtn.addEventListener('click', function () {
+    runSeq += 1;
+    if (busy || workerBroken || (worker && !workerReady)) killWorker();
+    setBusy(false);
+    codeEl.value = DEFAULT_CODE;
+    outEl.className = 'out';
+    outEl.textContent = '';
+    hideHeatmap();
+    setStatus('已重置，可重新运行', '');
+  });
+
+  presetBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (busy) return;
+      codeEl.value = makeVariant(btn.getAttribute('data-preset'));
+      runCode();
+    });
+  });
+
+  codeEl.addEventListener('keydown', function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      event.preventDefault();
+      runCode();
+    }
+  });
+
+  window.addEventListener('pagehide', function () {
+    if (worker) {
+      worker.terminate();
+      worker = null;
+    }
+  });
+})();
+</script>
+
+</body>
+</html>

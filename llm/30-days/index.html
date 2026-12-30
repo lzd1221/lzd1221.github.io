@@ -58,6 +58,7 @@
 <label class="task" id="item3"><input type="checkbox"><span>D03 · 12/24 周四 <strong>从字向量到损失</strong><br>将字符和位置嵌入相加，维度取 32，用线性层预测词表。打印 [批量, 8, 词表大小]，用交叉熵计算损失，并手算一个位置的负对数概率。</span></label>
 <a href="/llm/30-days/day03/">阅读第 3 天笔记 · Tensor、步长与多头注意力 →</a>
 <label class="task" id="item4"><input type="checkbox"><span>D04 · 12/25 周五 <strong>手写单头注意力</strong><br>从嵌入投影出 Q、K、V，计算 QK 转置除以 √32，按行做 softmax 再乘 V。断言权重每行和为 1，打印一个字关注的位置。</span></label>
+<a href="/llm/30-days/day04/">阅读第 4 天笔记 · 手写单头注意力与可训练参数 →</a>
 <label class="task" id="item5"><input type="checkbox"><span>D05 · 12/26 周六 <strong>让模型看不到未来</strong><br>在 softmax 前把严格上三角设成负无穷，加入残差、LayerNorm 和两层前馈网络。只改最后一个输入字，断言此前位置的 logits 不变。</span></label>
 <label class="task" id="item6"><input type="checkbox"><span>D06 · 12/27 周日 <strong>训练微型 GPT</strong><br>固定随机种子，先保存初始权重。用 AdamW 对一个小批次训练 100 步，记录第 0、10、100 步损失。若不下降，检查标签错位和梯度更新。</span></label>
 <label class="task" id="item7"><input type="checkbox"><span>D07 · 12/28 周一 <strong>让模型续写</strong><br>每次取最后 8 个字以内的上下文，从末位 logits 采样，循环生成 20 字。用相同开头对比训练前后、温度 0.3 和 1.2 的结果，解释记忆和事实核验的区别。</span></label>
