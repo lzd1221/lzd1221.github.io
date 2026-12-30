@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">三种训练方法：SFT、PPO 与 DPO</title>
+  <desc id="desc">三列对比：SFT 用示范数据 (x, y*) 最小化交叉熵，让策略学会模仿；PPO 先用偏好对训练奖励模型 rφ，再让策略 πθ 在线采样，由奖励减去 KL 惩罚驱动 PPO 循环更新；DPO 直接用偏好对优化策略 πθ，同时参考冻结的 πref，纯离线、不需要奖励模型和强化学习循环。底部总结 SFT 教会模型跟随示范，PPO 与 DPO 再用偏好数据优化策略。</desc>
+  <defs>
+    <marker id="arrowInk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#12283F"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#C77912"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #12283F; }
+    .title { font-size: 46px; font-weight: 700; letter-spacing: 0.5px; }
+    .subtitle { font-size: 25px; fill: #566A7E; }
+    .series { font-size: 17px; font-weight: 700; letter-spacing: 2.2px; fill: #0E8A83; }
+    .card-title { font-size: 38px; font-weight: 700; }
+    .card-sub { font-size: 24px; fill: #566A7E; }
+    .box-label { font-size: 24px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+    .strip { font-size: 22px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+    .strip-teal { font-size: 22px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: #0A6964; }
+    .strip-amber { font-size: 22px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: #9E5E0A; }
+    .footer { font-size: 24px; fill: #233B52; text-anchor: middle; }
+  </style>
+
+  <rect width="1200" height="720" fill="#F7F5EF"/>
+
+  <text x="64" y="80" class="title">三种训练方法：SFT · PPO · DPO</text>
+  <text x="1136" y="78" class="series" text-anchor="end">LLM HISTORY · 05</text>
+  <text x="64" y="124" class="subtitle">同一目标——更符合人类偏好；三条路径——示范、奖励模型、偏好对</text>
+
+  <rect x="56" y="158" width="348" height="458" rx="24" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <rect x="80" y="178" width="6" height="54" rx="3" fill="#0E8A83"/>
+  <text x="100" y="212" class="card-title">SFT</text>
+  <text x="100" y="252" class="card-sub">监督微调</text>
+  <line x1="80" y1="268" x2="380" y2="268" stroke="#DAD3C6" stroke-width="1.5"/>
+
+  <rect x="80" y="286" width="300" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="230" y="315" class="box-label">示范数据 (x, y*)</text>
+  <rect x="80" y="372" width="300" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="230" y="401" class="box-label">目标：最小化交叉熵</text>
+  <rect x="80" y="454" width="300" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="230" y="483" class="box-label">策略 πθ 学会模仿</text>
+  <g stroke="#12283F" stroke-width="3" fill="none" marker-end="url(#arrowInk)">
+    <line x1="230" y1="346" x2="230" y2="368"/>
+    <line x1="230" y1="432" x2="230" y2="450"/>
+  </g>
+  <rect x="80" y="532" width="300" height="52" rx="14" fill="#EAF5F2"/>
+  <text x="230" y="558" class="strip-teal">只学示范 · 稳定起点</text>
+
+  <rect x="426" y="158" width="348" height="458" rx="24" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <rect x="450" y="178" width="6" height="54" rx="3" fill="#C77912"/>
+  <text x="470" y="212" class="card-title">PPO</text>
+  <text x="470" y="252" class="card-sub">RLHF 强化学习</text>
+  <line x1="450" y1="268" x2="750" y2="268" stroke="#DAD3C6" stroke-width="1.5"/>
+
+  <rect x="450" y="286" width="276" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="588" y="315" class="box-label">偏好对 → 奖励模型 rφ</text>
+  <rect x="450" y="372" width="276" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="588" y="401" class="box-label">策略 πθ 在线采样</text>
+  <rect x="450" y="454" width="276" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="588" y="483" class="box-label">奖励 − KL 惩罚 → 更新</text>
+  <g stroke="#12283F" stroke-width="3" fill="none" marker-end="url(#arrowInk)">
+    <line x1="588" y1="346" x2="588" y2="368"/>
+    <line x1="588" y1="432" x2="588" y2="450"/>
+  </g>
+  <path d="M 726 483 C 752 483 752 401 732 401" fill="none" stroke="#C77912" stroke-width="3.5" stroke-linecap="round" marker-end="url(#arrowAmber)"/>
+  <rect x="450" y="532" width="300" height="52" rx="14" fill="#FBEBD2"/>
+  <text x="600" y="558" class="strip-amber">在线采样 · RM + KL</text>
+
+  <rect x="796" y="158" width="348" height="458" rx="24" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <rect x="820" y="178" width="6" height="54" rx="3" fill="#0E8A83"/>
+  <text x="840" y="212" class="card-title">DPO</text>
+  <text x="840" y="252" class="card-sub">直接偏好优化</text>
+  <line x1="820" y1="268" x2="1120" y2="268" stroke="#DAD3C6" stroke-width="1.5"/>
+
+  <rect x="820" y="286" width="300" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="970" y="315" class="box-label">偏好对（好 / 坏回答）</text>
+  <rect x="820" y="372" width="300" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="970" y="401" class="box-label">策略 πθ + 参考 πref</text>
+  <rect x="820" y="454" width="300" height="58" rx="16" fill="#F6F3EB" stroke="#E0DACD" stroke-width="1.5"/>
+  <text x="970" y="483" class="box-label">直接优化偏好间隔</text>
+  <g stroke="#12283F" stroke-width="3" fill="none" marker-end="url(#arrowInk)">
+    <line x1="970" y1="346" x2="970" y2="368"/>
+    <line x1="970" y1="432" x2="970" y2="450"/>
+  </g>
+  <rect x="820" y="532" width="300" height="52" rx="14" fill="#EAF5F2"/>
+  <text x="970" y="558" class="strip-teal">离线 · 无奖励模型 / RL</text>
+
+  <rect x="56" y="634" width="1088" height="56" rx="16" fill="#EFEBE2"/>
+  <text x="600" y="669" class="footer">SFT 教会模型跟随示范；PPO / DPO 再用偏好数据优化策略。</text>
+</svg>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 ｜ 从下一个词到推理：大语言模型是怎样走到今天的 · Jack 的学习笔记</title><meta name="description" content="小猫坐在垫子上，因为它怕冷。把“怕冷”换成“很暖和”，“它”还指小猫吗？从香农的猜字实验讲到 Transformer、推理模型和百万 token 上下文。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="07 ｜ 从下一个词到推理：大语言模型是怎样走到今天的">
+<meta property="og:description" content="小猫坐在垫子上，因为它怕冷。把“怕冷”换成“很暖和”，“它”还指小猫吗？从香农的猜字实验讲到 Transformer、推理模型和百万 token 上下文。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/07-llm-history/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+
+</head>
+<body class="kind-page is-page"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+  <main class="wrap">
+<article class="article">
+  <header class="article-head">
+    <p class="crumb">
+      <a href="/llm/">🧠 LLM 大模型学习笔记</a> ·
+      <span>2026-12-30</span>
+    </p>
+    <h1>07 ｜ 从下一个词到推理：大语言模型是怎样走到今天的</h1>
+    <div class="article-meta">
+      <span>📅 2026-12-30</span>
+      <span>⏱ 35 分钟</span>
+      <span class="tag-row">🏷 <a class="tag" href="/tags/llm-learning-notes/">llm-learning-notes</a><a class="tag" href="/tags/LLM/">LLM</a><a class="tag" href="/tags/%E5%A4%A7%E6%A8%A1%E5%9E%8B/">大模型</a></span>
+    </div>
+    <details class="toc">
+      <summary>📑 目录</summary>
+      <nav id="TableOfContents">
+  <ul>
+    <li><a href="#1-先把它拆成-token再写成概率">1. 先把它拆成 token，再写成概率</a></li>
+    <li><a href="#2-统计语言模型数数能走多远">2. 统计语言模型：数数能走多远</a></li>
+    <li><a href="#3-神经词向量让相似的词靠在一起">3. 神经词向量：让相似的词靠在一起</a></li>
+    <li><a href="#4-循环网络与-lstm把历史压进一个向量">4. 循环网络与 LSTM：把历史压进一个向量</a></li>
+    <li><a href="#5-seq2seq-与注意力从压缩整句到按需查看">5. seq2seq 与注意力：从压缩整句到按需查看</a></li>
+    <li><a href="#6-transformer一次看全句靠矩阵完成路由">6. Transformer：一次看全句，靠矩阵完成路由</a>
+      <ul>
+        <li><a href="#61-自注意力与因果遮罩">6.1 自注意力与因果遮罩</a></li>
+        <li><a href="#62-一个现代解码器块">6.2 一个现代解码器块</a></li>
+        <li><a href="#63-完整训练过程">6.3 完整训练过程</a></li>
+        <li><a href="#64-完整预测过程">6.4 完整预测过程</a></li>
+      </ul>
+    </li>
+    <li><a href="#7-三条路线bertgpt-与-t5">7. 三条路线：BERT、GPT 与 T5</a></li>
+    <li><a href="#8-gpt-3-的少样本不改权重也能学几步">8. GPT-3 的少样本：不改权重，也能“学”几步</a></li>
+    <li><a href="#9-规模定律更大的模型何时更划算">9. 规模定律：更大的模型，何时更划算</a></li>
+    <li><a href="#10-对齐从会续写到会按要求回答">10. 对齐：从“会续写”到“会按要求回答”</a></li>
+    <li><a href="#11-llama-与开源许可权重放出来不等于没有条件">11. Llama 与开源许可：权重放出来，不等于没有条件</a></li>
+    <li><a href="#12-上下文之外rag工具与多模态">12. 上下文之外：RAG、工具与多模态</a></li>
+    <li><a href="#13-工程现实kv-缓存与混合专家">13. 工程现实：KV 缓存与混合专家</a></li>
+    <li><a href="#14-deepseek-v3r1-与推理时计算">14. DeepSeek-V3、R1 与推理时计算</a></li>
+    <li><a href="#15-20252026能装下不等于找得准">15. 2025—2026：能装下，不等于找得准</a></li>
+    <li><a href="#16-回到那只猫">16. 回到那只猫</a></li>
+  </ul>
+</nav>
+    </details>
+  </header>
+
+  <div class="article-body prose">
+    <blockquote>
+<p>小猫坐在垫子上，因为它怕冷。</p>
+</blockquote>
+<p>把它改成“小猫坐在垫子上，因为它很暖和”，语法结构没变，指代的重点却变了。前一句里，“它”更容易被读成小猫；后一句里，“它”更像在说垫子。人靠常识和语境决定指谁，语言模型则要从统计规律里学出这种判断。词向量、循环网络、注意力、预训练、对齐、检索、混合专家和推理时计算，都是在这条路上处理“看见什么、记住什么、愿意花多少计算”的取舍。</p>
+<p><a href="/img/llm-history/timeline.svg"><img src="/img/llm-history/timeline.svg" alt="图 1：大语言模型关键节点时间线（1951 年至 2025 年初）"></a></p>
+<p><em>图 1：从 1990 年代的统计语言模型、词向量、注意力到 2025 年初的 DeepSeek-R1。年份用于定位技术变化，不代表某个想法只在那一年出现；正文继续写到 2026 年 4 月。</em></p>
+<h2 id="1-先把它拆成-token再写成概率">1. 先把它拆成 token，再写成概率</h2>
+<p>模型看到的不是“小猫”这两个字，而是一串离散单元，通常称为 token。具体怎么切，取决于分词器。用 <a href="https://arxiv.org/abs/1508.07909">BPE</a> 一类的子词分词器时，常见词可能是一个 token，生僻词或中文词可能被拆成更小的片段。下面只是为了叙述方便的一种切法，真实模型的切分未必完全相同：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>小猫 | 坐 | 在 | 垫子 | 上 | ， | 因为 | 它 | 怕冷 | 。
+</span></span></code></pre></div><p>“下一个 token 是什么”之所以能定义一个完整的语言模型，靠的是概率的链式法则。设一句话的 token 序列为 <code>x_1, ..., x_T</code>，那么在给定模型参数 <code>θ</code> 时：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>P(x_1, ..., x_T) = ∏_{t=1}^{T} P(x_t | x_1, ..., x_{t-1})
+</span></span></code></pre></div><p>也就是说，只要模型能在每一步给出“给定前文时下一个 token 的条件概率”，整句话的概率就能由这些条件概率相乘得到。训练时最常用的目标是最大化训练语料的似然，等价于最小化负对数似然：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L(θ) = -(1/T) Σ_{t=1}^{T} log P_θ(x_t | x_{&lt;t})
+</span></span></code></pre></div><p>这个量就是交叉熵损失。语言建模里还常看困惑度（perplexity）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>PPL = exp(L)
+</span></span></code></pre></div><p>它可以粗略理解为“模型平均在多少个候选之间犹豫”。困惑度越低越好，但只能在分词方式、测试集和计算口径一致时比较，不能拿不同分词器下的数字直接说谁更强。</p>
+<p>拿开头那句话来做一个纯示范。假设某个模型在看到“小猫坐在垫子上，因为”之后，对下一个 token 给出了这样的分布：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>它   0.52
+</span></span><span style="display:flex;"><span>垫子 0.18
+</span></span><span style="display:flex;"><span>小猫 0.12
+</span></span><span style="display:flex;"><span>这   0.08
+</span></span><span style="display:flex;"><span>其他 0.10
+</span></span></code></pre></div><p>真实标签是“它”。只算这一步的损失：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>loss = -log(0.52) ≈ 0.654
+</span></span><span style="display:flex;"><span>PPL  = exp(0.654) ≈ 1.92
+</span></span></code></pre></div><p>如果真实标签是“垫子”，损失会变成 <code>-log(0.18) ≈ 1.715</code>，困惑度约 5.56。这些数字是假设的，不是某个模型的实测值，用来说明一件事：语言模型学到的不是一条固定的指代规则，而是一个几乎处处有定义的分布。所有复杂度，都藏在“怎样表示前文、怎样训练参数、怎样把分布调成有用的行为”里面。</p>
+<h2 id="2-统计语言模型数数能走多远">2. 统计语言模型：数数能走多远</h2>
+<p>统计语言模型的历史比神经网络早得多。1948 年，Shannon 在<a href="https://doi.org/10.1002/j.1538-7305.1948.tb01338.x">《通信的数学理论》</a>里把信息量和熵引入通信；1951 年，他又在<a href="https://doi.org/10.1002/j.1538-7305.1951.tb01366.x">《印刷英语的预测与熵》</a>里用越来越长的上下文让人猜下一个字母，借 n 元近似估计英语的熵。把语言当成可预测的符号序列，这是后来所有统计语言模型的起点。</p>
+<p>在神经网络流行之前，最常见的是 n 元语法模型。它做一个很强的假设：下一个词只依赖前面有限的 n-1 个词。三元语法（trigram）的条件概率可以直接从语料计数：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>P(x_t | x_{t-2}, x_{t-1}) = C(x_{t-2}, x_{t-1}, x_t) / C(x_{t-2}, x_{t-1})
+</span></span></code></pre></div><p>其中 <code>C(·)</code> 是某段 token 在语料中出现的次数。为了处理训练时没见过的组合，还要做平滑。最简单的加一平滑是：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>P_add1(x_t | x_{t-2}, x_{t-1}) =
+</span></span><span style="display:flex;"><span>  (C(x_{t-2}, x_{t-1}, x_t) + 1) / (C(x_{t-2}, x_{t-1}) + V)
+</span></span></code></pre></div><p><code>V</code> 是词表大小。实际系统会用更讲究的插值、回退或 Kneser-Ney 平滑，因为加一平滑会把太多概率质量分给不可能出现的组合。</p>
+<p>三元语法的优点是便宜、可解释、训练只需要数数。在语音识别、输入法、拼写纠错这类任务里，它曾经非常实用，今天在资源极少的场景也还能见到。但放回开头那句话，它有一个很难绕过的限制：“垫子”和“它”之间隔着“上”“，”“因为”几个 token，已经落在三元窗口之外。模型在预测“它”时，条件里很可能只剩下“因为”附近的一两个 token，自然没有材料判断“它”指向谁。</p>
+<p>更麻烦的是数据稀疏。如果词表有 5 万个 token，三元组合的理论空间是 <code>50,000^3 = 1.25 × 10^14</code> 种。即使语料很大，绝大多数组合仍然一次都没出现。n 越大，看得越远，稀疏问题越严重；n 越小，见得越多，上下文又越短。加机器、加语料能缓解，却改不了计数模型对固定窗口和稀疏组合的依赖。</p>
+<p>而且，计数模型把“小猫”和“猫咪”当成两个互不相干的符号。它知道两个词在语料里都常跟在“坐在”后面，却不会因为它们在大量相似位置出现，就承认二者在语义上接近。要跨过这一步，需要把词从离散符号变成稠密向量。</p>
+<h2 id="3-神经词向量让相似的词靠在一起">3. 神经词向量：让相似的词靠在一起</h2>
+<p>分布式表示的想法是：用一个低维实数向量表示词，让“出现在相似上下文里的词，向量也相似”。1990 年代到 2000 年代初，研究者尝试用神经网络同时学词表示和语言模型。2003 年 <a href="https://jmlr.org/papers/v3/bengio03a.html">Bengio 等人的神经概率语言模型</a>是一个代表：每个词先查表得到一个向量，前几个词的向量拼起来，送进隐藏层，再预测下一个词。和 n 元语法相比，它不再要求“小猫坐在”和“猫咪坐在”各自独立计数，因为两个词共享同一套向量空间。</p>
+<p>真正让词向量出圈的，是 <a href="https://arxiv.org/abs/1301.3781">Mikolov 等人, 2013</a> 的 word2vec。以 skip-gram 为例，给定中心词 <code>w_c</code>，让它预测周围窗口里的词 <code>w_o</code>。如果暂时忽略负采样，条件概率就是整个词表上的 softmax：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>P(w_o | w_c) = exp(v_{w_o} · v_{w_c}) / Σ_{w=1}^{V} exp(v_w · v_{w_c})
+</span></span></code></pre></div><p>训练目标是让真实上下文词的概率尽量高：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>max (1/T) Σ_t Σ_{j∈[-m,m], j≠0} log P(w_{t+j} | w_t)
+</span></span></code></pre></div><p>原始 softmax 要遍历整个词表，计算很贵。<a href="https://arxiv.org/abs/1310.4546">word2vec 的常用做法</a>是负采样：把“预测真实上下文词”当作正例，再从噪声分布里抽几个词当负例，转成二分类的 logistic 损失。这样每一步只更新少量负样本，训练能扩展到很大的语料。CBOW 则反过来，用上下文词预测中心词。</p>
+<p>这样学出的空间有一些让人印象深刻的几何性质。比如用余弦相似度衡量两个词：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>cos(a, b) = (a · b) / (||a|| ||b||)
+</span></span></code></pre></div><p>“猫”和“小猫”的余弦相似度往往高于“猫”和“桌子”；“垫子”和“毯子”也会靠近。词向量还常被拿来做类比：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>v(国王) - v(男人) + v(女人) ≈ v(女王)
+</span></span></code></pre></div><p>这个例子说明向量空间能编码某些方向性的语义关系，但它不是稳定定律。类比结果会受语料、窗口大小、负采样和词频影响，也不能被当成模型“理解”了性别或王权。</p>
+<p>word2vec 解决的是“把词放得近”，没有解决“同一个词在不同句子里意思不同”。静态词向量对每个词只给一个向量，“苹果”在“吃苹果”和“苹果发布手机”里是同一个点；“它”更是只有一个向量，不可能根据前文变成“垫子”或“小猫”。于是下一步很自然：让表示随上下文变化，这需要一个能读序列的模型。</p>
+<h2 id="4-循环网络与-lstm把历史压进一个向量">4. 循环网络与 LSTM：把历史压进一个向量</h2>
+<p>能不能不再手工设一个固定窗口，让模型自己维护“读到此刻为止”的状态？循环神经网络（RNN）给出的办法是加一个隐状态 <code>h_t</code>，每读一个 token 就更新一次：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>h_t = tanh(W_x x_t + W_h h_{t-1} + b_h)
+</span></span><span style="display:flex;"><span>y_t = softmax(W_o h_t + b_o)
+</span></span></code></pre></div><p><code>x_t</code> 是当前 token 的向量，<code>h_{t-1}</code> 是上一步的隐状态。把同一组权重沿时间展开，RNN 就变成了一个很深、每层共享参数的网络。Bengio 等人在 1994 年分析过这种结构的长期依赖问题：训练时误差要沿时间反向传播，梯度里会出现一串雅可比矩阵的乘积：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>∂h_t / ∂h_k = J_t J_{t-1} ... J_{k+1},  J_i = diag(1 - h_i ⊙ h_i) W_h
+</span></span></code></pre></div><p>这里的乘积从最近的 <code>J_t</code> 乘到 <code>J_{k+1}</code>。单步 <code>J_i</code> 的范数大于 1 并不保证爆炸，小于 1 也不单独保证消失；长期行为取决于整段乘积的范数，以及各步矩阵的方向会不会互相抵消。长期一致压缩时，梯度会指数衰减；长期扩张且没有抵消时，才可能指数爆炸。实际训练中，爆炸可以用裁剪压住，消失却难办得多。结果就是：RNN 理论上能记住很久以前的信息，训练起来却更容易记住最近几个 token。相关分析见 <a href="https://doi.org/10.1109/72.279181">Bengio 等人 1994 年的工作</a>和 <a href="https://arxiv.org/abs/1211.5063">Pascanu 等人 2013 年的梯度分析</a>。</p>
+<p>LSTM 是为了让“记忆”有一条更直的通路。它额外维护一个细胞状态 <code>c_t</code>。1997 年的原版只有输入门和输出门；下面的方程是现代常见版本，多出来的遗忘门 <code>f_t</code> 由 <a href="https://doi.org/10.1162/089976600300015015">Gers 等人, 2000</a> 加入，用来让细胞状态可以主动清空：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>i_t = σ(W_i [h_{t-1}; x_t] + b_i)      # 输入门
+</span></span><span style="display:flex;"><span>f_t = σ(W_f [h_{t-1}; x_t] + b_f)      # 遗忘门
+</span></span><span style="display:flex;"><span>o_t = σ(W_o [h_{t-1}; x_t] + b_o)      # 输出门
+</span></span><span style="display:flex;"><span>g_t = tanh(W_g [h_{t-1}; x_t] + b_g)   # 候选内容
+</span></span><span style="display:flex;"><span>c_t = f_t ⊙ c_{t-1} + i_t ⊙ g_t
+</span></span><span style="display:flex;"><span>h_t = o_t ⊙ tanh(c_t)
+</span></span></code></pre></div><p>关键在 <code>c_t = f_t ⊙ c_{t-1} + i_t ⊙ g_t</code>。当遗忘门接近 1 时，细胞状态近似恒等传递，梯度不必每步都经过 <code>tanh</code> 的压缩。门不是硬开关，而是 0 到 1 之间的连续值，靠数据学出来。这套结构由 <a href="https://doi.org/10.1162/neco.1997.9.8.1735">Hochreiter 和 Schmidhuber 在 1997 年提出</a>，后来 <a href="https://arxiv.org/abs/1406.1078">Cho 等人的 GRU</a>用更新门和重置门两套门控，参数更少，效果常常接近。</p>
+<p>放回“小猫坐在垫子上，因为它怕冷”，RNN 读到“小猫”时可以把它编进隐状态，再经过“坐”“在”“垫子”“上”“，”“因为”一路上传。只要遗忘门没有把这块信息压低，预测“它”之后的词时就有机会用上。相比三元语法，这是很大的进步：上下文长度不再由窗口大小硬性决定。</p>
+<p>但隐状态只有固定维度。无论前文是十个 token 还是一千个 token，模型都得把所有信息挤进同一个向量。<code>h_t</code> 同时要记主语、宾语、指代关系、语气和位置，容量不够时就得丢东西。训练也慢：<code>h_t</code> 必须等 <code>h_{t-1}</code> 算完，序列再长也不能在时间维上并行。GPU 擅长同时做大量矩阵乘法，却被这种串行依赖卡住。</p>
+<p><a href="/img/llm-history/context.svg"><img src="/img/llm-history/context.svg" alt="图 2：三元语法与 RNN 处理句子的方式对比"></a></p>
+<p><em>图 2：三元语法只看前两个词，RNN 则用隐状态把历史压缩后往前传。压缩带来更长的上下文，也带来了固定容量的瓶颈。</em></p>
+<h2 id="5-seq2seq-与注意力从压缩整句到按需查看">5. seq2seq 与注意力：从压缩整句到按需查看</h2>
+<p>RNN 不只可以做语言模型，也可以做“输入一段，输出另一段”的任务，比如翻译。2014 年，<a href="https://arxiv.org/abs/1409.3215">Sutskever 等人</a>把编码器—解码器结构用于机器翻译：编码器读完整句，把最后那个隐状态交给解码器；解码器从这个向量出发，逐个生成目标词。这个结构通常称为 seq2seq。</p>
+<p>问题还是那个固定向量。输入的源句无论 5 个词还是 50 个词，都被压成一个 <code>h_T</code>；解码器生成每个词时，只能从这一个向量里找信息。训练时还能用真实的前一个词做输入（teacher forcing），推理时只能用模型自己上一步的输出，一旦开局偏了，后面更容易沿着错误续写。</p>
+<p>Bahdanau 等人在 2014 年提出注意力机制，让解码器每一步都回去看编码器的全部状态，而不是只看最后一个。设编码器状态为 <code>h_j</code>，解码器上一步状态为 <code>s_{i-1}</code>，第 <code>i</code> 步对位置 <code>j</code> 的打分、归一化和上下文向量分别是：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>e_{ij} = a(s_{i-1}, h_j)
+</span></span><span style="display:flex;"><span>α_{ij} = exp(e_{ij}) / Σ_k exp(e_{ik})
+</span></span><span style="display:flex;"><span>c_i    = Σ_j α_{ij} h_j
+</span></span></code></pre></div><p><code>a</code> 可以是一个小神经网络（加性注意力），也可以是点积形式。<code>α_{ij}</code> 加起来等于 1，表示这一步把多少注意力分给各个输入位置。生成时再把 <code>c_i</code> 和解码器状态、上一步输出一起送进网络。原始论文见 <a href="https://arxiv.org/abs/1409.0473">Bahdanau、Cho 和 Bengio, 2014</a>，点积形式的流行版本见 <a href="https://arxiv.org/abs/1508.04025">Luong 等人, 2015</a>。</p>
+<p>拿“它”这一步做个算术示范。假设解码器对编码器三个位置“小猫”“垫子”“上”的打分分别是 3.0、1.0、0.5：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>exp(3.0) = 20.086
+</span></span><span style="display:flex;"><span>exp(1.0) = 2.718
+</span></span><span style="display:flex;"><span>exp(0.5) = 1.649
+</span></span><span style="display:flex;"><span>总和      = 24.453
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>α(小猫) = 20.086 / 24.453 ≈ 0.821
+</span></span><span style="display:flex;"><span>α(垫子) = 2.718 / 24.453 ≈ 0.111
+</span></span><span style="display:flex;"><span>α(上)   = 1.649 / 24.453 ≈ 0.067
+</span></span></code></pre></div><p>上下文向量约有 82% 来自“小猫”，和“怕冷”这句里“它”更可能指猫的读法一致。从结构上说，这比“整句只压成一个向量”多了一条按需取用的通道，长句翻译的质量因此明显改善。需要克制的一点是：注意力权重高，不等于模型真的给出了因果解释。它只是一次加权，多个头、多层叠起来以后，权重可以被不同因素影响；后来也有工作质疑把注意力图直接当作解释的做法（<a href="https://arxiv.org/abs/1902.10186">Jain 和 Wallace, 2019</a>）。把它理解成“信息路由”比“模型证明了什么”更稳妥。</p>
+<p>注意力让 RNN 不必把整句硬塞进一个点，但编码器和解码器仍然是循环结构，仍然不能沿时间并行。要真正放开并行，需要换掉循环本身。</p>
+<h2 id="6-transformer一次看全句靠矩阵完成路由">6. Transformer：一次看全句，靠矩阵完成路由</h2>
+<p>2017 年的 <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a> 给出了 Transformer。它保留了注意力的思想，去掉了循环：每个位置直接和序列里允许看见的所有位置计算相关性，再把这些位置的内容加权求和。这套计算可以写成矩阵乘法，训练时能够同时算所有位置。</p>
+<h3 id="61-自注意力与因果遮罩">6.1 自注意力与因果遮罩</h3>
+<p>把输入序列写成矩阵 <code>X</code>（形状 <code>T × d_model</code>，<code>T</code> 是长度），分别乘三个可学习矩阵，得到查询、键、值：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Q = X W_Q,  K = X W_K,  V = X W_V
+</span></span><span style="display:flex;"><span>Attention(Q, K, V) = softmax(Q K^T / sqrt(d_k)) V
+</span></span></code></pre></div><p>可以把 <code>Q</code> 想成“这个位置在找什么”，<code>K</code> 想成“每个位置能被什么条件匹配”，<code>V</code> 是想把什么内容传给其他位置。这只是帮助理解的比喻，不是模型内部真的存在三个语义分明的仓库。<code>d_k</code> 是每个头的维度；除以 <code>sqrt(d_k)</code> 是为了控制点积的方差，避免维度变大时 softmax 进入饱和区、梯度变得很小。</p>
+<p>自注意力本来允许每个位置看见所有位置。做生成式语言模型时，这会让训练作弊：预测第 <code>t</code> 个 token 时直接看到第 <code>t+1</code> 个。于是加一个因果遮罩，把“当前位置之后”的打分改成负无穷：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>score(i, j) = q_i · k_j / sqrt(d_k)   如果 j &lt;= i
+</span></span><span style="display:flex;"><span>score(i, j) = -∞                      如果 j &gt; i
+</span></span></code></pre></div><p>经过 softmax 后，<code>j &gt; i</code> 的权重为 0。每个位置只能看见自己和左边，训练时所有位置又能并行计算，这是 Transformer 相比 RNN 最关键的一点。下面是一个三个 token 的玩具算例：序列为“小猫 / 它 / 怕冷”，为方便手算取 <code>d_k = 2</code>，假设：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>Q = [[1,0], [1,1], [1,1]]
+</span></span><span style="display:flex;"><span>K = [[1,0], [0,1], [1,0]]
+</span></span><span style="display:flex;"><span>V = [[1,0], [0,1], [1,1]]
+</span></span></code></pre></div><p>先算 <code>QK^T / sqrt(2)</code>，再加因果遮罩：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>          键:小猫   键:它    键:怕冷
+</span></span><span style="display:flex;"><span>查询:小猫   0.707    -∞      -∞
+</span></span><span style="display:flex;"><span>查询:它     0.707    0.707   -∞
+</span></span><span style="display:flex;"><span>查询:怕冷   0.707    0.707   0.707
+</span></span></code></pre></div><p>按行做 softmax：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>          小猫    它      怕冷
+</span></span><span style="display:flex;"><span>查询:小猫  1       0       0
+</span></span><span style="display:flex;"><span>查询:它    1/2     1/2     0
+</span></span><span style="display:flex;"><span>查询:怕冷  1/3     1/3     1/3
+</span></span></code></pre></div><p>再乘 <code>V</code>，每个位置得到新的 2 维向量：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>小猫 → 1   × [1,0] = [1, 0]
+</span></span><span style="display:flex;"><span>它   → 1/2 × [1,0] + 1/2 × [0,1] = [1/2, 1/2]
+</span></span><span style="display:flex;"><span>怕冷 → ( [1,0] + [0,1] + [1,1] ) / 3 = [2/3, 2/3]
+</span></span></code></pre></div><p>这个算例只演示形状、遮罩和加权，不表示一个训练好的头会真的让“它”以 50% 的权重看“小猫”。真实模型每个头通常有 64 或 128 维，一个模型有几十层、几十个头，<code>Q</code> 和 <code>K</code> 都是学出来的。不同头可能关注相邻 token、句法上的依存、重复出现的名字或标点，但这是观察到的倾向，不是预先写好的规则。</p>
+<p><a href="/img/llm-history/attention.svg"><img src="/img/llm-history/attention.svg" alt="图 3：因果注意力遮罩矩阵示意"></a></p>
+<p><em>图 3：下三角表示允许看见的位置，上三角被遮掉。训练时所有行一次算出，推理时只能使用当前及之前的位置。</em></p>
+<p>一个位置只用一个头不够，所以 Transformer 用多头注意力。把 <code>d_model</code> 切成 <code>h</code> 份，每个头在自己的子空间里算一次注意力，再拼起来做一次线性变换：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>head_i = Attention(X W_Q^i, X W_K^i, X W_V^i)
+</span></span><span style="display:flex;"><span>MultiHead(X) = Concat(head_1, ..., head_h) W_O
+</span></span></code></pre></div><p>这样同一层可以同时保留几种关系：有的头跟上一个 token，有的头找句子里匹配的括号或指代对象。代价是完整注意力的计算量随序列长度平方增长，朴素实现存下的 <code>T × T</code> 分数矩阵在长上下文里很快变得昂贵。</p>
+<p>自注意力对顺序本身不敏感：把输入打乱，只要遮罩结构不变，输出集合也会跟着重排。为了让模型知道谁前谁后，原始论文在词向量上加正弦位置编码：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>PE(pos, 2i)   = sin(pos / 10000^(2i/d_model))
+</span></span><span style="display:flex;"><span>PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))
+</span></span></code></pre></div><p>正弦位置编码不参与梯度训练，却给每个位置一个可区分的模式。后来模型也使用可学习的位置向量、相对位置偏置，或者旋转位置编码 RoPE（<a href="https://arxiv.org/abs/2104.09864">Su 等人, 2021</a>）。这些方案处理长文本外推的能力不同，但目的都一样：让模型区分“猫追狗”和“狗追猫”。</p>
+<h3 id="62-一个现代解码器块">6.2 一个现代解码器块</h3>
+<p>原始 Transformer 采用“子层之后再做归一化”的 post-norm：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>x = Norm(x + Sublayer(x))
+</span></span></code></pre></div><p>后来更深的模型普遍把归一化放到子层之前，成为 pre-norm：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>x = x + Attention(Norm(x))
+</span></span><span style="display:flex;"><span>x = x + FFN(Norm(x))
+</span></span></code></pre></div><p>每条子路外面有一条残差连接，信息可以沿恒等路径往后走；归一化放在进入子层之前，深堆叠时更稳定。最后通常还要再加一次归一化，再接输出层。前馈网络（FFN）对每个位置独立做两层变换，中间维度通常是 <code>d_model</code> 的几倍：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>FFN(x) = max(0, x W_1 + b_1) W_2 + b_2
+</span></span></code></pre></div><p>现代模型常用 SwiGLU 一类门控形式，例如 <code>FFN(x) = (SiLU(x W_g) ⊙ x W_1) W_2</code>，效果和参数量会随实现不同而变化。不少实现还把 LayerNorm 换成 RMSNorm，省掉均值中心化。图 4 是一个现代 pre-norm 解码器块的示意。</p>
+<p><a href="/img/llm-history/block.svg"><img src="/img/llm-history/block.svg" alt="图 4：现代 pre-norm 解码器块结构示意"></a></p>
+<p><em>图 4：注意力与前馈网络各自包在残差连接里，归一化放在子层之前。一个解码器由多个这样的块堆叠而成，最后接归一化和词表投影。</em></p>
+<h3 id="63-完整训练过程">6.3 完整训练过程</h3>
+<p>把一句训练文本变成模型输入，要经过下面几步。拿开头那句话，输入是前 <code>T</code> 个 token，标签是每个位置的后一项：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>输入: 小猫 坐 在 垫子 上 ， 因为 它 怕冷
+</span></span><span style="display:flex;"><span>标签: 坐 在 垫子 上 ， 因为 它 怕冷 。
+</span></span></code></pre></div><p>形式化地说，取长度为 <code>T+1</code> 的 token 片段 <code>x_1 ... x_{T+1}</code>，输入是前 <code>T</code> 个 <code>x_1 ... x_T</code>，位置 <code>t</code> 的标签是 <code>x_{t+1}</code>，也就是标签序列 <code>x_2 ... x_{T+1}</code>；如果片段末尾没有下一个 token，就把对应标签设成忽略位。</p>
+<ol>
+<li>用分词器把文本转成 token ID。批次里长度不一时，通常会 padding 到同一长度，并给 padding 位置加 mask；如果按长度分桶或使用变长注意力，padding 并非必须。</li>
+<li>token ID 查 embedding 表得到 <code>[B, T] → [B, T, d_model]</code> 的向量，再加上位置信息。<code>B</code> 是批大小。</li>
+<li>依次通过 <code>N</code> 个解码器块。每个块里，多头注意力把 <code>[B, T, d_model]</code> 投影成 <code>[B, heads, T, d_head]</code> 的 Q、K、V，算出 <code>[B, heads, T, T]</code> 的分数，加上因果遮罩，softmax 后乘 V，拼回 <code>[B, T, d_model]</code>。在朴素实现里，会把 <code>[B, heads, T, T]</code> 的分数矩阵显式写进显存，显存和计算随 <code>T^2</code> 增长；<a href="https://arxiv.org/abs/2205.14135">FlashAttention</a> 一类分块实现可以不把整块矩阵落进显存，显存可降到线性，但完整注意力的计算量仍在 <code>T^2</code> 量级。</li>
+<li>最后的隐状态经过输出投影，得到 <code>[B, T, V]</code> 的 logits，<code>V</code> 是词表大小；softmax 给出每个位置的下一个 token 分布。</li>
+<li>对每个有效位置计算交叉熵，忽略 padding；<code>N_valid</code> 是有效位置数：</li>
+</ol>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L = -(1 / N_valid) Σ_{b,t ∈ valid} log softmax(logits[b,t])[y[b,t]]
+</span></span></code></pre></div><ol start="6">
+<li>反向传播求梯度，用 AdamW 一类优化器更新参数。大模型训练还会配合 warmup（学习率从较低值逐步升高的升温阶段，之后通常接余弦等衰减）、梯度裁剪、混合精度、权重衰减和并行切分；长跑时监控损失尖峰、梯度范数和验证集。</li>
+<li>每一步就是“前向算损失 → 反向算梯度 → 裁剪 → 更新参数 → 清空梯度”。因为因果遮罩保证了每个位置看不到未来，所有位置的损失可以在一次前向里同时计算。这一点是 Transformer 能吃下大语料、大规模并行的工程前提。</li>
+</ol>
+<p>参数量 <code>N</code> 和训练 token 总数 <code>D</code> 的规模，还可以粗略换算计算量。稠密的 Transformer 每前向一个 token 大约需要 <code>2N</code> 次浮点运算（乘法和加法分开计），训练时还要反向和更新，合计约 <code>6N</code> FLOPs/token；于是训练总计算量常写成 <code>C ≈ 6ND</code>，<code>D</code> 是训练 token 数。这个式子忽略了长序列上完整注意力的 <code>T^2</code> 计算项、embedding 和通信开销，适合估数量级，不适合拿来对账单。</p>
+<h3 id="64-完整预测过程">6.4 完整预测过程</h3>
+<p>推理时没有真实标签可喂，模型只能自己生成。</p>
+<ol>
+<li><strong>预填充（prefill）</strong>：把提示词一次性送进模型，算出最后一个位置的 logits，同时把每一层每个位置的 K、V 存进 KV 缓存。提示词内部仍然用因果遮罩，所有位置并行计算。</li>
+<li><strong>采样</strong>：把最后一个位置的 logits 变成概率。贪心解码取概率最大的 token；也可以除以温度 <code>temperature</code> 让分布更平或更尖，再用 top-k、top-p 截断长尾。温度接近 0 时趋向确定输出，温度过高会放大低概率错误。</li>
+<li><strong>追加与继续</strong>：把采到的 token 接到输入末尾，只对它做一次前向，新的 K、V 追加到缓存；之后每步只计算一个新 token。循环到生成了结束符、达到长度上限，或触发停止条件。</li>
+<li><strong>解码</strong>：把 token ID 转回文本。</li>
+</ol>
+<p>拿开头那句话当提示，生成过程就是先算“因为”后面“它”的分布，采到“它”后再算“怕冷”，如此往后；每一步只依赖当前前缀。</p>
+<p>训练和推理之间有一个结构性错位：训练时每个位置的输入来自真实语料，推理时后面位置的输入来自模型自己的采样。前面错了，错误会进入上下文，后面只能接着往下写。这就是 exposure bias 的一个来源。它也是后来对齐和强化学习要处理的问题之一：优化“每一步像训练语料”并不等于优化“整段回答对人有用”。</p>
+<h2 id="7-三条路线bertgpt-与-t5">7. 三条路线：BERT、GPT 与 T5</h2>
+<p>Transformer 出来以后，大家很快发现：同一个注意力骨架，换一下遮罩和训练目标，就会得到很不一样的能力。2018 到 2020 年间，三条路线最有代表性。</p>
+<p><strong>BERT：只做编码器，看两边。</strong> <a href="https://arxiv.org/abs/1810.04805">BERT, 2018</a> 用没有因果遮罩的编码器，每个位置都能看见左右两边。它把输入里的部分 token 盖住，让模型依据上下文还原，这叫掩码语言模型（MLM）：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L_MLM = - Σ_{i ∈ M} log P_θ(x_i | x_{-M})
+</span></span></code></pre></div><p><code>M</code> 是被选中的位置，<code>x_{-M}</code> 是其余位置。BERT 选 15% 的位置做预测，其中 80% 换成 <code>[MASK]</code>，10% 换成随机词，10% 保持原样；最后一种是为了减轻预训练和微调之间的不一致，因为微调时没有 <code>[MASK]</code>。原始 BERT 还加了“下一句是否相邻”的 NSP 目标，后来的模型有的认为它作用有限，有的把它换成了更难的句子顺序任务。</p>
+<p>对开头那句话，如果把“垫子”盖住：“小猫坐在 <code>[MASK]</code> 上，因为它怕冷”，BERT 要同时用“坐在……上”和“怕冷”来猜这个词，左右信息都能用。学出的表示是上下文相关的：“苹果”在“吃苹果”和“苹果发布手机”里会得到不同的向量。这让 BERT 很适合分类、实体识别、抽取式问答和检索编码。</p>
+<p>代价是它不擅长自然地生成一段话。MLM 的目标里人为造出了 <code>[MASK]</code>，而生成时没有这种符号；编码器看双边，也不能直接按从左到右的方式采样。用掩码补全的方式硬生成，效果和效率都不如自回归模型。它更像一个很强的“理解器”，不是一个顺手的“写作者”。</p>
+<p><strong>GPT：只做解码器，从左往右。</strong> <a href="https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf">GPT-1, 2018</a> 用带因果遮罩的解码器，目标就是标准的下一个 token 预测；<a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">GPT-2, 2019</a> 把参数和语料放大，展示了多任务零样本迁移；<a href="https://arxiv.org/abs/2005.14165">GPT-3, 2020</a> 进一步把规模推到 1750 亿参数，并系统展示了少样本提示。它没有为每个任务换头，任务描述和示例都写在提示里。</p>
+<p><strong>T5：编码器加解码器，把所有任务写成文本到文本。</strong> <a href="https://arxiv.org/abs/1910.10683">T5, 2019</a> 回到完整的编码器—解码器结构。预训练用“片段破坏”（span corruption）：把输入中的若干连续片段替换成哨兵符号，让解码器还原被删掉的内容。例如输入“小猫坐在 <code>&lt;extra_id_0&gt;</code> 上，因为它怕冷”，目标可以是“<code>&lt;extra_id_0&gt;</code> 垫子”。翻译、分类、问答都被改写成“输入字符串，输出字符串”，用同一个目标训练。</p>
+<table>
+	<thead>
+			<tr>
+					<th>模型</th>
+					<th>结构</th>
+					<th>预训练目标</th>
+					<th>看上下文的方向</th>
+					<th>典型用途</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>BERT</td>
+					<td>仅编码器</td>
+					<td>掩码语言模型，辅以 NSP</td>
+					<td>双向</td>
+					<td>理解、分类、检索、抽取</td>
+			</tr>
+			<tr>
+					<td>GPT</td>
+					<td>仅解码器</td>
+					<td>因果语言模型</td>
+					<td>从左到右</td>
+					<td>生成、续写、提示学习</td>
+			</tr>
+			<tr>
+					<td>T5</td>
+					<td>编码器—解码器</td>
+					<td>片段破坏</td>
+					<td>编码器双向，解码器因果</td>
+					<td>翻译、摘要、文本到文本任务</td>
+			</tr>
+	</tbody>
+</table>
+<p>2020 年以后，通用对话和生成模型基本倒向了解码器路线。原因不神秘：生成是这个目标天然支持的能力，提示学习不需要改结构，规模扩大后任务形式可以统一进文本，工程栈也更容易复用。但“解码器赢了”只是在通用生成这个场景里成立。今天做句子向量、检索和轻量分类，编码器结构仍然常见。</p>
+<h2 id="8-gpt-3-的少样本不改权重也能学几步">8. GPT-3 的少样本：不改权重，也能“学”几步</h2>
+<p>GPT-3 最被人记住的实验之一，是把任务示例直接写在提示里，不做任何梯度更新。比如让模型判断“它”指谁，可以这样组织：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>句子：小猫坐在垫子上，因为它很暖和。
+</span></span><span style="display:flex;"><span>指代：垫子
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>句子：小猫坐在垫子上，因为它怕冷。
+</span></span><span style="display:flex;"><span>指代：小猫
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>句子：妈妈把外套披在小林身上，因为他冷。
+</span></span><span style="display:flex;"><span>指代：小林
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>句子：老师把书递给小周，因为她要复习。
+</span></span><span style="display:flex;"><span>指代：
+</span></span></code></pre></div><p>模型续写“指代：”后面的内容。前两个示例用同一个“它”、只换谓语，就让它分别指向垫子和小猫；后面还有“他/她”指人的例子。模型要做的是从这些对照中看出任务格式和判断方式，再给最后一句补上标签。这里没有更新一个参数，示例只存在于这一次的上下文里。这种能力通常叫上下文学习（in-context learning），按示例数量分为零样本、单样本和少样本。</p>
+<p>GPT-3 的配置是 1750 亿参数、96 层、隐藏维度 12288、96 个注意力头，上下文长度 2048 个 token。它不仅学“下一个词”，还从海量文本里见过大量隐式的任务格式，所以当提示把任务摆出来时，模型可以沿着相似的格式续写。后续的机制研究在小型 Transformer 里发现了“归纳头”（induction head）这类回路：先记住前面出现过的 token，再在类似模式出现时复制后面的内容。它给“上下文学习如何发生”提供了一个具体机制，但远不是全部解释。相关论文见 <a href="https://arxiv.org/abs/2209.11895">Olsson 等人, 2022</a>。</p>
+<p>少样本提示的力量和局限都很清楚。力量在于即时有、成本低、不需要标注数据；局限在于示例占上下文，顺序和措辞会影响结果，模型不能靠这几条示例可靠地学会新事实或新技能，也不保证把注意力放在你以为的例子上。GPT-3 论文自己也报告了不少仍然做得不好的数据集。上下文学习更像“临时把任务说明放进工作记忆”，不是“把新知识写进长期记忆”。</p>
+<h2 id="9-规模定律更大的模型何时更划算">9. 规模定律：更大的模型，何时更划算</h2>
+<p>GPT-3 之后，行业最关心的问题变成了：参数、数据和算力往上加，损失会如何变化？<a href="https://arxiv.org/abs/2001.08361">Kaplan 等人, 2020</a> 在大量训练曲线上拟合出幂律关系：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L(N) ∝ N^(-0.076)
+</span></span><span style="display:flex;"><span>L(D) ∝ D^(-0.095)
+</span></span><span style="display:flex;"><span>L(C_min) ∝ C_min^(-0.050)
+</span></span></code></pre></div><p>这里 <code>N</code> 是参数量，<code>D</code> 是训练 token 数，<code>C_min</code> 是给定模型规模下的最小训练计算量。这些指数来自各自固定其他因素时的拟合，不能当成可以无限外推的物理常数。幂律的意思是：在双对数坐标里，损失大致沿直线下降；要再降一点损失，所需资源会指数上升。它也意味着，新增参数和新增数据不是随便配比都好。</p>
+<p><a href="https://arxiv.org/abs/2203.15556">Chinchilla, 2022</a> 把这件事算得更细。作者训练了 400 多个模型，在固定计算预算下比较不同参数量和数据量的组合，结论是模型大小和训练 token 数应当大致同比例扩张：模型翻倍，数据也翻倍。用这个配方训练的 70B Chinchilla，在 1.4 万亿 token 上训练，和 280B、只训练了约 3000 亿 token 的 Gopher 花费相近计算量，却在很多下游任务上更好。论文给出的拟合形式是：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L(N, D) = E + A / N^0.34 + B / D^0.28
+</span></span><span style="display:flex;"><span>E = 1.69, A = 406.4, B = 410.7
+</span></span></code></pre></div><p>这只是该论文在方法三下的拟合数值，不是普适常数。它给出一个常被引用的经验法则：训练 token 数约为参数量的 20 倍。Chinchilla 的 70B 模型配 1.4T token，正好落在这个比例附近。</p>
+<p>这里有一个容易被忽略的转折：Chinchilla 优化的是“给定训练算力，怎么把损失降到最低”，不是“给定总预算，训练加推理怎么最省”。训练完之后，参数越多，推理时的显存和延迟越高。如果训练预算固定、模型只服务少量请求，推理成本几乎可以忽略，按 Chinchilla 配方把训练损失压低更划算；如果模型要服务海量请求，单 token 的推理成本会累积成主项，选更小的模型、用更多数据训练，即便训练损失不是最低，总成本也可能更低。后来很多模型选择“过度训练”：用远超 20 倍参数量的 token 训练较小模型。比如 <a href="https://arxiv.org/abs/2407.21783">Llama 3 的 8B 模型</a>用了约 15 万亿 token，远超 Chinchilla 比例。这不是无视规律，而是把推理成本纳入了目标。</p>
+<p>规模定律还有一个现实约束：高质量文本不是无限的。重复数据收益递减，清洗、去重、合成数据和课程安排都会影响缩放效果。参数、数据、计算、数据质量、部署成本，要一起看。单说“模型更大所以更强”，既忽略了配方，也忽略了账单。</p>
+<h2 id="10-对齐从会续写到会按要求回答">10. 对齐：从“会续写”到“会按要求回答”</h2>
+<p>预训练模型的目标是“给定前文，预测下一个 token”。这并不等于“收到一个请求，给出有帮助、真实、无害的回答”。你把“请解释这句话里的‘它’指谁”丢给一个纯预训练模型，它可能会把这句话当成网页里的一个段落下文，继续编出另一个问题；也可能给出一个格式漂亮但答非所问的续写。要让模型成为一个助手，需要在预训练之后加一轮训练，通常统称为对齐。</p>
+<p><strong>第一步是监督微调（SFT）。</strong> 收集人类写的“指令—回答”示例，在预训练模型上继续做下一个 token 预测，但只对回答部分计算损失：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L_SFT = - Σ_t log π_θ(y_t | x, y_&lt;t)
+</span></span></code></pre></div><p><code>x</code> 是指令，<code>y</code> 是示范回答。SFT 让模型学会对话格式、服从指令的基本姿态和回答长度，但示范数据有限，模型见到的只是“好回答”的样本，没有直接比较“两个回答哪个更好”。如果示范里存在错误、冗长或风格不一致，模型也会学进去。</p>
+<p><strong>第二步是 RLHF。</strong> 人类标注员面对同一个问题，给出两个回答，标出哪个更好。用这些成对比较训练一个奖励模型 <code>r_φ</code>，让好回答的得分高于差回答。在 Bradley-Terry 模型假设下，奖励模型的损失是：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L_RM = - E[ log σ( r_φ(x, y_w) - r_φ(x, y_l) ) ]
+</span></span></code></pre></div><p><code>y_w</code> 是胜出的回答，<code>y_l</code> 是落败的回答，<code>σ</code> 是 sigmoid。奖励模型学的是“人类偏好里什么特征更重要”，不是客观真值。它可能偏长、偏客气、偏某种表达方式，所以必须用参考策略做约束。再用强化学习优化语言模型，让它在得到高奖励的同时，不要离原来的语言分布太远：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>max E_{y ~ π_θ} [ r_φ(x, y) - β log( π_θ(y | x) / π_ref(y | x) ) ]
+</span></span></code></pre></div><p><code>π_ref</code> 是冻结的参考模型，<code>β</code> 控制 KL 惩罚的强度。具体实现常用 PPO 一类策略梯度算法，核心是裁剪后的代理目标：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>ρ_t = π_θ(y_t | x, y_&lt;t) / π_old(y_t | x, y_&lt;t)
+</span></span><span style="display:flex;"><span>L_CLIP = E[ min( ρ_t A_t, clip(ρ_t, 1-ε, 1+ε) A_t ) ]
+</span></span></code></pre></div><p><code>A_t</code> 是优势估计，通常由价值网络和广义优势估计（GAE）算出。PPO 的裁剪限制一次更新不要走太远，KL 项则把回答拉在参考模型附近。这里通常同时存在策略、价值、奖励、参考四个模型，显存和工程复杂度都不低。原始方法见 <a href="https://arxiv.org/abs/1707.06347">Schulman 等人, 2017</a>，RLHF 的系统化做法见 <a href="https://arxiv.org/abs/2203.02155">InstructGPT, 2022</a>。</p>
+<p><a href="https://arxiv.org/abs/2305.18290">DPO, 2023</a> 换了一个推导角度。带 KL 约束的最优策略可以写成：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>π*(y | x) ∝ π_ref(y | x) exp( r(x, y) / β )
+</span></span></code></pre></div><p>把奖励写成策略比值的对数，再代回 Bradley-Terry 损失，配分函数会消掉，得到只依赖策略和偏好对的损失：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>L_DPO = - E log σ(
+</span></span><span style="display:flex;"><span>  β log( π_θ(y_w | x) / π_ref(y_w | x) )
+</span></span><span style="display:flex;"><span>  - β log( π_θ(y_l | x) / π_ref(y_l | x) )
+</span></span><span style="display:flex;"><span>)
+</span></span></code></pre></div><p>DPO 不需要单独训练奖励模型，也不需要 PPO 那样在线采样和估价值函数，训练更像一个成对分类任务。代价是它吃的是离线偏好数据，数据分布和当前策略不一致时效果会受影响，对噪声标注和超参也敏感。它省掉的是 RLHF 里的奖励模型和在线循环，不是省掉偏好数据，也不是“没有取舍”。</p>
+<p><a href="/img/llm-history/align.svg"><img src="/img/llm-history/align.svg" alt="图 5：SFT、PPO 与 DPO 的数据和优化对象对比"></a></p>
+<p><em>图 5：SFT 学示范回答，PPO 用奖励模型在线优化策略，DPO 直接用成对偏好数据优化策略比值。三者可以衔接，也可以按任务选择。</em></p>
+<p>InstructGPT 在 2022 年展示了这条路线：先 SFT，再训练奖励模型，再用 PPO 优化，让 13 亿参数的 InstructGPT 在人类偏好上超过了 1750 亿参数的 GPT-3。2022 年 11 月 30 日发布的 <a href="https://openai.com/index/chatgpt/">ChatGPT</a> 把类似流程做成了大众产品，2023 年 3 月的 GPT-4 继续使用 RLHF 并加入规则奖励模型（<a href="https://arxiv.org/abs/2303.08774">技术报告</a>），但具体数据配方和训练细节披露有限。RLHF 之后还会出现新的问题：奖励模型被钻空子，模型学会迎合评分者而不是解决问题，长回答因为看起来更认真而被偏好。KL 约束、奖励模型集成、人工抽检和红队测试，都是在压这些风险。</p>
+<h2 id="11-llama-与开源许可权重放出来不等于没有条件">11. Llama 与开源许可：权重放出来，不等于没有条件</h2>
+<p>2023 年以后，开源权重模型改变了使用者能接触到什么。<a href="https://arxiv.org/abs/2302.13971">Llama 1</a>在 2023 年 2 月发布，权重主要面向研究用途；<a href="https://arxiv.org/abs/2307.09288">Llama 2</a>在 2023 年 7 月换成可商用的社区许可；2024 年 4 月的 Llama 3 和 7 月的 Llama 3.1 继续扩大规模，3.1 的最大版本有 4050 亿参数，支持 128K 上下文，并采用社区许可协议。技术报告见 <a href="https://arxiv.org/abs/2407.21783">Llama 3 论文</a>。</p>
+<p>“开源”这两个字在这里需要拆开。权重可以下载，说明你能拿到训练后的参数；但许可证可以同时规定谁能用、能用来做什么、要不要署名、衍生模型怎么命名。以 <a href="https://github.com/meta-llama/llama-models/blob/main/models/llama3_1/LICENSE">Llama 3.1 社区许可</a>为例，它允许使用、复制、修改和分发，但有几个实际约束：</p>
+<ul>
+<li>产品月活超过 7 亿时，需要另行向 Meta 申请许可。</li>
+<li>分发时要附上许可文本，并按要求展示 “Built with Llama”。</li>
+<li>用其材料或输出训练、微调出来的模型，名称要以 “Llama” 开头。</li>
+<li>使用要遵守可接受使用政策，许可证里还包含管辖法律、终止和知识产权条款。</li>
+</ul>
+<p>这些条款和 OSI 的开源定义不是一回事。OSI 在 2024 年发布的 <a href="https://opensource.org/ai/open-source-ai-definition">Open Source AI Definition 1.0</a>要求使用者能够自由地使用、研究、修改和分享系统，并对代码、参数、数据信息和使用文档提出透明性要求。按这个标准，带月活门槛、用途限制和命名要求的 Llama 社区许可，不属于 OSI 意义上的开源许可证。更准确的说法是“开放权重模型”或“社区许可模型”。</p>
+<p>另一边也有更宽松的许可：<a href="https://huggingface.co/mistralai/Mistral-7B-v0.1">Mistral 7B 模型卡</a>采用 Apache 2.0 许可；DeepSeek-R1 的<a href="https://github.com/deepseek-ai/DeepSeek-R1/blob/main/LICENSE">仓库与权重以 MIT 许可发布</a>。宽松许可降低了商用和二次分发的法律摩擦，但训练数据、数据清洗方式和部分训练代码仍可能不公开。开放权重带来的实际好处是本地部署、私有数据场景、可审查性和价格竞争；代价是许可证碎片化、训练来源不透明、滥用风险和责任归属。下载一个模型之前，先读许可证和可接受使用政策，比只看排行榜更有用。</p>
+<h2 id="12-上下文之外rag工具与多模态">12. 上下文之外：RAG、工具与多模态</h2>
+<p>预训练把知识压进参数，称为参数化记忆。它有两个天然限制：知识有截止日期，且改一个事实通常要重新训练或至少做微调。检索增强生成（RAG）把一部分记忆放到外部文档里。<a href="https://arxiv.org/abs/2005.11401">Lewis 等人, 2020</a> 的形式是：给定问题 <code>x</code>，先由检索器 <code>p_η(z|x)</code> 找出文档 <code>z</code>，再由生成器 <code>p_θ(y|x,z)</code> 写答案，并对可能检索到的文档求和或取 top-k 近似：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>p(y | x) = Σ_{z ∈ top-k} p_η(z | x) · p_θ(y | x, z)
+</span></span></code></pre></div><p>原始 RAG 可以把检索器和生成器一起训练；工程里更常见的是分开做：文档切块、向量化、用近似最近邻或 BM25 混合检索、重排，再把选中的片段拼进提示。比如问“这句话里的‘它’为什么更可能指小猫”，检索到一篇讲猫怕冷时会找垫子或缩成一团的文章，能为回答补充依据；模型仍然要读当前句子，不能把检索结果当成答案本身。</p>
+<p>RAG 的好处是知识可更新、可引用、私有数据不必进训练；代价是检索错了后面会跟着错，片段之间可能冲突，长上下文里模型未必用上中间的材料，检索和生成也各有延迟。它不改变模型权重，不保证事实正确，更不等于“把数据库接上就解决了幻觉”。</p>
+<p>工具调用则把模型从“写文本”推进到“发出动作”。<a href="https://arxiv.org/abs/2210.03629">ReAct, 2022</a> 让模型交替生成推理步骤和动作；<a href="https://arxiv.org/abs/2302.04761">Toolformer, 2023</a> 用自监督方式教模型在需要时插入 API 调用。今天的函数调用通常是一个循环：模型输出结构化的调用请求，运行时执行并返回观察结果，模型再把结果读进上下文，决定下一步。它可以查天气、跑计算、发请求，也可以查词典、调用数据库。风险也从“说错话”扩展到了“做错事”：工具参数可能被检索文本里的恶意指令诱导，错误会沿着多步循环放大，所以权限、沙箱、人工确认和审计不能省。</p>
+<p>多模态让模型不只处理文本。<a href="https://arxiv.org/abs/2103.00020">CLIP</a> 用图文对比学习把图像和文本映射到同一个向量空间；<a href="https://arxiv.org/abs/2204.14198">Flamingo</a> 在语言模型里加入交叉注意力；<a href="https://arxiv.org/abs/2304.08485">LLaVA</a> 把图像编码器输出的视觉特征投影成若干视觉 token，再和文本 token 一起送进解码器。对开头那句话，如果同时给一张图，猫趴在垫子上，图中的对应关系可以帮助模型判断“它”指谁。但图像不是免费信息，它要占 token、占算力；模型也可能看错细节，或把图里的文字当成指令。多模态补的是一条感知通道，不是自动获得可靠的世界知识。</p>
+<h2 id="13-工程现实kv-缓存与混合专家">13. 工程现实：KV 缓存与混合专家</h2>
+<p>Transformer 训练完以后，真正决定能不能上线的是推理的显存、延迟和吞吐。</p>
+<p>先看 KV 缓存。自回归生成第 <code>t</code> 个 token 时，需要前面所有 token 的 K、V。如果每一步都重算前缀，计算量会随序列长度不断累积。缓存把它们存下来，每生成一个 token 只计算新位置的 Q、K、V，再把新的 K、V 追加进去。对 <code>L</code> 层、<code>H_kv</code> 个 KV 头、每头维度 <code>d_head</code>、序列长度 <code>T</code>、每元素 <code>b</code> 字节的模型：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>KV_bytes = 2 × L × H_kv × d_head × T × b
+</span></span></code></pre></div><p>系数 2 对应 K 和 V。以 Llama 3 8B 为例：32 层、8 个 KV 头（用了分组查询注意力 GQA）、每头 128 维、FP16 每元素 2 字节，于是每个 token 的缓存是：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>2 × 32 × 8 × 128 × 2 bytes
+</span></span><span style="display:flex;"><span>= 131,072 bytes
+</span></span><span style="display:flex;"><span>= 128 KiB / token
+</span></span></code></pre></div><p>8K 上下文的单条请求约 1 GiB，只算 KV 缓存，不含模型权重和临时激活；如果并发 16 条，就是 16 GiB。序列变长、批量变大，缓存会先撞上显存墙。MHA 每个头都有独立的 K/V，GQA 让多个查询头共享一组 K/V，MQA 只保留一组，MLA 则把 K/V 压到一个低秩潜向量再还原。vLLM 的 <a href="https://arxiv.org/abs/2309.06180">PagedAttention</a> 把缓存切成块，像操作系统分页一样管理，减少碎片和重复占用。预填充阶段一次算完提示词，通常是计算瓶颈；逐 token 解码阶段要反复读权重和缓存，更多是显存带宽瓶颈。</p>
+<p>混合专家（MoE）解决的是另一个矛盾：想让总参数量大、知识容量大，又不想每个 token 都支付全部参数的计算。做法是把前馈网络拆成多个专家 <code>E_i</code>，用路由器给每个 token 打分，只激活得分最高的 <code>k</code> 个。下面是常见简化写法，具体实现可能对选中专家重新归一化，或用 sigmoid 等变体：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>g(x) = softmax(W_g x)
+</span></span><span style="display:flex;"><span>y = Σ_{i ∈ TopK(g)} g_i(x) · E_i(x)
+</span></span></code></pre></div><p>图 6 为了画清楚，只画了每个 token 选 2 个专家。真实的 DeepSeek-V3 是 256 个路由专家加 1 个共享专家，每个 token 选 8 个路由专家。总参数 671B，每个 token 激活约 37B，所以既不是“671B 全算”，也不是“一个小模型”。所有专家通常都要常驻显存或可快速访问，专家并行还会引入跨卡通信；如果路由总把 token 送给少数专家，负载会失衡。<a href="https://arxiv.org/abs/2101.03961">Switch Transformer</a> 用辅助负载均衡损失，DeepSeek-V3 改用不靠辅助损失偏置的负载均衡策略。MoE 换来了单 token 计算效率，却把系统复杂度推到了显存、通信和路由稳定性上。</p>
+<p><a href="/img/llm-history/moe.svg"><img src="/img/llm-history/moe.svg" alt="图 6：混合专家路由示意（每个 token 选 2 个专家）"></a></p>
+<p><em>图 6：为便于画图，图中每个 token 只选 2 个专家；DeepSeek-V3 实际每个 token 选 8 个路由专家，另加 1 个共享专家。</em></p>
+<h2 id="14-deepseek-v3r1-与推理时计算">14. DeepSeek-V3、R1 与推理时计算</h2>
+<p>2024 年底到 2025 年初，DeepSeek 的两篇技术报告把“高效训练”和“用强化学习训推理”摆到了台面上。</p>
+<p><a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3, 2024</a> 是一个 671B 总参数、37B 激活参数的 MoE 模型，61 层，隐藏维度 7168，256 个路由专家加 1 个共享专家，每个 token 选 8 个路由专家。它用多头潜在注意力（MLA）压缩 KV 缓存，用 FP8 混合精度训练，加入多 token 预测（MTP）作为辅助训练目标，并采用不依赖辅助损失的负载均衡。论文报告预训练用了 14.8 万亿 token，完整训练花费 2.788M H800 GPU 小时；按论文假设的 2 美元/GPU 小时计算，约 557.6 万美元。这个数字是论文口径的训练成本，不包括前期研究、数据构建、实验和集群以外的开支，不能当成从零复现的总账单。</p>
+<p><a href="https://arxiv.org/abs/2501.12948">DeepSeek-R1, 2025</a> 更关注推理能力的来源。R1-Zero 从 V3-Base 出发，不做监督微调，直接用强化学习训练，奖励主要来自可验证的规则：数学题答案是否正确，代码是否通过测试，输出格式是否合规。论文报告 R1-Zero 在 AIME 2024 上的 pass@1 从 15.6% 升到 71.0%，多数投票可到 86.7%；同时出现了更长的推理链、检查和反思。这条“纯 RL”路线证明了一件事：至少在答案可验证的任务上，推理行为可以部分由奖励信号塑造出来，不必每一步都靠人写推理过程。</p>
+<p>纯 RL 的 R1-Zero 也有明显问题：可读性差、语言混杂。R1 的完整流程因此更像工程折中：先用少量冷启动数据做 SFT，再进行推理 RL，用拒绝采样筛选高质量推理轨迹补充 SFT 数据，再做一轮 RL，并加入面向通用场景的偏好奖励。论文报告 R1 在 AIME 2024 上达到 79.8% pass@1，MATH-500 达到 97.3%。这些数字是特定评测和设置下的结果，不能外推成“所有推理问题都解决了”。此外，R1 还把推理能力蒸馏到 Qwen2.5 和 Llama 3 系列的小模型上，说明较大模型学到的一部分推理行为可以迁移。</p>
+<p>训练 R1 用到的核心算法之一是 GRPO（Group Relative Policy Optimization），由 <a href="https://arxiv.org/abs/2402.03300">DeepSeekMath, 2024</a> 提出。PPO 需要一个价值网络来估计基线，GRPO 则对同一个问题采样一组回答，用组内相对得分当优势：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>A_i = (r_i - mean(r_1, ..., r_G)) / std(r_1, ..., r_G)
+</span></span></code></pre></div><p><code>r_i</code> 是第 <code>i</code> 个回答的奖励，<code>G</code> 是组大小。优化目标保留 PPO 式的裁剪，同时减去对参考策略的 KL：</p>
+<div class="highlight"><pre tabindex="0" style="color:#f8f8f2;background-color:#272822;-moz-tab-size:4;-o-tab-size:4;tab-size:4;-webkit-text-size-adjust:none;"><code class="language-text" data-lang="text"><span style="display:flex;"><span>ρ_{i,t} = π_θ(o_{i,t} | q, o_{i,&lt;t}) / π_old(o_{i,t} | q, o_{i,&lt;t})
+</span></span><span style="display:flex;"><span>
+</span></span><span style="display:flex;"><span>J_GRPO(θ) ≈ E[ (1/G) Σ_i (1/|o_i|) Σ_t
+</span></span><span style="display:flex;"><span>  ( min(ρ_{i,t} A_i, clip(ρ_{i,t}, 1-ε, 1+ε) A_i)
+</span></span><span style="display:flex;"><span>    - β D_KL(π_θ || π_ref) ) ]
+</span></span></code></pre></div><p>这里把 KL 写在目标里是省略了逐 token 估计细节的写法。关键差别是：不需要训练一个和策略同样大的价值网络，省掉一份显存；代价是每个问题要采多个回答，训练样本效率与奖励设计强相关。如果组内所有回答得分一样，优势就接近零，模型学不到差异；如果奖励本身有漏洞，模型会学会钻洞。GRPO 更适合数学、代码这类能用规则判对错的任务；开放写作、主观问答仍然需要奖励模型或人工偏好数据。</p>
+<p>最后说说推理时计算。它指的是模型在训练结束后，推理阶段额外花多少 token、采多少次样、搜索多少步。最直接的做法是链式思维提示（<a href="https://arxiv.org/abs/2201.11903">Wei 等人, 2022</a>），让模型先写中间步骤再给答案；再进一步是自洽性采样（<a href="https://arxiv.org/abs/2203.11171">Wang 等人, 2022</a>），采多条推理链后对答案投票；或者训练一个验证器，对多个候选打分做 best-of-N。对数学题，多花推理 token 往往能换到更高的正确率，但成本和延迟也同比上升。</p>
+<p>OpenAI 在 2024 年 9 月公布的 o1 展示了另一条路线：用强化学习训练模型生成长推理链，再在推理时花更多思考 token。o1 的技术细节披露有限，<a href="https://openai.com/index/learning-to-reason-with-llms/">官方介绍</a>可以作为时间参照。R1 在 2025 年 1 月给出了一个更开放的实现路径。更一般的实验来自 <a href="https://arxiv.org/abs/2408.03314">Snell 等人, 2024</a>：在某些算力预算和任务难度下，把推理预算花在搜索、采样和验证上，可以比单纯把模型参数做大更有效；但“怎么花”依赖任务，简单的多数投票在容易题上浪费，在需要外部验证的题上又缺少可靠裁判。</p>
+<p>训练时计算和推理时计算不是替代关系。R1 用 RL 教模型“愿意写长推理、会检查和回退”；推理时再决定给它多少 token、采多少候选。两者都要花钱，前者花在训练集群，后者花在每一次请求。推理链变长也会带来新问题：延迟增加、成本上升，模型可能在不必要的简单题上绕圈子，而写得像推理的文字不一定是真实计算过程。可验证奖励能缓解一部分问题，但也只覆盖一部分任务。</p>
+<h2 id="15-20252026能装下不等于找得准">15. 2025—2026：能装下，不等于找得准</h2>
+<p>设想一份 300 页的年报、三份行业报告和一份电话会纪要摆在面前，问题是“毛利率为什么下降”，还要每条结论给出处。模型得把这些材料放进上下文，再到多处核对：财务附注的成本拆分、管理层讨论的口径变化、风险因素里的前瞻表述、电话会里的补充解释。少一处，答案就可能只对一半。</p>
+<p>2025 年的 Qwen3 把“想多久”做成可调项。它把 thinking mode 和 non-thinking mode 放进同一个模型，并引入 <a href="https://arxiv.org/abs/2505.09388">thinking budget</a>，让调用者按任务难度分配推理时的计算，在延迟和效果之间取舍。对上面那个问题，预算充足时，模型可以先列检索计划、逐条核对，再给结论；预算收紧时，它更可能直接给概括。思考 token 不只是装饰，它决定模型有没有机会走完多步证据链。</p>
+<p>同年 12 月，<a href="https://arxiv.org/abs/2512.02556">DeepSeek-V3.2</a> 把稀疏注意力带进长上下文。它用 DeepSeek Sparse Attention：轻量的 lightning indexer 给每个查询与历史 token 打分，再只让分数最高的 top-k 个键值参与注意力，从支持 128K 的 V3.1-Terminus 继续训练而来。这样不必让每个 token 对全部历史做稠密注意力，长上下文的成本降了下来；代价是多了一层“选谁来看”的机制，选漏了，窗口再大也可能漏掉关键脚注。</p>
+<p>2026 年 4 月 24 日，DeepSeek 发布 V4 Preview。按<a href="https://api-docs.deepseek.com/news/news260424">官方发布页</a>，V4-Pro 是 1.6T 总参数、49B 激活的 MoE，V4-Flash 是 284B 总参数、13B 激活；两者支持 1M 上下文，把 token-wise compression 与 DSA 结合，官方称 1M 已成为所有服务的默认配置。Hugging Face 同日的<a href="https://huggingface.co/blog/deepseekv4">发布解读</a>把话说得更明白：1M 上下文首先是容量，不是效果；在文中图 9 所示的 V4-Pro-Max 的 MRCR 8-needle 测试中，检索准确率在 256K 内保持 0.82 以上，到 1M 降到 0.59。装得下三百页年报，和准确找出三处能相互印证的证据，是两件事。</p>
+<p>这条线仍回到同一个问题：窗口从 128K 拉到 1M，省掉的是反复切块、搬运文档的工程；找得准则取决于检索、稀疏注意力、位置和思考预算怎么配合。长上下文模型可能把整份报告都吃进去，却漏掉中间一条关键附注；也可能每条证据都找到了，却没有交叉核对。评估长上下文，不能只问“支持多少 token”，还要看多证据定位、干扰项抵抗、跨段核对和引用是否正确。</p>
+<h2 id="16-回到那只猫">16. 回到那只猫</h2>
+<p>把两句话都截在“它”字后面。</p>
+<blockquote>
+<p>小猫坐在垫子上，因为它……</p>
+</blockquote>
+<p>这时问一个从左往右读的模型，哪一句的“它”指小猫，哪一句指垫子，问题本身就有毛病。两段输入一模一样。关掉随机扰动，同一个模型在“它”这个位置算出的隐状态也一模一样。无论有多少层、多少个注意力头，它都还没读到能区分两句的话。</p>
+<p>把“怕冷”和“很暖和”分别补回去，再把问题放到句末，情况就变了。现在，生成答案的位置既能看到两个名词，又能看到后面的形容词。模型有机会根据“谁会怕冷”“什么东西能让猫愿意坐在上面”来判断。即便如此，第二句依然有歧义。要是上一句说的是“小猫刚在太阳底下晒了半天”，你也许会改主意。</p>
+<p>所以，想检验模型到底用了哪条线索，可以做个小实验。固定问题和选项，只换掉“怕冷”这两个字，记下它的选择。再把“小猫”和“垫子”在选项里的顺序调换，看看答案跟着语义走，还是跟着第一个选项走。有条件读出概率的话，比较两次给同一选项的概率，比只看它写了多长的解释更有意思。</p>
+<p><em>资料截至 2026 年 4 月 24 日。</em></p>
+
+  </div>
+
+  <footer class="article-foot">
+    <a class="pager" href="/llm/01-%E5%B9%BF%E5%91%8A%E7%AE%97%E6%B3%95%E4%B8%8E%E5%A4%A7%E6%A8%A1%E5%9E%8B/">← 上一篇：01 · 广告算法与大模型：应用地图与落地路径</a>
+    <a class="pager right" href="/llm/01-%E6%8E%A8%E7%90%86%E4%B8%8E%E9%83%A8%E7%BD%B2/">下一篇：01 · 推理与部署（工程篇） →</a>
+  </footer>
+</article>
+
+  </main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+
+</body>
+</html>

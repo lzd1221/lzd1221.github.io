@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">现代 Pre-Norm 解码器块：归一化前置与两条残差路径</title>
+  <desc id="desc">现代解码器块的主数据流：输入 x 先经过归一化 RMSNorm，再进入因果自注意力，输出与原始 x 相加；随后再次归一化，进入 SwiGLU 前馈网络，输出再加回残差。两条琥珀色残差路径绕开归一化和子层，直接连到加法节点。图下方给出 x ← x + Attn(RMSNorm(x)) 与 x ← x + FFN(RMSNorm(x)) 两个式子。</desc>
+  <defs>
+    <marker id="arrowInk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#12283F"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#C77912"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #12283F; }
+    .title { font-size: 46px; font-weight: 700; letter-spacing: 0.5px; }
+    .subtitle { font-size: 25px; fill: #566A7E; }
+    .series { font-size: 17px; font-weight: 700; letter-spacing: 2.2px; fill: #0E8A83; }
+    .io { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", "Noto Serif SC", serif; font-size: 38px; font-weight: 700; text-anchor: middle; }
+    .io-sub { font-size: 20px; fill: #566A7E; text-anchor: middle; }
+    .block-title { font-size: 27px; font-weight: 700; text-anchor: middle; }
+    .block-sub { font-size: 19px; fill: #566A7E; text-anchor: middle; }
+    .rail-label { font-size: 22px; font-weight: 700; fill: #9E5E0A; text-anchor: middle; }
+    .formula { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", "Noto Serif SC", serif; font-size: 26px; fill: #12283F; }
+    .band-note { font-size: 23px; fill: #233B52; }
+    .band-note-strong { font-size: 23px; font-weight: 600; fill: #233B52; }
+    .footnote { font-size: 21px; fill: #566A7E; }
+  </style>
+
+  <rect width="1200" height="720" fill="#F7F5EF"/>
+
+  <text x="64" y="80" class="title">现代 Pre-Norm 解码器块</text>
+  <text x="1136" y="78" class="series" text-anchor="end">LLM HISTORY · 04</text>
+  <text x="64" y="124" class="subtitle">先归一化，再进子层；两条残差路径把原始信号直接送到加法节点</text>
+
+  <path d="M 86 450 L 86 290 Q 86 270 106 270 L 524 270 Q 544 270 544 290 L 544 418" fill="none" stroke="#C77912" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowAmber)"/>
+  <path d="M 586 450 L 586 206 Q 586 186 606 186 L 1008 186 Q 1028 186 1028 206 L 1028 418" fill="none" stroke="#C77912" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrowAmber)"/>
+  <text x="300" y="252" class="rail-label">残差直连</text>
+  <text x="800" y="168" class="rail-label">残差直连</text>
+
+  <g stroke="#12283F" stroke-width="3.5" fill="none" marker-end="url(#arrowInk)" stroke-linecap="round">
+    <line x1="72" y1="450" x2="100" y2="450"/>
+    <line x1="262" y1="450" x2="278" y2="450"/>
+    <line x1="478" y1="450" x2="512" y2="450"/>
+    <line x1="576" y1="450" x2="592" y2="450"/>
+    <line x1="754" y1="450" x2="774" y2="450"/>
+    <line x1="974" y1="450" x2="996" y2="450"/>
+    <line x1="1058" y1="450" x2="1124" y2="450"/>
+  </g>
+  <circle cx="86" cy="450" r="5" fill="#C77912"/>
+  <circle cx="586" cy="450" r="5" fill="#C77912"/>
+
+  <text x="46" y="450" class="io" dominant-baseline="central">x</text>
+
+  <rect x="104" y="402" width="158" height="96" rx="20" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <text x="183" y="438" class="block-title">RMSNorm</text>
+  <text x="183" y="469" class="block-sub">归一化</text>
+
+  <rect x="282" y="392" width="196" height="116" rx="20" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <text x="380" y="438" class="block-title">因果自注意力</text>
+  <text x="380" y="469" class="block-sub">RoPE · 因果遮罩</text>
+
+  <circle cx="544" cy="450" r="28" fill="#FFFDF8" stroke="#C77912" stroke-width="4"/>
+  <line x1="532" y1="450" x2="556" y2="450" stroke="#C77912" stroke-width="4" stroke-linecap="round"/>
+  <line x1="544" y1="438" x2="544" y2="462" stroke="#C77912" stroke-width="4" stroke-linecap="round"/>
+
+  <rect x="596" y="402" width="158" height="96" rx="20" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <text x="675" y="438" class="block-title">RMSNorm</text>
+  <text x="675" y="469" class="block-sub">归一化</text>
+
+  <rect x="778" y="392" width="196" height="116" rx="20" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <text x="876" y="438" class="block-title">SwiGLU FFN</text>
+  <text x="876" y="469" class="block-sub">前馈网络</text>
+
+  <circle cx="1028" cy="450" r="28" fill="#FFFDF8" stroke="#C77912" stroke-width="4"/>
+  <line x1="1016" y1="450" x2="1040" y2="450" stroke="#C77912" stroke-width="4" stroke-linecap="round"/>
+  <line x1="1028" y1="438" x2="1028" y2="462" stroke="#C77912" stroke-width="4" stroke-linecap="round"/>
+
+  <text x="1142" y="461" class="io">y</text>
+  <text x="1142" y="492" class="io-sub">输出</text>
+
+  <rect x="64" y="556" width="1072" height="94" rx="18" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <text x="88" y="594" class="formula">x ← x + Attn(RMSNorm(x))</text>
+  <text x="88" y="630" class="formula">x ← x + FFN(RMSNorm(x))</text>
+
+  <line x1="660" y1="585" x2="714" y2="585" stroke="#C77912" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="726" y="593" class="band-note-strong">残差直连（恒等映射）</text>
+  <text x="660" y="630" class="band-note">Pre-Norm：归一化在子层入口</text>
+
+  <text x="64" y="684" class="footnote">常见配置：RMSNorm + RoPE + 因果注意力 + SwiGLU FFN（细节因模型而异）</text>
+</svg>

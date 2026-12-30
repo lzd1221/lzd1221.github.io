@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">因果注意力：每个 token 只看自己和过去</title>
+  <desc id="desc">一个 5 乘 5 的因果注意力遮罩矩阵：列是 Key，向右表示被关注的 token；行是 Query，向下表示正在计算的 token。行列方向箭头标明 Query 行 i 只能关注 Key 列 j 小于等于 i 的位置，对角线代表自身；j 大于 i 的上三角被遮罩为负无穷，softmax 后权重为零。右侧给出 Attention(Q,K,V)=softmax(QK^T/√d_k+M)V 及遮罩定义。</desc>
+  <defs>
+    <pattern id="maskHatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#CFC8BA" stroke-width="2.2"/>
+    </pattern>
+    <marker id="axisArrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#566A7E"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #12283F; }
+    .title { font-size: 46px; font-weight: 700; letter-spacing: 0.5px; }
+    .subtitle { font-size: 25px; fill: #566A7E; }
+    .series { font-size: 17px; font-weight: 700; letter-spacing: 2.2px; fill: #0E8A83; }
+    .axis { font-size: 24px; font-weight: 600; fill: #566A7E; }
+    .token { font-size: 25px; font-weight: 700; }
+    .panel-title { font-size: 32px; font-weight: 700; }
+    .panel-sub { font-size: 22px; fill: #566A7E; }
+    .formula { font-family: "Cambria Math", "STIX Two Math", "Times New Roman", "Noto Serif SC", serif; fill: #12283F; }
+    .def-ok { font-size: 24px; font-weight: 600; fill: #0A6964; }
+    .def-muted { font-size: 24px; font-weight: 600; fill: #566A7E; }
+    .callout { font-size: 25px; font-weight: 700; }
+    .callout-sub { font-size: 22px; fill: #566A7E; }
+    .panel-note { font-size: 24px; font-weight: 600; fill: #566A7E; }
+    .legend { font-size: 21px; fill: #233B52; dominant-baseline: central; }
+  </style>
+
+  <rect width="1200" height="720" fill="#F7F5EF"/>
+
+  <text x="64" y="80" class="title">每个 token 只看自己和过去</text>
+  <text x="1136" y="78" class="series" text-anchor="end">LLM HISTORY · 03</text>
+  <text x="64" y="124" class="subtitle">Query 行 i 只能关注 Key 列 j ≤ i；上三角被遮罩为 −∞</text>
+
+  <text x="375" y="178" class="axis" text-anchor="middle">Key 列 j（被关注）→</text>
+  <line x1="170" y1="196" x2="580" y2="196" stroke="#566A7E" stroke-width="2.5" marker-end="url(#axisArrow)"/>
+
+  <text x="210" y="222" class="token" text-anchor="middle">今天</text>
+  <text x="290" y="222" class="token" text-anchor="middle">天气</text>
+  <text x="370" y="222" class="token" text-anchor="middle">真</text>
+  <text x="450" y="222" class="token" text-anchor="middle">不</text>
+  <text x="530" y="222" class="token" text-anchor="middle">错</text>
+
+  <text x="72" y="436" class="axis" text-anchor="middle" transform="rotate(-90 72 436)">Query 行 i（正在计算）</text>
+  <line x1="100" y1="236" x2="100" y2="636" stroke="#566A7E" stroke-width="2.5" marker-end="url(#axisArrow)"/>
+
+  <text x="154" y="276" class="token" text-anchor="end" dominant-baseline="central">今天</text>
+  <text x="154" y="356" class="token" text-anchor="end" dominant-baseline="central">天气</text>
+  <text x="154" y="436" class="token" text-anchor="end" dominant-baseline="central">真</text>
+  <text x="154" y="516" class="token" text-anchor="end" dominant-baseline="central">不</text>
+  <text x="154" y="596" class="token" text-anchor="end" dominant-baseline="central">错</text>
+
+  <g>
+    <rect x="174" y="240" width="72" height="72" rx="12" fill="#FBEBD2"/>
+    <rect x="254" y="240" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="254" y="240" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+    <rect x="334" y="240" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="334" y="240" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+    <rect x="414" y="240" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="414" y="240" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+    <rect x="494" y="240" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="494" y="240" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+
+    <rect x="174" y="320" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="254" y="320" width="72" height="72" rx="12" fill="#FBEBD2"/>
+    <rect x="334" y="320" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="334" y="320" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+    <rect x="414" y="320" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="414" y="320" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+    <rect x="494" y="320" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="494" y="320" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+
+    <rect x="174" y="400" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="254" y="400" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="334" y="400" width="72" height="72" rx="12" fill="#FBEBD2"/>
+    <rect x="414" y="400" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="414" y="400" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+    <rect x="494" y="400" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="494" y="400" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+
+    <rect x="174" y="480" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="254" y="480" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="334" y="480" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="414" y="480" width="72" height="72" rx="12" fill="#FBEBD2"/>
+    <rect x="494" y="480" width="72" height="72" rx="12" fill="#E8E4DB"/><rect x="494" y="480" width="72" height="72" rx="12" fill="url(#maskHatch)"/>
+
+    <rect x="174" y="560" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="254" y="560" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="334" y="560" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="414" y="560" width="72" height="72" rx="12" fill="#D9EFEB"/>
+    <rect x="494" y="560" width="72" height="72" rx="12" fill="#FBEBD2"/>
+  </g>
+
+  <rect x="170" y="656" width="24" height="24" rx="6" fill="#D9EFEB"/>
+  <text x="204" y="668" class="legend">可见（j ≤ i）</text>
+  <rect x="352" y="656" width="24" height="24" rx="6" fill="#FBEBD2"/>
+  <text x="386" y="668" class="legend">含自身</text>
+  <rect x="474" y="656" width="24" height="24" rx="6" fill="#E8E4DB"/><rect x="474" y="656" width="24" height="24" rx="6" fill="url(#maskHatch)"/>
+  <text x="508" y="668" class="legend">遮罩（j &gt; i）</text>
+
+  <rect x="690" y="160" width="454" height="476" rx="24" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+  <text x="720" y="206" class="panel-title">遮罩 M 怎么加</text>
+  <text x="720" y="242" class="panel-sub">加到 QKᵀ 分数上，再 softmax</text>
+
+  <text x="720" y="300" class="formula" font-size="29">Attention(Q, K, V)</text>
+  <text x="720" y="342" class="formula" font-size="26">= softmax(QK<tspan dy="-9" font-size="17">T</tspan><tspan dy="9"> / √d</tspan><tspan dy="6" font-size="17">k</tspan><tspan dy="-6"> + M) V</tspan></text>
+
+  <line x1="720" y1="370" x2="1114" y2="370" stroke="#DAD3C6" stroke-width="1.5"/>
+
+  <text x="720" y="414" class="formula" font-size="26">M<tspan dy="6" font-size="17">ij</tspan><tspan dy="-6"> = 0</tspan></text>
+  <text x="860" y="414" class="def-ok">j ≤ i（可见）</text>
+  <text x="720" y="456" class="formula" font-size="26">M<tspan dy="6" font-size="17">ij</tspan><tspan dy="-6"> = −∞</tspan></text>
+  <text x="860" y="456" class="def-muted">j &gt; i（遮罩）</text>
+
+  <rect x="716" y="486" width="402" height="82" rx="16" fill="#FBEBD2" stroke="#EAC88F" stroke-width="1.2"/>
+  <text x="738" y="522" class="callout">未来分数 = −∞</text>
+  <text x="738" y="556" class="callout-sub">softmax 后权重 = 0</text>
+
+  <text x="720" y="610" class="panel-note">训练整句并行 · 推理自回归</text>
+</svg>

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">大模型发展简史：从统计语言模型到 DeepSeek-R1</title>
+  <desc id="desc">一条从 1951 年 Shannon 的 N-gram 统计语言模型雏形出发的时间轴，依次标出 2013 年词向量、2017 年 Transformer、2018 年预训练模型、2020 年规模化、2022 年对齐与对话，直至 2025 年 1 月 DeepSeek-R1 用强化学习激发推理。时间轴为示意性质，节点不等距。</desc>
+  <style>
+    text { font-family: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "WenQuanYi Micro Hei", system-ui, -apple-system, "Segoe UI", sans-serif; fill: #12283F; }
+    .title { font-size: 46px; font-weight: 700; letter-spacing: 0.5px; }
+    .subtitle { font-size: 25px; fill: #566A7E; }
+    .series { font-size: 17px; font-weight: 700; letter-spacing: 2.2px; fill: #0E8A83; }
+    .year { font-size: 36px; font-weight: 700; fill: #0A6964; text-anchor: middle; }
+    .year-final { font-size: 36px; font-weight: 700; fill: #9E5E0A; text-anchor: middle; }
+    .event { font-size: 26px; font-weight: 700; text-anchor: middle; }
+    .desc { font-size: 20px; fill: #566A7E; text-anchor: middle; }
+    .footnote { font-size: 21px; fill: #566A7E; }
+    .trail { font-size: 21px; font-weight: 600; fill: #0A6964; text-anchor: end; }
+  </style>
+
+  <rect width="1200" height="720" fill="#F7F5EF"/>
+
+  <text x="64" y="80" class="title">大模型发展简史</text>
+  <text x="1136" y="78" class="series" text-anchor="end">LLM HISTORY · 01</text>
+  <text x="64" y="124" class="subtitle">从统计语言模型到 DeepSeek-R1：关键节点与范式跃迁</text>
+
+  <line x1="64" y1="400" x2="1136" y2="400" stroke="#0E8A83" stroke-width="3" stroke-linecap="round"/>
+
+  <g stroke="#0E8A83" stroke-width="2">
+    <line x1="160" y1="318" x2="160" y2="388"/>
+    <line x1="307" y1="412" x2="307" y2="464"/>
+    <line x1="453" y1="318" x2="453" y2="388"/>
+    <line x1="600" y1="412" x2="600" y2="464"/>
+    <line x1="747" y1="318" x2="747" y2="388"/>
+    <line x1="893" y1="412" x2="893" y2="464"/>
+    <line x1="1040" y1="318" x2="1040" y2="388" stroke="#C77912"/>
+  </g>
+
+  <g>
+    <rect x="28" y="192" width="264" height="126" rx="18" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+    <text x="160" y="230" class="year">1951</text>
+    <text x="160" y="271" class="event">统计语言模型</text>
+    <text x="160" y="302" class="desc">N-gram 雏形 · 固定窗口</text>
+  </g>
+
+  <g>
+    <rect x="175" y="464" width="264" height="126" rx="18" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+    <text x="307" y="502" class="year">2013</text>
+    <text x="307" y="543" class="event">词向量</text>
+    <text x="307" y="574" class="desc">Word2Vec · 分布式表示</text>
+  </g>
+
+  <g>
+    <rect x="321" y="192" width="264" height="126" rx="18" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+    <text x="453" y="230" class="year">2017</text>
+    <text x="453" y="271" class="event">Transformer</text>
+    <text x="453" y="302" class="desc">自注意力 · 并行训练</text>
+  </g>
+
+  <g>
+    <rect x="468" y="464" width="264" height="126" rx="18" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+    <text x="600" y="502" class="year">2018</text>
+    <text x="600" y="543" class="event">预训练范式</text>
+    <text x="600" y="574" class="desc">GPT / BERT 预训练</text>
+  </g>
+
+  <g>
+    <rect x="615" y="192" width="264" height="126" rx="18" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+    <text x="747" y="230" class="year">2020</text>
+    <text x="747" y="271" class="event">规模化</text>
+    <text x="747" y="302" class="desc">GPT-3 · Scaling Laws</text>
+  </g>
+
+  <g>
+    <rect x="761" y="464" width="264" height="126" rx="18" fill="#FFFDF8" stroke="#DAD3C6" stroke-width="1.5"/>
+    <text x="893" y="502" class="year">2022</text>
+    <text x="893" y="543" class="event">对齐与对话</text>
+    <text x="893" y="574" class="desc">InstructGPT · ChatGPT</text>
+  </g>
+
+  <g>
+    <rect x="908" y="192" width="264" height="126" rx="18" fill="#FFF8EC" stroke="#C77912" stroke-width="1.8"/>
+    <text x="1040" y="230" class="year-final">2025.01</text>
+    <text x="1040" y="271" class="event">DeepSeek-R1</text>
+    <text x="1040" y="302" class="desc">强化学习激发推理</text>
+  </g>
+
+  <g>
+    <circle cx="160" cy="400" r="12" fill="#F7F5EF" stroke="#0E8A83" stroke-width="4"/>
+    <circle cx="307" cy="400" r="12" fill="#F7F5EF" stroke="#0E8A83" stroke-width="4"/>
+    <circle cx="453" cy="400" r="12" fill="#F7F5EF" stroke="#0E8A83" stroke-width="4"/>
+    <circle cx="600" cy="400" r="12" fill="#F7F5EF" stroke="#0E8A83" stroke-width="4"/>
+    <circle cx="747" cy="400" r="12" fill="#F7F5EF" stroke="#0E8A83" stroke-width="4"/>
+    <circle cx="893" cy="400" r="12" fill="#F7F5EF" stroke="#0E8A83" stroke-width="4"/>
+    <circle cx="1040" cy="400" r="22" fill="#C77912" opacity="0.18"/>
+    <circle cx="1040" cy="400" r="14" fill="#FFFDF8" stroke="#C77912" stroke-width="4"/>
+    <circle cx="1040" cy="400" r="6" fill="#C77912"/>
+  </g>
+
+  <line x1="64" y1="622" x2="1136" y2="622" stroke="#DAD3C6" stroke-width="1.5"/>
+  <text x="64" y="654" class="footnote">示意时间轴，非等距；选取代表性节点与工作。</text>
+  <text x="1136" y="654" class="trail">统计 → 预训练 → 对齐 → 推理</text>
+</svg>
