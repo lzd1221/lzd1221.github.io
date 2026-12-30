@@ -1623,14 +1623,13 @@ function createPlatforms() {
       collider.minZ = nz - 1.6;
       collider.maxZ = nz + 1.6;
     };
+    setEntityHits(p, true); // register the pick proxy before returning so RMB freeze works at any checkpoint
     return p;
   };
   platformA = make({ x: 0, zNear: -26.2, zFar: -29.4, period: 6.4, phase: 0 }, 1);
   platformB = make({ x: 0, zNear: -33.6, zFar: -36.0, period: 5.2, phase: 0.32 }, 2);
   platformA.reset();
   platformB.reset();
-  setEntityHits(platformA, true);
-  setEntityHits(platformB, true);
 }
 
 function resetPlatforms() {
@@ -2999,14 +2998,10 @@ function handleBulletEntity(e, res) {
   }
 }
 
-function findFrozenMissileForCore() {
+function pickFrozenMissileEntry() {
   if (!boss || !boss.active || flags.victory) return null;
   const list = frozen.filter((f) => f.entity && f.entity.kind === 'missile' && f.entity.alive && !f.entity.reflected);
   if (!list.length) return null;
-  const aim = camera.getWorldDirection(_shootDir).normalize();
-  const toCore = _tmpB.copy(boss.corePos).sub(camera.position).normalize();
-  // aim-assist cone: with a frozen missile in play, looking at the glowing core fires the counterattack
-  if (aim.dot(toCore) < Math.cos(18 * DEG)) return null;
   let best = list[0];
   let bd = Infinity;
   for (const f of list) {
@@ -3016,30 +3011,43 @@ function findFrozenMissileForCore() {
   return best;
 }
 
+function findFrozenMissileForCore() {
+  const entry = pickFrozenMissileEntry();
+  if (!entry) return null;
+  const aim = camera.getWorldDirection(_shootDir).normalize();
+  const toCore = _tmpB.copy(boss.corePos).sub(camera.position).normalize();
+  // aim-assist cone: with a frozen missile in play, looking at the glowing core fires the counterattack
+  if (aim.dot(toCore) < Math.cos(18 * DEG)) return null;
+  return entry;
+}
+
+function launchFrozenMissile(entry) {
+  weaponRecoil = 1;
+  triggerMuzzle(0x7ff4ff, true);
+  addShake(0.04);
+  kickCrosshair();
+  sfx.play('shoot');
+  const from = weaponMuzzle.getWorldPosition(new THREE.Vector3());
+  spawnTracer(from, entry.entity.group.position.clone(), 0xa8f6ff, 0.03, 0.12, 0x35d8ff);
+  reflectMissile(entry);
+}
+
 function shoot() {
   if (state.screen !== 'playing') return;
+  // apply the newest mouse-look angles before evaluating the aim, so a flick-and-click is never one frame stale
+  syncCamera(0);
+  gameScene.updateMatrixWorld(true);
+  // Guaranteed counterattack: if any missile is frozen and the crosshair is on/near the core, LMB launches it.
+  // This works even while reloading or with an empty magazine (the frozen missile is the ammunition).
+  const autoReflect = findFrozenMissileForCore();
+  if (autoReflect) {
+    launchFrozenMissile(autoReflect);
+    return;
+  }
   if (player.reloading) return;
   if (player.ammo <= 0) {
     sfx.play('empty');
     startReload();
-    return;
-  }
-  gameScene.updateMatrixWorld(true);
-  camera.updateMatrixWorld(true);
-  // Guided counterattack: frozen missile + crosshair on core = launch the missile at the core.
-  const autoReflect = findFrozenMissileForCore();
-  if (autoReflect) {
-    player.ammo--;
-    weaponRecoil = 1;
-    triggerMuzzle(0x7ff4ff, true);
-    addShake(0.04);
-    kickCrosshair();
-    sfx.play('shoot');
-    const from = weaponMuzzle.getWorldPosition(new THREE.Vector3());
-    spawnTracer(from, autoReflect.entity.group.position.clone(), 0xa8f6ff, 0.03, 0.12, 0x35d8ff);
-    reflectMissile(autoReflect);
-    updateAmmoHud();
-    if (player.ammo <= 0) startReload();
     return;
   }
   player.ammo--;
@@ -3056,6 +3064,16 @@ function shoot() {
   spawnTracer(from, hitPoint, 0xffd28a, 0.022, 0.08, 0xffa64a);
   if (res) {
     if (res.entity) {
+      // Fallback guarantee: if the shot would land on the boss while a missile is frozen, treat it as the counterattack.
+      if (res.entity.kind === 'boss') {
+        const entry = pickFrozenMissileEntry();
+        if (entry) {
+          launchFrozenMissile(entry);
+          updateAmmoHud();
+          if (player.ammo <= 0) startReload();
+          return;
+        }
+      }
       handleBulletEntity(res.entity, res);
     } else {
       spark(res.point, 0xffc070);
@@ -3068,11 +3086,13 @@ function shoot() {
 
 function freezeShot() {
   if (state.screen !== 'playing') return;
+  // apply the newest mouse-look angles before casting the freeze ray
+  syncCamera(0);
+  gameScene.updateMatrixWorld(true);
   weaponFreezeKick = 1;
   triggerMuzzle(0x7ff4ff, true);
   addShake(0.03);
   kickCrosshair();
-  gameScene.updateMatrixWorld(true);
   const origin = _tmpA.copy(camera.position);
   const dir = camera.getWorldDirection(_shootDir).normalize();
   const from = weaponMuzzle.getWorldPosition(new THREE.Vector3());
