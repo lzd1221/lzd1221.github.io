@@ -98,7 +98,7 @@
 <p>昨天我能看着形状说出哪两个轴在相乘，也解释了多头为什么先投影再拆头；但训练过程还没亲手跑过。今天先只留一个头：从「我爱猫」的三个字里，看「爱」把目光分给谁；再用标量平方梯度、Embedding 查表和线性投影，分清哪些数在训练时会变。</p>
 <p>先别急着看答案：如果只看 <code>Q[爱]=[1,0]</code> 和下面三行 K，直觉上「爱」会最关注哪个字？</p>
 <p><a href="/llm/30-days/day03/">前一天 · Tensor 与多头注意力</a> · <a href="/llm/30-days/#item5">下一天 · 让模型看不到未来</a></p>
-<nav aria-label="文章目录"><strong>复习目录</strong><ol><li><a href="#s1">先猜：我爱猫，爱在看谁？</a></li><li><a href="#s2">可训练参数：一步梯度、查表与投影</a></li><li><a href="#s3">动手：真实运行可编辑 Python</a></li><li><a href="#s4">三个实验：温度、V 与错轴自查</a></li><li><a href="#s5">为什么除以 √32，为什么先不加遮罩</a></li><li><a href="#s6">带答案自测</a></li><li><a href="#review">课后复盘：五个追问</a></li><li><a href="#s7">回打卡与明天</a></li></ol></nav>
+<nav aria-label="文章目录"><strong>复习目录</strong><ol><li><a href="#s1">先猜：我爱猫，爱在看谁？</a></li><li><a href="#s2">可训练参数：一步梯度、查表与投影</a></li><li><a href="#s3">动手：真实运行可编辑 Python</a></li><li><a href="#s4">三个实验：温度、V 与错轴自查</a></li><li><a href="#s5">为什么除以 √32，为什么先不加遮罩</a></li><li><a href="#s6">带答案自测</a></li><li><a href="#review">课后复盘：从“为什么不乘 V”到 FlashAttention</a></li><li><a href="#s7">回打卡与明天</a></li></ol></nav>
 
 <h2 id="s1" style="scroll-margin-top:90px">01　先猜：我爱猫，爱在看谁？</h2>
 <p>手算例只取 2 维向量，方便把每一步写出来。三个位置「我、爱、猫」的 K（用来被匹配）和 V（用来取回内容）如下，Query 只看「爱」这一行：</p>
@@ -317,33 +317,856 @@ assert all(KT[i][j] == K[j][i] for i in range(D) for j in range(len(tokens)))
 </div>
 
 <section id="review" style="scroll-margin-top:90px">
-<h2>课后复盘｜我重新卡住的五个问题</h2>
-<p>今天回到第一题：「我爱猫」里，「爱」到底在看谁？答案在注意力权重 A（也就是正文里的 W）里：把 Q[爱] 与三个 K 点积、缩放、softmax，得到 A 就够回答这个问题；O=AV 是下一步取回内容。下面按这个顺序记，公式放进可折叠块，手机上可以先跳过推导。</p>
-<h3>① 为什么先算 QK，最后才乘 V？</h3>
-<p>正文里叫 W 的注意力权重，复盘时记作 A：A = softmax(QKᵀ/√d) 只回答“爱在看谁”，这一步不需要 V。固定 Q、K，把猫的 V 放大 100 倍，权重 A 不会变；变的只是 O = AV 中猫的贡献向量 A_猫·V_猫 放大 100 倍。QK 负责匹配和检索，V 负责取回内容。像广告：召回阶段用兴趣特征匹配候选商品；取回阶段再拿商品内容（V）参与最终计算。</p>
-<p>每个位置 i 有各自的 x_i，乘的是同样三套矩阵 Wq、Wk、Wv：q_i=x_iWq、k_i=x_iWk、v_i=x_iWv。不同输入可以产生不同的查询，三套投影可以分别学习怎样查、怎样匹配、传递什么，所以同一份输入经过不同投影会得到不同角色。</p>
-<p>到了因果 GPT，读到「小明把苹果放进了书包，因为它」时，它还没看到后面的「很重」，此刻要预测的是「很」；位置 i 只能看 ≤ i，未来被遮住。训练用下一词损失，让梯度沿不同路径更新参数，不需要给注意力贴“名词/动词”标签。</p>
-<h3>② 梯度里为什么冒出一个 −O？</h3>
-<p>我只取一个 query，输出是标量 O = A·V，令 g = ∂L/∂O。g 是上游传回来的数，它的正负决定 O 该被推大还是推小。梯度先分两路：A 的梯度取决于 V，V 的梯度取决于 A；再经 softmax，才得到分数 S 的梯度。</p>
-<div class="d4">
-<details class="qa"><summary>展开：dL/dA、dV、dS 三式与推导</summary>
-<p><code>∂L/∂A = gV</code>，<code>∂L/∂V = gA</code>，<code>∂L/∂S_i = A_i·g·(V_i − O)</code>。</p>
-<p>−O 来自 softmax 的归一化：A_i = exp(S_i)/Σexp(S_j)，抬高一个 S_i 会让自己的 A_i 变大、其他 A 变小，基准就是当前加权平均 O = ΣA_jV_j。展开就是 ∂L/∂S_i = A_i(∂L/∂A_i − Σ_j A_j∂L/∂A_j) = A_i·g·(V_i − O)。O 同时受 QK→S→A 和 V→O 两条路径影响：g 回来时，一条落到 dA=gV 再变成 dS，另一条直接落到 dV=gA。</p>
-</details>
+<style>
+#review { max-width:100%; overflow-wrap:anywhere; }
+#review p, #review li, #review h2, #review h3, #review h4, #review td, #review th, #review summary { overflow-wrap:anywhere; }
+#review .rv-sub { color:#57606a; font-size:14px; margin:.2em 0 1em; }
+#review .rv-group { margin:1.5em 0 .25em; font-size:12.5px; font-weight:700; letter-spacing:.08em; color:#138674; }
+#review .rv-toc { border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin:1em 0; background:var(--card); }
+#review .rv-toc-title { margin:0 0 6px; font-weight:700; }
+#review .rv-toc ol { margin:.2em 0 0; padding-left:1.35em; }
+#review .rv-toc li { margin:.25em 0; }
+#review .rv-toc a { display:inline-block; min-height:40px; padding:2px 0; line-height:1.5; }
+#review .rv-formula { white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; font-family:var(--mono); font-size:13px; background:var(--dark); color:#e6edf3; border-radius:8px; padding:10px 12px; margin:.55em 0; line-height:1.55; max-width:100%; }
+#review .rv-table-wrap { overflow-x:auto; max-width:100%; margin:.7em 0; -webkit-overflow-scrolling:touch; }
+#review table.rv-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; margin:0; }
+#review table.rv-table th, #review table.rv-table td { border:1px solid #d0d7de; padding:6px 5px; text-align:left; vertical-align:top; }
+#review table.rv-table th { background:var(--bg); font-weight:600; }
+#review .rv-table-note { font-size:12.5px; color:var(--text-soft); margin:.2em 0 .8em; }
+#review .rv-back { display:inline-block; min-height:40px; line-height:1.5; margin:.4em 0 1.1em; font-size:13.5px; }
+#review .rv-callout { border-left:4px solid #138674; background:#e6f4f1; border-radius:0 10px 10px 0; padding:10px 12px; margin:.8em 0; }
+#review .rv-callout p { margin:.3em 0; }
+#review details.rv-details { border:1px solid var(--border-soft); border-radius:10px; background:var(--card); padding:10px 12px; margin:.7em 0; }
+#review details.rv-details summary { cursor:pointer; font-weight:600; }
+#review .rv-small { font-size:12.5px; color:var(--text-soft); }
+@media (max-width:720px){
+  #review .rv-formula { font-size:12.5px; }
+  #review table.rv-table { font-size:12px; }
+  #review .rv-toc a, #review .rv-back { min-height:44px; }
+}
+</style>
+<h2>课后复盘：从“为什么不乘 V”到 FlashAttention</h2>
+<p class="rv-sub">单头注意力的符号、手算、反传、缩放、秩、显存与分块，一次重新讲透。</p>
+<nav id="rv-toc" class="rv-toc" aria-label="课后复盘目录">
+<p class="rv-toc-title">复盘目录（点击跳转）</p>
+<ol>
+<li><a href="#rv1">符号地图与“我爱猫”手算</a></li>
+<li><a href="#rv2">同一个 X，三套 W</a></li>
+<li><a href="#rv3">苹果、书包和“它”</a></li>
+<li><a href="#rv4">完整反传与 −O</a></li>
+<li><a href="#rv5">从标量到矩阵</a></li>
+<li><a href="#rv6">全 5 与“下一轮”</a></li>
+<li><a href="#rv7">饱和：该加谁</a></li>
+<li><a href="#rv8">为什么除 √d</a></li>
+<li><a href="#rv9">一维头与秩</a></li>
+<li><a href="#rv10">显存与乘法</a></li>
+<li><a href="#rv11">FlashAttention</a></li>
+<li><a href="#rv12">下次待推：Online Softmax</a></li>
+</ol>
+</nav>
+<p>这篇是重学后的随堂精讲，不是结论清单。我先问“为什么不乘 V”，把 Q、K、V、A、O 的角色分清；再沿着同一个 X 追到训练、缩放、显存和 FlashAttention。中间保留我答对的地方，也保留老师纠正我的地方；每一步数字都写出来，方便一个月后只看这一页重新推导。</p>
+<p class="rv-group">第一组 · 匹配、取回与训练目标</p>
+<h3 id="rv1">1. 先做符号地图，再手算“我爱猫”</h3>
+<h4>1.1 单头注意力的五个对象</h4>
+<p>先把符号摆正。单头注意力里，输入是 <code>X</code>，形状 <code>[T, C]</code>：T 个位置，每个位置 C 维。三个投影矩阵 <code>Wq</code>、<code>Wk</code>、<code>Wv</code> 形状都是 <code>[C, d]</code>，所以 <code>Q=XWq</code>、<code>K=XWk</code>、<code>V=XWv</code> 的形状都是 <code>[T, d]</code>。</p>
+<div class="rv-formula">X  [T, C]
+Wq, Wk, Wv  [C, d]      三个投影各自学习
+Q, K, V  [T, d]         每行是一个位置的 d 维向量
+S = QKᵀ / √d  [T, T]    行 = query，列 = key
+A = softmax(S)  [T, T]  正文原先记作 W，本复盘记作 A
+O = AV  [T, d]          每行是加权取回后的输出</div>
+<p>这里要分清两个 A：<strong>注意力矩阵 A</strong>是一个 T×T 的表；如果例句里出现 <strong>Token A</strong>，那只是某个位置的 token，和矩阵 A 不是一回事。后文写“A”默认指注意力权重；需要指 token 时会写明“Token A”。表格里的 A、B、C 是三个位置标签，也就是 Token A、Token B、Token C，不是注意力矩阵 A。</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>符号</th><th>形状</th><th>它回答的问题</th><th>是否可训练参数</th></tr></thead>
+<tbody>
+<tr><td>X</td><td>[T, C]</td><td>这一层看到的输入</td><td>激活值，通常来自上一层</td></tr>
+<tr><td>Wq、Wk、Wv</td><td>各 [C, d]</td><td>怎样查、怎样被匹配、传递什么</td><td>是，训练时更新</td></tr>
+<tr><td>Q、K、V</td><td>各 [T, d]</td><td>每个位置的查询、键、值</td><td>否，前向算出的激活</td></tr>
+<tr><td>S</td><td>[T, T]</td><td>每个 query 对每个 key 的缩放点积分数</td><td>否，临时结果</td></tr>
+<tr><td>A</td><td>[T, T]</td><td>每个 query 把注意力分给各 key 的权重</td><td>否，softmax 的临时结果</td></tr>
+<tr><td>O</td><td>[T, d]</td><td>用 A 对 V 加权取回后的输出</td><td>否，前向结果</td></tr>
+</tbody>
+</table></div>
+<p>第一题问的是“爱在看谁”，也就是求 <code>A</code>。这一步只需要 Q 和 K：<code>A = softmax(QKᵀ/√d)</code> 里根本没有 V。V 要到 <code>O = AV</code> 才出场，负责“取回什么内容”。所以我当时的回答是：<strong>算到 A 就够了</strong>；O 是下一步的输出，不是判断“爱在看谁”的必要条件。</p>
+<h4>1.2 Q[爱]、K、V 与完整手算</h4>
+<p>手算例只取 d=2，三个位置是“我、爱、猫”。Query 只看“爱”这一行：</p>
+<div class="rv-formula">Q[爱] = [1, 0]
+K = [[1, 0],      ← 我
+     [0, 1],      ← 爱
+     [1, 1]]      ← 猫
+V = [[1, 0],      ← 我
+     [0, 2],      ← 爱
+     [2, 1]]      ← 猫</div>
+<p><strong>第一步，点积。</strong>Q[爱] 与 K 的三行分别做内积：</p>
+<div class="rv-formula">s = Q[爱] · Kᵀ
+  = [1×1 + 0×0, 1×0 + 0×1, 1×1 + 0×1]
+  = [1, 0, 1]        ← 对 我、爱、猫</div>
+<p><strong>第二步，缩放。</strong>d=2，所以除以 √2 ≈ 1.41421356：</p>
+<div class="rv-formula">s / √2 = [1/√2, 0, 1/√2]
+       = [0.70710678, 0, 0.70710678]</div>
+<p><strong>第三步，稳定 softmax。</strong>先减行最大值 0.70710678，再取 exp，最后除以总和：</p>
+<div class="rv-formula">减最大值： [0, -0.70710678, 0]
+取 exp：   [1, 0.49306869, 1]
+求和：     1 + 0.49306869 + 1 = 2.49306869
+归一化：   [0.40111209, 0.19777581, 0.40111209]
+每行和：   0.40111209 + 0.19777581 + 0.40111209 = 1</div>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>位置</th><th>缩放分数</th><th>减最大值后</th><th>exp 分子</th><th>权重 A</th></tr></thead>
+<tbody>
+<tr><td>我</td><td>0.70710678</td><td>0</td><td>1.00000000</td><td>0.40111209</td></tr>
+<tr><td>爱</td><td>0</td><td>-0.70710678</td><td>0.49306869</td><td>0.19777581</td></tr>
+<tr><td>猫</td><td>0.70710678</td><td>0</td><td>1.00000000</td><td>0.40111209</td></tr>
+</tbody>
+</table></div>
+<p class="rv-table-note">分子分母都同乘 exp(−0.70710678)，所以减去行最大值不改变结果，只避免 exp 溢出；这就是“稳定 softmax”。</p>
+<p><strong>第四步，用 A 对 V 加权。</strong></p>
+<div class="rv-formula">O = 0.40111209×[1, 0]
+  + 0.19777581×[0, 2]
+  + 0.40111209×[2, 1]
+  = [0.40111209 + 0.80222419,
+     0 + 0.39555163 + 0.40111209]
+  = [1.20333628, 0.79666372]</div>
+<p>结果是“我”和“猫”权重并列最高，各 0.40111209；“爱”自己最低，0.19777581。这是由 Q 和 K 的具体数值决定的，不是因为汉字“爱”有“偏向猫”的含义。</p>
+<p>注意 O 是 V 三行的凸组合：A 每行非负且和为 1，所以 O 一定落在 V 这几行的凸包内；如果 V 三行全相同，O 也必然等于那个相同的向量（第 6 节会用到这一点）。改 V 会改变 O，但不会改变 A，因为 A 只由 QK 决定。</p>
+<h4>1.3 把猫的 V 放大 100 倍，权重不变，贡献变 100 倍</h4>
+<p>我当时回答：<strong>权重不变；输出会变大；仍然能正确计算。</strong>老师肯定了这个判断，并提醒我把“匹配”和“贡献”分开：固定 Q、K 后，A 只由 QK 决定；把猫的 V 从 <code>[2, 1]</code> 改成 <code>[200, 100]</code>，Q、K 没动，所以 A 一个数都不会变。</p>
+<div class="rv-formula">原来的猫贡献： A[猫]×V[猫]
+  = 0.40111209×[2, 1]
+  = [0.80222419, 0.40111209]
+
+放大 100 倍后的猫贡献：
+  0.40111209×[200, 100]
+  = [80.22241854, 40.11120927]
+  = 100×[0.80222419, 0.40111209]</div>
+<div class="rv-formula">原来的输出：
+  O = [1.20333628, 0.79666372]
+
+只替换猫那一项：
+  O' = O − [0.80222419, 0.40111209]
+       + [80.22241854, 40.11120927]
+     = [80.62353063, 40.50676090]</div>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>量</th><th>改 V 前</th><th>猫 V×100 后</th><th>是否变化</th></tr></thead>
+<tbody>
+<tr><td>Q、K</td><td>固定</td><td>固定</td><td>不变</td></tr>
+<tr><td>注意力权重 A</td><td>[0.40111209, 0.19777581, 0.40111209]</td><td>相同</td><td>不变</td></tr>
+<tr><td>猫的贡献 A[猫]V[猫]</td><td>[0.80222419, 0.40111209]</td><td>[80.22241854, 40.11120927]</td><td>×100</td></tr>
+<tr><td>输出 O</td><td>[1.20333628, 0.79666372]</td><td>[80.62353063, 40.50676090]</td><td>变大</td></tr>
+</tbody>
+</table></div>
+<p>所以“权重”和“贡献”是两件事：权重是 A[猫]；贡献是 A[猫]×V[猫]，还带着 V 的大小。老师还让我看一个反例：如果两个位置的权重是 <strong>90% 和 10%</strong>，V 分别是 <code>[1,1]</code> 和 <code>[100,100]</code>，那么</p>
+<div class="rv-formula">O = 0.9×[1,1] + 0.1×[100,100]
+  = [0.9,0.9] + [10,10]
+  = [10.9,10.9]</div>
+<p>10% 的那个位置贡献了 [10,10]，反而比 90% 的位置贡献 [0.9,0.9] 大。所以不能只看 A 的大小判断谁影响输出；<code>V</code> 的量级同样重要。</p>
+<div class="rv-callout">
+<p><strong>和网页 32 维随机实验区分。</strong>页面里的 Python 实验是 D=32、固定随机种子初始化的 Q/K/V；它给出的“爱最关注猫，权重约 0.854”是那组参数的结果，不是这里 d=2 手算的答案。手算 d=2 的猫权重是 0.40111209，且和“我”并列。两组参数不同，不能互相替换。</p>
 </div>
-<p>取 A=(0.5,0.3,0.2)、V=(1,2,10)、g=2：O=0.5×1+0.3×2+0.2×10=3.1；所以 dL/dA=(2,4,20)，dV=(1,0.6,0.4)，dS=(-2.1,-0.66,2.76)。C 对 O 贡献最大（2.0），dV_C 却只有 0.4；反过来 ∂L/∂A_C=20 最大：V 的梯度按 A 分配，A 的梯度按 V 分配。这也解释了为什么“贡献最大”不等于“V 梯度最大”。</p>
-<p>若 V=(5,5,5)，O=5，每个 V_i−O=0，dS 全是 0。V 仍收到 gA，梯度会传回共享的 Wv；但 Wv 是各位置共享的同一套参数，若各位置的 X 保持相同，Wv 更新后各位置的 V 仍相同，下一轮 dS 仍为 0，不能保证恢复。这一步 Q、K 没有分数梯度，只说明当前分数不携带信息，不说明 V 没有梯度。</p>
-<p>S=(100,1,0)、V=(1,5,10)、g=−2 时，A≈(1,0,0)，O≈1；g 为负说明 O 该往上走，从 V 的取值看，A 应转向 C。但 C 比第一名低 100 分，A_C≈e^−100，dS_C≈−18e^−100≈0，softmax 饱和使分数梯度几乎为 0；同时 dV_0=gA_0≈−2，V 第一项仍有梯度。这里和全 5 的零梯度不同：全 5 是目标对权重不敏感，饱和是目标有方向、局部梯度却几乎为 0。方向正确不代表分数梯度足够大。</p>
-<h3>③ 为什么要除 √d？头数管什么？</h3>
-<p>假设 q、k 的每个分量独立、均值 0、方差 1，则每项乘积方差 1，d 项相加方差 d，标准差 √d；除 √d 后方差回到 1，避免大分数把 softmax 压成近似 one-hot，梯度也不会那么快消失。它不改变排序，只改变 softmax 的陡峭程度；√d 不是学出来的参数，d 变了，缩放也跟着变，模型不会把它当权重更新。</p>
-<p>模型宽 768：12 头时 d=64，不除标准差 8；48 头时 d=16，标准差 4；各自除 √d 后都回到 1。T 管分数个数（T×T），d 管每个内积的长度和方差，别混；真实 Q、K 的分量未必独立同分布，但这条推导给出了缩放的标准量级。</p>
-<p>d=1 的极端更直观：没有遮罩、没有偏置，把 K 按值排好，权重只能正序、反序或并列，做不出“中间高两边低”的非单调形状；原始打分矩阵 S=QKᵀ 的秩 ≤ d：Q 和 K 都只有 d 列，乘出来最多 d 个独立方向，d 小就是低秩瓶颈（softmax 之后秩不一定还低）。</p>
-<h3>④ Q 的 12 MiB 和 S 的 192 MiB 怎么来？</h3>
-<p>取 B=8、T=1024、H=12、d=64、FP16（每数 2 字节）。Q 是每个头每个位置一个 d 维向量，形状 [B,H,T,d]：8×12×1024×64×2 B = 12 MiB；S 是 query 和 key 两两配对，形状 [B,H,T,T]：8×12×1024×1024×2 B = 201,326,592 B = 196,608 KiB，再除以 1024 得 192 MiB。这里 MiB/KiB 都按 1024 进位。</p>
-<p>若改成 48 头、模型宽仍 768，则 d=16：Q 的 H×d 不变，仍是 12 MiB；S 随 H 变四倍，到 768 MiB。主乘法是 BHT²d，H×d 不变时 QKᵀ 乘加量不变。T=8192 时恢复为 12 头（d=64）：S 单层 = 8×12×8192²×2 B = 12 GiB（只算单层前向 S，不含 Q/K/V 等，训练还要留反向空间）。</p>
-<h3>⑤ FlashAttention 省掉的到底是什么？</h3>
-<p>FlashAttention 沿序列分块做在线归一化；各头原本就独立匹配，分块是在每个头内部沿序列进行，保留有效匹配，完整 T×T 矩阵不整体写回 HBM。它把 Q、K、V 分块搬进片上 SRAM，块内先算局部分数和一个运行最大值、分母，再随着新块更新这些统计量，所以省的是整张表的反复读写，不是把注意力改成了近似。</p>
-<p>我还没学完。下次从 Online Softmax 继续：第一块最大值 1001，第二块把它推到 1003，旧的分母和加权分子要怎么修正？</p>
+<p>这一节回答的是“为什么先算 QK”。但 Q、K、V 都来自同一个 X，为什么同一个输入能同时变成三种角色？这是我下一节追问的起点。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv2">2. 同一个 X 乘三套 W，为什么能分工</h3>
+<h4>2.1 我问：“这三个 W 矩阵，乘的都是 X 啊？”</h4>
+<p>对，<strong>每个位置 i 的 x<sub>i</sub> 乘的都是同样三套矩阵</strong>：<code>q<sub>i</sub>=x<sub>i</sub>Wq</code>、<code>k<sub>i</sub>=x<sub>i</sub>Wk</code>、<code>v<sub>i</sub>=x<sub>i</sub>Wv</code>。不是每个 token 一套私有 W，也不是把 X 复制三份。共享的是“每个位置都复用同样三套投影”这件事；三套投影 Wq、Wk、Wv 各自独立，分别学习“怎样查、怎样被匹配、传递什么内容”。</p>
+<p>我一度把“三套投影独立”说成“三者要合成一套”，老师纠正我：准确说法是<strong>各位置复用同样三套 W，但 Wq、Wk、Wv 是三个不同的矩阵</strong>；不是三者合成一套，也不是三者只能留一个。同一个 x<sub>i</sub> 经过不同矩阵，得到不同的 q<sub>i</sub>、k<sub>i</sub>、v<sub>i</sub>，所以能同时扮演检索者、被检索者和内容提供者。</p>
+<h4>2.2 广告例子：兴趣向量先匹配，再取回商品内容</h4>
+<p>把用户兴趣写成三位：<code>[运动, 数码, 美食] = [0.9, 0.2, 0.1]</code>。候选商品的 K 写成：</p>
+<div class="rv-formula">u = [0.9, 0.2, 0.1]
+K[跑鞋]   = [0.9, 0.1, 0.0]
+K[手表]   = [0.6, 0.9, 0.0]
+K[麦当劳] = [0.0, 0.0, 0.9]</div>
+<p>点积就是“兴趣特征匹配”：</p>
+<div class="rv-formula">跑鞋：  0.9×0.9 + 0.2×0.1 + 0.1×0.0 = 0.81 + 0.02 = 0.83
+手表：  0.9×0.6 + 0.2×0.9 + 0.1×0.0 = 0.54 + 0.18 = 0.72
+麦当劳：0.9×0.0 + 0.2×0.0 + 0.1×0.9 = 0.09</div>
+<p>如果把这三点积直接做 softmax，会得到大约 <code>[0.4214, 0.3775, 0.2011]</code>。但这里我要先<strong>假设</strong>权重是 <code>[0.6, 0.3, 0.1]</code>，这不是点积的 softmax 结果，只是为了演示“权重已知时怎么取回内容”。老师的原话是“假设权重 .6 .3 .1，勿冒充 softmax”，我照这个假设继续。</p>
+<div class="rv-formula">V[跑鞋]   = [价格0.6, 品牌0.9, 科技0.3]
+V[手表]   = [价格0.9, 品牌0.8, 科技0.9]
+V[麦当劳] = [价格0.1, 品牌0.7, 科技0.0]</div>
+<div class="rv-formula">O = 0.6×[0.6, 0.9, 0.3]
+  + 0.3×[0.9, 0.8, 0.9]
+  + 0.1×[0.1, 0.7, 0.0]
+  = [0.36, 0.54, 0.18]
+  + [0.27, 0.24, 0.27]
+  + [0.01, 0.07, 0.00]
+  = [0.64, 0.85, 0.45]</div>
+<p>取回后的兴趣画像偏重“品牌 0.85”，其次是“价格 0.64”和“科技 0.45”。注意：这里 0.6、0.3、0.1 只是假设的权重；如果权重换成别的数，输出会变，但“QK 先匹配、V 后取回”的结构不变。</p>
+<p>广告系统里的 DIN 也是这个结构：候选商品（例如 Nike）作为 query，用户历史行为（例如 Adidas 球鞋、iPhone、运动短裤、键盘）作为 key 和 value；QK 计算候选商品与每段历史的匹配分数，softmax 后对历史行为的 V 做加权汇聚。候选 Nike 会对“Adidas 球鞋、运动短裤”给出较高权重，对“iPhone、键盘”给较低权重，这就是“用当前候选去历史里查相关兴趣”。</p>
+<h4>2.3 同一 X 乘三个具体 4×2 矩阵</h4>
+<p>把 X 取成一行四维 <code>[0.9, 0.2, 0.8, 0.6]</code>，用三个 4×2 矩阵分别投影。原例的三个矩阵如下，方便逐项核对：</p>
+<div class="rv-formula">X = [0.9, 0.2, 0.8, 0.6]
+
+Wq = [[1,   0],
+      [0,   1],
+      [0,   0],
+      [0,   0]]
+
+Wk = [[0.5, 0.5],
+      [0,   1  ],
+      [0,   0  ],
+      [0,   0  ]]
+
+Wv = [[0, 0],
+      [0, 0],
+      [1, 0],
+      [0, 1]]</div>
+<div class="rv-formula">Q = XWq
+  = [0.9×1 + 0.2×0 + 0.8×0 + 0.6×0,
+     0.9×0 + 0.2×1 + 0.8×0 + 0.6×0]
+  = [0.9, 0.2]
+
+K = XWk
+  = [0.9×0.5 + 0.2×0 + 0.8×0 + 0.6×0,
+     0.9×0.5 + 0.2×1 + 0.8×0 + 0.6×0]
+  = [0.45, 0.45 + 0.20]
+  = [0.45, 0.65]
+
+V = XWv
+  = [0.9×0 + 0.2×0 + 0.8×1 + 0.6×0,
+     0.9×0 + 0.2×0 + 0.8×0 + 0.6×1]
+  = [0.8, 0.6]</div>
+<p>同一个 X，乘 Wq 得到 <code>[0.9, 0.2]</code>，乘 Wk 得到 <code>[0.45, 0.65]</code>，乘 Wv 得到 <code>[0.8, 0.6]</code>。三套矩阵在所有位置共享，但各自学不同的角色；不是每个 token 有一套权重。</p>
+<p>再看同一个 Wq 作用在两个不同输入上。取一个 3×3 的 Wq，输入按行向量 xWq 乘：</p>
+<div class="rv-formula">Wq = [[1, 0, 2],
+      [0, 1, 1],
+      [1, 2, 0]]
+
+x[它]   = [0.7, 0.2, 0.3]
+x[书包] = [0.1, 0.4, 0.9]</div>
+<div class="rv-formula">它×Wq：
+[0.7,0.2,0.3]×[[1,0,2],[0,1,1],[1,2,0]]
+= [0.7×1+0.2×0+0.3×1,
+   0.7×0+0.2×1+0.3×2,
+   0.7×2+0.2×1+0.3×0]
+= [1.0, 0.8, 1.6]
+
+书包×Wq：
+[0.1,0.4,0.9]×[[1,0,2],[0,1,1],[1,2,0]]
+= [0.1×1+0.4×0+0.9×1,
+   0.1×0+0.4×1+0.9×2,
+   0.1×2+0.4×1+0.9×0]
+= [1.0, 2.2, 0.6]</div>
+<p>同一个 Wq 作用在不同输入上，会得到不同结果；共享参数不等于共享输出。</p>
+<p>最后补两个容易说错的点。第一，如果令 <code>K=X</code>，那么 <code>S=XXᵀ</code> 是对称矩阵；但 <code>A=softmax(S)</code> 是按行归一化，每一行除以不同的和，所以 <strong>A 一般不再对称</strong>。第二，把 Wq、Wk 初始化成同一个矩阵，只是起点相同；它们在前向和反向里走的是不同路径，收到的梯度通常不同，更新后就会分开。“同初值”不等于“永远相同”。</p>
+<p>到这里，前向的角色分工已经清楚。但模型怎么知道该把哪些权重调大？这就要看训练时的损失，以及 GPT 在“还没看到未来”时到底在预测什么。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv3">3. 苹果、书包和“它”：下一词损失到底在教什么</h3>
+<h4>3.1 我问：“它和书包都在找名词吗？”</h4>
+<p>我当时问：“它和书包都在找名词吗？”老师纠正我：不要把注意力说成人格化的“找名词”。模型没有词性标签，也没有一个叫“名词探测器”的模块；它只看到 token 序列，训练信号是“下一个 token 是谁”。所谓“它指向书包”，是上下文和训练共同造成的效果，不是有人先标了“它=代词、书包=名词”。</p>
+<p>老师让我把例子写成完整序列：小明把苹果放进了书包，因为它很重。</p>
+<div class="rv-formula">小明 把 苹果 放 进 了 书包 ， 因为 它 很 重
+ 1    2   3    4  5   6   7    8   9   10 11 12</div>
+<p>在因果模型里，位置 i 只能看位置 ≤ i 的 token，未来被遮住。把“读到哪里、下一个要预测什么、还没看到什么”列成表：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>已经读到的末尾</th><th>可见范围</th><th>此时预测的目标</th><th>还没看到的未来</th></tr></thead>
+<tbody>
+<tr><td>因为（位置 9）</td><td>1–9</td><td>它（位置 10）</td><td>它、很、重</td></tr>
+<tr><td>它（位置 10）</td><td>1–10</td><td>很（位置 11）</td><td>很、重</td></tr>
+<tr><td>很（位置 11）</td><td>1–11</td><td>重（位置 12）</td><td>重</td></tr>
+</tbody>
+</table></div>
+<p>所以在读到“因为它”时，模型还没有看到“很重”，它此刻要预测的是“很”。这里的“它”本身有指代歧义：可以指苹果，也可以指书包；后面的“很重”会帮助人判断更可能是书包，但因果模型在位置 10 看不到位置 11–12。模型必须靠已经读到的上下文和参数，老老实实预测下一个 token。</p>
+<p>这也说明“层深上下文”在做什么：单层注意力只做一次加权汇聚，多层堆叠后，后面的层才能把“书包”“很重”“它”的关系逐步组合起来。同一个“它”，在“它在养猫”和“它买了手机”里可以指向完全不同的对象；模型不是查一个固定的“它=什么”，而是根据上下文算不同的注意力。训练时所有样本共享同一套参数，梯度跨样本累加，没有为某一句单独开一套权重。</p>
+<h4>3.2 随机注意力与交叉熵：一个四位置的小例子</h4>
+<p>假设还没训练好，query“它”对四个位置“小明、苹果、书包、它”的注意力是：</p>
+<div class="rv-formula">A = [0.6, 0.2, 0.05, 0.15]
+位置：  小明  苹果  书包   它</div>
+<p>如果词表给“很”的概率只有 <code>P(很)=0.05</code>，真实的下一个 token 是“很”，交叉熵损失是：</p>
+<div class="rv-formula">L = −ln P(很)
+  = −ln 0.05
+  ≈ 2.9957</div>
+<p>这个数只是“随机模型有多差”的一个例子，不是页面代码的运行结果。训练会通过下一词损失调整参数，让 <code>P(很)</code> 慢慢变大；没有人直接告诉模型“这里该看书包”。注意力权重可能逐渐变得更合理，但它仍然是损失函数的产物，不是词性标注的产物。</p>
+<h4>3.3 换一个简化标量例：先算 dV 和 dS</h4>
+<p>为了把下一节的梯度公式和具体数字接上，老师让我先把 V 当成标量，取：</p>
+<div class="rv-formula">A = [0.6, 0.2, 0.05, 0.15]
+V = [0.1, 0.3, 0.9, 0.2]
+O = A·V
+  = 0.6×0.1 + 0.2×0.3 + 0.05×0.9 + 0.15×0.2
+  = 0.06 + 0.06 + 0.045 + 0.03
+  = 0.195</div>
+<p>假设这是一个 sigmoid 二分类，<code>O=0.195</code>，所以 <code>sigmoid(0.195)≈0.549</code>；真实标签 <code>y=1</code>，用二元交叉熵，则对 logit O 的上游梯度是 <code>g=p−y≈0.549−1=−0.451</code>（后面按这个近似值继续）。先用链式法则算 dV：</p>
+<div class="rv-formula">dV<sub>i</sub> = ∂L/∂V<sub>i</sub> = g·A<sub>i</sub>
+  = −0.451×[0.6, 0.2, 0.05, 0.15]
+  = [−0.2706, −0.0902, −0.02255, −0.06765]</div>
+<p>再算 dS。先用公式 <code>dS<sub>i</sub>=A<sub>i</sub>g(V<sub>i</sub>−O)</code>（下一节会从商法则推出来），把每一项展开：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>位置</th><th>A<sub>i</sub></th><th>V<sub>i</sub></th><th>A<sub>i</sub>V<sub>i</sub></th><th>dV<sub>i</sub>=gA<sub>i</sub></th><th>V<sub>i</sub>−O</th><th>dS<sub>i</sub>=A<sub>i</sub>g(V<sub>i</sub>−O)</th></tr></thead>
+<tbody>
+<tr><td>小明</td><td>0.60</td><td>0.1</td><td>0.060</td><td>−0.2706</td><td>−0.095</td><td>0.025707</td></tr>
+<tr><td>苹果</td><td>0.20</td><td>0.3</td><td>0.060</td><td>−0.0902</td><td>0.105</td><td>−0.009471</td></tr>
+<tr><td>书包</td><td>0.05</td><td>0.9</td><td>0.045</td><td>−0.02255</td><td>0.705</td><td>−0.015898</td></tr>
+<tr><td>它</td><td>0.15</td><td>0.2</td><td>0.030</td><td>−0.06765</td><td>0.005</td><td>−0.000338</td></tr>
+</tbody>
+</table></div>
+<p>四个 dS 相加：<code>0.025707−0.009471−0.015898−0.000338≈0</code>。这张表说明三件事：第一，dV 的符号由 g 决定，g 为负时四个 dV 都为负；第二，V=0.9 的“书包”有最大的正的 <code>V−O=0.705</code>，但 g&lt;0，所以 <code>g(V−O)&lt;0</code>，dS 为负；A=0.05 只是把幅度缩小到约 <code>−0.015898</code>，负号来自 g&lt;0 且 V&gt;O，不是 A 小造成的；第三，dS 的和为零，因为 softmax 权重整体加一点、减一点要满足竞争约束。下一节就把这个“为什么有 −O”推清楚。</p>
+<p>还要注意，dS 不是终点：dS 先经 <code>dQ=dS·K/√d</code>、<code>dK=dSᵀ·Q/√d</code> 到 Q、K，再经 <code>Xᵀ</code> 到 Wq、Wk；dV 则直接经 <code>Xᵀ</code> 到 Wv；三条路径最后在 dX 汇合。第 4 节先把单个标量例的 dS 推清楚，第 5 节再把它们写成矩阵形状。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<p class="rv-group">第二组 · 梯度与竞争</p>
+<h3 id="rv4">4. 完整反传：−O 从哪里来</h3>
+<h4>4.1 我答对了 O 的方向，却漏写了 −O</h4>
+<p>主例回到 <code>A=[0.5,0.3,0.2]</code>、<code>V=[1,2,10]</code>、<code>g=+2</code>。先算输出：</p>
+<div class="rv-formula">O = 0.5×1 + 0.3×2 + 0.2×10
+  = 0.5 + 0.6 + 2.0
+  = 3.1</div>
+<p>g=+2 表示 ∂L/∂O=+2。沿负梯度走一步，<code>O</code> 应该<strong>变小</strong>：用一阶泰勒展开，<code>L(O+ΔO)≈L(O)+gΔO</code>，要让 L 下降，当 g 为正时就要取 ΔO 为负。这个方向我答对了。</p>
+<p>但我第一次写 dS 时，写成了 <code>gA<sub>i</sub>V<sub>i</sub></code>，老师指出漏了 <code>−O</code>。少了这一项，就变成“每个位置只看自己的 V”，完全丢掉了 softmax 的归一化竞争。下面把它补全。</p>
+<h4>4.2 从 O 分叉到 dA 和 dV</h4>
+<p>把 O 写成加权和：<code>O=Σ<sub>j</sub>A<sub>j</sub>V<sub>j</sub></code>。用 dA 简写 ∂L/∂A、dV 简写 ∂L/∂V，固定另一方时：</p>
+<div class="rv-formula">∂O/∂A<sub>i</sub> = V<sub>i</sub>
+∂O/∂V<sub>i</sub> = A<sub>i</sub>
+
+所以：
+dA<sub>i</sub> = ∂L/∂A<sub>i</sub> = gV<sub>i</sub>
+dV<sub>i</sub> = ∂L/∂V<sub>i</sub> = gA<sub>i</sub></div>
+<p>主例里 <code>g=2</code>、<code>A=[0.5,0.3,0.2]</code>、<code>V=[1,2,10]</code>，所以</p>
+<div class="rv-formula">dA = 2×[1,2,10] = [2,4,20]
+dV = 2×[0.5,0.3,0.2] = [1,0.6,0.4]</div>
+<p>这一步只回答了“O 对 A、V 的直接偏导”。A 自己又是 S 经过 softmax 得到的，所以还要把 dA 穿过 softmax 传回 S。</p>
+<h4>4.3 softmax 的商法则：对角与交叉导数</h4>
+<p>设 <code>A<sub>i</sub>=exp(S<sub>i</sub>)/Z</code>，<code>Z=Σ<sub>k</sub>exp(S<sub>k</sub>)</code>。对 S<sub>i</sub> 求偏导，用商法则：</p>
+<details class="rv-details">
+<summary>展开：∂A<sub>j</sub>/∂S<sub>i</sub> 的对角与交叉项推导</summary>
+<div class="rv-formula">对角（j=i）：
+∂A<sub>i</sub>/∂S<sub>i</sub>
+  = [exp(S<sub>i</sub>)Z − exp(S<sub>i</sub>)exp(S<sub>i</sub>)] / Z²
+  = A<sub>i</sub> − A<sub>i</sub>²
+  = A<sub>i</sub>(1−A<sub>i</sub>)
+
+交叉（j≠i）：
+∂A<sub>j</sub>/∂S<sub>i</sub>
+  = −exp(S<sub>j</sub>)exp(S<sub>i</sub>) / Z²
+  = −A<sub>i</sub>A<sub>j</sub></div>
+<p>抬高 S<sub>i</sub>，会把自己的 A<sub>i</sub> 抬高（对角正项），同时把其他 A<sub>j</sub> 压低（交叉负项）。这正是 softmax 的竞争。</p>
+</details>
+<p>对 i=1，<code>A=[0.5,0.3,0.2]</code>，softmax 对 S<sub>1</sub> 的三个偏导是：</p>
+<div class="rv-formula">∂A<sub>1</sub>/∂S<sub>1</sub> = 0.5×0.5 = 0.25
+∂A<sub>2</sub>/∂S<sub>1</sub> = −0.5×0.3 = −0.15
+∂A<sub>3</sub>/∂S<sub>1</sub> = −0.5×0.2 = −0.10
+三者相加：0.25 − 0.15 − 0.10 = 0</div>
+<p>再把它们分别乘上 <code>dA=[2,4,20]</code>，得到改 S<sub>1</sub> 的三条路径：</p>
+<div class="rv-formula">路径 1：0.25×2  =  0.5
+路径 2：−0.15×4 = −0.6
+路径 3：−0.10×20 = −2.0
+求和：0.5 − 0.6 − 2.0 = −2.1</div>
+<p>三条路径合起来是 −2.1，正好等于 <code>dS<sub>1</sub>=A<sub>1</sub>g(V<sub>1</sub>−O)=0.5×2×(1−3.1)=−2.1</code>。一般地：</p>
+<div class="rv-formula">dS<sub>i</sub>
+  = dA<sub>i</sub>A<sub>i</sub>(1−A<sub>i</sub>) + Σ<sub>j≠i</sub>dA<sub>j</sub>(−A<sub>i</sub>A<sub>j</sub>)
+  = A<sub>i</sub>[dA<sub>i</sub> − Σ<sub>j</sub>A<sub>j</sub>dA<sub>j</sub>]
+  = A<sub>i</sub>[gV<sub>i</sub> − gΣ<sub>j</sub>A<sub>j</sub>V<sub>j</sub>]
+  = gA<sub>i</sub>(V<sub>i</sub>−O)</div>
+<p>所以 <code>−O</code> 不是硬塞进去的常数，而是 <code>Σ<sub>j</sub>A<sub>j</sub>dA<sub>j</sub>=gO</code> 这一项：它来自 softmax 的归一化，代表“当前所有位置按 A 加权后的平均价值”。代回主例：<code>dS=(−2.1,−0.66,2.76)</code>，三项相加为 0；下面用全表逐项展开。</p>
+<h4>4.4 广告流量 eCPM 的类比</h4>
+<p>把 softmax 想成一次广告流量分配：总流量是 1，每个位置 i 的流量占比是 A<sub>i</sub>，每次展示的价值是 V<sub>i</sub>，组合的平均 eCPM 是 <code>O=ΣA<sub>j</sub>V<sub>j</sub></code>。现在把一点流量从别人那里挪给 i，边际收益是 <code>V<sub>i</sub>−O</code>：如果 i 的 eCPM 高于当前平均 O，挪流量给它能提升期望收益；如果低于 O，挪过去反而拉低平均。softmax 的 −O 就是这条“和谁比”的基准线。也正因如此，dS 不是“V 越大梯度越大”，而是“V<sub>i</sub> 相对 O 高多少”。</p>
+<h4>4.5 主例全表：贡献、dA、dV、dS</h4>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>位置</th><th>A</th><th>V</th><th>A·V（贡献）</th><th>dA=gV</th><th>dV=gA</th><th>V−O</th><th>dS=A·g·(V−O)</th></tr></thead>
+<tbody>
+<tr><td>A</td><td>0.5</td><td>1</td><td>0.5</td><td>2</td><td>1.0</td><td>−2.1</td><td>−2.10</td></tr>
+<tr><td>B</td><td>0.3</td><td>2</td><td>0.6</td><td>4</td><td>0.6</td><td>−1.1</td><td>−0.66</td></tr>
+<tr><td>C</td><td>0.2</td><td>10</td><td>2.0</td><td>20</td><td>0.4</td><td>6.9</td><td>2.76</td></tr>
+<tr><td>合计</td><td>1.0</td><td>—</td><td>3.1</td><td>26</td><td>2.0</td><td>—</td><td>0.00</td></tr>
+</tbody>
+</table></div>
+<p>读表时注意三个对比。第一，C 对 O 的贡献最大（2.0），dA<sub>C</sub> 也最大（20）；但 dV<sub>C</sub> 只有 0.4，最小。因为 dV 按 A 分，C 的 A 只有 0.2。第二，dA 按 V 分，C 的 V=10 最大，所以 dA<sub>C</sub> 最大。第三，dS 三个数相加为 0：<code>−2.10−0.66+2.76=0</code>。这不是巧合：softmax 对所有分数 S 同时加同一个常数不敏感，所以 dS 在“全 1”方向上没有分量。</p>
+<h4>4.6 敏感度：给 V<sub>A</sub>、V<sub>C</sub> 各加 1</h4>
+<p>O 对 V<sub>i</sub> 的偏导就是 A<sub>i</sub>。所以给 V<sub>A</sub> 加 1，O 增加 0.5；给 V<sub>C</sub> 加 1，O 只增加 0.2。换成损失，g=2 时分别是 <code>ΔL≈1.0</code> 和 <code>ΔL≈0.4</code>。这说明“V 大”不等于“改它对 O 的影响大”；还要看 A 给它多少权重。</p>
+<h4>4.7 两种独立 SGD 实验：只改 V 与只改 S</h4>
+<p>老师让我做两个互相独立的局部实验，学习率都取 η=0.1。它们只是观察局部梯度，不是完整训练。</p>
+<p><strong>实验一，只改 V。</strong>固定 A，用 <code>V'=V−η·dV</code>：</p>
+<div class="rv-formula">V' = [1,2,10] − 0.1×[1,0.6,0.4]
+   = [1−0.1, 2−0.06, 10−0.04]
+   = [0.9, 1.94, 9.96]
+
+O' = 0.5×0.9 + 0.3×1.94 + 0.2×9.96
+   = 0.45 + 0.582 + 1.992
+   = 3.024</div>
+<p><strong>实验二，只改 S。</strong>为了只观察分数更新，取初始 <code>S<sub>i</sub>=ln A<sub>i</sub></code>，这样 <code>softmax(S)=A</code>。用 <code>S'=S−η·dS</code>：</p>
+<div class="rv-formula">S  = [ln 0.5, ln 0.3, ln 0.2]
+   = [−0.693147, −1.203973, −1.609438]
+
+S' = S − 0.1×[−2.10, −0.66, 2.76]
+   = [−0.483147, −1.137973, −1.885438]
+
+A' = softmax(S')
+   = [0.566391, 0.294259, 0.139351]
+
+O' = 0.566391×1 + 0.294259×2 + 0.139351×10
+   = 2.548415</div>
+<p>注意 B 的变化：B 的分数从 −1.203973 升到 −1.137973，但它的权重从 0.3 降到 0.294259。因为 A 的分数升得更多（−0.693147→−0.483147），softmax 把更多权重给了 A；B 虽然“分数升了”，相对排名还是被 A 抢走了份额。这就是 softmax 竞争：分数本身变大，不等于权重一定变大，还要看别人涨了多少。</p>
+<div class="rv-callout">
+<p><strong>和真实共享参数的区别。</strong>这两个实验把 S 和 V 当成可以独立修改的自由变量；真实模型里 S 来自 <code>QKᵀ/√d</code>，V 来自 <code>XWv</code>，Q/K/V 又共享同一个 X。更新 Wq、Wk 会影响所有 query，更新 Wv 会影响所有位置；一个位置的 S 或 V 不能单独改。实验一、二只用于理解局部导数，不能当成一次真实训练。</p>
+</div>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv5">5. 从标量到矩阵：dQ、dK、dW 的形状</h3>
+<h4>5.1 标量 g 换成向量 G</h4>
+<p>第 4 节里 O 是标量，所以 g 是一个数。真实注意力里 O 是一行 d 维向量，上游梯度也变成向量：<code>G=∂L/∂O</code>，形状 [d]。这时“V<sub>i</sub>−O”要换成内积：</p>
+<div class="rv-formula">单 query，O [d]：
+dS<sub>i</sub> = A<sub>i</sub>·G·(V<sub>i</sub>−O)
+
+推导：
+dA<sub>i</sub> = G·V<sub>i</sub>             （O=ΣA<sub>j</sub>V<sub>j</sub> 对 A<sub>i</sub> 求导）
+dA<sub>i</sub> − Σ<sub>j</sub>A<sub>j</sub>dA<sub>j</sub>
+  = G·V<sub>i</sub> − G·Σ<sub>j</sub>A<sub>j</sub>V<sub>j</sub>
+  = G·(V<sub>i</sub>−O)
+再乘 A<sub>i</sub>，得到 dS<sub>i</sub>。</div>
+<p>标量例里 g 乘 (V<sub>i</sub>−O) 是普通乘法；向量例里 G 和 (V<sub>i</sub>−O) 都是 d 维向量，要做内积。方向仍然一样：G·(V<sub>i</sub>−O) 衡量“把 V<sub>i</sub> 相对当前平均 O 抬高，损失会怎么变”。</p>
+<p><strong>单 query 的 2D 数值例。</strong>取 <code>A=[0.5,0.3,0.2]</code>，V 每行改成 2 维：<code>V=[[1,0],[0,1],[2,0]]</code>，上游向量取 <code>G=[2,1]</code>。先算 O 和各个量：</p>
+<div class="rv-formula">O = 0.5×[1,0] + 0.3×[0,1] + 0.2×[2,0]
+  = [0.5,0] + [0,0.3] + [0.4,0]
+  = [0.9,0.3]
+
+G·O = 2×0.9 + 1×0.3 = 2.1
+
+dA<sub>1</sub> = G·V<sub>1</sub> = 2×1+1×0 = 2
+dA<sub>2</sub> = G·V<sub>2</sub> = 2×0+1×1 = 1
+dA<sub>3</sub> = G·V<sub>3</sub> = 2×2+1×0 = 4
+
+dV<sub>1</sub> = A<sub>1</sub>G = 0.5×[2,1] = [1.0,0.5]
+dV<sub>2</sub> = A<sub>2</sub>G = 0.3×[2,1] = [0.6,0.3]
+dV<sub>3</sub> = A<sub>3</sub>G = 0.2×[2,1] = [0.4,0.2]
+
+dS<sub>1</sub> = A<sub>1</sub>(dA<sub>1</sub>−G·O) = 0.5×(2−2.1) = −0.05
+dS<sub>2</sub> = A<sub>2</sub>(dA<sub>2</sub>−G·O) = 0.3×(1−2.1) = −0.33
+dS<sub>3</sub> = A<sub>3</sub>(dA<sub>3</sub>−G·O) = 0.2×(4−2.1) = 0.38</div>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>i</th><th>A<sub>i</sub></th><th>V<sub>i</sub></th><th>dA<sub>i</sub>=G·V<sub>i</sub></th><th>dV<sub>i</sub>=A<sub>i</sub>G</th><th>dS<sub>i</sub></th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.5</td><td>[1,0]</td><td>2</td><td>[1.0,0.5]</td><td>−0.05</td></tr>
+<tr><td>2</td><td>0.3</td><td>[0,1]</td><td>1</td><td>[0.6,0.3]</td><td>−0.33</td></tr>
+<tr><td>3</td><td>0.2</td><td>[2,0]</td><td>4</td><td>[0.4,0.2]</td><td>0.38</td></tr>
+</tbody>
+</table></div>
+<p>检查：<code>dS</code> 三项和 <code>−0.05−0.33+0.38=0</code>；并且 <code>dS<sub>1</sub>=A<sub>1</sub>G·(V<sub>1</sub>−O)=0.5×([2,1]·[0.1,−0.3])=0.5×(−0.1)=−0.05</code>，和用 <code>dA<sub>1</sub>−G·O</code> 算的一致。这就把标量公式推广到了向量。</p>
+<h4>5.2 多 query 的矩阵形式</h4>
+<p>现在有 T 个 query，O、G 都是 [T,d]，A 是 [T,T]。把每一行当作一个单 query 的公式，再叠起来：</p>
+<div class="rv-formula">V [T,d]，O [T,d]，A [T,T]，G [T,d]
+
+dV = AᵀG          [T,d]
+dA = GVᵀ          [T,T]
+dS<sub>ij</sub> = A<sub>ij</sub>·G<sub>i</sub>·(V<sub>j</sub>−O<sub>i</sub>)
+dS 的第 i 行 = A<sub>i</sub> ⊙ (dA<sub>i</sub> − (Σ<sub>j</sub>A<sub>ij</sub>dA<sub>ij</sub>))</div>
+<p>这里 dV=AᵀG 的 <code>[T,d]</code> 形状怎么来？Aᵀ 是 [T,T]，G 是 [T,d]，乘起来每一行是“所有 query 对同一个 V<sub>j</sub> 的梯度求和”。dA=GVᵀ 的 <code>[T,T]</code> 同理：每个 (i,j) 是 G<sub>i</sub> 与 V<sub>j</sub> 的内积。所有 query 的梯度自动在矩阵乘法里累加，不需要额外写求和号。</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>对象</th><th>形状</th><th>求导后的形状</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>X</td><td>[T,C]</td><td>dX [T,C]</td><td>来自 Q、K、V 三条投影路径的和</td></tr>
+<tr><td>Wq、Wk、Wv</td><td>各 [C,d]</td><td>dW [C,d]</td><td>各位置、各头、各 batch 的梯度累加</td></tr>
+<tr><td>Q、K、V</td><td>各 [T,d]</td><td>dQ、dK、dV [T,d]</td><td>激活梯度</td></tr>
+<tr><td>S、A</td><td>各 [T,T]</td><td>dS、dA [T,T]</td><td>逐 query 行独立，softmax 行内耦合</td></tr>
+<tr><td>O、G</td><td>各 [T,d]</td><td>—</td><td>G 是上游传入</td></tr>
+</tbody>
+</table></div>
+<h4>5.3 从 dS 到 dQ、dK，再到 dW</h4>
+<p>因为 <code>S<sub>ij</sub>=q<sub>i</sub>·k<sub>j</sub>/√d</code>，固定 dS 后：</p>
+<div class="rv-formula">dQ<sub>i</sub> = (1/√d)·Σ<sub>j</sub>dS<sub>ij</sub>k<sub>j</sub>
+      → dQ = dS·K / √d          [T,d]
+
+dK<sub>j</sub> = (1/√d)·Σ<sub>i</sub>dS<sub>ij</sub>q<sub>i</sub>
+      → dK = dSᵀ·Q / √d         [T,d]
+
+dWq = Xᵀ·dQ                    [C,d]
+dWk = Xᵀ·dK                    [C,d]
+dWv = Xᵀ·dV                    [C,d]
+
+如果还要继续往前传：
+dX = dQ·Wqᵀ + dK·Wkᵀ + dV·Wvᵀ   [T,C]</div>
+<p>看形状就能自查：dS [T,T] 乘 K [T,d] 得 dQ [T,d]；Xᵀ [C,T] 乘 dQ [T,d] 得 dWq [C,d]。多 query 的求和由 <code>Σ<sub>j</sub></code> 和 <code>Xᵀ</code> 自动完成，不需要每个位置单独一套 W。若有多头或 batch，则把每个头、每个样本的 dW 相加后，再更新共享的 W。</p>
+<h4>5.4 三条路径，别再混在一起</h4>
+<p>从输出 O 反传，梯度有三条常见路径：第一，<strong>V 直连</strong>，<code>O=AV</code> 得到 <code>dV=gA</code>，再走 <code>V=XWv</code> 到 Wv；第二，<strong>QK→S→A</strong>，<code>dS=A⊙(dA−O项)</code>，再走 <code>S=QKᵀ/√d</code> 到 Q、K，最后到 Wq、Wk；第三，<strong>共享 X</strong>，Q、K、V 都从同一个 X 投出来，三条投影的梯度最后都在 dX 汇合。把这三条路径分开写，就不容易把 dV 和 dS 的公式抄混。</p>
+<p>公式到这里已经齐了，但第 6 节还有一个反直觉现象：V 全是 5 时，dS 全是 0，dV 却不是 0。这时到底谁先更新？</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv6">6. 全 5 时，谁先更新？</h3>
+<h4>6.1 我问：“等 q 迭代一轮，应该就可以了？”</h4>
+<p>我当时问：“等 Q 迭代一轮，应该就可以了？”老师纠正我：先把这一轮的梯度看清楚。这一小节只走 V 直连这一条路径：这里声明 V 的三个位置按独立变量直接更新，<code>g</code> 固定为 2，Q/K 在这一轮不更新；下一轮 Q/K 才有机会拿到梯度。取 <code>A=[0.5,0.3,0.2]</code>、<code>V=[5,5,5]</code>、<code>g=2</code>：</p>
+<div class="rv-formula">O = 0.5×5 + 0.3×5 + 0.2×5 = 5
+
+dV = gA = 2×[0.5,0.3,0.2] = [1,0.6,0.4]
+
+dS<sub>i</sub> = A<sub>i</sub>g(V<sub>i</sub>−O)
+          = A<sub>i</sub>×2×(5−5)
+          = 0</div>
+<p>所以这一轮：<strong>V 有梯度，Q、K 没有分数梯度</strong>。普通 SGD 会先更新 V，Q、K 原地不动。取 η=0.1：</p>
+<div class="rv-formula">V' = [5,5,5] − 0.1×[1,0.6,0.4]
+   = [4.9, 4.94, 4.96]
+
+O' = 0.5×4.9 + 0.3×4.94 + 0.2×4.96
+   = 2.45 + 1.482 + 0.992
+   = 4.924
+
+dS' = [0.5×2×(4.9−4.924),
+       0.3×2×(4.94−4.924),
+       0.2×2×(4.96−4.924)]
+    = [−0.024, 0.0096, 0.0144]</div>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>阶段</th><th>V</th><th>O</th><th>dS</th><th>dV</th></tr></thead>
+<tbody>
+<tr><td>初始</td><td>[5,5,5]</td><td>5</td><td>[0,0,0]</td><td>[1,0.6,0.4]</td></tr>
+<tr><td>V 更新一次后</td><td>[4.9,4.94,4.96]</td><td>4.924</td><td>[−0.024,0.0096,0.0144]</td><td>[1,0.6,0.4]</td></tr>
+</tbody>
+</table></div>
+<p>这说明：第一轮 Q、K 的梯度确实是 0；但 V 一旦变成不一样的三个数，下一轮 dS 就不再是 0，Q、K 才开始有梯度。所以“等 Q 迭代一轮”这个说法不准确：这一轮 Q 根本没动，动的是 V。</p>
+<h4>6.2 固定 X、共享 Wv：V 真的会变成三个不同的数吗？</h4>
+<p>上面的 <code>[4.9,4.94,4.96]</code> 是把 V 的三个位置当成三个独立变量。真实模型里 <code>V=XWv</code>，Wv 是所有位置共享的，不能每个位置单独改。按链式法则：</p>
+<div class="rv-formula">V = XWv
+dWv = XᵀdV
+Wv' = Wv − η·dWv
+V' = XWv'
+   = XWv − η·X·Xᵀ·dV
+   = V − η·X·Xᵀ·dV</div>
+<p>现在对比两种 X。</p>
+<p><strong>对照一：X=I<sub>3</sub>（单位矩阵）。</strong>每个位置只有自己被激活，X·Xᵀ=I，于是</p>
+<div class="rv-formula">X·Xᵀ·dV = dV = [1,0.6,0.4]
+V' = [5,5,5] − 0.1×[1,0.6,0.4]
+   = [4.9,4.94,4.96]</div>
+<p>这就是上一小节的自由 V 结果。每个位置 X 不同，共享 Wv 学到的更新会让它们的 V 分开。</p>
+<p><strong>对照二：X 的所有行都是 [1,2]。</strong>三个位置输入完全一样。在没有遮罩、没有偏置时，Q、K 的每一行也相同，所有分数相等，softmax 权重实际是均匀的 <code>A=(1/3,1/3,1/3)</code>；于是 <code>dV<sub>i</sub>=gA<sub>i</sub>=2/3</code>，三个 dV 是 <code>[2/3,2/3,2/3]</code>。这里不能再用上面的 <code>A=(0.5,0.3,0.2)</code>；但三个 dV 的和仍是 <code>2/3+2/3+2/3=2</code>，和原来的 <code>1+0.6+0.4=2</code> 相同。</p>
+<div class="rv-formula">X = [[1,2],
+     [1,2],
+     [1,2]]
+
+X·Xᵀ = [[5,5,5],
+        [5,5,5],
+        [5,5,5]] = 5J
+
+(5J)·dV = 5×(2/3+2/3+2/3)×[1,1,1]
+        = 5×2×[1,1,1]
+        = [10,10,10]
+
+V' = [5,5,5] − 0.1×[10,10,10]
+   = [4,4,4]</div>
+<p>V 仍然全是 4，三个位置没有分开。O'=4，dS 仍然全是 0。更关键的是，<code>dWv=XᵀdV</code>：</p>
+<div class="rv-formula">XᵀdV = [[1,1,1],
+        [2,2,2]] × [2/3,2/3,2/3]ᵀ
+      = [[1×(2/3+2/3+2/3)],
+         [2×(2/3+2/3+2/3)]]
+      = [[1×2],
+         [2×2]]
+      = [[2],
+         [4]]</div>
+<p>这里 dWv 只用到 dV 的总和 2（来自 A 的和为 1 与 g=2），没有用到 A 的具体分布；把等输入算式里原来的 <code>1+0.6+0.4</code> 显式换成 <code>2/3+2/3+2/3</code>，总和 2 没变，所以 <code>(5J)·dV</code> 仍是 <code>[10,10,10]</code>，<code>dWv</code> 仍是 <code>[[2],[4]]</code>。也就是说，所有 X 行相同时，共享 Wv 的更新<strong>不沿用每个位置的权重 A 的分布</strong>。这就是“后者权重不沿用”的意思。</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>X</th><th>X·Xᵀ·dV</th><th>V'</th><th>O'</th><th>dS'</th></tr></thead>
+<tbody>
+<tr><td>I<sub>3</sub></td><td>[1,0.6,0.4]</td><td>[4.9,4.94,4.96]</td><td>4.924</td><td>[−0.024,0.0096,0.0144]</td></tr>
+<tr><td>三行都是 [1,2]</td><td>[10,10,10]</td><td>[4,4,4]</td><td>4</td><td>[0,0,0]</td></tr>
+</tbody>
+</table></div>
+<p class="rv-table-note">I<sub>3</sub> 行沿用 A=(0.5,0.3,0.2)；三行 [1,2] 行用均匀 A=(1/3,1/3,1/3)，dV=(2/3,2/3,2/3)，两者 dV 总和同为 2。</p>
+<p>所以不能简单说“V 更新后 Q/K 下一轮就会好”。如果各位置的 X 保持相同，V 会一直相同，dS 会一直为 0；只有 X 让不同位置的 V 产生差异，下一轮 Q/K 才有机会拿到非零的分数梯度。这也解释了上一版复盘里老师要求补的句子：<strong>Wv 共享且各位置 X 相同，更新后 V 仍相同</strong>。</p>
+<h4>6.3 为什么位置信息重要：绝对位置与 RoPE</h4>
+<p>如果所有位置的 X 都是 [1,2]，模型就无法区分“谁先谁后”，注意力对位置是置换不变的。哈哈哈哈，这个对照确实很直观：三行 X 相同，共享 Wv 更新后 V 仍然全相同，模型确实分不清位置。这也说明位置编码不是可有可无。绝对位置编码是给每个位置加一个位置向量，让不同位置的输入天然不同；RoPE 则是在 Q、K 上按位置做旋转，让点积带着相对位置的信息。两者都在打破“所有行相同”的对称性，只是方式不同：一个是加性偏置，一个是旋转 Q/K。没有位置信息时，V 的“全相同”就不会被打破；有了位置信息，同样词在不同位置的 X 可以不同。</p>
+<p>全 5 的 dS=0 是精确的：所有 V<sub>i</sub> 都等于 O。下一节的饱和例则是“几乎为 0”，不是严格 0，两者要分开。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv7">7. 饱和例：最该把权重加给谁？</h3>
+<h4>7.1 我答“当前最高的 Token A 最该增加”，老师让我看边际收益</h4>
+<p>取 <code>S=[100,1,0]</code>、<code>V=[1,5,10]</code>、<code>g=−2</code>。先算 A 和 O：</p>
+<div class="rv-formula">减最大值 100：S' = [0, −99, −100]
+A ≈ [1, exp(−99), exp(−100)]
+  ≈ [1, 1.0112×10⁻⁴³, 3.7201×10⁻⁴⁴]
+
+O ≈ 1×1 + 0 + 0 = 1</div>
+<p>g=−2 表示要让 O 变大（负梯度方向）。V<sub>C</sub>=10 最大，所以把权重转给 C 的边际收益 <code>V<sub>C</sub>−O≈9</code> 最大；转给 B 只有 <code>5−1=4</code>；转给当前最高的 Token A（V=1）几乎不变。老师纠正我：不要问“当前谁最高”，要问“把流量转给谁，O 增加最多”。答案是把权重从 Token A 转向 Token C。我同时还答了“Q、K、V 都没梯度”，老师让我把 QK 的分数梯度和 V 的梯度分开算，下面就用数字验证这个回答错在哪。</p>
+<h4>7.2 分数平移与指数极小量</h4>
+<p>softmax 对所有分数 S 同时加同一个常数不敏感：<code>softmax(S+c)=softmax(S)</code>。所以可以把 [100,1,0] 平移成 [0,−99,−100]，A 不变。此时 A<sub>C</sub> 并不是严格的 0，而是 <code>e<sup>−100</sup>≈3.72×10<sup>−44</sup></code>；A<sub>B</sub> 是 <code>e<sup>−99</sup>≈1.01×10<sup>−43</sup></code>。它们小到在普通浮点里几乎看不出，但数学上仍大于 0。</p>
+<h4>7.3 三项 dS 为什么“近 0 而非严格 0”</h4>
+<p>用精确的 <code>Z=1+e<sup>−99</sup>+e<sup>−100</sup></code> 和 <code>dS<sub>i</sub>=A<sub>i</sub>g(V<sub>i</sub>−O)</code>，三个分数梯度约为：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>位置</th><th>A<sub>i</sub></th><th>V<sub>i</sub></th><th>V<sub>i</sub>−O</th><th>dS<sub>i</sub></th><th>dV<sub>i</sub>=gA<sub>i</sub></th></tr></thead>
+<tbody>
+<tr><td>A</td><td>≈1</td><td>1</td><td>≈−7.393×10<sup>−43</sup></td><td>≈+1.48×10<sup>−42</sup></td><td>≈−2</td></tr>
+<tr><td>B</td><td>≈1.01×10<sup>−43</sup></td><td>5</td><td>≈4</td><td>≈−8.09×10<sup>−43</sup></td><td>≈−2.02×10<sup>−43</sup></td></tr>
+<tr><td>C</td><td>≈3.72×10<sup>−44</sup></td><td>10</td><td>≈9</td><td>≈−6.70×10<sup>−43</sup></td><td>≈−7.44×10<sup>−44</sup></td></tr>
+</tbody>
+</table></div>
+<p>三个 dS 分别是约 <code>+1.48×10<sup>−42</sup></code>、<code>−8.09×10<sup>−43</sup></code>、<code>−6.70×10<sup>−43</sup></code>。其中 A 行的首项为 <code>V<sub>A</sub>−O=−(4e<sup>−99</sup>+9e<sup>−100</sup>)/Z≈−7.393×10<sup>−43</sup></code>。这个量在 FP16 下会下溢成 0；FP32 可以表示这个次正规数量级，但计算 <code>O=1+…</code> 时，1 加上这么小的量很可能被舍入成 1，于是 dS<sub>A</sub> 在实际计算里也常表现为 0。它们的和仍为 0：softmax 竞争要求三项相加为零。</p>
+<p>因此 Q、K 的梯度 <code>dQ=dS·K/√d</code>、<code>dK=dSᵀ·Q/√d</code> 也几乎为 0。但 V 不是全都没梯度：</p>
+<div class="rv-formula">dV<sub>A</sub> = gA<sub>A</sub> ≈ −2×1 = −2
+dV<sub>B</sub> ≈ −2.02×10⁻⁴³
+dV<sub>C</sub> ≈ −7.44×10⁻⁴⁴</div>
+<p>取 η=0.1，只更新 V<sub>A</sub>：</p>
+<div class="rv-formula">V<sub>A</sub>' = 1 − 0.1×(−2) = 1.2</div>
+<p>所以“Q、K、V 都没梯度”这个回答是错的：Q、K 的分数梯度几乎为 0，但 V 的第一项仍有约 −2 的梯度，一步就能从 1 更新到 1.2。饱和例和全 5 的区别也在这里：全 5 是 <code>V<sub>i</sub>−O=0</code> 精确抵消，dS 严格为 0；饱和例是“方向明确（该转给 C），但分数梯度被指数级小量压到几乎为 0”。</p>
+<p>这里顺便回答“为什么 A 不能靠继续加当前最高项”：当前 A<sub>A</sub> 已经接近 1，再加也只能从 1 附近挪动；而 C 虽然现在权重极小，V<sub>C</sub> 却最大，给它一点权重就能提高 O。但因为 S<sub>C</sub> 要跨过 99 分的差距，局部梯度几乎为 0，单步 SGD 移不动。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<p class="rv-group">第三组 · 缩放、秩与显存</p>
+<h3 id="rv8">8. 为什么除 √d：从饱和回到方差</h3>
+<h4>8.1 独立零均值单位方差下的点积方差</h4>
+<p>假设 q 和 k 的每个分量都独立、均值为 0、方差为 1。记 q<sub>j</sub>、k<sub>j</sub> 是第 j 个分量：</p>
+<div class="rv-formula">E[q<sub>j</sub>] = E[k<sub>j</sub>] = 0
+Var(q<sub>j</sub>) = Var(k<sub>j</sub>) = 1
+且 q<sub>j</sub> 与 k<sub>j</sub> 独立
+
+E[q<sub>j</sub>k<sub>j</sub>] = E[q<sub>j</sub>]E[k<sub>j</sub>] = 0
+Var(q<sub>j</sub>k<sub>j</sub>) = E[q<sub>j</sub>²k<sub>j</sub>²] − 0²
+                    = E[q<sub>j</sub>²]E[k<sub>j</sub>²]
+                    = 1×1 = 1</div>
+<p>点积是 d 个独立乘积的和：<code>S<sub>raw</sub>=Σ<sub>j=1</sub><sup>d</sup>q<sub>j</sub>k<sub>j</sub></code>。所以</p>
+<div class="rv-formula">E[S<sub>raw</sub>] = 0
+Var(S<sub>raw</sub>) = d×1 = d
+Std(S<sub>raw</sub>) = √d</div>
+<p>除以 √d 后：</p>
+<div class="rv-formula">S = S<sub>raw</sub>/√d
+Var(S) = Var(S<sub>raw</sub>)/d = d/d = 1
+Std(S) = √1 = 1</div>
+<p>要特别分清“方差缩放”和“标准差缩放”：随机变量乘 a，方差乘 a²，标准差乘 |a|。所以除以 √d 时，方差除以 d，标准差除以 √d；不是两者都除以 d。</p>
+<h4>8.2 同一组原始点积 [16,8,0]，换分母与看权重</h4>
+<p>为了看清“分母怎么改变 softmax 的尖锐程度”，先固定一组原始点积 <code>[16,8,0]</code>，只改分母。下表里“相对温度”以“除 8”为 1：分母越大，等效温度越高，分布越平；分母越小，分布越尖。</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>分母</th><th>缩放后分数</th><th>softmax 权重</th><th>相对温度（除 8 为 1）</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>[16, 8, 0]</td><td>[0.999665, 0.000335, 0.0000001]</td><td>0.125</td></tr>
+<tr><td>8</td><td>[2, 1, 0]</td><td>[0.665241, 0.244728, 0.090031]</td><td>1.000</td></tr>
+<tr><td>√768≈27.713</td><td>[0.577, 0.289, 0]</td><td>[0.432781, 0.324263, 0.242956]</td><td>3.464</td></tr>
+<tr><td>32</td><td>[0.5, 0.25, 0]</td><td>[0.419229, 0.326496, 0.254275]</td><td>4.000</td></tr>
+<tr><td>64</td><td>[0.25, 0.125, 0]</td><td>[0.375757, 0.331604, 0.292639]</td><td>8.000</td></tr>
+</tbody>
+</table></div>
+<p class="rv-table-note">这张表固定原始点积，只展示分母的作用；真实模型里不同 d 的原始点积方差也不同，所以不能据此说“d 越大权重一定越平”。</p>
+<p>现在按原对话的 <code>V=[1,5,10]</code>、<code>g=−2</code>，算分母 1 与 8 两种情形。分母 1 的 dS 已经是对原始点积的梯度；分母 8 的 dS 是相对于 <code>S/8</code> 的梯度，回到原始点积时三个分量还要分别除以 8。</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>分母</th><th>缩放分数</th><th>权重 A</th><th>O</th><th>dS（对缩放分数）</th><th>dS（对原始点积）</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>[16,8,0]</td><td>[0.999665, 0.000335, 0.0000001]</td><td>1.001342</td><td>[0.00268393, −0.00268190, −0.00000202]</td><td>[0.00268393, −0.00268190, −0.00000202]</td></tr>
+<tr><td>8</td><td>[2,1,0]</td><td>[0.665241, 0.244728, 0.090031]</td><td>2.789189</td><td>[2.380484, −1.082097, −1.298387]</td><td>[0.297560, −0.135262, −0.162298]</td></tr>
+</tbody>
+</table></div>
+<p>为什么分母 8 的梯度还要 /8？因为 <code>S'=S<sub>raw</sub>/8</code>，链式法则给出 <code>∂L/∂S<sub>raw</sub>=(∂L/∂S')×(1/8)</code>；分母 1 没有缩放，所以 dS 不变。中间做过的线性缩放，反传时要按链式法则补回去。</p>
+<h4>8.3 甲、乙、丙三问：分母选 √768、√64 还是 √1024</h4>
+<p>真实题目是：固定 <code>C=768</code>、<code>T=1024</code>、<code>H=12</code>，所以每头 <code>d=768/12=64</code>。在独立零均值单位方差下，原始点积方差是 d=64。现在有三个分母可选：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>选项</th><th>分母</th><th>分数方差 = 64 / 分母²</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>甲</td><td>√768</td><td>64/768 = 1/12</td><td>能算，但分布更平均</td></tr>
+<tr><td>乙</td><td>√64</td><td>64/64 = 1</td><td>正确，正好除 √d</td></tr>
+<tr><td>丙</td><td>√1024</td><td>64/1024 = 1/16</td><td>能算，但分布更平均</td></tr>
+</tbody>
+</table></div>
+<p>我追问：“甲也能算吗？”老师明确回答：能算；甲和丙都能算，只是分母比 √64 大，分数被压得更小，softmax 更平，所以结果更平均。乙选 √64=8，正好是 √d，分数方差回到 1，是正确的缩放。甲、丙的方差分别是 1/12、1/16，都小于 1。</p>
+<p>这里 T=1024 管的是分数个数：一共有 T×T 个分数；d=64 管的是每个分数的内积长度和方差。单次点积仍可拿 <code>[1,2,3]·[4,5,6]=1×4+2×5+3×6=32</code> 做例子；T 变大不会把 32 变成 64，只会把这样的分数凑成更多对。</p>
+<h4>8.4 768/12 到 48 头：我误想还除 √48</h4>
+<p>模型宽度固定为 768 时：</p>
+<div class="rv-formula">12 头：d = 768/12 = 64，√d = √64 = 8
+48 头：d = 768/48 = 16，√d = √16 = 4</div>
+<p>我一开始误想“48 头是不是还要除 √48”。老师纠正：48 是头数，不是每个头的维度；每个头的 d 已经变成 16，应该除的是 √16=4，不是 √48。头数增加四倍，每头维度变成四分之一；在独立零均值单位方差假设下，不缩放的标准差从 8 降到 4；各自除 √d 后，方差都回到 1。</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>头数 H</th><th>每头 d=768/H</th><th>不缩放标准差 √d</th><th>除以 √d 后的方差</th><th>除以 √d 后的标准差</th></tr></thead>
+<tbody>
+<tr><td>12</td><td>64</td><td>8</td><td>1</td><td>1</td></tr>
+<tr><td>48</td><td>16</td><td>4</td><td>1</td><td>1</td></tr>
+</tbody>
+</table></div>
+<p>缩放把不同 d 的分数拉回可比较的量级，但每个头能表达的匹配形状仍受 d 限制。下一节看 d=1 的头到底能做什么、不能做什么。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv9">9. 一维头、秩与头数：d=1 能表达多少</h3>
+<h4>9.1 Q=[2,1,-1]、K=[1,2,3]：三行分别最关注第 3、第 3、第 1 位</h4>
+<p>取 d=1，Q 和 K 都是 3×1 的列向量：</p>
+<div class="rv-formula">Q = [2, 1, −1]ᵀ
+K = [1, 2, 3]ᵀ
+
+S = QKᵀ = [[2, 4, 6],
+          [1, 2, 3],
+          [−1,−2,−3]]</div>
+<p>我答的是“三三一”：三行最关注的分别是第 3、第 3、第 1 个位置（也就是 C、C、A）。老师确认这个观察正确。S 的三行互相成比例，这是矩阵性质；我说的“三三一”是最大权重的位置，不是“秩”的回答。对每一行做 softmax（按行归一化）：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>query</th><th>原始分数</th><th>softmax 权重</th><th>最关注位置</th></tr></thead>
+<tbody>
+<tr><td>2</td><td>[2,4,6]</td><td>[0.015876, 0.117310, 0.866813]</td><td>第 3（C）</td></tr>
+<tr><td>1</td><td>[1,2,3]</td><td>[0.090031, 0.244728, 0.665241]</td><td>第 3（C）</td></tr>
+<tr><td>−1</td><td>[−1,−2,−3]</td><td>[0.665241, 0.244728, 0.090031]</td><td>第 1（A）</td></tr>
+</tbody>
+</table></div>
+<h4>9.2 正、负、零的排序：对角唯一最大为什么不可能</h4>
+<p>d=1 时，第 i 行对第 j 个 key 的分数是 <code>q<sub>i</sub>k<sub>j</sub></code>。固定 q<sub>i</sub>：</p>
+<div class="rv-formula">q<sub>i</sub> &gt; 0：权重随 k<sub>j</sub> 增大而增大，最大值在最大的 k
+q<sub>i</sub> &lt; 0：权重随 k<sub>j</sub> 增大而减小，最大值在最小的 k
+q<sub>i</sub> = 0：所有 exp(q<sub>i</sub>k<sub>j</sub>)=1，权重全部并列</div>
+<p>K=[1,2,3] 里最大值在 C、最小值在 A，中间 B 的 k=2 既不是最大也不是最小。所以中间位置（query B）无论 q<sub>B</sub> 取正、负还是 0，都不可能让 B 自己的对角线成为唯一最大：正数会把最大权重给 C，负数给 A，零则全部并列。上表也验证了：第 1 行最大在 C，第 2 行最大在 C，第 3 行最大在 A，没有一个对角位置是唯一最大。</p>
+<p>把候选 query 固定、K 当成百万用户的向量，就是双塔检索的图景：d=1 时不管你查多少个用户，权重只随 k 的大小单调变化，只有最大或最小的 k 附近能拿到高权重，做不出“任意挑出某些用户”的复杂形状。d=2 就可以构造出对角唯一最大；下面暂不除以 √d（d=2 本应除以 √2），先比较原始点积的排序，缩放不改变 argmax：</p>
+<div class="rv-formula">Q = K = [[1, 0],
+         [0, 1],
+         [−1,−1]]
+
+S = QKᵀ = [[1, 0, −1],
+          [0, 1, −1],
+          [−1,−1, 2]]
+
+三行 softmax：
+第 1 行 ≈ [0.665241, 0.244728, 0.090031]  → 最大在 A
+第 2 行 ≈ [0.244728, 0.665241, 0.090031]  → 最大在 B
+第 3 行 ≈ [0.045279, 0.045279, 0.909443]  → 最大在 C</div>
+<p>三行分别在自己的对角线取得唯一最大，构造成功。d=2 比 d=1 多了一个方向，就能把三个位置分开。</p>
+<h4>9.3 原始秩 ≤ d，但 softmax 之后不一定</h4>
+<p>先证明原始打分矩阵的秩：<code>S=QKᵀ</code>，Q 是 [T,d]，K 是 [T,d]。由矩阵秩的不等式：</p>
+<div class="rv-formula">rank(S) = rank(QKᵀ) ≤ min(rank(Q), rank(K)) ≤ d</div>
+<p>也可以这样看：S 的第 i 行是 <code>q<sub>i</sub>Kᵀ</code>，它是 K 的 d 个列向量的线性组合，系数只有 d 个，所以行空间维数不超过 d。d=1 时 S 的秩最多 1，上面的例子正好是秩 1。</p>
+<p>但 <code>A=softmax(S)</code> 是对每个元素取 exp、再按行归一化，是非线性变换，秩可能改变；所以“原始 S 的秩≤d”不能直接推出“softmax 后的 A 秩≤d”。上面的 d=1 例子中 S 的秩是 1，A 不必保持秩 1。这就是“原始秩≤d”与“softmax 后秩”不同的地方：秩限制说的是 S，不是 A。</p>
+<h4>9.4 头再窄，输入仍是 768 维</h4>
+<p>“每头 d 很小”不等于“每个头只看一个原始维度”。设模型宽 C=768，每个头有自己的投影矩阵 Wq<sub>h</sub>、Wk<sub>h</sub>、Wv<sub>h</sub>，形状都是 [768,d]。第 h 个头的 <code>q<sub>i</sub>=x<sub>i</sub>Wq<sub>h</sub></code> 仍然对 x<sub>i</sub> 的全部 768 维做加权，只是压到 d 维。即使 d=1，这一个数也是 768 维特征的线性组合，不是只取第 1 维。</p>
+<p>头数与每头能力有权衡：H 个头时 d=768/H。H 大，子空间多，每个头表达单个匹配函数的能力变弱；H 小，每头 d 大，单个头更强，但并行子空间少。总宽度 768 不变，头数改变的是“分几个子空间、每个多宽”，不是把模型变大。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv10">10. 显存与乘法：12 MiB、192 MiB、432 MiB 与 12 GiB</h3>
+<h4>10.1 reshape 与 transpose：形状怎么走</h4>
+<p>设 batch 为 B、序列长为 T、模型宽为 C=768、头数为 H、每头维度为 d=64。先把输入投影成 Q、K、V，再拆头：</p>
+<div class="rv-formula">X [B, T, 768]
+Q<sub>flat</sub> = XWq  [B, T, 768]
+reshape  → [B, T, H, d]
+transpose(1,2) → [B, H, T, d]
+
+K、V 同理，都是 [B, H, T, d]。
+
+S = QKᵀ/√d  [B, H, T, T]
+A = softmax(S)  [B, H, T, T]
+O = AV  [B, H, T, d]
+transpose/reshape → [B, T, 768]</div>
+<p>reshape 只改“怎么分组”，不改变元素总数；transpose 交换 T 和 H 两个轴。S 的两个 T 轴，前一个是 query 位置，后一个是 key 位置。O 的 T 轴回到序列位置，再拼回 768 维，交给下一层。</p>
+<h4>10.2 B=8、T=1024、H=12、d=64、FP16 的账</h4>
+<p>FP16 每个数 2 字节。Q 的元素数是 <code>B×H×T×d</code>，S 的元素数是 <code>B×H×T×T</code>：</p>
+<div class="rv-formula">Q 元素：8×12×1024×64 = 6,291,456
+Q 字节：6,291,456×2 = 12,582,912 B = 12 MiB
+
+S 元素：8×12×1024×1024 = 100,663,296
+S 字节：100,663,296×2 = 201,326,592 B
+       = 196608 KiB
+       = 196608÷1024 MiB
+       = 192 MiB</div>
+<p>这里把单位写全：<strong>S 是 196608 KiB，再除以 1024 得 192 MiB</strong>。KiB、MiB、GiB 都按 1024 进位，K、M、G 不是 1000 进位。</p>
+<p>也能用比例看：Q/K/V/O 的元素数是 <code>B×T×768</code>，S/A 是 <code>B×H×T×T</code>。在同一个头里，S/A 每个 query 的分数数是 T，而 Q 每个 query 只有 d 个数；T=1024、d=64 时，T/d=16，所以一个 S 或 A 的大小正好是一个 Q 的 16 倍：12 MiB×16=192 MiB。六个张量里，四张是 12 MiB 的小表，两张是 192 MiB 的大表。</p>
+<p>那“朴素 6 张量 432 MiB”是什么？如果一层前向把 Q、K、V、S、A、O 六个张量同时留在 HBM 里，每个 Q/K/V/O 都是 12 MiB，每个 S/A 都是 192 MiB：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>张量</th><th>形状</th><th>元素数</th><th>FP16 大小</th></tr></thead>
+<tbody>
+<tr><td>Q</td><td>[8,12,1024,64]</td><td>6,291,456</td><td>12 MiB</td></tr>
+<tr><td>K</td><td>[8,12,1024,64]</td><td>6,291,456</td><td>12 MiB</td></tr>
+<tr><td>V</td><td>[8,12,1024,64]</td><td>6,291,456</td><td>12 MiB</td></tr>
+<tr><td>S</td><td>[8,12,1024,1024]</td><td>100,663,296</td><td>192 MiB</td></tr>
+<tr><td>A</td><td>[8,12,1024,1024]</td><td>100,663,296</td><td>192 MiB</td></tr>
+<tr><td>O</td><td>[8,12,1024,64]</td><td>6,291,456</td><td>12 MiB</td></tr>
+<tr><td>合计</td><td>—</td><td>—</td><td>432 MiB</td></tr>
+</tbody>
+</table></div>
+<p>算式是 <code>4×12 + 2×192 = 48 + 384 = 432 MiB</code>。这是一个<strong>假设</strong>：假设六张量都在同一层前向里、同时驻留 HBM、FP16、不重算、不把工作区、对齐和碎片算进去。真实训练还要保存反向需要的激活和统计量，实际占用通常更高。</p>
+<h4>10.3 主乘法 BHT²d 与 48 头</h4>
+<p>QKᵀ 的乘加次数约为 <code>B×H×T²×d</code>。代入上面的数：</p>
+<div class="rv-formula">BHT²d = 8×12×1024²×64
+      = 6,442,450,944
+      ≈ 64.42 亿次乘加</div>
+<p>如果保持模型宽 768，把头数从 12 改成 48，则每头维度 d=768/48=16。Q 的总元素数仍是 <code>B×H×T×d = B×T×768</code>，所以 Q 仍是 12 MiB；S 的 <code>H×T²</code> 随 H 变四倍，从 192 MiB 变为 768 MiB。但主乘法里 <code>H×d=48×16=768</code>，和 12×64 一样，所以乘加次数仍是 6,442,450,944，约 64.42 亿，不变。</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>头数 H</th><th>d=768/H</th><th>Q 大小</th><th>S 大小</th><th>A 大小</th><th>BHT²d 乘加</th></tr></thead>
+<tbody>
+<tr><td>12</td><td>64</td><td>12 MiB</td><td>192 MiB</td><td>192 MiB</td><td>6,442,450,944</td></tr>
+<tr><td>48</td><td>16</td><td>12 MiB</td><td>768 MiB</td><td>768 MiB</td><td>6,442,450,944</td></tr>
+</tbody>
+</table></div>
+<p>这就是“Q 不变、S 四倍、主乘法不变”的原因：H 增四倍、d 降四倍，<code>H×d</code> 没变；但 S 的形状只有 H 和 T²，没有 d，所以它按 H 线性涨四倍。头数多不一定增加 QK 的乘加量，却会显著增加中间矩阵的显存。</p>
+<h4>10.4 12 头、序列长度到 128K 的 S 大小</h4>
+<p>固定 B=8、H=12、FP16，单层单个 S 的字节数是 <code>8×12×T²×2 = 192×T² B</code>。序列从 1K 拉到 128K：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>T</th><th>S 大小（单层单个 S）</th><th>相对 T=1024</th></tr></thead>
+<tbody>
+<tr><td>1,024</td><td>192 MiB</td><td>1×</td></tr>
+<tr><td>2,048</td><td>768 MiB</td><td>4×</td></tr>
+<tr><td>4,096</td><td>3 GiB</td><td>16×</td></tr>
+<tr><td>8,192</td><td>12 GiB</td><td>64×</td></tr>
+<tr><td>16,384</td><td>48 GiB</td><td>256×</td></tr>
+<tr><td>32,768</td><td>192 GiB</td><td>1024×</td></tr>
+<tr><td>65,536</td><td>768 GiB</td><td>4096×</td></tr>
+<tr><td>131,072</td><td>3,072 GiB（3 TiB）</td><td>16384×</td></tr>
+</tbody>
+</table></div>
+<p class="rv-table-note">T=8,192 的例子要恢复为 12 头（d=64）；如果把 48 头直接套到 8,192，S 会是这里的四倍。表里只算单层前向的一个 S，不含 Q/K/V/O、A、工作区和反向。</p>
+<p>把 T=8,192 代进去：<code>8×12×8192²×2 B = 12,884,901,888 B = 12 GiB</code>。单层单 S 就到 12 GiB，这正是长上下文先遇到的显存问题。</p>
+<div class="rv-callout">
+<p><strong>区分估算和实测。</strong>这一节全部是按形状和 FP16 字节数算出的理论估算，不是 GPU 实测。实际显存还会受框架分配器、对齐、碎片、临时缓冲区、反向保存和重算策略影响；不同实现可能比 432 MiB 高很多或低很多。这里固定“单层前向、按大小公式、FP16”三个条件，方便比较，不把它们说成真实占用。</p>
+</div>
+<p>既然 S 的 T×T 是显存大头，能不能不把整张 S、A 写回 HBM？这就是 FlashAttention 的出发点。</p>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<p class="rv-group">第四组 · 分块与未完成的问题</p>
+<h3 id="rv11">11. FlashAttention：省的是 IO，不是匹配</h3>
+<h4>11.1 我猜“按头分组”，老师纠正：各头本来就独立</h4>
+<p>我一开始猜 FlashAttention 是把多个头分组一起算。老师纠正我：<strong>各个头本来就是独立匹配的</strong>，每个头有自己的 Q、K、V 和 S，不需要再“按头分组”；FlashAttention 的分块是在每个头内部沿序列 T 分块。它把 Q、K、V 切成小块，把块搬进片上 SRAM，在块内算分数、更新 softmax 统计量、累加输出，避免把整张 T×T 的 S、A 写回 HBM。</p>
+<p>先分清两类存储：HBM 是大容量显存，能装下整个模型和长序列，但读写慢；SRAM 是片上高速缓存，容量很小、速度快。标准注意力的朴素三步是：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>步骤</th><th>计算</th><th>HBM 读写</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>S = QKᵀ/√d</td><td>读 Q、K；把整张 S 写回 HBM</td></tr>
+<tr><td>2</td><td>A = softmax(S)</td><td>读 S；把整张 A 写回 HBM</td></tr>
+<tr><td>3</td><td>O = AV</td><td>读 A、V；写 O</td></tr>
+</tbody>
+</table></div>
+<p>中间两步都要读写 T×T 的大表。FlashAttention 不生成整张 S/A：它按 Q 块和 K/V 块循环，把当前块放进 SRAM，算完局部结果就更新运行统计量并丢弃，只把 O 写回 HBM。它保留的是精确的有效匹配，不是近似；省掉的是完整矩阵的反复读写。</p>
+<h4>11.2 T=8、d=4、2×2 分块的调度</h4>
+<p>取一个头，T=8、d=4，块大小取 2：Q 分成 4 个块（每块 2 个 query），K/V 也分成 4 个块（每块 2 个 key）。每个分数块是 2×2，总共有 4×4=16 个块：</p>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>Q 块 \ K 块</th><th>K0（0–1）</th><th>K1（2–3）</th><th>K2（4–5）</th><th>K3（6–7）</th></tr></thead>
+<tbody>
+<tr><td>Q0（0–1）</td><td>S00 2×2</td><td>S01 2×2</td><td>S02 2×2</td><td>S03 2×2</td></tr>
+<tr><td>Q1（2–3）</td><td>S10 2×2</td><td>S11 2×2</td><td>S12 2×2</td><td>S13 2×2</td></tr>
+<tr><td>Q2（4–5）</td><td>S20 2×2</td><td>S21 2×2</td><td>S22 2×2</td><td>S23 2×2</td></tr>
+<tr><td>Q3（6–7）</td><td>S30 2×2</td><td>S31 2×2</td><td>S32 2×2</td><td>S33 2×2</td></tr>
+</tbody>
+</table></div>
+<p>调度顺序是“固定一个 Q 块，扫完所有 K/V 块，再换下一个 Q 块”。例如 Q0：先把 Q0 载入 SRAM，再依次载入 K0/V0、K1/V1、K2/V2、K3/V3；每次只算一个 2×2 的 S 块，用它的最大值、分母和加权分子更新 Q0 的运行统计量，最后写出 Q0 对应的两行 O。然后处理 Q1、Q2、Q3。整个过程没有一张完整的 8×8 S/A 同时存在，只有当前 2×2 块和几行统计量。</p>
+<p>但它的<strong>计算复杂度仍是平方</strong>：QKᵀ 要做约 <code>B×H×T²×d</code> 次乘加，AV 也是同阶。FlashAttention 减少的是显存读写和中间存储，不是把 T² 变成 T；它是 IO 优化，不是近似，也不是亚平方算法。</p>
+<h4>11.3 整行 softmax 与分块 softmax 拼接，为什么错</h4>
+<p>取 S=[1,2,3,4]、V=[10,20,30,40]。正确的整行 softmax 是把四个分数放在同一个分母里：</p>
+<div class="rv-formula">exp([1,2,3,4]) = [2.7183, 7.3891, 20.0855, 54.5982]
+和 Z = 84.7910
+A = [0.032059, 0.087144, 0.236883, 0.643914]
+O = 0.032059×10 + 0.087144×20
+  + 0.236883×30 + 0.643914×40
+  = 34.9265</div>
+<p>如果简单分成两块 [1,2] 和 [3,4]，各自做 softmax：</p>
+<div class="rv-formula">块 1：softmax([1,2]) = [0.268941, 0.731059]
+块 2：softmax([3,4]) = [0.268941, 0.731059]
+拼起来：[0.268941, 0.731059 | 0.268941, 0.731059]
+每块和为 1，四格总和 = 2</div>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>位置</th><th>分数</th><th>全局权重 A</th><th>分块局部权重</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>1</td><td>0.032059</td><td>0.268941</td></tr>
+<tr><td>2</td><td>2</td><td>0.087144</td><td>0.731059</td></tr>
+<tr><td>3</td><td>3</td><td>0.236883</td><td>0.268941</td></tr>
+<tr><td>4</td><td>4</td><td>0.643914</td><td>0.731059</td></tr>
+<tr><td>合计</td><td>—</td><td>1.000000</td><td>2.000000</td></tr>
+</tbody>
+</table></div>
+<p>分块局部权重和全局权重每一格都不同。错误不是“忘了再归一化”这么简单，而是<strong>局部 softmax 丢失了各块在全局分母里的占比</strong>：全局分母 Z 是四项 exp 的和，第二块的分数整体更高，exp 也更大，它在 Z 里占的份额比第一块大；局部 softmax 只保留块内比例，把块的总量丢掉了。把两块局部权重直接拼，相当于默认两块在全局分母里占一样多，这个假设不成立。</p>
+<p>所以不能把局部 softmax 权重直接当成全局权重。正确合并要同时保留每块的运行分母（以及加权分子）；这里只保留分块错误对照，具体怎样重标定，留到第 12 节的问题。</p>
+<p>这正是 Online Softmax 要解决的问题：新块的最大值可能超过旧块，旧的分母和加权分子不能原样保留，也不能把两块各自 softmax 的结果直接拼起来。上面对 [1,2,3,4] 用的是两块；Online Softmax 要在 SRAM 里一边读块、一边维护运行最大值、分母和加权分子，最后得到 O，不保存整张 A。</p>
+<p>从实现角度说，对每个 query 行至少要维护三个运行量：当前最大值 m、分母 l、加权分子 n（n 是 d 维向量）。每来一个新的 K/V 块，先求块内最大 m<sub>blk</sub>；如果 m<sub>blk</sub> 比旧 m 大，旧统计量就不能原样保留，要和块内统计量一起重新组合。具体怎样重标定旧分母和旧加权分子，留到第 12 节的问题。</p>
+<h4>11.4 复盘自查：五个一眼能发现的错误</h4>
+<ol>
+<li><strong>形状不对：</strong>Q/K/V 是 [B,H,T,d]，S/A 是 [B,H,T,T]，O 是 [B,H,T,d]；S 的行是 query、列是 key。</li>
+<li><strong>行和不对：</strong>A 的每一行必须和为 1；dS 对每个 query 行必须和为 0（全 5 时全行都是 0）。</li>
+<li><strong>单位不对：</strong>S 是 196,608 KiB，除以 1024 得 192 MiB；不要把 KiB 和 MiB 混着写，也不要漏掉 1024 进位。</li>
+<li><strong>头数不对：</strong>d=768/H；H=12 时 d=64，H=48 时 d=16；除的是 √d，不是 √H，也不是 √48。</li>
+<li><strong>梯度不对：</strong>dS<sub>i</sub>=A<sub>i</sub>g(V<sub>i</sub>−O) 有 −O；dV<sub>i</sub>=gA<sub>i</sub> 没有 −O；全 5 时 dS=0 但 dV≠0，饱和时 dS≈0 但 dV<sub>A</sub>≈−2。</li>
+</ol>
+<h4>11.5 复盘时最容易混的八个对照</h4>
+<div class="rv-table-wrap"><table class="rv-table">
+<thead><tr><th>对照</th><th>正确区分</th><th>用数字或公式自查</th></tr></thead>
+<tbody>
+<tr><td>注意力矩阵 A / Token A</td><td>A 是 [T,T] 的权重表；Token A 是某个位置的 token</td><td>A 的每行和为 1；Token A 只是输入序列的一项</td></tr>
+<tr><td>QK 匹配 / V 取回</td><td>A=softmax(QKᵀ/√d) 不含 V；O=AV 才取回</td><td>固定 Q、K，改 V 不改 A；改 V 只改 O</td></tr>
+<tr><td>dS / dV</td><td>dS<sub>i</sub>=A<sub>i</sub>g(V<sub>i</sub>−O)；dV<sub>i</sub>=gA<sub>i</sub></td><td>V 全 5 时 dS=0，但 dV=gA≠0</td></tr>
+<tr><td>d / T</td><td>d 是每头维度、内积长度；T 是序列长度、分数个数</td><td>分数是 T×T 个；每个分数是 d 维点积</td></tr>
+<tr><td>头数 H / 每头维度 d</td><td>d=768/H</td><td>H=12→d=64；H=48→d=16；不是除 √48</td></tr>
+<tr><td>MiB / KiB 进位</td><td>S 是 196,608 KiB，再除以 1024 得 192 MiB</td><td>196,608÷1024=192</td></tr>
+<tr><td>全 5 / 饱和</td><td>全 5 是精确 dS=0；饱和是 dS≈10<sup>−43</sup> 但非严格 0</td><td>饱和时 dV<sub>A</sub>≈−2，V<sub>A</sub> 能更新到 1.2</td></tr>
+<tr><td>FlashAttention / 近似</td><td>分块 online softmax 是精确注意力；省的是 HBM 读写</td><td>复杂度仍是 O(T²)，不存整张 S/A，不丢匹配</td></tr>
+</tbody>
+</table></div>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<h3 id="rv12">12. 下次待推：Online Softmax 的五个问题</h3>
+<p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
+<ol>
+<li>对 <code>S=[1,2,3,4]</code>、<code>V=[10,20,30,40]</code>，把完整输出 O 展开成分式：分子、分母分别是什么？</li>
+<li>第一块已保存 <code>L1=e<sup>1</sup>+e<sup>2</sup></code> 和 <code>N1=10e<sup>1</sup>+20e<sup>2</sup></code>，第二块要算哪两个数？</li>
+<li>把两块的四个数 <code>L1、N1、L2、N2</code> 怎样合并成 O？</li>
+<li><code>100 万 token</code>、每次读 <code>100</code> 个，能否按块累计？</li>
+<li><code>S=[1000,1001,1002,1003]</code>，第一块最大 1001、第二块最大 1003，旧分母和旧加权分子如何同时修正？</li>
+</ol>
+
 </section>
 
 <h2 id="s7" style="scroll-margin-top:90px">07　回打卡与明天</h2>
