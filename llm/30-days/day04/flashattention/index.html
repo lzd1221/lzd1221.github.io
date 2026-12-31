@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 04 · FlashAttention 分块与反向重计算 · Jack 的学习笔记</title><meta name="description" content="从 GPU 读写、前向分块到 LSE、反向重算和梯度累加，含六道课堂题与逐步验算。">
+<meta name="author" content="JackLi (lzd1221)">
+<meta property="og:title" content="Day 04 · FlashAttention 分块与反向重计算">
+<meta property="og:description" content="从 GPU 读写、前向分块到 LSE、反向重算和梯度累加，含六道课堂题与逐步验算。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://lzd1221.github.io/llm/30-days/day04/flashattention/">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/css/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Jack 的学习笔记" href="https://lzd1221.github.io/llm/index.xml">
+<style>
+.fa{overflow-wrap:anywhere;line-height:1.85;--green:#106958}
+.fa [id]{scroll-margin-top:94px}
+.fa h2 small{display:block;color:var(--green);font:700 14px var(--mono);margin-bottom:8px}
+.fa .eyebrow,.fa .legend,.fa .up{font-size:14px;color:var(--green)}
+.fa .up{display:inline-block;padding:10px 0}
+.fa pre{font:13px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#122330;color:#edf7fa;padding:14px;border-radius:10px;max-width:100%}
+.fa .box,.fa .note,.fa blockquote{border:1px solid var(--border);border-radius:12px;padding:14px 18px;margin:1.2em 0}
+.fa .note{background:#eaf6f2;color:#114b40}
+.fa blockquote{border-left:4px solid #15826c;background:var(--bg);color:var(--text);font-style:normal}
+.fa table{width:100%;display:table;table-layout:auto;font-size:14px;line-height:1.65;white-space:normal}
+.fa td,.fa th{white-space:normal;word-break:normal;overflow-wrap:anywhere;vertical-align:top;padding:7px 8px}
+.fa th{background:#eaf6f2;color:#134c45}
+.fa #guide li{margin:.38em 0}
+.fa #guide a{display:block;padding:5px 0;line-height:1.55}
+.fa #matrix{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;max-width:440px;margin:auto;font-size:13px;text-align:center}
+#matrix span{display:grid;place-items:center;aspect-ratio:1;line-height:1}
+#matrix .tile{border-radius:4px;background:#edf0f3;color:#596069}
+#matrix .done{background:#cdeade;color:#14583f}
+#matrix .active{background:#106958;color:white;font-weight:bold}
+.fa .tools{display:flex;gap:6px;margin:12px 0}
+.fa button{background:white;color:var(--green);border:1px solid #8dbba9;border-radius:8px;font:inherit;min-height:44px;flex:1;cursor:pointer}
+.fa #nextTile{background:var(--green);color:white}
+.fa button:disabled{opacity:.48;cursor:default}
+.fa #detail{min-height:5em;margin:6px 0 0}
+@media(max-width:520px){
+.fa table{font-size:12.5px}
+.fa td,.fa th{padding:6px 4px}
+.fa .box,.fa .note,.fa blockquote{padding:11px}
+.fa pre{padding:10px;font-size:12px}
+.fa #matrix{font-size:11px;gap:2px}
+.fa button{font-size:14px}
+.fa h1{font-size:1.65em}
+.fa h2{font-size:1.32em}
+}
+</style>
+</head>
+<body class="kind-section"><header class="site-header">
+  <div class="inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">📚</span>
+      <span class="brand-name">Jack 的学习笔记</span>
+    </a>
+    <nav class="main-nav">
+      <a href="/" class="">首页</a>
+        <a href="/llm/" class="active">LLM 大模型</a>
+        <a href="/glm/" class="">GLM 实战</a>
+        <a href="/rag/" class="">RAG 实战</a>
+        <a href="/quant/" class="">A股量化</a>
+        <a href="/causal/" class="">Uplift</a>
+        <a href="/embodied/" class="">具身智能</a>
+        <a href="/cv/" class="">CV 课程</a>
+        <a href="/fun/" class="">小玩意</a>
+        <a href="/about/" class="">关于</a>
+      <a href="https://github.com/lzd1221" target="_blank" rel="noopener" class="gh-link">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+
+<main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
+<div class="fa">
+<a href="../#rv11">← Day 04 · 单头注意力与课堂复盘</a>
+<h1>FlashAttention 是怎么省下那张大表的？</h1>
+<p class="eyebrow">DAY 04　/　课堂续篇　·　前向分块与反向重计算</p>
+<p>从 192 MiB 的分数矩阵开始，用八个字走完前向，再从一行 LSE 找回反向传播需要的权重。后半篇保留了 4096 个位置的六道题、当时的回答，以及逐步验算。</p>
+<nav id="guide" class="box" aria-label="续篇目录"><strong>阅读目录</strong><ol><li><a href="#hardware">GPU 明明算得快，为什么还要等？</a></li>
+<li><a href="#traffic">重新算一遍：12 MiB 的输出，为什么有 816 MiB 的读写？</a></li>
+<li><a href="#fusion">一个 Kernel 能不能算到底？</a></li>
+<li><a href="#tiles">八个 Token，逐块走完一次前向传播</a></li>
+<li><a href="#state">局部分数被覆盖了，前面的信息在哪里？</a></li>
+<li><a href="#cost">省了多少空间？乘法次数变了吗？</a></li>
+<li><a href="#lse">反向传播要用 A，可前向没存 A</a></li>
+<li><a href="#minus">之前推导的 −O，为什么能省掉一次整行扫描？</a></li>
+<li><a href="#systems">多做计算为什么可能更快？因果遮罩和 GQA 又各自省什么？</a></li>
+<li><a href="#quiz">第二轮课堂：4096 个位置，六道题逐题复盘</a></li>
+<li><a href="#keep">第 4 题　换第二个 K/V 块时，哪些东西能覆盖？</a></li>
+<li><a href="#io">第 5 题　多做 20% 的浮点运算，为什么仍有机会更快？</a></li>
+<li><a href="#backward">第 6 题　只剩 Q、K、V、O、LSE 和 G，能恢复梯度吗？</a></li>
+<li><a href="#transpose">为什么是 AᵀG？用 3 个 Token 逐项验算</a></li>
+<li><a href="#accumulate">为什么三个公式里都写 += ？</a></li>
+<li><a href="#next">从这里接着学 Online Softmax</a></li>
+</ol></nav>
+<h2 id="hardware"><small>01</small>GPU 明明算得快，为什么还要等？</h2>
+<blockquote>既然 FlashAttention 和普通 Attention 的数学公式完全相同，计算结果也相同，甚至反向传播时还需要进行额外的计算，为什么它反而能够更快、更节省显存？</blockquote>
+<p>先把这个问题留在桌面上。我们沿着一行 Query 走完前向和反向。看一个数第一次在哪里算出来，什么时候被后面的步骤用到，中间这段时间，它有没有必要一直占着显存？</p>
+<h3>从论文标题读起</h3>
+<p>2022 年 Tri Dao 等人的论文叫 <a href="https://arxiv.org/abs/2205.14135">FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</a>。Fast 看运行时间，Memory-Efficient 看存储开销，Exact 说明保留了标准注意力的数学结果。最后一个词 IO-Awareness 是理解前三个词的关键。</p>
+<p>平常我们会问一个算法要做多少次运算、同时占用多少空间。现在多问一句：这些数据在不同存储层级之间来回搬了多少次？同样一张 192 MiB 的表，写一次、读一次，就已经产生了 384 MiB 的逻辑读写量。空间里只有一张表，流量却要算两遍。</p>
+<h3>两行 PyTorch 背后发生了什么</h3>
+<pre>Q = torch.randn(1024, 64, device="cuda")
+K = torch.randn(1024, 64, device="cuda")
+S = Q @ K.T</pre>
+<p>从数学上看，第三行是 [1024,64] 乘 [64,1024]。从硬件上看，计算单元要拿到这两组向量才能相乘，结果还得有地方放。先把使用 HBM 的 GPU 简化成下面这张图。</p>
+<pre>         HBM · 全局显存
+       Q、K、V、参数、梯度
+               ↕
+          L2 Cache
+          ↙       ↘
+      SM 1         SM 2   …
+    共享内存       共享内存
+     寄存器         寄存器
+    CUDA 核心      CUDA 核心
+    Tensor Core    Tensor Core</pre>
+<table>
+<tr><th>硬件</th><th>在这节课里的作用</th></tr>
+<tr><td>HBM</td><td>容量大的高带宽显存，保存跨步骤使用的张量。</td></tr>
+<tr><td>L2 Cache</td><td>多个 SM 可以利用的缓存。命中时可以少去一趟 HBM。</td></tr>
+<tr><td>SM</td><td>流式多处理器，调度并执行许多线程。</td></tr>
+<tr><td>Shared Memory</td><td>同一线程块里的线程可共同访问的小块片上存储。</td></tr>
+<tr><td>Registers</td><td>寄存器。线程手头正在用的数和部分累加结果可以放在这里。</td></tr>
+<tr><td>CUDA Core</td><td>完成通用算术等运算。</td></tr>
+<tr><td>Tensor Core</td><td>高效完成矩阵乘加，QKᵀ 和 AV 都能利用它。</td></tr>
+</table>
+<p>论文里的 SRAM 在这节课中可以先理解成离计算单元近、读写快、容量小的片上空间。实际内核会用共享内存和寄存器分担不同工作。图里只保留了今天需要理解的层级。</p>
+<h3>还记得切土豆的例子吗？</h3>
+<p>HBM 是大仓库，L2 是厨房冰箱，共享内存是操作台，寄存器是手里正拿着的食材，Tensor Core 就像擅长切片的厨师。</p>
+<p>厨师一秒能切 1000 片土豆，可每切一片就得去仓库拿一次土豆。他的刀再快，实际出菜速度也很难提高。现在一次搬来一筐放在操作台上，切好就接着加工，最后把成品送出去。中间那一盘土豆片如果马上就要用，为什么还要先运回仓库，等下一步再搬出来？</p>
+<p>对应到 Attention，切出的土豆片就是后面立刻要用的中间矩阵。接下来我们要算清楚，把它们送回仓库究竟要花多少代价。</p>
+<h3>Compute Bound 与 Memory Bound</h3>
+<p>如果读进来一小批数据，可以一直复用它做大量运算，计算单元可能先忙满，这时叫计算受限。若读进来一大批数，每个数只做几次操作就要写出去，计算单元经常等数据，就可能是带宽受限。矩阵乘法往往有较多复用机会，单独执行的 Mask、Softmax 和逐元素操作则容易受搬运限制。实际瓶颈还要看具体形状、实现和硬件。</p>
+<p>课堂上假设了一张 GPU，算力 200 TFLOPS，显存带宽 2 TB/s。任务需要 1000 亿次浮点运算，搬运 10 GB。这里的 T、G 用十进制，和后文 MiB 的 1024 进位分开。</p>
+<pre>计算耗时下界
+100 × 10⁹ ÷ (200 × 10¹²)
+= 0.0005 s = 0.5 ms
+
+搬运耗时下界
+10 × 10⁹ ÷ (2 × 10¹²)
+= 0.005 s = 5 ms
+
+T ≥ max(0.5 ms, 5 ms) = 5 ms</pre>
+<p>即使计算和搬运能充分重叠，仍然得等较慢的一项。这里搬运的理想耗时是计算的 10 倍。把计算峰值再翻一倍，0.5 ms 变成 0.25 ms，5 ms 这个下界仍然没动。这就是为什么只数 FLOPs 不足以判断 GPU 程序快慢。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="traffic"><small>02</small>重新算一遍：12 MiB 的输出，为什么有 816 MiB 的读写？</h2>
+<p>回到 <a href="../#rv10">Day 04 的显存题</a>。B=8 个样本，H=12 个头，T=1024 个位置，每头 D=64，元素按 FP16 的 2 字节算。暂时忽略 Mask 和 Dropout，把缩放合入第一步。</p>
+<pre>S = (Q @ K.transpose(-2, -1)) / sqrt(D)
+A = softmax(S, dim=-1)
+O = A @ V</pre>
+<p>Q 的最后一维有 64 个分量。Q 和 K 做点积，这 64 个乘积加成一个分数。一个 Query 要和 1024 个 Key 打分，于是 S 的最后一维从 64 变成 1024。A 再乘 V，输出最后一维回到 64。</p>
+<table>
+<tr><th>张量</th><th>形状</th><th>FP16</th></tr>
+<tr><td>Q、K、V 各自</td><td>[8,12,1024,64]</td><td>12 MiB</td></tr>
+<tr><td>S，缩放分数</td><td>[8,12,1024,1024]</td><td>192 MiB</td></tr>
+<tr><td>A，按行归一化</td><td>[8,12,1024,1024]</td><td>192 MiB</td></tr>
+<tr><td>O，加权结果</td><td>[8,12,1024,64]</td><td>12 MiB</td></tr>
+<pre>Q = 8×12×1024×64×2 ÷ 1024²
+  = 12 MiB
+S = 8×12×1024×1024×2 ÷ 1024²
+  = 192 MiB</pre>
+</table>
+<p>如果六个张量同时各占一份空间，合计 4×12+2×192=432 MiB。这个数回答的是“放得下吗”。下面要算的是“来回搬了多少”。</p>
+<h3>第一步，生成 S</h3>
+<p>Q、K 各读取 12 MiB，乘完并缩放，把 192 MiB 的 S 写出去。读写总量 12+12+192=216 MiB。最大的开销发生在写结果时。</p>
+<h3>第二步，生成 A</h3>
+<p>Softmax 要按行找到每个位置在整行中的占比。假定独立执行这一步，先读回 S 的 192 MiB，再写出 A 的 192 MiB。这一步没有做两张大矩阵的乘法，却搬了 384 MiB。</p>
+<h3>第三步，生成 O</h3>
+<p>读 A 的 192 MiB 和 V 的 12 MiB，写回 12 MiB 的 O，合计 216 MiB。把这三步连起来看，每一列都是 MiB。</p>
+<table>
+<tr><th>步骤</th><th>读取</th><th>写入</th><th>合计</th></tr>
+<tr><td>QKᵀ 和缩放</td><td>24</td><td>192</td><td>216</td></tr>
+<tr><td>Softmax</td><td>192</td><td>192</td><td>384</td></tr>
+<tr><td>AV</td><td>204</td><td>12</td><td>216</td></tr>
+<tr><td>总计</td><td>420</td><td>396</td><td>816</td></tr>
+<pre>写 S → 读 S → 写 A → 读 A
+ 192 + 192 + 192 + 192 = 768 MiB
+ 768 ÷ 816 ≈ 94.1%</pre>
+</table>
+<p>最终交给下一层的 O 只有 12 MiB。原来这笔账里约 94% 都花在了 S、A 上。下一步马上要消费的东西，如果能在本地用完，会省下多少往返？</p>
+<aside class="note">这是一份方便手算的逻辑读写账。假设每步输入各读一次、结果各写一次。缓存命中会减少实际 HBM 访问，分块重读也可能增加访问。432 MiB 是同时保留六个张量的假设值，816 MiB 是跨步骤累计的流量，两者都不是性能分析器的实测值。</aside>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="fusion"><small>03</small>一个 Kernel 能不能算到底？</h2>
+<p>Kernel 是 GPU 上执行的一段计算程序。先看三个独立 Kernel 的情况。第一段完成矩阵乘法后结束，第二段需要找到它的输出。不同 Kernel 不能指望上一段线程的寄存器仍然替自己保管着 S，于是要把中间结果放到后续能访问的全局存储里。</p>
+<pre>朴素路径
+Q、K → 乘法 → 写 S
+              读 S → Softmax → 写 A
+                               读 A、V → O
+
+融合路径（一个局部块内）
+Q、K → 分数 → 指数与缩放 → 加权 V
+                              ↓
+                          更新累计值</pre>
+<p>把相邻的操作放在一个 Kernel 里称为算子融合。一个分数块算出来后，立刻在片上做下一步。下一步用完，原来的空间就能留给下一个块。</p>
+<p>为什么不把三个操作直接拼成一个超大的 Kernel，一次算完整张表？拿一个样本的一个头看，1024×1024×2 字节就等于 2 MiB。单个线程块可用的片上共享内存通常远远装不下这张表，旁边还要放 Q、K、V 和累加器。长度涨到 8192 时，仅一张单头的 S 就需要 128 MiB。</p>
+<p>所以还得决定一次搬什么、一次算多少、哪些量要留到下一轮。这就引出了分块计算 Tiling。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="tiles"><small>04</small>八个 Token，逐块走完一次前向传播</h2>
+<p>我们把 B 和 H 都设为 1，T=8，D=4。用“我 今 天 去 北 京 游 玩”代表八个位置。为了看清所有块，这一遍先不遮住未来。Q、K、V 都是 [8,4]，完整的 S 是 [8,4] @ [4,8] = [8,8]。</p>
+<h3>沿着哪个轴切？</h3>
+<p>课堂上我的第一反应是把多个头分组。这个例子只剩一个头，依然能切。切的是 Token 所在的行，每行的 4 个特征分量全部保留。设 Query 和 Key 每块各取 2 行。</p>
+<table>
+<tr><th>块号</th><th>位置</th><th>Query</th><th>配对的 K 和 V</th></tr>
+<tr><td>①</td><td>我、今</td><td>Q₁、Q₂</td><td>K₁、K₂ 与 V₁、V₂</td></tr>
+<tr><td>②</td><td>天、去</td><td>Q₃、Q₄</td><td>K₃、K₄ 与 V₃、V₄</td></tr>
+<tr><td>③</td><td>北、京</td><td>Q₅、Q₆</td><td>K₅、K₆ 与 V₅、V₆</td></tr>
+<tr><td>④</td><td>游、玩</td><td>Q₇、Q₈</td><td>K₇、K₈ 与 V₇、V₈</td></tr>
+</table>
+<p>表中每个 Q 块、K 块和 V 块都是 [2,4]。K 和 V 的行要对齐，例如用 K₅ 得到的权重就乘 V₅。Query 则要走遍所有的 K/V 块，绝不只算表中同一行。</p>
+<h3>动手走一遍 16 个块</h3>
+<p>下面按 Query 块在外层的顺序演示。按“下一块”，留意什么时候换 K/V，什么时候才换 Q。格子里的数是处理顺序，已经算过的位置只用颜色做记录。真实内核无需保存这张进度图。</p>
+<div id="demo" class="box">
+<div id="matrix" aria-hidden="true"></div>
+<p class="legend">浅绿 · 已累计　深绿 · 正在计算　灰色 · 待处理</p>
+<div class="tools"><button id="prev">上一步</button><button id="nextTile">下一块</button><button id="restart">重来</button></div>
+<div aria-live="polite"><b id="step"></b><p id="detail"></p></div>
+</div>
+<script>
+(()=>{
+const el=id=>document.getElementById(id),chars=[...'我今天去北京游玩'];
+let step=0;
+function draw(){
+const pair=i=>chars.slice(i*2,i*2+2).join('、');
+let html='<span>Q/K</span>'+chars.map(x=>'<span>'+x+'</span>').join('');
+for(let i=0;i<8;i++){
+ html+='<span>'+chars[i]+'</span>';
+ for(let j=0;j<8;j++){
+ let n=4*Math.floor(i/2)+Math.floor(j/2);
+ html+='<span class="tile '+(n<step?'done':n===step?'active':'')+'">'+(n<=step?n+1:'·')+'</span>';
+ }
+}
+el('matrix').innerHTML=html;
+let row=Math.floor(step/4),col=step%4;
+el('step').textContent=step===16?'完成 · 16 块，64 个分数':'第 '+(step+1)+' / 16 块 · Q「'+pair(row)+'」× K「'+pair(col)+'」';
+el('detail').textContent=step===16?'8 行输出均已写回，拼成 [8,4]。每个 Query 都看过全部 8 个 Key。':(col===0?'载入新 Q 块，初始化两行状态。':'保留 Q 和两行累计状态。')+'加入「'+pair(col)+'」的 V 后，每行已处理 '+(2*col+2)+' 个位置。'+(col===3?'这两行可以归一化并写回。':'下一步只换 K 和 V。');
+el('prev').disabled=step===0;
+el('nextTile').disabled=step===16;
+el('nextTile').textContent=step===15?'写回':'下一块';
+}
+el('nextTile').onclick=()=>{step++;draw()};
+el('prev').onclick=()=>{step--;draw()};
+el('restart').onclick=()=>{step=0;draw()};
+draw();
+})();
+</script><h3>第 1 步，先算“我、今”对“我、今”</h3>
+<pre>Q 块① [2,4] @ K 块①ᵀ [4,2]
+                    ↓
+S₁₁ = [ q₁·k₁   q₁·k₂ ] ÷ 2
+      [ q₂·k₁   q₂·k₂ ]</pre>
+<p>分母 2 来自 √4。四个数分别是我对我、我对今、今对我、今对今。先把这四个分数变成指数项，配上 V₁、V₂，更新两个 Query 各自的累计状态。这里只有两列，另外六列还没看到，不能把块内的百分比当成最终权重。</p>
+<h3>第 2 步，Q 不动，换“天、去”</h3>
+<p>这次算 S₁₂。第一行是 q₁·k₃ 和 q₁·k₄，第二行是 q₂·k₃ 和 q₂·k₄，仍然除以 2。载入 V₃、V₄，把新信息并入之前两行的累计状态。上一步的四个原始分数已经用完，它们的空间可以被这四个新分数覆盖。</p>
+<h3>第 3 步，继续换“北、京”</h3>
+<p>现在处理 S₁₃，用 K₅、K₆ 与 V₅、V₆。此时两个 Query 都已经看过前六个位置。请想一下，现在手上应该有 12 个分数，还是两行正在更新的统计量？只需要后者。前六个位置对结果的影响已经进入累计状态。</p>
+<h3>第 4 步，最后换“游、玩”</h3>
+<p>计算 S₁₄，加入 V₇、V₈。现在每个 Query 都看完了全部 8 个位置，可以对累计结果做最终归一化，把“我”和“今”对应的两条 4 维输出写回。到这一步才可以释放第一块 Q。</p>
+<h3>第 5 步，换下一组 Query</h3>
+<pre>           K①   K②   K③   K④
+Q① 我今     01   02   03   04  → O①
+Q② 天去     05   06   07   08  → O②
+Q③ 北京     09   10   11   12  → O③
+Q④ 游玩     13   14   15   16  → O④</pre>
+<p>第二块 Q 换成“天、去”，重新从 K/V 的第一块开始。四组输出按行排起来，恢复 [8,4]。一共 16×2×2=64 个分数，恰好等于 8×8。逻辑上一个工作块只需处理其中 4 个临时分数。实际 GPU 会让多个工作块并行运行，并不需要全卡按 01 到 16 串行排队。不同版本也可以改变循环顺序。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="state"><small>05</small>局部分数被覆盖了，前面的信息在哪里？</h2>
+<blockquote>既然前面的分数都已经丢掉了，后面怎么知道前面的 Token 应该占多少注意力？</blockquote>
+<p>先想一个简单问题。计算一亿个数字的平均值，需要把所有数字一直保存在内存里吗？</p>
+<pre>total = 0
+count = 0
+for x in data:
+    total += x
+    count += 1
+average = total / count</pre>
+<p>读完一个数，它对总和和计数器的贡献就确定了。只要后面的问题仍然是平均值，就不需要把原数再取出来。注意力稍微复杂一些。我们要的是指数权重下的向量平均值，分母随着新位置的加入会改变，还要防止直接对很大的分数取指数。</p>
+<h3>一个 Query 随身带着什么？</h3>
+<p>固定一个 Query，只看已经处理过的 Key 集合 J。记这一行第 j 个缩放分数为 sⱼ。下面三个量都只覆盖 J，在进入下一块时继续更新。</p>
+<pre>m = max(sⱼ)                 当前最大值
+ℓ = Σ exp(sⱼ − m)           当前分母
+N = Σ exp(sⱼ − m) vⱼ        当前加权分子
+
+部分输出 O = N / ℓ           J 非空时</pre>
+<p>m 和 ℓ 都是每行一个数。N 要装得下一整个 Value 向量。D=64 时，每个 Query 在这套表示下带着 1+1+64=66 个数。这个 66 没有包含 Q 本身、正在计算的局部块、其他临时变量和并行工作空间。</p>
+<table>
+<tr><th>看过多少个位置</th><th>完整一行权重</th><th>这套累计状态</th></tr>
+<tr><td>128</td><td>128 个数</td><td>66 个数</td></tr>
+<tr><td>1,024</td><td>1,024</td><td>66</td></tr>
+<tr><td>8,192</td><td>8,192</td><td>66</td></tr>
+<tr><td>32,768</td><td>32,768</td><td>66</td></tr>
+<tr><td>131,072</td><td>131,072</td><td>66</td></tr>
+</table>
+<p>我们也可以保存 m、ℓ 和当前已经归一化的 O。因为 N=ℓO，只要同时知道分母，就能还原当前加权分子。只保存一个平均值不够，就像两个班的平均分如果不知道各班人数，无法求出全年级的平均分。</p>
+<aside class="note">注意这里有两个时间点。前向还没算完时要携带累计状态。前向结束、准备给反向使用时，可以把 m 和 ℓ 合成每行一个 LSE，并保存最终 O。后面还会推导为什么反向只需这一行统计量就能重建 A。</aside>
+<h3>两版伪代码放在一起看</h3>
+<p>下面用单头表示，省略 batch、head、遮罩和 dropout。伪代码是为了追踪张量的生命期。普通版本显式构造整张 S 和 A。</p>
+<pre>def standard_attention(Q, K, V):
+    d = Q.shape[-1]
+    S = Q @ K.T           # [T,T]
+    S = S / sqrt(d)
+    A = softmax(S, dim=-1)
+    O = A @ V             # [T,d]
+    return O</pre>
+<p>分块版本让一个 Q 块依次访问所有 K/V 块。i、j 在这段代码里代表行切片。记 Bᵣ 为一个 Q 块的行数，B꜀ 为一个 K 块的行数。最后一个块允许不足整块。</p>
+<pre>def flash_attention(Q, K, V):
+    T, d = Q.shape
+    O = zeros_like(Q)
+    for i in row_slices(T, Br):
+        Qi = Q[i]
+        r = len(Qi)
+        m = full((r, 1), -inf)
+        l = zeros((r, 1))
+        N = zeros((r, d))
+        for j in row_slices(T, Bc):
+            Kj, Vj = K[j], V[j]
+            Sij = (Qi @ Kj.T) / sqrt(d)
+            m, l, N = online_update(
+                m, l, N, Sij, Vj
+            )
+        O[i] = N / l
+    return O</pre>
+<p>对照看，分块版本里从来没有申请 [T,T] 的完整张量。Sij 的形状最多是 [Bᵣ,B꜀]，计算完便可以覆盖。N 是 [r,d]，ℓ 是 [r,1]，最后一步按行广播相除。online_update 先保留成一个待推的函数，末尾的题目就是要自己写出它的更新规律。</p>
+<p>把这段伪代码直接改成许多次 Python 小矩阵操作，很可能更慢。真实的加速还依赖融合 Kernel、片上复用和 GPU 的并行调度。这里的重点是哪些数据可以不写回显存。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="cost"><small>06</small>省了多少空间？乘法次数变了吗？</h2>
+<p>回到 B=8、H=12、T=1024、D=64。完整 S 和 A 各 192 MiB，合计 384 MiB。FlashAttention 避免在全局显存中保存这两张完整的表。若一个分数块取 128×128，按 FP16 计是 128×128×2=32768 字节，即 32 KiB。若按 FP32 则是 64 KiB。</p>
+<p>下面的口径切换到一个样本、一个头、单张 S。每列都按同样的 FP16 口径算，局部块固定为 128×128。</p>
+<table>
+<tr><th>T</th><th>单头完整 S</th><th>一个局部 S 块</th></tr>
+<tr><td>1,024</td><td>2 MiB</td><td>32 KiB</td></tr>
+<tr><td>2,048</td><td>8 MiB</td><td>32 KiB</td></tr>
+<tr><td>4,096</td><td>32 MiB</td><td>32 KiB</td></tr>
+<tr><td>8,192</td><td>128 MiB</td><td>32 KiB</td></tr>
+<tr><td>16,384</td><td>512 MiB</td><td>32 KiB</td></tr>
+<tr><td>32,768</td><td>2 GiB</td><td>32 KiB</td></tr>
+<tr><td>131,072</td><td>32 GiB</td><td>32 KiB</td></tr>
+</table>
+<p>左边 T 每翻一倍，完整矩阵占用就乘四。最右一列保持不变，只表示单块分数的逻辑大小。真实运行中有多个并行块，部分分数分布在寄存器里，累加还可能用 FP32。不能把右边的 32 KiB 当成一层模型的总显存。</p>
+<h3>把分块总数和每块工作量相乘</h3>
+<p>假设 Q、K 块大小都是 b，暂时假设 T 能整除 b。固定一个样本和一个头，计算一项点积要做 D 次乘法。</p>
+<pre>普通 QKᵀ
+  T² 个分数 × D 次乘法 = T²D
+
+分块 QKᵀ
+  每边块数 = T / b
+  总块数   = (T / b)²
+  每块乘法 = b²D
+  总乘法   = (T / b)² × b²D
+           = T²D</pre>
+<p>AV 也可以按贡献数来数。每个权重需要乘一个 D 维向量，共 T² 个权重，所以也是 T²D 次标量乘法。按行 Softmax 要处理 T² 个分数。主要运算量仍是 O(T²D)。分块时更新累计量还可能引入额外的非矩阵运算。</p>
+<table>
+<tr><th>固定 B、H</th><th>朴素实现</th><th>分块融合实现</th></tr>
+<tr><td>主要计算</td><td>O(T²D)</td><td>O(T²D)</td></tr>
+<tr><td>常驻主要张量与激活</td><td>O(TD+T²)</td><td>O(TD)，另有分块工作区</td></tr>
+<tr><td>有效的 Q、K 配对</td><td>按遮罩保留</td><td>同样保留</td></tr>
+<tr><td>完整 S、A</td><td>显式存储</td><td>可按需生成局部块</td></tr>
+<tr><td>结果</td><td>标准注意力</td><td>数学等价，浮点舍入可有差异</td></tr>
+</table>
+<p>存储增长变慢，不代表显存总读写量一定变成线性。外层每换一个 Q 块，内层可能要把 K、V 再读一遍。后面第 5 道题会真的算出这笔重读成本。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="lse"><small>07</small>反向传播要用 A，可前向没存 A</h2>
+<p>先复习 <a href="../#rv5">矩阵梯度</a>。这里记损失为 L，G=∂L/∂O。dQ、dK、dV 这样的写法都是相应的损失梯度。为避免和每头维度 D 冲突，下面把课堂里写作 Dᵢ 的行修正量暂记作 Rᵢ。</p>
+<pre>前向
+S = QKᵀ / √D
+A = softmax(S)，按行
+O = AV
+
+反向
+dV = AᵀG
+dA = GVᵀ
+dSᵢⱼ = Aᵢⱼ (dAᵢⱼ − Σₖ Aᵢₖ dAᵢₖ)
+dQ = dS K / √D
+dK = dSᵀ Q / √D</pre>
+<p>dV 和 dS 两处都需要 A。普通做法可以让 A 从前向一直留在显存里，到反向再读出来。FlashAttention 可以先把它用掉，到了反向再为当前块重算一次。这叫重计算，Recomputation。</p>
+<h3>只保存一行一个数，为什么能找回一整行的任意一项？</h3>
+<p>固定一行 i。这一整行有 T 个分数。所有权重的分母都相同，把分母的自然对数记作 LSEᵢ。LSE 是 LogSumExp 的缩写。</p>
+<pre>Zᵢ = Σₖ exp(Sᵢₖ)
+LSEᵢ = log Zᵢ
+
+Aᵢⱼ = exp(Sᵢⱼ) / Zᵢ
+    = exp(Sᵢⱼ) / exp(LSEᵢ)
+    = exp(Sᵢⱼ − LSEᵢ)</pre>
+<p>已经保存的 Q 和 K 能给出分子所需的分数。拿到这行的 LSE，就补齐了分母。只有 LSE 并不能反推出一整行不同的分数，Q 和 K 也必须可用。如果前向有因果遮罩，重算时还要在相同位置施加遮罩。</p>
+<p>还能从前向累计状态看出 LSE 怎么得到。整行算完后，ℓ 是 Σ exp(Sᵢₖ−m)。把共同的 exp(−m) 提出来，得到 ℓ=exp(−m)Zᵢ。两边取对数，就有 LSEᵢ=m+log ℓ。这里用的是最终 m 和 ℓ，块还没读完时怎样更新留在下一课。</p>
+<h3>用 4 个数检查“局部权重”</h3>
+<p>假设 S=[1,2,3,4]。整行的 LSE≈4.440190。在反向中只重算前两列，可得 exp(1−4.440190)≈0.032059 和 exp(2−4.440190)≈0.087144。两数之和约 0.119203。其余约 0.880797 属于还没重算的两列。</p>
+<p>如果在块内重新 softmax([1,2])，却会得到 [0.268941,0.731059]，直接花掉了整行 100% 的权重。这就是为什么反向要带上前向保存的全行统计量。</p>
+<h3>512 倍是怎么算出来的？</h3>
+<pre>A   [8,12,1024,1024]，FP16
+    8×12×1024×1024×2 = 192 MiB
+
+LSE [8,12,1024]，FP32
+    8×12×1024×4 = 393216 字节
+    = 384 KiB = 0.375 MiB
+
+192 / 0.375 = 512</pre>
+<p>每一行原来是 1024 个两字节的数，现在额外记一个四字节的数。512 倍仅比较完整 A 和 LSE，不包括 Q、K、V、O，也不能直接当成整个模型的显存缩减倍数。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="minus"><small>08</small>之前推导的 −O，为什么能省掉一次整行扫描？</h2>
+<p>回忆标量例题的结果 dSⱼ=Aⱼg(Vⱼ−O)。当时我们用它解释，为什么抬高一个分数要同时考虑其他位置被挤掉的份额。到了 FlashAttention，完全相同的代数还解决了一个工程问题。</p>
+<p>现在 i、j 先代表单个位置。Oᵢ 和 Gᵢ 各有 D 个分量。把第 i 个输出的第 r 个分量展开，只有 Aᵢⱼ 对应的那一项带有 Vⱼᵣ。</p>
+<pre>Oᵢᵣ = Σₖ Aᵢₖ Vₖᵣ
+∂Oᵢᵣ / ∂Aᵢⱼ = Vⱼᵣ
+
+dAᵢⱼ = Σᵣ Gᵢᵣ Vⱼᵣ
+      = Gᵢ · Vⱼ</pre>
+<p>Softmax 的梯度需要从每个 dAᵢⱼ 中减去这行的加权平均。如果只算出局部的 A 和 dA，看起来还缺其余几千列。把这个平均写成 Rᵢ，再代入上一行。</p>
+<pre>Rᵢ = Σₖ Aᵢₖ dAᵢₖ
+   = Σₖ Aᵢₖ (Gᵢ · Vₖ)
+   = Gᵢ · (Σₖ Aᵢₖ Vₖ)
+   = Gᵢ · Oᵢ</pre>
+<p>第二步到第三步，固定了 i，Gᵢ 不随 k 改变，点积又满足分配律。括号里恰好是前向已经写回的完整输出 Oᵢ。原来需要对 T 个位置做的归约，现在只需要对两个 D 维向量求内积。</p>
+<pre>dSᵢⱼ = Aᵢⱼ (dAᵢⱼ − Rᵢ)
+      = Aᵢⱼ (Gᵢ · Vⱼ − Gᵢ · Oᵢ)
+      = Aᵢⱼ [Gᵢ · (Vⱼ − Oᵢ)]</pre>
+<h3>回到那道 O=3.1 的题做交叉验证</h3>
+<p>A=[0.5,0.3,0.2]，V=[1,2,10]，g=2。直接求 dA 得 [2,4,20]。按权重求平均是 0.5×2+0.3×4+0.2×20=6.2。另一条路只要 gO=2×3.1=6.2。</p>
+<p>现在只加载最后一个位置，已知 A₃=0.2、dA₃=20 和 R=6.2，便能算出 dS₃=0.2×(20−6.2)=2.76。和 <a href="../#rv4">当时把三条路径逐项求导</a> 完全一致。这次没有重新读取另两个位置的权重。</p>
+<aside class="note">反向分块要带着两种全局信息。LSE 告诉当前分数在整行分母里占多少。Gᵢ·Oᵢ 告诉当前 dA 要减去多少。前者帮我们重建 A，后者帮我们重建 dS。</aside>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="systems"><small>09</small>多做计算为什么可能更快？因果遮罩和 GQA 又各自省什么？</h2>
+<h3>多算一步，少搬几趟</h3>
+<p>课堂里的第二个时间例子是为了把反向重计算也算进去。假设计算与搬运完全串行，普通版本计算 2 ms、搬运 8 ms。融合版本多做了一些重计算，计算变成 3 ms，搬运降到 2 ms。</p>
+<table>
+<tr><th>假设版本</th><th>计算</th><th>搬运</th><th>串行总计</th></tr>
+<tr><td>普通</td><td>2 ms</td><td>8 ms</td><td>10 ms</td></tr>
+<tr><td>融合重算</td><td>3 ms</td><td>2 ms</td><td>5 ms</td></tr>
+</table>
+<p>算的时间增加了 50%，总耗时反而少了一半。这里假设的是时间，后面练习问的是运算量多 20%，不能直接把两者换算。硬件利用率、缓存、序列长度、是否重叠都会影响实际结果。短序列上尤其不能保证固定的加速倍数。</p>
+<h3>因果遮罩能直接跳过哪些块？</h3>
+<p>第 i 个位置只能看第 1 到 i 个位置。把刚才的 8×8 再画一遍。● 有效，× 代表未来。每两行、两列切成一块。</p>
+<pre>       12  34  56  78
+Q1     ●×  ××  ××  ××
+Q2     ●●  ××  ××  ××
+
+Q3     ●●  ●×  ××  ××
+Q4     ●●  ●●  ××  ××
+
+Q5     ●●  ●●  ●×  ××
+Q6     ●●  ●●  ●●  ××
+
+Q7     ●●  ●●  ●●  ●×
+Q8     ●●  ●●  ●●  ●●</pre>
+<p>压缩到块级，■ 表示全部有效，△ 表示对角块中部分有效，× 表示整块可以跳过。</p>
+<pre>        K①  K②  K③  K④
+Q①       △   ×   ×   ×
+Q②       ■   △   ×   ×
+Q③       ■   ■   △   ×
+Q④       ■   ■   ■   △</pre>
+<p>16 块里有 6 块完整有效，4 块各有 3 个有效位置，6 块全部遮住。有效位置合计 6×4+4×3=36，恰好是 1+2+…+8=36。整块遮住时可以不做那块点积。对角块通常还要在块内遮住未来，不能把它算成完整的有效块。</p>
+<p>一般情况下 T(T+1)/2 个位置有效，长度很大时比例接近一半，增长仍是平方级。前面说所有 64 个匹配都要算，指的是无因果遮罩的完整注意力。加入因果遮罩后，被排除的位置本来就不参与模型定义的结果。</p>
+<h3>我猜的是按头分组，那种方法存在吗？</h3>
+<p>普通 MHA 内本来就是 Q₁ 和 K₁、V₁ 配对，Q₂ 和 K₂、V₂ 配对。不会再做 Q₁ 对 K₂ 的额外匹配。这里的下标指头号，和前面的位置或块号区分开。</p>
+<p>有一种确实对头分组的方法叫 GQA。假设有 12 个 Query 头，分给 3 个 KV 头。</p>
+<pre>Q 头  1、 2、 3、 4  → K₁、V₁
+Q 头  5、 6、 7、 8  → K₂、V₂
+Q 头  9、10、11、12  → K₃、V₃</pre>
+<p>相同的长度、每头维度和精度下，K、V 从 12 份变成 3 份，存储可降为原来的四分之一。每个 Q 头仍然用自己的查询做匹配，即使共享 K、V，权重也可以不同。</p>
+<table>
+<tr><th>技术</th><th>它改变的环节</th></tr>
+<tr><td>MHA</td><td>每个查询头都有对应的一套 K、V。</td></tr>
+<tr><td>MQA</td><td>所有查询头共享一套 K、V。</td></tr>
+<tr><td>GQA</td><td>一组查询头共享一套 K、V。</td></tr>
+<tr><td>FlashAttention</td><td>按块组织点积、归一化、加权及反向重算，减少中间存储和搬运。</td></tr>
+<tr><td>KV Cache</td><td>生成新 Token 时复用历史 K、V，避免每一步重复投影历史位置。</td></tr>
+</table>
+<p>这些设计可以组合。GQA 关注要保存几份 K、V，KV Cache 关注下一步是否能复用它们，FlashAttention 关注一次注意力运算怎样读写和计算。</p>
+<h3>带着四个问题进入练习</h3>
+<p>操作台放不下整张表，靠 Tiling 分块。中间结果反复搬，靠 Kernel Fusion 融合。只读到一部分分数，靠 Online Softmax 维护可合并的统计量。反向缺 A，靠 Recomputation 和前向留下的统计量重建。<a href="https://arxiv.org/abs/2307.08691">FlashAttention-2</a> 进一步研究了非矩阵乘法开销、并行度和线程之间的工作分配。本课先把这四个基本操作弄清楚。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="quiz"><small>10</small>第二轮课堂：4096 个位置，六道题逐题复盘</h2>
+<p>下面保留当时的题目、我的原答和每一步订正。条件统一为 B=1、H=1、T=4096、D=64，FP16 每个元素 2 字节。Query Block Size 和 Key Block Size 都为 128，不考虑因果遮罩和 Dropout。每个位置都能看到全部 4096 个位置。</p>
+<table>
+<tr><th>题目</th><th>当时的判断</th><th>需要记住的区别</th></tr>
+<tr><td>1 完整 S</td><td>32 MiB，正确</td><td>先数元素再换单位</td></tr>
+<tr><td>2 局部 S</td><td>2 KiB</td><td>题设给的是块边长</td></tr>
+<tr><td>3 块数</td><td>16384，分数没少</td><td>块数和块内元素数对调了</td></tr>
+<tr><td>4 保留什么</td><td>Q、归一化信息和 O</td><td>还要说清每行最大值与分母</td></tr>
+<tr><td>5 为何更快</td><td>少搬运数据</td><td>要算总流量，K、V 也会重读</td></tr>
+<tr><td>6 如何反传</td><td>用 LSE 重建 A</td><td>dV 要转置，不同块的贡献要累加</td></tr>
+</table>
+<h3>第 1 题　普通 Attention 的完整 S 是什么形状，占多少 MiB？</h3>
+<blockquote>第一题 1,1,4096,4096, 32mib</blockquote>
+<p>完全正确。一个查询向量和一个键向量各有 64 个分量。做完点积以后，64 这个轴被求和消掉。一个查询留下 4096 个分数，4096 个查询排在一起得到一张方阵。</p>
+<pre>Q  [1,1,4096,64]
+Kᵀ [1,1,64,4096]
+S  [1,1,4096,4096]
+
+4096² = 16,777,216 个元素
+× 2 = 33,554,432 字节
+÷ 1024 ÷ 1024 = 32 MiB</pre>
+<p>若把 Softmax 后的 A 也另存为 FP16，则两张表合计 64 MiB。这里只算 S、A。</p>
+<h3>第 2 题　局部 S 的形状是什么，占多少 KiB？</h3>
+<blockquote>第二题 1,1,32,32 2kib</blockquote>
+<p>我算了 4096÷128=32。除法本身对，但要标单位。4096 个 Token 除以每块 128 个 Token，得到的是 32 个块。题目里的 BLOCK_SIZE=128 已经把每个块的行数告诉我了。</p>
+<pre>第  1 块：Token    1 到  128
+第  2 块：Token  129 到  256
+       …
+第 32 块：Token 3969 到 4096
+
+Qᵢ       [128,64]
+Kⱼᵀ      [64,128]
+Sᵢⱼ      [128,128]
+带上 B、H [1,1,128,128]
+
+128 × 128 × 2 = 32768 字节
+32768 ÷ 1024 = 32 KiB</pre>
+<p>如果题目改成“每边分成 128 块”，我的答案就成立了。这时每块边长为 4096÷128=32，32²×2=2048 字节，也就是 2 KiB。区分“每块有多少个位置”和“每边有多少块”，后面的计算就顺了。</p>
+<h3>第 3 题　一共有多少块？总共打多少次分？</h3>
+<blockquote>第三题 128*128=16384块，分数数量没少</blockquote>
+<p>后半句完全正确。把两个数量的单位换回来就能自检。</p>
+<pre>Q 块数 = 4096 / 128 = 32
+K 块数 = 4096 / 128 = 32
+块对数 = 32 × 32 = 1024
+
+每对块产生 128 × 128 = 16384 个分数
+总计 1024 × 16384 = 16777216
+对照完整表 4096² = 16777216</pre>
+<p>如果每个分数还要做 64 次标量乘法，单是 QKᵀ 就有 16777216×64=1073741824 次乘法。只换分块方案，这个数不会改变。</p>
+<h3>把块缩小到 1，是不是最省？</h3>
+<table>
+<tr><th>边长 b</th><th>局部分数块</th><th>FP16 大小</th><th>总块对数</th></tr>
+<tr><td>4096</td><td>4096²</td><td>32 MiB</td><td>1</td></tr>
+<tr><td>1024</td><td>1024²</td><td>2 MiB</td><td>16</td></tr>
+<tr><td>512</td><td>512²</td><td>512 KiB</td><td>64</td></tr>
+<tr><td>256</td><td>256²</td><td>128 KiB</td><td>256</td></tr>
+<tr><td>128</td><td>128²</td><td>32 KiB</td><td>1,024</td></tr>
+<tr><td>64</td><td>64²</td><td>8 KiB</td><td>4,096</td></tr>
+<tr><td>32</td><td>32²</td><td>2 KiB</td><td>16,384</td></tr>
+<tr><td>16</td><td>16²</td><td>512 字节</td><td>65,536</td></tr>
+<tr><td>1</td><td>1²</td><td>2 字节</td><td>16,777,216</td></tr>
+</table>
+<p>右边最下面的一个块只装一个数，却有一千多万对块要处理。块过小，会增加循环、统计量更新、调度和部分数据的重读，矩阵运算单元也可能吃不满。块过大，工作数据挤占寄存器和共享内存，同一个 SM 能并行驻留的线程块可能变少。</p>
+<p>所以块的尺寸要结合硬件、精度和 D 选择。Q 块和 K 块的行数可以不同。若 Q 每块 128 行，K 每块 64 行，局部分数就是 [128,64]，块对有 32×64=2048 个。这个长方形例子也能帮我们检查后面 dV 的转置。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="keep"><small>11</small>第 4 题　换第二个 K/V 块时，哪些东西能覆盖？</h2>
+<blockquote>第一个query不丢掉 第一个局部s矩阵要丢掉，就保留每一行的归一化向量，和o</blockquote>
+<p>在这次选择的 Q 块外层循环里，保留 Q、用完局部 S 后覆盖，这两点都对。最需要说清楚的是“每一行的归一化向量”究竟指什么。若指完整的一行权重，就又要保存几千个数了。若指每行的归一化统计量，方向是对的，还得说明当前最大值。</p>
+<table>
+<tr><th>当前片上数据</th><th>形状</th><th>进入下一轮前</th></tr>
+<tr><td>Q 块 1</td><td>[128,64]</td><td>保留，还要查剩余 31 个 K 块</td></tr>
+<tr><td>K 块 1</td><td>[128,64]</td><td>本轮用完，可换入块 2</td></tr>
+<tr><td>V 块 1</td><td>[128,64]</td><td>贡献已累加，可换入块 2</td></tr>
+<tr><td>S₁₁</td><td>[128,128]</td><td>统计量更新后可覆盖</td></tr>
+<tr><td>局部指数项</td><td>[128,128]</td><td>完成加权后可覆盖</td></tr>
+</table>
+<p>这里说的释放只针对片上暂存。HBM 中的原始 K、V 仍在。后面 Q 块 2 到 32 也要读它们。</p>
+<h3>为什么不是 128 行合用一个最大值？</h3>
+<p>从 Q₁ 到 Q₁₂₈，每一行的分数都不同。第一行最大值可能是 8，第二行可能是 −3，分母也各不相同。Softmax 沿着 Key 归一化，不能让某一个 Query 的分母跑到另一行里。</p>
+<pre>每一行：最大值 m，分母 ℓ，64 维加权分子 N
+128 行：m [128,1]，ℓ [128,1]，N [128,64]
+全部 32 个 K/V 块完成之后
+O [128,64] = N [128,64] / ℓ [128,1]</pre>
+<p>当时回答里的 O 可以保留，前提是明确它是当前部分输出，并且同时保存 m、ℓ。分母在下一块加入后会变化，必须有足够的信息把旧输出换回同一尺度下的加权分子。</p>
+<h3>把累计状态也算成 KiB</h3>
+<p>这里为了数值稳定，假设三个累计量都按 FP32，每数 4 字节。局部分数 32 KiB 的题设用的是 FP16，两处精度不同。</p>
+<table>
+<tr><th>累计量</th><th>字节计算</th><th>占用</th></tr>
+<tr><td>m</td><td>128×1×4=512</td><td>0.5 KiB</td></tr>
+<tr><td>ℓ</td><td>128×1×4=512</td><td>0.5 KiB</td></tr>
+<tr><td>N</td><td>128×64×4=32768</td><td>32 KiB</td></tr>
+<tr><td>合计</td><td>33792 字节</td><td>33 KiB</td></tr>
+</table>
+<p>若 T 从 4096 增至 32768，只要当前 Q 块仍是 128 行，D 仍是 64，这一块的累计状态仍占 33 KiB。K/V 遍历次数从 32 增到 256。变长的是循环，当前块需要记住的量没有随它一起变长。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="io"><small>12</small>第 5 题　多做 20% 的浮点运算，为什么仍有机会更快？</h2>
+<blockquote>因为他搬运数据的时间少了很多，每次只搬运一小块，而不是整个q k 和s矩阵都得搬运</blockquote>
+<p>核心判断是节省了搬运时间。再追问一句，每次只搬一小块就一定搬得更少吗？100 吨货，一次搬完和每次 1 吨搬 100 次，搬运总量一样。若同一份货还得来回取，总量甚至更大。</p>
+<p>这道题和前面 816 MiB 的例子参数不同。这里 B=H=1、T=4096、D=64。Q、K、V、O 各是 4096×64×2=524288 字节，正好 0.5 MiB。S、A 各 32 MiB。</p>
+<h3>普通实现的 130 MiB</h3>
+<pre>读 Q 和 K             1 MiB
+写 S 再读 S          64 MiB
+写 A 再读 A          64 MiB
+读 V 和写 O           1 MiB
+总计                130 MiB</pre>
+<h3>分块版本的 33 MiB</h3>
+<p>以 Q 块为外循环。第一个 Q 块从头到尾看完 K、V，第二个 Q 块还得再看一遍。假设不考虑跨 Q 块的缓存复用，32 个 Q 块各读一次完整 K、V。单个 Q 块本身只读一次，32 块合起来正好是完整 Q 的 0.5 MiB。</p>
+<table>
+<tr><th>逻辑读写</th><th>朴素版本</th><th>分块教学模型</th></tr>
+<tr><td>读 Q</td><td>0.5 MiB</td><td>0.5 MiB</td></tr>
+<tr><td>读 K</td><td>0.5 MiB</td><td>32×0.5=16 MiB</td></tr>
+<tr><td>读 V</td><td>0.5 MiB</td><td>32×0.5=16 MiB</td></tr>
+<tr><td>整张 S 写和读</td><td>64 MiB</td><td>0</td></tr>
+<tr><td>整张 A 写和读</td><td>64 MiB</td><td>0</td></tr>
+<tr><td>写 O</td><td>0.5 MiB</td><td>0.5 MiB</td></tr>
+<tr><td>合计</td><td>130 MiB</td><td>33 MiB</td></tr>
+</table>
+<p>K 和 V 各自从 0.5 增长到 16，合计多读了 31 MiB。另一边，原来 S、A 的 128 MiB 往返消失了。净少 128−31=97 MiB，97÷130≈74.6%。若训练还要保存 4096 个 FP32 的 LSE，再加 16 KiB。表中暂时忽略这部分。</p>
+<aside class="note">这一题的 33 MiB 是所有块的简化读写总量。上一题的 33 KiB 是一个 Q 块的累计状态。两个 33 纯属巧合，单位相差 1024 倍，物理含义也不同。</aside>
+<p>读写量减少约 75% 并不直接等于加速四倍。要看 HBM 实际流量、缓存命中、并行度、计算吞吐和两者能否重叠。如果原来主要在等数据，省下的时间就有可能覆盖额外 20% 运算的成本。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="backward"><small>13</small>第 6 题　只剩 Q、K、V、O、LSE 和 G，能恢复梯度吗？</h2>
+<blockquote>因为之前lse保留了，而s矩阵是q*k，然后a就是e的s-lse次方 所以可以计算出a agvo都有，ds就算出来了，dq和ds以及k有关，这俩都有，dk和ds以及q有关，也能算出来，dv等于ag，a和g也都有，也能算出来</blockquote>
+<p>这段回答已经把依赖关系串起来了。最关键的一步就是 exp(S−LSE)。现在把乘法方向、缩放和跨块累加补齐。为便于和前面的单位置公式区分，这一节的 i、j 都是块编号。Gᵢ 是损失对第 i 块输出的梯度，形状和 Oᵢ 一致。</p>
+<h3>第 1 步，重算分数</h3>
+<pre>Sᵢⱼ = Qᵢ Kⱼᵀ / √64
+[128,64] @ [64,128] → [128,128]</pre>
+<p>只取当前两个块，不涉及其他头。这里的缩放是除以 8，重算时不能漏掉。如果前向用了遮罩，这里也要在取指数前恢复它。</p>
+<h3>第 2 步，重建全行中的局部权重</h3>
+<pre>Aᵢⱼ = exp(Sᵢⱼ − LSEᵢ)
+[128,128] − [128,1] → [128,128]</pre>
+<p>128 行各有一个全行 LSE。广播时，同一行 128 个分数减同一个数。这里没有再调用局部 Softmax，因为前向留下的是 4096 列共同的分母。</p>
+<h3>第 3 步，拿到 dA、行修正项和 dS</h3>
+<pre>dAᵢⱼ = Gᵢ Vⱼᵀ
+[128,64] @ [64,128] → [128,128]
+
+Rᵢ = rowsum(Gᵢ ⊙ Oᵢ)
+[128,64] 逐元素乘 [128,64]
+沿最后一维求和 → [128,1]
+
+dSᵢⱼ = Aᵢⱼ ⊙ (dAᵢⱼ − Rᵢ)
+[128,128] 按行广播后逐元素乘</pre>
+<p>这里的 ⊙ 是相同位置两个数相乘。Rᵢ 对所有 j 都相同，可以提前算好。注意一定要用前向完成的 Oᵢ，换成当前 K/V 块自己的部分输出就少了其他位置参与的竞争项。</p>
+<h3>第 4 步，局部梯度回到三条分支</h3>
+<pre>dQᵢ += (dSᵢⱼ  @ Kⱼ) / 8
+dKⱼ += (dSᵢⱼᵀ @ Qᵢ) / 8
+dVⱼ +=  Aᵢⱼᵀ  @ Gᵢ</pre>
+<p>三行在这道题里都是 [128,128] @ [128,64] → [128,64]。Q 和 K 经过了点积缩放，所以反向都要再乘 1/8。V 通过 O=AV 这条支路进来，直接接收 AᵀG，没有额外的 1/8。至于最后一行为什么必须转置，以及三行为什么都是 +=，下面各自单独验一次。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="transpose"><small>14</small>为什么是 AᵀG？用 3 个 Token 逐项验算</h2>
+<p>如果 A 是方阵，AᵀG 和 AG 的形状完全相同。只检查 shape，代码可能安静地返回一个错误答案。</p>
+<pre>    ┌ 0.5  0.3  0.2 ┐
+A = │ 0.1  0.7  0.2 │
+    └ 0.6  0.3  0.1 ┘
+
+V = [1,2,10]ᵀ
+G = [2,3,4]ᵀ</pre>
+<p>一个 Value 可以被不同的 Query 使用。把三个输出写开，盯住每一行中 V₁ 前面的系数。</p>
+<pre>O₁ = 0.5V₁ + 0.3V₂ + 0.2V₃
+O₂ = 0.1V₁ + 0.7V₂ + 0.2V₃
+O₃ = 0.6V₁ + 0.3V₂ + 0.1V₃</pre>
+<p>如果 V₁ 增加一个很小的量，三个输出分别随之改变 0.5 倍、0.1 倍、0.6 倍。它们对损失的影响又分别乘上游梯度 2、3、4。三条路径都要计入 V₁ 的梯度。</p>
+<pre>            V₁
+       ↙     ↓     ↘
+     0.5    0.1    0.6
+      O₁     O₂     O₃
+      ×2     ×3     ×4
+       ↘     ↓     ↙
+            损失</pre>
+<pre>dV₁ = 0.5×2 + 0.1×3 + 0.6×4
+    = 1 + 0.3 + 2.4 = 3.7
+
+dV₂ = 0.3×2 + 0.7×3 + 0.3×4
+    = 0.6 + 2.1 + 1.2 = 3.9
+
+dV₃ = 0.2×2 + 0.2×3 + 0.1×4
+    = 0.4 + 0.6 + 0.4 = 1.4</pre>
+<p>把刚刚竖着读的三列横放，就得到 Aᵀ。下面的两种乘法都能运行。</p>
+<pre>       ┌ 0.5  0.1  0.6 ┐ ┌ 2 ┐
+Aᵀ G = │ 0.3  0.7  0.3 │ │ 3 │
+       └ 0.2  0.2  0.1 ┘ └ 4 ┘
+     = [3.7, 3.9, 1.4]ᵀ
+
+A G  = [2.7, 3.1, 2.5]ᵀ</pre>
+<p>第一种结果逐项等于手推答案。第二种把第一个 Query 对不同 Value 的权重错当成了不同 Query 对第一个 Value 的使用比例。</p>
+<aside class="note">前向横着看，一行记录一个 Query 从谁那里取了信息。反向求 dV 竖着看，一列记录一个 Value 被哪些 Query 使用。转置把“谁用过我”排成了可以直接求和的一行。</aside>
+<p>还可以用前面的长方形块做自检。若 Aᵢⱼ 是 [128,64]，Gᵢ 是 [128,64]，直接 Aᵢⱼ @ Gᵢ 连内维都对不上。转置后 [64,128] @ [128,64] 得到 [64,64]，正好对应 64 个 Value 位置各自的 64 维梯度。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="accumulate"><small>15</small>为什么三个公式里都写 += ？</h2>
+<p>从 32×32 个块缩小到 2×2 个块。这里 A₁₁ 等符号都是子矩阵，每一块都已经使用整行的分母。</p>
+<pre>        K 块 1   K 块 2
+Q 块 1    A₁₁      A₁₂
+Q 块 2    A₂₁      A₂₂
+
+O₁ = A₁₁ V₁ + A₁₂ V₂
+O₂ = A₂₁ V₁ + A₂₂ V₂</pre>
+<p>V₁ 同时参与 O₁ 和 O₂。处理左上角时，我们只有 A₁₁ᵀG₁。等处理左下角，还要把 A₂₁ᵀG₂ 加进去。若第二次写成赋值，第一笔贡献就丢了。</p>
+<pre>dV₁ = A₁₁ᵀ G₁ + A₂₁ᵀ G₂
+dV₂ = A₁₂ᵀ G₁ + A₂₂ᵀ G₂
+
+dQ₁ = (dS₁₁ K₁ + dS₁₂ K₂) / √D
+dK₁ = (dS₁₁ᵀ Q₁ + dS₂₁ᵀ Q₂) / √D</pre>
+<p>固定一个 Q 块，它曾经和所有 K 块配对，所以 dQ 沿水平方向汇总。固定一个 K 或 V 块，它曾被所有 Q 块使用，所以 dK、dV 沿竖直方向汇总。</p>
+<pre>             K₁       K₂
+Q₁          (1,1)  + (1,2) → dQ₁
+               +        +
+Q₂          (2,1)  + (2,2) → dQ₂
+               ↓        ↓
+           dK₁,dV₁   dK₂,dV₂</pre>
+<pre>dQᵢ = Σⱼ dSᵢⱼ Kⱼ / √D
+dKⱼ = Σᵢ dSᵢⱼᵀ Qᵢ / √D
+dVⱼ = Σᵢ Aᵢⱼᵀ Gᵢ</pre>
+<p>数学上只要相加，工程上还要避免两个并行线程块同时覆盖同一份结果。真实 GPU 实现需要安排工作归属、同步或单独归约。下面的串行循环只表达依赖关系。</p>
+<h3>把反向七步放回一段伪代码</h3>
+<pre>def flash_backward(Q, K, V, O, LSE, G):
+    T, d = Q.shape
+    scale = 1 / sqrt(d)
+    dQ = zeros_like(Q)
+    dK = zeros_like(K)
+    dV = zeros_like(V)
+
+    # 每行一个数，前面称为 R
+    R = (G * O).sum(dim=-1, keepdim=True)
+
+    for i in row_slices(T, Br):
+        Qi, Gi = Q[i], G[i]
+        Ri, Li = R[i], LSE[i]
+
+        for j in row_slices(T, Bc):
+            Kj, Vj = K[j], V[j]
+
+            # 1. 重算缩放后的局部分数
+            Sij = (Qi @ Kj.T) * scale
+            # 2. 用全行 LSE 重建局部权重
+            Aij = exp(Sij - Li)
+            # 3. 累加 Value 梯度
+            dV[j] += Aij.T @ Gi
+            # 4. 求权重梯度
+            dAij = Gi @ Vj.T
+            # 5. 穿过 Softmax
+            dSij = Aij * (dAij - Ri)
+            # 6. 沿 Key 块累加
+            dQ[i] += (dSij @ Kj) * scale
+            # 7. 沿 Query 块累加
+            dK[j] += (dSij.T @ Qi) * scale
+
+    return dQ, dK, dV</pre>
+<p>这段无 Mask、无 Dropout 的伪代码中，LSE 和 R 均保留末尾的单维，便于广播。S、A、dA、dS 都只在当前块出现。T=4096 时，四张 [4096,4096] 的大表都可以避免完整写回 HBM。至此，从前向必须留下什么，到反向如何恢复和汇总，已经能从头走完。</p>
+<a class="up" href="#guide">↑ 返回目录</a>
+<h2 id="next"><small>16</small>从这里接着学 Online Softmax</h2>
+<p>到目前为止，我们还把 online_update 当成了一个黑盒。它必须完成一件事：看完一块就可以释放原始分数，最终却能得到和整行一次计算相同的 O。</p>
+<h3>先只考虑分块，暂时不考虑溢出</h3>
+<p>一个 Query，四个 Key。分数 S=[1,2,3,4]，对应 V=[10,20,30,40]。先把完整输出写成分式。这里的 e¹ 表示 exp(1)。</p>
+<pre>      10e¹ + 20e² + 30e³ + 40e⁴
+O = ─────────────────────────────
+          e¹ + e² + e³ + e⁴</pre>
+<p>完整权重约为 [0.032059,0.087144,0.236883,0.643914]，所以 O≈34.9265。这个数只用来对答案。分成两块后，每块自己做 Softmax 都会得到 [0.268941,0.731059]。拼起来总和为 2，直接加权得到 54.6212，再除以 2 得 27.3106，也不对。简单平均等于给了两个块各一半份额，而它们在完整分母里所占的份额不同。</p>
+<table>
+<tr><th>块</th><th>分数</th><th>Value</th></tr>
+<tr><td>1</td><td>[1,2]</td><td>[10,20]</td></tr>
+<tr><td>2</td><td>[3,4]</td><td>[30,40]</td></tr>
+</table>
+<p>第一块处理完只保留 ℓ₁=e¹+e² 和 N₁=10e¹+20e²。现在可以释放第一块的分数。请先独立完成这三步。</p>
+<h3>1　第二块对应的 ℓ₂ 和 N₂ 应该怎样写？</h3>
+<p>对照第一块的两个求和式，看看哪些项需要乘上 V，哪些项只需要指数。</p>
+<h3>2　怎样利用四个数字还原 O？</h3>
+<p>试着把完整分式中前两项圈成一组、后两项圈成一组。检查最后是否只对全局做了一次除法。</p>
+<h3>3　如果有 100 万个 Token，每次只能读取 100 个呢？</h3>
+<p>对固定的这个 Query，一共要读 10000 批。读完一批之后，能否只保留当前累计分母 ℓ 和累计分子 N，最后仍然得到完整结果？先假设数字不会溢出。</p>
+<aside class="note">下一步再把 S 改成 [1000,1001,1002,1003]。第一块以 1001 为基准，第二块把最大值推到 1003。已经丢掉第一块的原始分数后，旧的分母和分子怎样同时换到新尺度？这就是下一次推导的起点。</aside>
+<p><a href="../#rv12">回到 Day 04 的五道待推题</a> · <a href="../#lab">回到手机 Python 实验</a> · <a href="/llm/30-days/#item4">回到打卡</a></p>
+<a class="up" href="#guide">↑ 返回目录</a></div>
+</article></main><footer class="site-foot">
+  <div class="inner">
+    <p class="foot-line">
+      © 2026 <a href="https://github.com/lzd1221" target="_blank" rel="noopener">JackLi</a>
+      · 本站由 <a href="https://gohugo.io" target="_blank" rel="noopener">Hugo</a> 生成，静态托管于 GitHub Pages
+      · <a href="/index.xml">RSS</a>
+      · <a href="/about/">关于</a>
+    </p>
+    <p class="foot-sub">把学过的东西整理成可回看、可复用的文章 — LLM / 量化 / Uplift / 具身智能 / 深度学习</p>
+  </div>
+</footer>
+</body></html>

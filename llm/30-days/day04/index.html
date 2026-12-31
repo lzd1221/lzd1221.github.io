@@ -94,6 +94,7 @@
 <main class="wrap"><article class="prose" style="max-width:780px;margin:2em auto">
 <a href="/llm/30-days/#item4">← 每日打卡</a>
 <h1>Day 4 · 手写单头注意力：爱到底在看谁？</h1>
+<p><a href="./flashattention/"><strong>课堂续篇 · FlashAttention 分块演示、反向传播推导与六题复盘 →</strong></a></p>
 <p>2026 年 12 月 25 日 · 大模型学习日记</p>
 <p>昨天我能看着形状说出哪两个轴在相乘，也解释了多头为什么先投影再拆头；但训练过程还没亲手跑过。今天先只留一个头：从「我爱猫」的三个字里，看「爱」把目光分给谁；再用标量平方梯度、Embedding 查表和线性投影，分清哪些数在训练时会变。</p>
 <p>先别急着看答案：如果只看 <code>Q[爱]=[1,0]</code> 和下面三行 K，直觉上「爱」会最关注哪个字？</p>
@@ -360,7 +361,7 @@ assert all(KT[i][j] == K[j][i] for i in range(D) for j in range(len(tokens)))
 <li><a href="#rv8">为什么除 √d</a></li>
 <li><a href="#rv9">一维头与秩</a></li>
 <li><a href="#rv10">显存与乘法</a></li>
-<li><a href="#rv11">FlashAttention</a></li>
+<li><a href="#rv11">FlashAttention</a> · <a href="./flashattention/">续篇：分块、重计算与六道课堂题</a></li>
 <li><a href="#rv12">下次待推：Online Softmax</a></li>
 </ol>
 </nav>
@@ -1082,6 +1083,7 @@ S 字节：100,663,296×2 = 201,326,592 B
 <p><a class="rv-back" href="#rv-toc">↑ 返回复盘目录</a></p>
 <p class="rv-group">第四组 · 分块与未完成的问题</p>
 <h3 id="rv11">11. FlashAttention：省的是 IO，不是匹配</h3>
+<p><a href="./flashattention/">阅读完整课堂讲解</a> · <a href="./flashattention/#tiles">逐块演示</a> · <a href="./flashattention/#quiz">六题详解</a> · <a href="./flashattention/#backward">反向传播</a></p>
 <h4>11.1 我猜“按头分组”，老师纠正：各头本来就独立</h4>
 <p>我一开始猜 FlashAttention 是把多个头分组一起算。老师纠正我：<strong>各个头本来就是独立匹配的</strong>，每个头有自己的 Q、K、V 和 S，不需要再“按头分组”；FlashAttention 的分块是在每个头内部沿序列 T 分块。它把 Q、K、V 切成小块，把块搬进片上 SRAM，在块内算分数、更新 softmax 统计量、累加输出，避免把整张 T×T 的 S、A 写回 HBM。</p>
 <p>先分清两类存储：HBM 是大容量显存，能装下整个模型和长序列，但读写慢；SRAM 是片上高速缓存，容量很小、速度快。标准注意力的朴素三步是：</p>
